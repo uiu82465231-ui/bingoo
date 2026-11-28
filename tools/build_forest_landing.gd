@@ -322,6 +322,17 @@ func _pond(level: Node) -> void:
 	for i in 4:
 		_prop(pond, "EdgeW%d" % i, "set/pond_edge", Vector3(-2.3, 0, -3.8 + i * 2.5), 0.006, i % 2 == 0)
 		_prop(pond, "EdgeE%d" % i, "set/pond_edge", Vector3(2.4, 0, -3.6 + i * 2.5), 0.006, i % 2 == 1)
+	var lily_idx := 0
+	for lp in [
+		[Vector3(-0.9, 0.06, -2.5), false, 0.0],
+		[Vector3(0.8, 0.06, -0.4), true, 1.4],
+		[Vector3(-0.6, 0.06, 2.2), false, 2.8],
+		[Vector3(0.7, 0.06, 3.6), true, 4.1],
+	]:
+		var lm := _motion_wrap(pond, "PondLilies%d" % lily_idx, lp[0], SpriteMotionScript.MotionMode.BOB_FLOAT, 0.02, 1.6, lp[2])
+		var lprop := _sprite_prop(lm, "Prop", "res://assets/sprites/starlit_1b/prop_pond_lilies.png", Vector3.ZERO, 0.0028, lp[1], false)
+		lprop.cast_shadow = false
+		lily_idx += 1
 
 
 func _ship(level: Node) -> void:
@@ -568,6 +579,55 @@ func _decor(level: Node) -> void:
 	_prop(d, "LanternE", "set/route_lantern", Vector3(7.6, 0, 11.6), 0.005, true)
 	_omni(d, "LanternWLight", Vector3(-6.8, 1.3, 11.8), Color(1.0, 0.7, 0.35), 1.1, 4.5)
 	_omni(d, "LanternELight", Vector3(7.6, 1.3, 11.6), Color(1.0, 0.7, 0.35), 1.1, 4.5)
+	# Lush perimeter & archway gnarled trees (8)
+	var tree_idx := 0
+	for gt in [
+		[Vector3(-8.8, 1.4, 0.2), 0.010, false, 0.0],
+		[Vector3(-4.2, 1.6, 0.4), 0.0095, true, 0.8],
+		[Vector3(-9.5, 1.4, -7.5), 0.011, false, 1.6],
+		[Vector3(-3.5, 1.4, -13.6), 0.0105, true, 2.4],
+		[Vector3(6.5, 1.4, -13.6), 0.011, false, 3.2],
+		[Vector3(15.5, 1.4, -12.8), 0.010, true, 4.0],
+		[Vector3(-6.8, 0.0, 16.8), 0.009, false, 4.8],
+		[Vector3(6.8, 0.0, 16.8), 0.009, true, 5.6],
+	]:
+		var tm := _motion_wrap(d, "GnarledTree%d" % tree_idx, gt[0], SpriteMotionScript.MotionMode.WIND_SWAY, 0.025, 1.4, gt[3])
+		_sprite_prop(tm, "Prop", "res://assets/sprites/starlit_1b/prop_gnarled_tree.png", Vector3.ZERO, gt[1], gt[2])
+		tree_idx += 1
+	# Dense purple & teal alien ferns along border seams & roots (16)
+	var fern_idx := 0
+	for af in [
+		[Vector3(-7.8, 0.0, 14.5), 1.05, false, 0.0],
+		[Vector3(-7.8, 0.0, 10.2), 0.90, true, 0.4],
+		[Vector3(-7.8, 0.0, 6.2), 1.15, false, 0.8],
+		[Vector3(-7.8, 0.0, 2.2), 0.85, true, 1.2],
+		[Vector3(-7.8, 0.0, -5.2), 1.10, false, 1.6],
+		[Vector3(-7.8, 0.0, -9.8), 1.20, true, 2.0],
+		[Vector3(-5.5, 0.0, -12.3), 0.95, false, 2.4],
+		[Vector3(-1.2, 0.0, -12.3), 1.15, true, 2.8],
+		[Vector3(3.2, 0.0, -12.3), 0.85, false, 3.2],
+		[Vector3(7.6, 0.0, -12.3), 1.25, true, 3.6],
+		[Vector3(-4.8, 0.0, -5.6), 0.80, false, 4.0],
+		[Vector3(-4.7, 0.0, 2.8), 1.00, true, 4.4],
+		[Vector3(2.4, 0.0, 4.3), 0.90, false, 4.8],
+		[Vector3(8.8, 0.0, 6.8), 1.15, true, 5.2],
+		[Vector3(19.1, 0.0, 3.8), 0.80, false, 5.6],
+		[Vector3(19.1, 0.0, -6.2), 1.05, true, 6.0],
+	]:
+		var fm := _motion_wrap(d, "AlienFern%d" % fern_idx, af[0], SpriteMotionScript.MotionMode.WIND_SWAY, 0.045, 1.9, af[3])
+		_sprite_prop(fm, "Prop", "res://assets/sprites/starlit_1b/prop_alien_ferns.png", Vector3.ZERO, 0.0024 * af[1], af[2])
+		fern_idx += 1
+	# Camp lanterns + stepping rocks along trail from ship ramp to shortcut & pond (4)
+	var camp_idx := 0
+	for cl in [
+		[Vector3(-1.6, 0.0, 10.6), false],
+		[Vector3(-2.8, 0.0, 5.6), true],
+		[Vector3(-5.2, 0.0, 1.6), false],
+		[Vector3(11.8, 0.0, 5.0), true],
+	]:
+		_sprite_prop(d, "CampLantern%d" % camp_idx, "res://assets/sprites/starlit_1b/prop_camp_lantern.png", cl[0], 0.0028, cl[1], false)
+		_omni(d, "CampLanternLight%d" % camp_idx, cl[0] + Vector3(0.0, 0.85, 0.0), Color(1.0, 0.72, 0.34), 1.0, 4.5)
+		camp_idx += 1
 	var spores := _node(d, "ForestSpores", Vector3(0.0, 1.2, -2.0))
 	spores.set_script(load("res://scripts/forest/forest_spores.gd"))
 

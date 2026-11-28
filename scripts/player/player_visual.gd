@@ -8,8 +8,13 @@ const PLAYER_ANIMS := ["player_idle", "player_walk", "player_dash", "player_shoo
 const LOOPING := [&"idle", &"walk"]
 const TEX_PLAYER_IDLE := preload("res://assets/sprites/starlit_1b/player_idle.png")
 const TEX_PLAYER_RUN := preload("res://assets/sprites/starlit_1b/player_run.png")
+const TEX_PLAYER_RUN_2 := preload("res://assets/sprites/starlit_1b/player_run_2.png")
 const TEX_PLAYER_DASH := preload("res://assets/sprites/starlit_1b/player_dash.png")
 const TEX_PLAYER_HIT := preload("res://assets/sprites/starlit_1b/player_hit.png")
+const TEX_PLAYER_MINE := preload("res://assets/sprites/starlit_1b/player_mine.png")
+const TEX_PLAYER_SHOOT := preload("res://assets/sprites/starlit_1b/player_shoot.png")
+const TEX_PLAYER_INTERACT := preload("res://assets/sprites/starlit_1b/player_interact.png")
+const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 
 @export var pixel_size := SpriteFx.DEFAULT_PIXEL_SIZE
 @export var flip_dead_zone := 0.12
@@ -38,6 +43,9 @@ var _combat_sprite: Sprite3D
 var _moving := false
 var _anim_t := 0.0
 var _flash_left := 0.0
+var _run_frame_t := 0.0
+var _run_step_t := 0.0
+var _shoot_pose_left := 0.0
 
 
 static func select_state(hit_active: bool, dash_active: bool, shoot_active: bool, moving: bool) -> StringName:
@@ -132,10 +140,12 @@ func add_animations(extra: SpriteManifest, anims: Array, strip_prefix := "player
 func set_override(anim: StringName) -> void:
 	override_anim = anim
 	_sync_combat_visibility()
-	if anim != &"" and body and body.sprite_frames and body.sprite_frames.has_animation(anim):
+	if anim != &"":
 		current = anim
-		body.stop()
-		body.play(anim)
+		if body and body.sprite_frames and body.sprite_frames.has_animation(anim):
+			body.stop()
+			body.play(anim)
+	_sync_combat_pose()
 
 
 func update_state(hit_active: bool, dash_active: bool, shoot_active: bool, moving: bool) -> void:
@@ -162,8 +172,14 @@ func on_shot(direction: Vector3) -> void:
 	if current == &"shoot":
 		body.stop()
 		body.play(&"shoot")
+	_shoot_pose_left = 0.14
 	if _combat_pivot:
-		_combat_pivot.scale = Vector3(1.06, 0.95, 1.0)
+		_combat_pivot.scale = Vector3(0.90, 1.08, 1.0)
+	_sync_combat_pose()
+	if is_inside_tree():
+		var burst_parent: Node = get_tree().current_scene if get_tree().current_scene else get_parent()
+		var spark_pos := _muzzle_anchor.global_position if _muzzle_anchor else global_position + Vector3(0.0, 0.9, 0.0)
+		ActionJuiceScript.spawn_burst(burst_parent, spark_pos, Color(1.0, 0.78, 0.35, 0.85), 6, 2.2, 0.10, 0.22)
 	_muzzle_dir = direction
 	if muzzle_flash.sprite_frames:
 		muzzle_flash.visible = true
@@ -178,6 +194,9 @@ func on_dash_start(direction: Vector3) -> void:
 		body.play(&"dash")
 	if _combat_pivot:
 		_combat_pivot.scale = Vector3(1.18, 0.86, 1.0)
+	if is_inside_tree():
+		var burst_parent: Node = get_tree().current_scene if get_tree().current_scene else get_parent()
+		ActionJuiceScript.spawn_burst(burst_parent, global_position + Vector3(0.0, 0.4, 0.0), Color(0.28, 0.96, 1.0, 0.85), 10, 2.8, 0.14, 0.30)
 	_streak_dir = direction
 	if dash_streak.sprite_frames:
 		dash_streak.visible = true
@@ -196,15 +215,28 @@ func on_hit() -> void:
 func _process(delta: float) -> void:
 	_anim_t += delta
 	_flash_left = maxf(0.0, _flash_left - delta)
+	_shoot_pose_left = maxf(0.0, _shoot_pose_left - delta)
+	if override_anim == &"" and (current == &"walk" or (current == &"shoot" and _moving)):
+		_run_frame_t += delta
+		_run_step_t += delta
+		if _run_step_t >= 0.28:
+			_run_step_t -= 0.28
+			if is_inside_tree():
+				var step_parent: Node = get_tree().current_scene if get_tree().current_scene else get_parent()
+				ActionJuiceScript.spawn_burst(step_parent, global_position, Color(0.55, 0.85, 0.80, 0.55), 4, 1.1, 0.08, 0.25)
+	else:
+		_run_frame_t = 0.0
+		_run_step_t = 0.0
 	if muzzle_flash.visible:
 		_place_muzzle()
 	if dash_streak.visible:
 		_place_streak()
+	_sync_combat_pose()
 	_update_combat_motion(delta)
 
 
 func _sync_combat_visibility() -> void:
-	var use_combat := override_anim == &""
+	var use_combat := override_anim == &"" or override_anim == &"mine" or override_anim == &"recover"
 	if _combat_pivot:
 		_combat_pivot.visible = use_combat
 	if body:
@@ -212,17 +244,26 @@ func _sync_combat_visibility() -> void:
 
 
 func _sync_combat_pose() -> void:
-	match current:
-		&"hit":
-			_set_combat_texture(TEX_PLAYER_HIT)
-		&"dash":
-			_set_combat_texture(TEX_PLAYER_DASH)
-		&"walk":
-			_set_combat_texture(TEX_PLAYER_RUN)
-		&"shoot":
-			_set_combat_texture(TEX_PLAYER_RUN if _moving else TEX_PLAYER_IDLE)
-		_:
-			_set_combat_texture(TEX_PLAYER_IDLE)
+	if override_anim == &"mine":
+		_set_combat_texture(TEX_PLAYER_MINE)
+		return
+	if override_anim == &"recover":
+		_set_combat_texture(TEX_PLAYER_INTERACT)
+		return
+	if current == &"hit":
+		_set_combat_texture(TEX_PLAYER_HIT)
+		return
+	if current == &"dash":
+		_set_combat_texture(TEX_PLAYER_DASH)
+		return
+	if _shoot_pose_left > 0.0:
+		_set_combat_texture(TEX_PLAYER_SHOOT)
+		return
+	if current == &"walk" or (current == &"shoot" and _moving):
+		var frame_a := int(floor(_run_frame_t / 0.16)) % 2 == 0
+		_set_combat_texture(TEX_PLAYER_RUN if frame_a else TEX_PLAYER_RUN_2)
+		return
+	_set_combat_texture(TEX_PLAYER_IDLE)
 
 
 func _set_combat_texture(tex: Texture2D) -> void:
@@ -236,13 +277,24 @@ func _update_combat_motion(delta: float) -> void:
 	if _combat_pivot == null or not _combat_pivot.visible:
 		return
 	var target_scale := Vector3.ONE
+	var target_x := 0.0
 	var target_y := 0.0
-	if current == &"walk" or (current == &"shoot" and _moving):
+	var target_rot_z := 0.0
+	if override_anim == &"mine":
+		target_x = sin(_anim_t * 55.0) * 0.025
+		target_scale = Vector3(1.02, 0.98, 1.0)
+	elif override_anim == &"recover":
+		target_scale = Vector3(1.04, 0.92, 1.0)
+	elif current == &"walk" or (current == &"shoot" and _moving):
 		target_y = absf(sin(_anim_t * 11.0)) * 0.06
 		target_scale = Vector3(1.0 - sin(_anim_t * 22.0) * 0.03, 1.0 + sin(_anim_t * 22.0) * 0.04, 1.0)
+		target_rot_z = -0.05 if not flipped else 0.05
 	elif current == &"dash":
 		target_scale = Vector3(1.14, 0.88, 1.0)
-	_combat_pivot.position.y = lerpf(_combat_pivot.position.y, target_y, 1.0 - exp(-18.0 * delta))
+	var pos_t := 1.0 - exp(-18.0 * delta)
+	_combat_pivot.position.x = target_x if override_anim == &"mine" else lerpf(_combat_pivot.position.x, target_x, pos_t)
+	_combat_pivot.position.y = lerpf(_combat_pivot.position.y, target_y, pos_t)
+	_combat_pivot.rotation.z = lerpf(_combat_pivot.rotation.z, target_rot_z, pos_t)
 	_combat_pivot.scale = _combat_pivot.scale.lerp(target_scale, 1.0 - exp(-16.0 * delta))
 	if _combat_sprite:
 		if _flash_left > 0.0:

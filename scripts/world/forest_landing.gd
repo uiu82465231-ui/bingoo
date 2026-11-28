@@ -332,7 +332,11 @@ func _tick_mining(delta: float) -> void:
 	var r := mining.tick(delta)
 	if r == MiningAction.Result.HIT:
 		var res := state.mine_hit(mining.node_id)
-		_spawn_spark(mining_node.global_position + Vector3(0, 0.55, 0.35))
+		var spark_pos := mining_node.global_position + Vector3(0, 0.55, 0.35)
+		_spawn_spark(spark_pos)
+		var is_violet := mining_node.item_id == "ore_violet"
+		var spark_col := Color(0.75, 0.45, 1.0, 0.9) if is_violet else Color(0.30, 0.96, 1.0, 0.9)
+		ActionJuice.spawn_burst(self, spark_pos, spark_col, 10, 2.6, 0.13, 0.35)
 		if res == "":
 			var item := String(_db.ore_node(mining.node_id).item_id)
 			hud.show_toast("+1 %s" % _db.item(item).get("name", item), 1.2)
