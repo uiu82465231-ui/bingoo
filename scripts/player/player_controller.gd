@@ -53,6 +53,12 @@ var last_shot: Dictionary = {}
 var spawn_transform: Transform3D
 
 ## Test / automation hooks. When enabled, these replace device input.
+## Gameplay locks used by 1B activities (mining, down, revive). While locked
+## the explorer does not move, dash or shoot; aim still updates.
+var movement_locked := false
+## Multiplier on walk speed (1B thorns slow the explorer).
+var speed_scale := 1.0
+
 var use_sim_input := false
 var sim_move := Vector2.ZERO
 var sim_shoot := false
@@ -118,7 +124,7 @@ func _physics_process(delta: float) -> void:
 	var move_input := Vector2.ZERO
 	var want_dash := false
 	var want_shoot := false
-	if not is_down:
+	if not is_down and not movement_locked:
 		if use_sim_input:
 			move_input = sim_move
 			want_dash = _sim_dash_request
@@ -138,8 +144,8 @@ func _physics_process(delta: float) -> void:
 		velocity.x = dash.direction.x * dash_speed
 		velocity.z = dash.direction.z * dash_speed
 	else:
-		velocity.x = _wish.x * walk_speed
-		velocity.z = _wish.z * walk_speed
+		velocity.x = _wish.x * walk_speed * speed_scale
+		velocity.z = _wish.z * walk_speed * speed_scale
 
 	if is_on_floor():
 		velocity.y = minf(velocity.y, 0.0)

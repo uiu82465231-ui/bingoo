@@ -10,6 +10,9 @@ extends RefCounted
 ## the feet pivot [128,232] becomes offset (0, 104).
 
 const DEFAULT_PATH := "res://assets/asset_manifest.json"
+## Phase 1B pack: manifest paths ("assets/frames/...") resolve next to the manifest.
+const PHASE_1B_PATH := "res://assets/phase_1b/asset_manifest_1b.json"
+const PHASE_1B_ROOT := "res://assets/phase_1b/"
 const RESOURCE_ROOT := "res://"
 const ANIMATION_FPS := 10.0
 const SUPPORTED_VERSION := 1
@@ -17,6 +20,8 @@ const SUPPORTED_VERSION := 1
 static var _cache: Dictionary = {}
 
 var path := ""
+## Prefix joined with each asset "path" from the manifest.
+var resource_root := RESOURCE_ROOT
 var data: Dictionary = {}
 var errors := PackedStringArray()
 
@@ -25,10 +30,15 @@ static func load_default() -> SpriteManifest:
 	return load_from(DEFAULT_PATH)
 
 
-static func load_from(p_path: String, use_cache := true) -> SpriteManifest:
+static func load_phase_1b() -> SpriteManifest:
+	return load_from(PHASE_1B_PATH, true, PHASE_1B_ROOT)
+
+
+static func load_from(p_path: String, use_cache := true, p_root := RESOURCE_ROOT) -> SpriteManifest:
 	if use_cache and _cache.has(p_path):
 		return _cache[p_path]
 	var manifest := SpriteManifest.new()
+	manifest.resource_root = p_root
 	manifest._load(p_path)
 	if use_cache:
 		_cache[p_path] = manifest
@@ -64,7 +74,7 @@ func has_animation(anim: String) -> bool:
 
 
 func asset_path(key: String) -> String:
-	return RESOURCE_ROOT + String(data["assets"][key]["path"])
+	return resource_root + String(data["assets"][key]["path"])
 
 
 func pivot_px(key: String) -> Vector2:
@@ -115,6 +125,23 @@ static func duration_to_relative(duration_ms: float) -> float:
 
 func texture(key: String) -> Texture2D:
 	return load(asset_path(key)) as Texture2D
+
+
+func icon_texture(item_or_slot: String) -> Texture2D:
+	var key := String(data.get("icons", {}).get(item_or_slot, ""))
+	if key.is_empty() or not has_asset(key):
+		return null
+	return texture(key)
+
+
+func event_animation(event_id: String) -> String:
+	var ev = data.get("events", {}).get(event_id, {})
+	return String(ev.get("animation", "")) if typeof(ev) == TYPE_DICTIONARY else ""
+
+
+func event_at_ms(event_id: String) -> int:
+	var ev = data.get("events", {}).get(event_id, {})
+	return int(ev.get("at_ms", -1)) if typeof(ev) == TYPE_DICTIONARY else -1
 
 
 func hud_texture(slot: String) -> Texture2D:
@@ -185,6 +212,16 @@ func validate() -> void:
 				errors.append("animation %s references missing asset %s" % [anim, f.get("asset")])
 			if float(f.get("duration_ms", 0)) <= 0.0:
 				errors.append("animation %s has a non-positive duration" % anim)
+	for slot in data.get("icons", {}):
+		if not assets.has(String(data["icons"][slot])):
+			errors.append("icon %s references missing asset" % slot)
+	for ev in data.get("events", {}):
+		# 1A events are plain strings (gameplay hook names); 1B ones are objects.
+		if typeof(data["events"][ev]) != TYPE_DICTIONARY:
+			continue
+		var ev_anim := String(data["events"][ev].get("animation", ""))
+		if not ev_anim.is_empty() and not anims.has(ev_anim):
+			errors.append("event %s references missing animation %s" % [ev, ev_anim])
 	for slot in data.get("hud", {}):
 		if not assets.has(String(data["hud"][slot])):
 			errors.append("hud slot %s references missing asset" % slot)

@@ -1,0 +1,517 @@
+class_name GameState1B
+extends RefCounted
+## Authoritative Phase 1B run state and rules (no scene nodes). Scene scripts
+## call these methods and render the result; the save file is to_dict().
+##
+## Pet status uses the Kit PetInstance enum subset: ship (resting on the ship,
+## no role), following, working, in_pod.
+
+const STATUS_SHIP := "ship"
+const STATUS_FOLLOWING := "following"
+const STATUS_WORKING := "working"
+const STATUS_IN_POD := "in_pod"
+const PET_STATUSES := [STATUS_SHIP, STATUS_FOLLOWING, STATUS_WORKING, STATUS_IN_POD]
+const ROLES := ["follow", "work"]
+const ROUTES := ["shortcut", "detour"]
+
+signal changed(reason: String)
+
+var db: ContentDB
+var bag: Inventory
+var locker: Inventory
+var station: BatteryStationModel
+
+var game_time_ms := 0.0
+var location := "ship"                       # ship | planet
+var checkpoint_position := Vector3.ZERO
+var hp := 5
+var max_hp := 5
+var tools: Array = ["mining_tool", "flashlight"]
+var flashlight_charge := 12.0
+var flashlight_on := false
+
+var pet_instance_id := "lumen_01"
+var pet_creature_id := "glow_pet"
+var pet_status := STATUS_SHIP
+var pod_position = null                      # Vector3 or null
+
+var ore_charges: Dictionary = {}             # node_id -> charges left
+var beacon = null                            # null or {id, planet_id, position: Vector3, loot: Array}
+var shortcut_open := false
+var trip := {"active": false, "role": "", "started_ms": 0, "routes": []}
+var trips: Array = []                        # [{role, routes, violet, duration_ms}]
+var deaths := 0
+var planet_id := "forest_planet"
+
+
+func _init(p_db: ContentDB = null) -> void:
+	db = p_db if p_db != null else ContentDB.load_default()
+	reset_new_game()
+
+
+func reset_new_game() -> void:
+	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
+	locker = Inventory.new(db, 0)
+	station = BatteryStationModel.new().configure(db.tune("station", {}))
+	game_time_ms = 0.0
+	location = "ship"
+	checkpoint_position = Vector3.ZERO
+	hp = max_hp
+	tools = db.tune("starting_tools", ["mining_tool", "flashlight"]).duplicate()
+	flashlight_charge = float(db.tune("flashlight.start_s", 12.0))
+	flashlight_on = false
+	pet_instance_id = String(db.tune("pet.instance_id", "lumen_01"))
+	pet_creature_id = String(db.tune("pet.creature_id", "glow_pet"))
+	pet_status = STATUS_SHIP
+	pod_position = null
+	ore_charges.clear()
+	for nid: String in db.ore_node_ids():
+		ore_charges[nid] = int(db.ore_node(nid).get("charges", 1))
+	beacon = null
+	shortcut_open = false
+	trip = {"active": false, "role": "", "started_ms": 0, "routes": []}
+	trips = []
+	deaths = 0
+	planet_id = "forest_planet"
+
+
+# --- Time ----------------------------------------------------------------
+
+## Advance gameplay time. Returns events: {"produced": int, "flashlight_empty": bool}.
+func tick(delta: float) -> Dictionary:
+	game_time_ms += delta * 1000.0
+	var produced := station.tick(delta) if pet_status == STATUS_WORKING else 0
+	var emptied := false
+	if flashlight_on:
+		flashlight_charge = maxf(0.0, flashlight_charge - delta * float(db.tune("flashlight.drain_per_s", 1.0)))
+		if flashlight_charge <= 0.0:
+			flashlight_on = false
+			emptied = true
+	if produced > 0:
+		changed.emit("produced")
+	return {"produced": produced, "flashlight_empty": emptied}
+
+
+# --- Pet roles -----------------------------------------------------------
+
+## Assign Follow or Work. Only allowed on the ship, and not while the pet is
+## stuck in a Pod. Returns "" on success or a short reason.
+func assign_role(role: String, player_on_ship: bool) -> String:
+	if not ROLES.has(role):
+		return "unknown role"
+	if not player_on_ship:
+		return "Roles can only be set on the ship"
+	if pet_status == STATUS_IN_POD:
+		return "Lumen is in a stasis pod in the field"
+	if role == "work":
+		pet_status = STATUS_WORKING
+		station.start()
+		# The shortcut needs Lumen's light; it re-seals for a Work trip.
+		shortcut_open = false
+	else:
+		pet_status = STATUS_FOLLOWING
+		station.pause()
+	changed.emit("role")
+	return ""
+
+
+func pet_role() -> String:
+	match pet_status:
+		STATUS_FOLLOWING:
+			return "follow"
+		STATUS_WORKING:
+			return "work"
+	return "none"
+
+
+# --- Trips ---------------------------------------------------------------
+
+func set_location(new_location: String) -> void:
+	if new_location == location:
+		return
+	location = new_location
+	if new_location == "planet" and not trip.active:
+		trip = {"active": true, "role": pet_role(), "started_ms": int(game_time_ms), "routes": []}
+		changed.emit("trip_start")
+
+
+func note_route(route: String) -> void:
+	if trip.active and ROUTES.has(route) and not trip.routes.has(route):
+		trip.routes.append(route)
+
+
+## Moves ores from bag to locker. A trip completes when violet ore is
+## deposited. Returns {"moved": {item: n}, "trip_completed": bool}.
+func deposit() -> Dictionary:
+	var moved := {}
+	for item_id in ["ore_violet", "ore_cyan"]:
+		var n := bag.count(item_id)
+		if n == 0:
+			continue
+		var fit := mini(n, locker.space_for(item_id))
+		if fit > 0 and bag.remove({item_id: fit}):
+			locker.add(item_id, fit)
+			moved[item_id] = fit
+	var completed := false
+	if moved.get("ore_violet", 0) > 0 and trip.active:
+		trips.append({
+			"role": trip.role,
+			"routes": trip.routes.duplicate(),
+			"violet": int(moved["ore_violet"]),
+			"duration_ms": int(game_time_ms) - int(trip.started_ms),
+		})
+		trip = {"active": false, "role": "", "started_ms": 0, "routes": []}
+		completed = true
+	if not moved.is_empty():
+		changed.emit("deposit")
+	return {"moved": moved, "trip_completed": completed}
+
+
+func roles_tried() -> Array:
+	var out := []
+	for t in trips:
+		if ROLES.has(t.role) and not out.has(t.role):
+			out.append(t.role)
+	return out
+
+
+func demo_complete() -> bool:
+	return roles_tried().size() >= 2
+
+
+func objective() -> String:
+	if pet_status == STATUS_IN_POD:
+		return "Recover Lumen from the stasis pod"
+	if beacon != null:
+		return "Recover your Beacon, then bring violet ore home"
+	if demo_complete():
+		return "Demo complete: both roles tried (%d trips)" % trips.size()
+	if trip.active:
+		if bag.count("ore_violet") > 0:
+			return "Bring the violet ore to the cargo locker"
+		return "Find violet ore in the north clearing"
+	if trips.is_empty():
+		if pet_status == STATUS_SHIP:
+			return "Set Lumen at the pet pad: Follow or Work"
+		return "Head north for violet ore (Lumen: %s)" % pet_role().capitalize()
+	var tried: String = trips[-1].role
+	var other := "work" if tried == "follow" else "follow"
+	return "Trip %d done with %s. Now try %s at the pet pad" % [trips.size(), tried.capitalize(), other.capitalize()]
+
+
+# --- Station, craft, battery ---------------------------------------------
+
+## Take produced batteries into the bag. Returns how many were taken.
+func collect_station() -> int:
+	var room := bag.space_for("battery")
+	var n := station.collect(mini(room, station.stored))
+	if n > 0:
+		bag.add("battery", n)
+		changed.emit("collect")
+	return n
+
+
+## Craft at the station from ore in the bag first, then the locker. Atomic:
+## either every input is consumed and the output placed, or nothing changes.
+func craft(recipe_id: String) -> String:
+	var r := db.recipe(recipe_id)
+	if r.is_empty():
+		return "unknown recipe"
+	var need := {}
+	for st in r.inputs:
+		need[String(st.item_id)] = int(need.get(String(st.item_id), 0)) + int(st.count)
+	for item_id: String in need:
+		if bag.count(item_id) + locker.count(item_id) < need[item_id]:
+			return "Need %d %s" % [need[item_id], db.item(item_id).get("name", item_id)]
+	var out_id := String(r.output.item_id)
+	var out_n := int(r.output.count)
+	# Plan removal so we know whether the output will fit afterwards.
+	var from_bag := {}
+	var from_locker := {}
+	for item_id: String in need:
+		var b := mini(bag.count(item_id), need[item_id])
+		from_bag[item_id] = b
+		from_locker[item_id] = need[item_id] - b
+	var trial := Inventory.new(db, bag.slots)
+	trial.load_array(bag.to_array())
+	trial.remove(from_bag)
+	var to_bag := mini(out_n, trial.space_for(out_id))
+	if not bag.remove(from_bag):
+		return "craft failed"
+	if not locker.remove(from_locker):
+		bag.load_array(trial.to_array())  # unreachable in practice; keep state sane
+		return "craft failed"
+	bag.add(out_id, to_bag)
+	locker.add(out_id, out_n - to_bag)
+	changed.emit("craft")
+	return ""
+
+
+func flashlight_capacity() -> float:
+	return float(db.tune("flashlight.capacity_s", 40.0))
+
+
+## Insert a battery cell into the flashlight. Returns true if one was used.
+func use_battery() -> bool:
+	if bag.count("battery") == 0 or flashlight_charge >= flashlight_capacity() - 0.5:
+		return false
+	bag.remove({"battery": 1})
+	flashlight_charge = minf(flashlight_capacity(), flashlight_charge + float(db.tune("flashlight.battery_charge_s", 25.0)))
+	changed.emit("battery")
+	return true
+
+
+## Turn the flashlight on/off. Turning on with no charge auto-inserts a cell
+## when one is carried. Returns the resulting on/off state.
+func set_flashlight(on: bool) -> bool:
+	if on and flashlight_charge <= 0.0 and not use_battery():
+		flashlight_on = false
+		return false
+	flashlight_on = on
+	return flashlight_on
+
+
+# --- Mining --------------------------------------------------------------
+
+## Called at the strike frame of a mining swing. Returns "" when one ore was
+## granted, otherwise the reason nothing happened (no charges, bag full).
+func mine_hit(node_id: String) -> String:
+	if not ore_charges.has(node_id):
+		return "unknown ore node"
+	if int(ore_charges[node_id]) <= 0:
+		return "Depleted"
+	var item_id := String(db.ore_node(node_id).item_id)
+	if bag.space_for(item_id) < 1:
+		return "Bag full"
+	ore_charges[node_id] = int(ore_charges[node_id]) - 1
+	bag.add(item_id, 1)
+	changed.emit("mine")
+	return ""
+
+
+# --- Standard death & recovery ---------------------------------------------
+
+## Standard death in the field. `drop_position` must already be a safe,
+## reachable floor point on the level where the player died.
+## Returns {"beacon": "created"|"kept"|"none", "kept_items": Array, "pod": bool}.
+func die(drop_position: Vector3, pet_position: Vector3, clone_bay: Vector3) -> Dictionary:
+	deaths += 1
+	var result := {"beacon": "none", "kept_items": [], "pod": false}
+	if not bag.is_empty():
+		if beacon == null:
+			beacon = {
+				"id": "beacon_%d" % deaths,
+				"planet_id": planet_id,
+				"position": drop_position,
+				"loot": bag.take_all(),
+			}
+			result.beacon = "created"
+		else:
+			# One Beacon only: the old one stays, this run's loot stays on you.
+			result.beacon = "kept"
+			result.kept_items = bag.to_array()
+	if pet_status == STATUS_FOLLOWING:
+		pet_status = STATUS_IN_POD
+		pod_position = pet_position
+		result.pod = true
+	hp = max_hp
+	location = "ship"
+	checkpoint_position = clone_bay
+	flashlight_on = false
+	changed.emit("death")
+	return result
+
+
+## Move Beacon loot into the bag as far as it fits; the rest stays in the
+## Beacon. Returns {"moved": Array, "remaining": int, "cleared": bool}.
+func recover_beacon() -> Dictionary:
+	var out := {"moved": [], "remaining": 0, "cleared": false}
+	if beacon == null:
+		return out
+	var left: Array = []
+	for s in beacon.loot:
+		var not_fit := bag.add(String(s.item_id), int(s.count))
+		var moved := int(s.count) - not_fit
+		if moved > 0:
+			out.moved.append({"item_id": String(s.item_id), "count": moved})
+		if not_fit > 0:
+			left.append({"item_id": String(s.item_id), "count": not_fit})
+	if left.is_empty():
+		beacon = null
+		out.cleared = true
+	else:
+		beacon.loot = left
+		for s in left:
+			out.remaining += int(s.count)
+	if not out.moved.is_empty() or out.cleared:
+		changed.emit("beacon")
+	return out
+
+
+func release_pod() -> bool:
+	if pet_status != STATUS_IN_POD:
+		return false
+	pet_status = STATUS_FOLLOWING
+	pod_position = null
+	changed.emit("pod")
+	return true
+
+
+# --- Serialization (SaveV1 body) ------------------------------------------
+
+static func vec_to_array(v: Vector3) -> Array:
+	return [snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)]
+
+
+static func array_to_vec(a) -> Variant:
+	if typeof(a) != TYPE_ARRAY or a.size() != 3:
+		return null
+	for n in a:
+		if typeof(n) != TYPE_FLOAT and typeof(n) != TYPE_INT:
+			return null
+	return Vector3(a[0], a[1], a[2])
+
+
+func to_dict() -> Dictionary:
+	var b = null
+	if beacon != null:
+		b = {"id": beacon.id, "planet_id": beacon.planet_id,
+			"position": vec_to_array(beacon.position), "loot": beacon.loot.duplicate(true)}
+	return {
+		"game_time_ms": int(game_time_ms),
+		"location": location,
+		"checkpoint_position": vec_to_array(checkpoint_position),
+		"player": {"hp": hp, "max_hp": max_hp, "tools": tools.duplicate(),
+			"flashlight_charge_s": snappedf(flashlight_charge, 0.01), "flashlight_on": flashlight_on},
+		"bag": bag.to_array(),
+		"locker": locker.to_array(),
+		"station": station.to_dict(),
+		"pet": {"instance_id": pet_instance_id, "creature_id": pet_creature_id, "status": pet_status,
+			"pod_position": vec_to_array(pod_position) if pod_position != null else null},
+		"ore_nodes": ore_charges.duplicate(),
+		"beacon": b,
+		"shortcut_open": shortcut_open,
+		"trip": trip.duplicate(true),
+		"trips": trips.duplicate(true),
+		"deaths": deaths,
+	}
+
+
+## Strictly validates and applies a saved body. Returns errors; on any error
+## this state is left exactly as it was.
+func load_dict(d: Dictionary) -> PackedStringArray:
+	var errs := PackedStringArray()
+	var s := GameState1B.new(db)
+	var p = d.get("player")
+	if typeof(p) != TYPE_DICTIONARY:
+		errs.append("player missing")
+		return errs
+	s.max_hp = int(p.get("max_hp", 0))
+	s.hp = int(p.get("hp", 0))
+	if s.max_hp < 1 or s.hp < 1 or s.hp > s.max_hp:
+		errs.append("player hp %s/%s invalid" % [p.get("hp"), p.get("max_hp")])
+	s.tools = p.get("tools", [])
+	for t in db.tune("starting_tools", []):
+		if not s.tools.has(t):
+			errs.append("starting tool %s missing" % t)
+	for t in s.tools:
+		if not db.has_item(String(t)):
+			errs.append("unknown tool %s" % t)
+	s.flashlight_charge = float(p.get("flashlight_charge_s", -1))
+	if s.flashlight_charge < 0.0 or s.flashlight_charge > s.flashlight_capacity() + 0.01:
+		errs.append("flashlight charge out of range")
+	s.flashlight_on = p.get("flashlight_on") == true
+	s.game_time_ms = float(d.get("game_time_ms", -1))
+	if s.game_time_ms < 0.0:
+		errs.append("game_time_ms invalid")
+	s.location = String(d.get("location", ""))
+	if not ["ship", "planet"].has(s.location):
+		errs.append("location invalid")
+	var cp = array_to_vec(d.get("checkpoint_position"))
+	if cp == null:
+		errs.append("checkpoint_position invalid")
+	else:
+		s.checkpoint_position = cp
+	errs.append_array(s.bag.load_array(d.get("bag", []) if typeof(d.get("bag")) == TYPE_ARRAY else [{}]))
+	errs.append_array(s.locker.load_array(d.get("locker", []) if typeof(d.get("locker")) == TYPE_ARRAY else [{}]))
+	if typeof(d.get("station")) == TYPE_DICTIONARY:
+		errs.append_array(s.station.load_dict(d.station))
+	else:
+		errs.append("station missing")
+	var pet = d.get("pet")
+	if typeof(pet) != TYPE_DICTIONARY:
+		errs.append("pet missing")
+	else:
+		s.pet_instance_id = String(pet.get("instance_id", ""))
+		s.pet_creature_id = String(pet.get("creature_id", ""))
+		s.pet_status = String(pet.get("status", ""))
+		if s.pet_instance_id != pet_instance_id:
+			errs.append("unknown pet instance %s" % s.pet_instance_id)
+		if not db.has_creature(s.pet_creature_id):
+			errs.append("unknown creature %s" % s.pet_creature_id)
+		if not PET_STATUSES.has(s.pet_status):
+			errs.append("pet status %s not supported in 1B" % s.pet_status)
+		s.pod_position = array_to_vec(pet.get("pod_position"))
+		if (s.pet_status == STATUS_IN_POD) != (s.pod_position != null):
+			errs.append("pet in_pod and pod_position disagree")
+		if (s.pet_status == STATUS_WORKING) != s.station.running:
+			errs.append("pet working and station running disagree")
+	var ores = d.get("ore_nodes")
+	if typeof(ores) != TYPE_DICTIONARY:
+		errs.append("ore_nodes missing")
+	else:
+		for nid in ores:
+			if not db.has_ore_node(String(nid)):
+				errs.append("unknown ore node %s" % nid)
+				continue
+			var c := int(ores[nid])
+			if c < 0 or c > int(db.ore_node(String(nid)).charges):
+				errs.append("ore node %s charges %s out of range" % [nid, ores[nid]])
+			s.ore_charges[String(nid)] = c
+	var b = d.get("beacon")
+	if b != null:
+		if typeof(b) != TYPE_DICTIONARY:
+			errs.append("beacon invalid")
+		else:
+			var bp = array_to_vec(b.get("position"))
+			var loot := Inventory.new(db, 0)
+			var loot_errs := loot.load_array(b.get("loot", []) if typeof(b.get("loot")) == TYPE_ARRAY else [{}])
+			errs.append_array(loot_errs)
+			if bp == null:
+				errs.append("beacon position invalid")
+			if loot.is_empty() and loot_errs.is_empty():
+				errs.append("beacon has no loot")
+			if String(b.get("planet_id", "")) != planet_id:
+				errs.append("beacon planet %s unknown" % b.get("planet_id"))
+			if not db.is_valid_id(String(b.get("id", "")).replace("-", "_")):
+				errs.append("beacon id invalid")
+			s.beacon = {"id": String(b.get("id", "")), "planet_id": planet_id, "position": bp, "loot": loot.to_array()}
+	s.shortcut_open = d.get("shortcut_open") == true
+	var tr = d.get("trip")
+	if typeof(tr) != TYPE_DICTIONARY or typeof(tr.get("active")) != TYPE_BOOL:
+		errs.append("trip invalid")
+	else:
+		s.trip = {"active": tr.active, "role": String(tr.get("role", "")),
+			"started_ms": int(tr.get("started_ms", 0)), "routes": Array(tr.get("routes", []))}
+		if tr.active and not (ROLES.has(s.trip.role) or s.trip.role == "none"):
+			errs.append("trip role invalid")
+	var tl = d.get("trips")
+	if typeof(tl) != TYPE_ARRAY:
+		errs.append("trips invalid")
+	else:
+		for t in tl:
+			if typeof(t) != TYPE_DICTIONARY or not (ROLES.has(String(t.get("role", ""))) or t.get("role") == "none"):
+				errs.append("trip record invalid")
+			else:
+				s.trips.append(t.duplicate(true))
+	s.deaths = int(d.get("deaths", 0))
+	if not errs.is_empty():
+		return errs
+	# Commit.
+	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
+			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
+			"pet_creature_id", "pet_status", "pod_position", "ore_charges", "beacon",
+			"shortcut_open", "trip", "trips", "deaths"]:
+		set(prop, s.get(prop))
+	changed.emit("load")
+	return errs

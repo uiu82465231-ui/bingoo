@@ -1,0 +1,92 @@
+extends RefCounted
+## SaveV1: round trip, atomic write, corrupt / unsupported / invalid files are
+## rejected without touching the file or the running state. Uses a test-only
+## directory, never the player's profile save.
+
+const DIR := "user://test_saves"
+
+
+func run(t) -> void:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var svc := SaveService.new(DIR + "/round_trip.json")
+	svc.delete_save()
+
+	var s := GameState1B.new()
+	s.assign_role("follow", true)
+	s.set_location("planet")
+	s.bag.add("ore_violet", 1)
+	s.die(Vector3(1, 0, -5), Vector3(2, 0.6, -5), Vector3(0, 0.45, 16))
+	s.bag.add("ore_cyan", 2)
+	s.mine_hit("cyan_landing_a")
+	s.station.stored = 0
+	s.tick(3.5)
+	t.check(svc.save(s), "save writes", svc.last_error)
+	t.check(not FileAccess.file_exists(svc.path + ".tmp"), "temp file replaced atomically")
+	var data: Dictionary = svc.read().data
+	t.check(int(data.save_version) == 1 and data.scene_id == "forest_landing", "save_version 1 + scene id")
+
+	var loaded := GameState1B.new()
+	t.check(svc.load_into(loaded) == SaveService.Status.OK, "load OK", svc.last_error)
+	t.check(JSON.stringify(loaded.to_dict()) == JSON.stringify(s.to_dict()), "round trip is lossless")
+	t.check(loaded.pet_status == "in_pod" and loaded.beacon != null and loaded.ore_charges.cyan_landing_a == 1,
+		"pod, beacon and mined node restored")
+	# Loading twice into the same state does not duplicate anything.
+	svc.load_into(loaded)
+	t.check(loaded.bag.count("ore_cyan") == s.bag.count("ore_cyan") and loaded.beacon.loot.size() == s.beacon.loot.size(),
+		"second load does not duplicate items")
+
+	# Second save keeps a .bak of the previous snapshot.
+	s.tick(1.0)
+	svc.save(s)
+	t.check(FileAccess.file_exists(svc.path + ".bak"), "previous snapshot kept as .bak")
+
+	# Corrupt JSON.
+	_write(DIR + "/corrupt.json", "{\"save_version\": 1, \"bag\": [")
+	_expect_reject(t, DIR + "/corrupt.json", SaveService.Status.CORRUPT, "corrupt JSON")
+	# Unsupported version.
+	var future := data.duplicate(true)
+	future.save_version = 2
+	_write(DIR + "/future.json", JSON.stringify(future))
+	_expect_reject(t, DIR + "/future.json", SaveService.Status.UNSUPPORTED_VERSION, "save_version 2")
+	# Unknown IDs / cross-field problems.
+	var bad := data.duplicate(true)
+	bad.bag = [{"item_id": "ore_gold", "count": 1}]
+	bad.pet.status = "working"
+	bad.ore_nodes["violet_field_z"] = 1
+	_write(DIR + "/bad_ids.json", JSON.stringify(bad))
+	_expect_reject(t, DIR + "/bad_ids.json", SaveService.Status.INVALID, "unknown item/node + working pet without station")
+	var neg := data.duplicate(true)
+	neg.locker = [{"item_id": "ore_cyan", "count": -3}]
+	_write(DIR + "/negative.json", JSON.stringify(neg))
+	_expect_reject(t, DIR + "/negative.json", SaveService.Status.INVALID, "negative item count")
+	var pod := data.duplicate(true)
+	pod.pet.pod_position = null
+	_write(DIR + "/pod.json", JSON.stringify(pod))
+	_expect_reject(t, DIR + "/pod.json", SaveService.Status.INVALID, "in_pod without position")
+	# Fixture files checked into the repo.
+	for f in ["save_v1_corrupt.json", "save_v2_unsupported.json"]:
+		var copy: String = DIR + "/" + f
+		_write(copy, FileAccess.get_file_as_string("res://tests/fixtures/saves/" + f))
+		var st := SaveService.new(copy).load_into(GameState1B.new())
+		t.check(st != SaveService.Status.OK, "fixture %s rejected" % f, SaveService.status_name(st))
+	t.check(SaveService.new(DIR + "/missing.json").load_into(GameState1B.new()) == SaveService.Status.NO_SAVE, "missing save -> NO_SAVE")
+	for f in DirAccess.get_files_at(DIR):
+		DirAccess.remove_absolute(DIR + "/" + f)
+
+
+func _write(p: String, text: String) -> void:
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+func _expect_reject(t, p: String, want: SaveService.Status, label: String) -> void:
+	var before := FileAccess.get_file_as_string(p)
+	var state := GameState1B.new()
+	state.bag.add("battery", 1)
+	var snapshot := JSON.stringify(state.to_dict())
+	var svc := SaveService.new(p)
+	var got := svc.load_into(state)
+	t.check(got == want, "%s -> %s" % [label, SaveService.status_name(want)], "%s: %s" % [SaveService.status_name(got), svc.last_error])
+	t.check(FileAccess.get_file_as_string(p) == before, "%s: file left untouched" % label)
+	t.check(JSON.stringify(state.to_dict()) == snapshot, "%s: running state unchanged" % label)

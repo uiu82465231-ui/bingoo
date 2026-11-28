@@ -1,0 +1,60 @@
+@tool
+class_name ForestProp
+extends Node3D
+## Upright 2.5D prop from the 1B manifest (Y-billboard like the characters).
+## Visual only: collision is authored separately as Godot shapes, never derived
+## from the PNG size. Runs in the editor so the layout is visible there.
+
+@export var asset_key := "forest/fern":
+	set(v):
+		asset_key = v
+		_rebuild()
+@export var pixel_size := 0.01:
+	set(v):
+		pixel_size = v
+		_rebuild()
+@export var tint := Color(1, 1, 1, 1):
+	set(v):
+		tint = v
+		_rebuild()
+@export var flip := false:
+	set(v):
+		flip = v
+		_rebuild()
+## Lying-flat props (none in 1B yet) would use false.
+@export var upright := true
+@export var shaded := true
+@export var cast_shadow := true
+
+var sprite: Sprite3D
+
+
+func _ready() -> void:
+	_rebuild()
+
+
+func _rebuild() -> void:
+	if not is_inside_tree():
+		return
+	var m := SpriteManifest.load_phase_1b()
+	if not m.is_valid() or not m.has_asset(asset_key):
+		return
+	if sprite == null:
+		sprite = get_node_or_null("Sprite") as Sprite3D
+	if sprite == null:
+		sprite = Sprite3D.new()
+		sprite.name = "Sprite"
+		add_child(sprite)   # not owned: rebuilt at runtime, never saved
+	sprite.texture = m.texture(asset_key)
+	sprite.offset = m.sprite_offset(asset_key)
+	sprite.pixel_size = pixel_size
+	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y if upright else BaseMaterial3D.BILLBOARD_DISABLED
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sprite.shaded = shaded
+	sprite.double_sided = true
+	sprite.modulate = tint
+	sprite.flip_h = flip
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Same 45° compensation as the characters (camera pitch is fixed in 1B).
+	sprite.scale = Vector3(1.0, 1.0 / cos(deg_to_rad(45.0)), 1.0) if upright else Vector3.ONE

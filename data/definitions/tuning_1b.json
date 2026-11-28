@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "bag_slots": 3,
+  "starting_tools": [ "mining_tool", "flashlight" ],
+  "station": {
+    "id": "battery_station",
+    "first_unit_ms": 8000,
+    "period_ms": 18000,
+    "capacity": 3
+  },
+  "flashlight": {
+    "capacity_s": 40.0,
+    "start_s": 12.0,
+    "drain_per_s": 1.0,
+    "battery_charge_s": 25.0
+  },
+  "mining": {
+    "range_m": 1.8,
+    "max_height_diff_m": 1.0,
+    "facing_dot": 0.3,
+    "hit_ms": 250,
+    "total_ms": 510
+  },
+  "interaction_range_m": 1.8,
+  "thorns": {
+    "damage": 1,
+    "damage_interval_s": 1.2,
+    "slow_factor": 0.45
+  },
+  "pet": {
+    "creature_id": "glow_pet",
+    "instance_id": "lumen_01",
+    "gate_range_m": 3.5,
+    "light_channel_s": 0.3
+  },
+  "death": {
+    "down_s": 1.2
+  },
+  "ore_nodes": {
+    "cyan_landing_a": { "item_id": "ore_cyan", "charges": 2 },
+    "cyan_landing_b": { "item_id": "ore_cyan", "charges": 2 },
+    "cyan_detour_a": { "item_id": "ore_cyan", "charges": 2 },
+    "violet_field_a": { "item_id": "ore_violet", "charges": 2 },
+    "violet_field_b": { "item_id": "ore_violet", "charges": 2 }
+  }
+}

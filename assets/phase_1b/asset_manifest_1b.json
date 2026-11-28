@@ -1,0 +1,708 @@
+{
+  "version": 1,
+  "phase": "1B",
+  "base_facing": {
+    "player": "screen_right",
+    "pet": "screen_right"
+  },
+  "assets": {
+    "player/mine_01": {
+      "path": "assets/frames/player/mine_01.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        232
+      ]
+    },
+    "player/mine_02": {
+      "path": "assets/frames/player/mine_02.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        232
+      ]
+    },
+    "player/mine_03": {
+      "path": "assets/frames/player/mine_03.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        232
+      ]
+    },
+    "player/mine_04": {
+      "path": "assets/frames/player/mine_04.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        232
+      ]
+    },
+    "player/recover_01": {
+      "path": "assets/frames/player/recover_01.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        232
+      ]
+    },
+    "player/recover_02": {
+      "path": "assets/frames/player/recover_02.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        232
+      ]
+    },
+    "player/down_01": {
+      "path": "assets/frames/player/down_01.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        232
+      ]
+    },
+    "player/revive_01": {
+      "path": "assets/frames/player/revive_01.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        232
+      ]
+    },
+    "pet/hover_01": {
+      "path": "assets/frames/pet/hover_01.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "pet/hover_02": {
+      "path": "assets/frames/pet/hover_02.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "pet/follow_01": {
+      "path": "assets/frames/pet/follow_01.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "pet/follow_02": {
+      "path": "assets/frames/pet/follow_02.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "pet/light_01": {
+      "path": "assets/frames/pet/light_01.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "pet/light_02": {
+      "path": "assets/frames/pet/light_02.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "pet/work_01": {
+      "path": "assets/frames/pet/work_01.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "pet/rest_01": {
+      "path": "assets/frames/pet/rest_01.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "ship/hull": {
+      "path": "assets/frames/ship/hull.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "ship/roof": {
+      "path": "assets/frames/ship/roof.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        256
+      ]
+    },
+    "ship/deck": {
+      "path": "assets/frames/ship/deck.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        256
+      ]
+    },
+    "ship/ramp": {
+      "path": "assets/frames/ship/ramp.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        256
+      ]
+    },
+    "ship/battery_station": {
+      "path": "assets/frames/ship/battery_station.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "ship/cargo_locker": {
+      "path": "assets/frames/ship/cargo_locker.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "ship/clone_bay": {
+      "path": "assets/frames/ship/clone_bay.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "ship/stasis_pod": {
+      "path": "assets/frames/ship/stasis_pod.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "forest/fern": {
+      "path": "assets/frames/forest/fern.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "forest/fungal_stump": {
+      "path": "assets/frames/forest/fungal_stump.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "forest/rock": {
+      "path": "assets/frames/forest/rock.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "forest/forest_soil": {
+      "path": "assets/frames/forest/forest_soil.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        256
+      ]
+    },
+    "forest/ore_cyan": {
+      "path": "assets/frames/forest/ore_cyan.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "forest/ore_violet": {
+      "path": "assets/frames/forest/ore_violet.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "forest/beacon": {
+      "path": "assets/frames/forest/beacon.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "forest/drop_crate": {
+      "path": "assets/frames/forest/drop_crate.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "set/canopy_tree": {
+      "path": "assets/frames/set/canopy_tree.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "set/pond_water": {
+      "path": "assets/frames/set/pond_water.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        256
+      ]
+    },
+    "set/shortcut_closed": {
+      "path": "assets/frames/set/shortcut_closed.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "set/shortcut_open": {
+      "path": "assets/frames/set/shortcut_open.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "set/trail_marker": {
+      "path": "assets/frames/set/trail_marker.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "set/glow_mushrooms": {
+      "path": "assets/frames/set/glow_mushrooms.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "set/route_lantern": {
+      "path": "assets/frames/set/route_lantern.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "set/pond_edge": {
+      "path": "assets/frames/set/pond_edge.png",
+      "canvas_px": [
+        512,
+        512
+      ],
+      "pivot_px": [
+        256,
+        452
+      ]
+    },
+    "fx/mining_spark_01": {
+      "path": "assets/frames/fx/mining_spark_01.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "fx/mining_spark_02": {
+      "path": "assets/frames/fx/mining_spark_02.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "fx/recover_ring_01": {
+      "path": "assets/frames/fx/recover_ring_01.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "fx/recover_ring_02": {
+      "path": "assets/frames/fx/recover_ring_02.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "fx/icon_ore_cyan": {
+      "path": "assets/frames/fx/icon_ore_cyan.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "fx/icon_ore_violet": {
+      "path": "assets/frames/fx/icon_ore_violet.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "fx/icon_battery": {
+      "path": "assets/frames/fx/icon_battery.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    },
+    "fx/icon_beacon": {
+      "path": "assets/frames/fx/icon_beacon.png",
+      "canvas_px": [
+        256,
+        256
+      ],
+      "pivot_px": [
+        128,
+        128
+      ]
+    }
+  },
+  "animations": {
+    "player_mine": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "player/mine_01",
+          "duration_ms": 80
+        },
+        {
+          "asset": "player/mine_02",
+          "duration_ms": 170
+        },
+        {
+          "asset": "player/mine_03",
+          "duration_ms": 90
+        },
+        {
+          "asset": "player/mine_04",
+          "duration_ms": 170
+        }
+      ]
+    },
+    "player_recover": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "player/recover_01",
+          "duration_ms": 150
+        },
+        {
+          "asset": "player/recover_02",
+          "duration_ms": 190
+        }
+      ]
+    },
+    "player_down": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "player/down_01",
+          "duration_ms": 320
+        }
+      ]
+    },
+    "player_revive": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "player/revive_01",
+          "duration_ms": 270
+        }
+      ]
+    },
+    "pet_hover": {
+      "loop": true,
+      "frames": [
+        {
+          "asset": "pet/hover_01",
+          "duration_ms": 220
+        },
+        {
+          "asset": "pet/hover_02",
+          "duration_ms": 220
+        }
+      ]
+    },
+    "pet_follow": {
+      "loop": true,
+      "frames": [
+        {
+          "asset": "pet/follow_01",
+          "duration_ms": 135
+        },
+        {
+          "asset": "pet/follow_02",
+          "duration_ms": 135
+        }
+      ]
+    },
+    "pet_light": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "pet/light_01",
+          "duration_ms": 90
+        },
+        {
+          "asset": "pet/light_02",
+          "duration_ms": 210
+        }
+      ]
+    },
+    "pet_work": {
+      "loop": true,
+      "frames": [
+        {
+          "asset": "pet/work_01",
+          "duration_ms": 320
+        }
+      ]
+    },
+    "pet_rest": {
+      "loop": true,
+      "frames": [
+        {
+          "asset": "pet/rest_01",
+          "duration_ms": 500
+        }
+      ]
+    },
+    "vfx_mining": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "fx/mining_spark_01",
+          "duration_ms": 65
+        },
+        {
+          "asset": "fx/mining_spark_02",
+          "duration_ms": 100
+        }
+      ]
+    },
+    "vfx_recover": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "fx/recover_ring_01",
+          "duration_ms": 80
+        },
+        {
+          "asset": "fx/recover_ring_02",
+          "duration_ms": 140
+        }
+      ]
+    }
+  },
+  "timing_source": "gameplay_state",
+  "events": {
+    "mine_impact": {
+      "at_ms": 250,
+      "animation": "vfx_mining"
+    },
+    "recovery_confirmed": {
+      "animation": "vfx_recover"
+    },
+    "shortcut_activated": {
+      "animation": "pet_light"
+    },
+    "work_active": {
+      "animation": "pet_work"
+    }
+  },
+  "icons": {
+    "ore_cyan": "fx/icon_ore_cyan",
+    "ore_violet": "fx/icon_ore_violet",
+    "battery": "fx/icon_battery",
+    "beacon": "fx/icon_beacon"
+  },
+  "reuse_from_phase_1a": [
+    "player_idle",
+    "player_walk",
+    "player_dash",
+    "player_shoot",
+    "player_hit",
+    "enemy_*",
+    "vfx_muzzle",
+    "vfx_impact",
+    "vfx_dash"
+  ]
+}

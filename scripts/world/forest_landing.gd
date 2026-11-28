@@ -1,0 +1,707 @@
+class_name ForestLanding
+extends Node3D
+## Phase 1B vertical slice controller. GameState1B owns every rule and value;
+## this node reads input, runs gameplay timers on physics delta, and renders
+## the state into the scene (pet, gate, ores, roof, Beacon/Pod, HUD).
+
+const ROLE_ORDER := ["follow", "work"]
+
+## Save file used by the game. Tests point this at a throwaway path.
+@export var save_path := SaveService.DEFAULT_PATH
+@export var load_save_on_start := true
+@export var autosave := true
+@export var enemy_ai_enabled := true
+@export var hide_os_cursor := true
+
+var state: GameState1B
+var saver: SaveService
+## True when the save on disk could not be loaded; autosave stays off so the
+## original file is preserved until the player chooses New game (F9).
+var save_locked := false
+var load_status := SaveService.Status.NO_SAVE
+
+var interact_target: Interactable
+var mining: MiningAction
+var mining_node: OreNode
+var last_safe_position := Vector3.ZERO
+var dying := false
+
+var _down_left := 0.0
+var _revive_left := 0.0
+var _recover_left := 0.0
+var _gate_channel := 0.0
+var _thorn_cooldown := 0.0
+var _last_hp := 0
+var _web_debug_left := 0.0
+var _sim_actions: Array[StringName] = []
+var _sparks: SpriteFrames
+var _db: ContentDB
+
+@onready var player: PlayerController = $Player
+@onready var pet: PetController = $Pet
+@onready var enemy: PrototypeEnemy = $Enemy
+@onready var camera_rig: CameraRig = $CameraRig
+@onready var hud: Hud1B = $HUD
+@onready var interior: ShipInterior = $Level/Ship/Interior
+@onready var gate: ShortcutGate = $Level/Shortcut/Gate
+@onready var lever: Interactable = $Level/Shortcut/Lever
+@onready var spawn: Marker3D = $Markers/Spawn
+@onready var clone_bay: Marker3D = $Markers/CloneBay
+@onready var pet_pad: Marker3D = $Markers/PetPad
+@onready var pet_work: Marker3D = $Level/Ship/BatteryStation/PetWork
+@onready var station_leds: Node3D = $Level/Ship/BatteryStation/Leds
+@onready var field_markers: Node3D = $FieldMarkers
+
+var beacon_marker: FieldMarker
+var pod_marker: FieldMarker
+var _route_zones: Array[Node3D] = []
+
+
+func _enter_tree() -> void:
+	InputSetup.ensure_actions()
+
+
+func _ready() -> void:
+	_db = ContentDB.load_default()
+	if not _db.is_valid():
+		push_error("1B content invalid: %s" % ", ".join(_db.errors))
+	state = GameState1B.new(_db)
+	saver = SaveService.new(save_path)
+	var m := SpriteManifest.load_phase_1b()
+	player.set_camera(camera_rig.camera)
+	player.visual.add_animations(m, ["player_mine", "player_recover", "player_down", "player_revive"], "player_")
+	player.downed.connect(_on_player_downed)
+	_sparks = m.build_sprite_frames(["vfx_mining"], "vfx_")
+	pet.setup(player, pet_pad, pet_work, camera_rig.camera)
+	var patrol: Array[Vector3] = []
+	for c in $Markers/EnemyPatrol.get_children():
+		patrol.append((c as Node3D).global_position)
+	enemy.setup(player, camera_rig.camera)
+	enemy.reset_at(patrol[0], patrol)
+	enemy.ai_enabled = enemy_ai_enabled
+	# Web automation/playtest switch: ?noenemy pauses the bug (like 1A's P key).
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("window.location.search", true)
+		if typeof(q) == TYPE_STRING and String(q).contains("noenemy"):
+			enemy.ai_enabled = false
+	for z in [$Level/Shortcut/RouteShortcut, $Level/Detour/RouteDetour]:
+		_route_zones.append(z)
+	if load_save_on_start and saver.has_save():
+		load_game(true)
+	else:
+		_apply_world()
+	if hide_os_cursor and DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+
+# --- Save / load ---------------------------------------------------------
+
+func save_game(reason := "") -> bool:
+	if save_locked:
+		hud.show_toast("Save is locked: the file on disk could not be loaded. F9 starts a new save.", 4.0)
+		return false
+	_sync_player_into_state()
+	var ok := saver.save(state)
+	if not ok:
+		hud.show_toast("Save failed: %s" % saver.last_error, 4.0)
+	elif reason == "manual":
+		hud.show_toast("Game saved", 1.5)
+	return ok
+
+
+func _autosave(reason: String) -> void:
+	if autosave:
+		save_game(reason)
+
+
+## Load from disk. On any failure the running game and the file stay as they
+## are; at boot a failed load also locks autosave to protect the file.
+func load_game(at_boot := false) -> SaveService.Status:
+	var fresh := GameState1B.new(_db)
+	load_status = saver.load_into(fresh)
+	if load_status == SaveService.Status.OK:
+		state = fresh
+		save_locked = false
+		_apply_world()
+		hud.show_toast("Save loaded", 1.5)
+	else:
+		if at_boot:
+			save_locked = true
+			_apply_world()
+		hud.show_toast("Could not load save (%s): %s. File kept unchanged. F9 = new game." % [
+			SaveService.status_name(load_status), saver.last_error.left(90)], 6.0)
+	return load_status
+
+
+## F9. A rejected file is moved aside (".rejected"), never silently deleted.
+func new_game() -> void:
+	if save_locked and FileAccess.file_exists(saver.path):
+		DirAccess.rename_absolute(saver.path, saver.path + ".rejected")
+	save_locked = false
+	state = GameState1B.new(_db)
+	_apply_world()
+	_autosave("new")
+	hud.show_toast("New game", 1.5)
+
+
+func _sync_player_into_state() -> void:
+	state.hp = player.hp
+	state.checkpoint_position = player.global_position if state.location == "ship" else last_safe_position
+	if dying:
+		state.checkpoint_position = clone_bay.global_position
+
+
+## Make the scene match `state` (load, new game, death).
+func _apply_world() -> void:
+	mining = null
+	mining_node = null
+	dying = false
+	_down_left = 0.0
+	_revive_left = 0.0
+	_recover_left = 0.0
+	player.movement_locked = false
+	player.visual.set_override(&"")
+	var pos := state.checkpoint_position
+	if pos == Vector3.ZERO:
+		pos = spawn.global_position
+	player.reset_to(pos)
+	player.hp = state.hp
+	player.health_changed.emit(player.hp, player.max_hp)
+	_last_hp = player.hp
+	last_safe_position = pos
+	player.set_flashlight(state.flashlight_on)
+	pet.set_status(state.pet_status, true)
+	gate.set_open(state.shortcut_open)
+	for n in get_tree().get_nodes_in_group("ore_nodes"):
+		var ore := n as OreNode
+		ore.show_charges(int(state.ore_charges.get(ore.target_id, 0)))
+	_sync_field_markers()
+	interior.update_roof(player.global_position)
+	camera_rig.snap_to_target()
+
+
+# --- Per frame -----------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if dying:
+		_tick_death(delta)
+		_publish(delta)
+		return
+	var ev := state.tick(delta)
+	if ev.produced > 0:
+		hud.show_toast("Battery station: %d cell(s) ready" % state.station.stored, 2.0)
+	if ev.flashlight_empty:
+		hud.show_toast("Flashlight empty. Q inserts a cell; the station makes more.", 3.0)
+	if player.flashlight_on != state.flashlight_on:
+		player.set_flashlight(state.flashlight_on)
+
+	var ppos := player.global_position
+	var trip_was_active: bool = state.trip.active
+	state.set_location("ship" if interior.on_ship(ppos) else "planet")
+	if not trip_was_active and state.trip.active:
+		var job := state.pet_role()
+		hud.show_toast("Trip %d started · Lumen: %s" % [state.trips.size() + 1,
+			"no job (resting on ship)" if job == "none" else job.to_upper()], 2.5)
+	for z in _route_zones:
+		if _in_box(z, ppos):
+			state.note_route(String(z.get_meta("route")))
+	interior.update_roof(ppos)
+
+	_tick_thorns(delta)
+	_tick_gate(delta)
+	_tick_mining(delta)
+	_tick_recover(delta)
+	_track_safe_position()
+	if pet.status != state.pet_status:
+		pet.set_status(state.pet_status)
+	_update_leds()
+	_handle_input()
+	_update_interaction()
+	_last_hp = player.hp
+	_publish(delta)
+
+
+func _process(_delta: float) -> void:
+	hud.set_reticle(get_viewport().get_mouse_position(), player.aim_blocked)
+	hud.refresh(state, player, _prompt_text(), "pos %.1f %.1f %.1f · %s · FPS %d" % [
+		player.global_position.x, player.global_position.y, player.global_position.z,
+		state.location, Engine.get_frames_per_second()])
+
+
+func _in_box(n: Node3D, p: Vector3) -> bool:
+	var size: Vector3 = n.get_meta("size", Vector3.ONE)
+	var l := n.global_transform.affine_inverse() * p
+	return absf(l.x) <= size.x * 0.5 and absf(l.z) <= size.z * 0.5
+
+
+func _track_safe_position() -> void:
+	if not player.is_on_floor():
+		return
+	for t in get_tree().get_nodes_in_group("thorns"):
+		if (t as ThornPatch).contains(player.global_position):
+			return
+	last_safe_position = player.global_position
+
+
+# --- Thorns (flashlight) ---------------------------------------------------
+
+func _tick_thorns(delta: float) -> void:
+	_thorn_cooldown = maxf(0.0, _thorn_cooldown - delta)
+	var in_unlit := false
+	for t in get_tree().get_nodes_in_group("thorns"):
+		var patch := t as ThornPatch
+		var lit := patch.is_lit_by(player.flashlight, state.flashlight_on)
+		patch.set_lit(lit)
+		if not lit and patch.contains(player.global_position):
+			in_unlit = true
+	player.speed_scale = float(_db.tune("thorns.slow_factor", 0.45)) if in_unlit else 1.0
+	if in_unlit and _thorn_cooldown <= 0.0 and not player.is_down:
+		_thorn_cooldown = float(_db.tune("thorns.damage_interval_s", 1.2))
+		player.take_hit(int(_db.tune("thorns.damage", 1)), player.global_position)
+		hud.show_toast("Thorns! Shine the flashlight on them to make them curl back.", 2.0)
+
+
+# --- Shortcut gate (Lumen's light) ---------------------------------------------
+
+func _tick_gate(delta: float) -> void:
+	if gate.is_open != state.shortcut_open:
+		gate.set_open(state.shortcut_open)
+	if state.shortcut_open or state.pet_status != GameState1B.STATUS_FOLLOWING:
+		_gate_channel = 0.0
+		return
+	var d := Vector2(pet.global_position.x - gate.global_position.x, pet.global_position.z - gate.global_position.z).length()
+	if d <= float(_db.tune("pet.gate_range_m", 3.5)):
+		if _gate_channel == 0.0:
+			pet.play_light()
+		_gate_channel += delta
+		if _gate_channel >= float(_db.tune("pet.light_channel_s", 0.3)):
+			open_shortcut("pet")
+	else:
+		_gate_channel = 0.0
+
+
+func open_shortcut(by: String) -> void:
+	state.shortcut_open = true
+	gate.set_open(true, by)
+	hud.show_toast("Lumen's light opened the shortcut" if by == "pet" else "Vine lever pulled: shortcut open", 2.5)
+
+
+# --- Mining --------------------------------------------------------------
+
+func start_mining(ore: OreNode) -> void:
+	if mining != null:
+		return
+	mining = MiningAction.new(ore.target_id, float(_db.tune("mining.hit_ms", 250)), float(_db.tune("mining.total_ms", 510)))
+	mining_node = ore
+	player.movement_locked = true
+	player.velocity = Vector3.ZERO
+	player.visual.set_override(&"mine")
+
+
+func _tick_mining(delta: float) -> void:
+	if mining == null:
+		return
+	# Cancel before the strike: hit by an enemy/thorns, out of range, or moving away.
+	var hurt := player.hp < _last_hp
+	var out_of_range := mining_node == null or mining_node.distance_from(player.global_position) > mining_node.range_m + 0.4
+	var moving := _move_input().length() > 0.3
+	if (hurt or out_of_range or moving) and mining.cancel():
+		hud.show_toast("Mining interrupted", 1.2)
+		_end_mining()
+		return
+	var r := mining.tick(delta)
+	if r == MiningAction.Result.HIT:
+		var res := state.mine_hit(mining.node_id)
+		_spawn_spark(mining_node.global_position + Vector3(0, 0.55, 0.35))
+		if res == "":
+			var item := String(_db.ore_node(mining.node_id).item_id)
+			hud.show_toast("+1 %s" % _db.item(item).get("name", item), 1.2)
+		else:
+			hud.show_toast(res, 1.5)
+		mining_node.show_charges(int(state.ore_charges.get(mining.node_id, 0)))
+	if mining.finished:
+		_end_mining()
+
+
+func _end_mining() -> void:
+	mining = null
+	mining_node = null
+	player.movement_locked = false
+	player.visual.set_override(&"")
+
+
+func _spawn_spark(at: Vector3) -> void:
+	var fx := AnimatedSprite3D.new()
+	SpriteFx.configure_fx(fx, true, 0.006)
+	fx.sprite_frames = _sparks
+	fx.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	fx.no_depth_test = true
+	fx.render_priority = 8
+	add_child(fx)
+	fx.global_position = at
+	fx.animation_finished.connect(fx.queue_free)
+	fx.play(&"mining")
+
+
+# --- Recover pose ----------------------------------------------------------
+
+func _play_recover_pose() -> void:
+	_recover_left = 0.34
+	player.movement_locked = true
+	player.visual.set_override(&"recover")
+
+
+func _tick_recover(delta: float) -> void:
+	if _recover_left <= 0.0:
+		return
+	_recover_left -= delta
+	if _recover_left <= 0.0:
+		player.movement_locked = false
+		player.visual.set_override(&"")
+
+
+# --- Death (Standard) ------------------------------------------------------
+
+func _on_player_downed() -> void:
+	if dying:
+		return
+	if mining:
+		mining.cancel()
+		_end_mining()
+	dying = true
+	_down_left = float(_db.tune("death.down_s", 1.2))
+	player.movement_locked = true
+	player.visual.set_override(&"down")
+	hud.show_toast("You went down...", 1.5)
+
+
+func _tick_death(delta: float) -> void:
+	if _down_left > 0.0:
+		_down_left -= delta
+		if _down_left <= 0.0:
+			_finish_death()
+		return
+	if _revive_left > 0.0:
+		_revive_left -= delta
+		if _revive_left <= 0.0:
+			dying = false
+			player.movement_locked = false
+			player.visual.set_override(&"")
+
+
+func _finish_death() -> void:
+	var pet_ground := _ground_point(pet.global_position)
+	var result := state.die(last_safe_position, pet_ground, clone_bay.global_position)
+	player.reset_to(clone_bay.global_position)
+	_last_hp = player.hp
+	player.set_flashlight(false)
+	pet.set_status(state.pet_status, true)
+	_sync_field_markers()
+	interior.update_roof(player.global_position)
+	camera_rig.snap_to_target()
+	player.movement_locked = true
+	player.visual.set_override(&"revive")
+	_revive_left = 0.27
+	var msg := "Revived at the Clone Bay with your basic tools."
+	match result.beacon:
+		"created":
+			msg += " Field items dropped in a Beacon."
+		"kept":
+			msg += " Your old Beacon is still out there, so this run's items stay with you."
+	if result.pod:
+		msg += " Lumen is safe in a stasis pod where you fell."
+	hud.show_toast(msg, 6.0)
+	_autosave("death")
+
+
+func _ground_point(p: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 6.0, ShotResolver.LAYER_WORLD)
+	var r := space.intersect_ray(q)
+	if r.is_empty() or r.normal.y < 0.7:
+		return last_safe_position
+	return r.position
+
+
+func _sync_field_markers() -> void:
+	if state.beacon != null:
+		if beacon_marker == null:
+			beacon_marker = FieldMarker.new()
+			beacon_marker.name = "Beacon"
+			beacon_marker.kind = "beacon"
+			beacon_marker.asset_key = "forest/beacon"
+			beacon_marker.light_color = Color(0.5, 1.0, 0.8)
+			beacon_marker.prompt = "Recover Beacon"
+			field_markers.add_child(beacon_marker)
+		beacon_marker.global_position = state.beacon.position
+		var n := 0
+		for s in state.beacon.loot:
+			n += int(s.count)
+		beacon_marker.set_text("BEACON · %d" % n)
+	elif beacon_marker != null:
+		beacon_marker.queue_free()
+		beacon_marker = null
+	if state.pod_position != null:
+		if pod_marker == null:
+			pod_marker = FieldMarker.new()
+			pod_marker.name = "Pod"
+			pod_marker.kind = "pod"
+			pod_marker.asset_key = "ship/stasis_pod"
+			pod_marker.light_color = Color(1.0, 0.7, 0.35)
+			pod_marker.prompt = "Open stasis pod (Lumen)"
+			field_markers.add_child(pod_marker)
+		pod_marker.global_position = state.pod_position
+		pod_marker.set_text("POD · LUMEN")
+	elif pod_marker != null:
+		pod_marker.queue_free()
+		pod_marker = null
+
+
+# --- Input & interaction ---------------------------------------------------
+
+## Test hook: queue an action as if its key had just been pressed.
+func sim_press(action: StringName) -> void:
+	_sim_actions.append(action)
+
+
+func _pressed(action: StringName) -> bool:
+	return _sim_actions.has(action) or Input.is_action_just_pressed(action)
+
+
+func _move_input() -> Vector2:
+	if player.use_sim_input:
+		return player.sim_move
+	return Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+
+
+func _handle_input() -> void:
+	if _pressed(&"flashlight"):
+		var want := not state.flashlight_on
+		var on := state.set_flashlight(want)
+		player.set_flashlight(on)
+		if want and not on:
+			hud.show_toast("Flashlight empty. Get cells at the battery station (Work) or craft one (C).", 3.0)
+	if _pressed(&"use_battery"):
+		if state.use_battery():
+			hud.show_toast("Cell inserted: flashlight %ds" % int(state.flashlight_charge), 1.5)
+		else:
+			hud.show_toast("No cell to insert" if state.bag.count("battery") == 0 else "Flashlight already full", 1.5)
+	if _pressed(&"save_game"):
+		save_game("manual")
+	if _pressed(&"load_game"):
+		load_game()
+	if _pressed(&"new_game"):
+		new_game()
+	if _pressed(&"craft"):
+		craft_at_station()
+	if _pressed(&"interact"):
+		interact()
+	_sim_actions.clear()
+
+
+func craft_at_station() -> void:
+	var st := get_node("Level/Ship/BatteryStation/Use") as Interactable
+	if not st.can_use_from(player.global_position, player.aim_dir):
+		hud.show_toast("Craft at the battery station", 1.5)
+		return
+	var err := state.craft("craft_battery")
+	if err == "":
+		hud.show_toast("Crafted 1 battery cell from 2 cyan ore", 2.0)
+		_autosave("craft")
+	else:
+		hud.show_toast(err, 1.5)
+
+
+func _update_interaction() -> void:
+	interact_target = null
+	if mining != null or player.movement_locked:
+		return
+	var best_d := INF
+	for n in get_tree().get_nodes_in_group("interactables"):
+		var it := n as Interactable
+		if it == null or not it.can_use_from(player.global_position, player.aim_dir):
+			continue
+		if it.kind == "gate_lever" and player.global_position.z > gate.global_position.z - 0.3:
+			continue
+		# Prefer what you aim at: distance shrinks by up to 40% when facing it.
+		var d := it.distance_from(player.global_position)
+		var to := it.global_position - player.global_position
+		to.y = 0.0
+		if to.length() > 0.05:
+			d *= 1.0 - 0.4 * maxf(0.0, player.aim_dir.dot(to.normalized()))
+		if d < best_d:
+			best_d = d
+			interact_target = it
+
+
+func _prompt_text() -> String:
+	if mining != null:
+		return "Mining..."
+	if interact_target == null:
+		return ""
+	match interact_target.kind:
+		"station":
+			var s := state.station
+			if s.stored > 0:
+				return "[E] Take %d battery cell(s)   [C] Craft cell (2 cyan)" % s.stored
+			return "[C] Craft cell (2 cyan)   Station: %s" % ("working" if s.running else "needs Lumen on Work")
+		"locker":
+			return "[E] Deposit ore in cargo"
+		"pet_pad":
+			return "[E] Set Lumen to %s (now: %s)" % [_next_role().to_upper(), state.pet_role().to_upper()]
+		"gate_lever":
+			return "[E] Pull vine lever (open shortcut)"
+		"beacon":
+			return "[E] Recover Beacon items"
+		"pod":
+			return "[E] Open stasis pod"
+	return "[E] %s" % interact_target.prompt
+
+
+func _next_role() -> String:
+	return "work" if state.pet_status == GameState1B.STATUS_FOLLOWING else "follow"
+
+
+func interact() -> void:
+	if interact_target == null:
+		return
+	var it := interact_target
+	match it.kind:
+		"ore":
+			start_mining(it as OreNode)
+		"station":
+			var got := state.collect_station()
+			if got > 0:
+				hud.show_toast("Took %d battery cell(s)" % got, 1.5)
+				_autosave("collect")
+			elif state.station.stored > 0:
+				hud.show_toast("Bag full: cells stay at the station", 2.0)
+			else:
+				hud.show_toast("No cells yet. Lumen on Work makes them; C crafts one from 2 cyan.", 2.5)
+		"locker":
+			var r := state.deposit()
+			if r.moved.is_empty():
+				hud.show_toast("Nothing to deposit (bring ore)", 1.5)
+			elif r.trip_completed:
+				var t: Dictionary = state.trips[-1]
+				hud.show_toast("Trip %d complete: %s via %s in %ds" % [state.trips.size(), String(t.role).to_upper(),
+					"/".join(t.routes) if not t.routes.is_empty() else "open ground", int(t.duration_ms / 1000)], 5.0)
+				_autosave("trip")
+			else:
+				hud.show_toast("Deposited ore", 1.5)
+				_autosave("deposit")
+		"pet_pad":
+			var role := _next_role()
+			var err := state.assign_role(role, state.location == "ship")
+			if err != "":
+				hud.show_toast(err, 2.0)
+			else:
+				pet.set_status(state.pet_status)
+				gate.set_open(state.shortcut_open)
+				hud.show_toast("Lumen: %s" % ("FOLLOW. Its mint light opens the dark shortcut; the station stops."
+					if role == "follow" else "WORK. It makes battery cells for your flashlight; the shortcut stays sealed."), 4.0)
+				_autosave("role")
+		"gate_lever":
+			if not state.shortcut_open:
+				open_shortcut("lever")
+		"beacon":
+			var rec := state.recover_beacon()
+			_play_recover_pose()
+			if beacon_marker:
+				beacon_marker.play_recover()
+			if rec.cleared:
+				hud.show_toast("Beacon recovered", 2.0)
+			elif rec.moved.is_empty():
+				hud.show_toast("Bag full: nothing taken. Beacon keeps %d item(s)" % rec.remaining, 2.5)
+			else:
+				hud.show_toast("Bag full: took what fits, Beacon keeps %d item(s)" % rec.remaining, 2.5)
+			_sync_field_markers()
+			_autosave("beacon")
+		"pod":
+			if state.release_pod():
+				_play_recover_pose()
+				if pod_marker:
+					pod_marker.play_recover()
+				pet.set_status(state.pet_status, true)
+				hud.show_toast("Lumen is back and following you", 2.0)
+				_sync_field_markers()
+				_autosave("pod")
+
+
+func _update_leds() -> void:
+	for i in station_leds.get_child_count():
+		var led := station_leds.get_child(i) as MeshInstance3D
+		var mat := led.material_override as StandardMaterial3D
+		if mat == null:
+			mat = StandardMaterial3D.new()
+			mat.emission_enabled = true
+			led.material_override = mat
+		var lit := i < state.station.stored
+		var c := Color(0.4, 1.0, 0.6) if lit else (Color(1.0, 0.6, 0.2) if state.station.running else Color(0.25, 0.25, 0.3))
+		mat.albedo_color = c
+		mat.emission = c
+		mat.emission_energy_multiplier = 2.5 if lit else (0.8 if state.station.running else 0.1)
+
+
+# --- Web / automation ------------------------------------------------------
+
+func debug_state() -> Dictionary:
+	var cam := camera_rig.camera
+	var points := {}
+	var screen := {}
+	for n in get_tree().get_nodes_in_group("interactables"):
+		var it := n as Interactable
+		var key := it.target_id if it.target_id != "" else it.kind
+		if it.kind == "beacon" or it.kind == "pod":
+			key = it.kind
+		points[key] = _vec(it.global_position)
+		screen[key] = _v2(cam.unproject_position(it.global_position + Vector3.UP * 0.5))
+	return {
+		"pos": _vec(player.global_position),
+		"screen": _v2(cam.unproject_position(player.global_position + Vector3.UP * 0.9)),
+		"hp": player.hp,
+		"location": state.location,
+		"roof_visible": interior.roof.visible if interior.roof else null,
+		"pet": state.pet_status,
+		"pet_pos": _vec(pet.global_position),
+		"pet_anim": String(pet.current_animation()),
+		"station": state.station.to_dict(),
+		"flashlight": {"on": state.flashlight_on, "charge": snappedf(state.flashlight_charge, 0.1)},
+		"bag": state.bag.to_array(),
+		"locker": state.locker.to_array(),
+		"trips": state.trips,
+		"trip": state.trip,
+		"shortcut_open": state.shortcut_open,
+		"beacon": state.beacon != null,
+		"pod": state.pod_position != null,
+		"objective": state.objective(),
+		"prompt": _prompt_text(),
+		"toast": hud.toast_text(),
+		"anim": String(player.visual.current),
+		"dying": dying,
+		"mining": mining != null,
+		"save_locked": save_locked,
+		"points": points,
+		"points_screen": screen,
+		"enemy_ai": enemy.ai_enabled,
+		"game_time_s": snappedf(state.game_time_ms / 1000.0, 0.1),
+		"fps": Engine.get_frames_per_second(),
+	}
+
+
+func _vec(v: Vector3) -> Array:
+	return [snappedf(v.x, 0.01), snappedf(v.y, 0.01), snappedf(v.z, 0.01)]
+
+
+func _v2(v: Vector2) -> Array:
+	return [snappedf(v.x, 0.1), snappedf(v.y, 0.1)]
+
+
+func _publish(delta: float) -> void:
+	if not OS.has_feature("web"):
+		return
+	_web_debug_left -= delta
+	if _web_debug_left > 0.0:
+		return
+	_web_debug_left = 0.2
+	JavaScriptBridge.eval("window.__starlit = %s;" % JSON.stringify(debug_state()), true)

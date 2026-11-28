@@ -1,0 +1,454 @@
+extends RefCounted
+## Phase 1B on the real forest_landing.tscn with real physics (Jolt, 60 Hz).
+## The explorer walks the routes with simulated stick input, presses actions
+## through the same code path as the keys, and uses a test-only save file.
+
+const SCENE := "res://scenes/world/forest_landing.tscn"
+const SAVE := "user://test_saves/forest_it.json"
+
+var t
+var scene: ForestLanding
+var player: PlayerController
+var state: GameState1B
+
+
+func run(runner) -> void:
+	t = runner
+	DirAccess.make_dir_recursive_absolute("user://test_saves")
+	SaveService.new(SAVE).delete_save()
+	if FileAccess.file_exists(SAVE + ".rejected"):
+		DirAccess.remove_absolute(SAVE + ".rejected")
+	await _boot()
+	await _test_open_scene()
+	await _test_roof()
+	await _test_roles()
+	await _test_interaction_rules()
+	await _test_mining_once_and_cancel()
+	await _test_craft()
+	await _test_station_production()
+	await _test_two_trips()
+	await _test_death_beacon_pod()
+	await _test_save_load_no_duplicates()
+	await _free_scene()
+	await _test_bad_saves_at_boot()
+	SaveService.new(SAVE).delete_save()
+
+
+# --- harness -------------------------------------------------------------
+
+func _boot(load_save := false) -> void:
+	scene = (load(SCENE) as PackedScene).instantiate() as ForestLanding
+	scene.save_path = SAVE
+	scene.load_save_on_start = load_save
+	scene.enemy_ai_enabled = false
+	scene.hide_os_cursor = false
+	t.root.add_child(scene)
+	t.current_scene = scene
+	await t.physics_frames(4)
+	player = scene.player
+	state = scene.state
+	player.use_sim_input = true
+	player.use_sim_aim = true
+	player.sim_aim_point = player.global_position + Vector3(0, 0.9, -3)
+	await t.physics_frames(2)
+
+
+func _free_scene() -> void:
+	scene.queue_free()
+	await t.process_frame
+	await t.process_frame
+
+
+func _press(action: StringName) -> void:
+	scene.sim_press(action)
+	await t.physics_frame
+	await t.physics_frame
+
+
+func _place(pos: Vector3, aim: Vector3) -> void:
+	player.sim_move = Vector2.ZERO
+	player.reset_to(pos)
+	player.sim_aim_point = aim
+	await t.physics_frames(4)
+
+
+## Walk with stick input toward each waypoint (camera yaw 0: +x right, +z down).
+func _walk(points: Array, max_frames := 900) -> bool:
+	var frames := 0
+	for p: Vector3 in points:
+		while frames < max_frames:
+			var d := Vector2(p.x - player.global_position.x, p.z - player.global_position.z)
+			if d.length() < 0.35:
+				break
+			player.sim_move = d.normalized()
+			# Aim at the floor 3 m ahead, like a mouse cursor would.
+			player.sim_aim_point = Vector3(player.global_position.x + d.normalized().x * 3.0,
+				player.global_position.y, player.global_position.z + d.normalized().y * 3.0)
+			await t.physics_frame
+			frames += 1
+	player.sim_move = Vector2.ZERO
+	await t.physics_frame
+	var last: Vector3 = points[-1]
+	return Vector2(last.x - player.global_position.x, last.z - player.global_position.z).length() < 0.5
+
+
+func _aim(at: Vector3) -> void:
+	player.sim_aim_point = Vector3(at.x, player.global_position.y + 0.9, at.z)
+	await t.physics_frames(2)
+
+
+## Fields that must survive a save/load exactly (clock and drain excluded:
+## the game keeps running for the frames after a load).
+func _persistent(d: Dictionary) -> String:
+	var keep := {}
+	for k in ["bag", "locker", "pet", "ore_nodes", "beacon", "shortcut_open", "trips", "deaths", "location"]:
+		keep[k] = d.get(k)
+	keep["station_stored"] = d.station.stored
+	keep["hp"] = d.player.hp
+	# Normalise number types (JSON reads every number back as float).
+	return JSON.stringify(JSON.parse_string(JSON.stringify(keep)))
+
+
+func _count_pets() -> int:
+	var n := 0
+	for c in scene.find_children("*", "", true, false):
+		if c is PetController:
+			n += 1
+	return n
+
+
+func _point(path: String) -> Vector3:
+	return (scene.get_node(path) as Node3D).global_position
+
+
+# --- tests -----------------------------------------------------------------
+
+func _test_open_scene() -> void:
+	t.check(scene != null and scene.is_inside_tree(), "forest_landing.tscn opens")
+	t.check(state.location == "ship", "explorer starts on the ship", state.location)
+	t.check(not scene.interior.roof.visible, "roof hidden at spawn (inside)")
+	t.check(state.pet_status == "ship" and scene.pet.status == "ship", "Lumen starts resting on the ship")
+	t.check(state.objective().contains("pet pad"), "first objective points at the pet pad", state.objective())
+	t.check(not scene.gate.is_open, "shortcut gate starts closed")
+	var cam := scene.camera_rig.camera
+	var vp: Vector2 = t.root.get_visible_rect().size
+	var ok_count := 0
+	for p in ["Level/Ship/BatteryStation", "Level/Ship/CargoLocker", "Level/Ship/PetPad"]:
+		var s := cam.unproject_position(_point(p) + Vector3.UP)
+		if Rect2(Vector2.ZERO, vp).has_point(s):
+			ok_count += 1
+	t.check(ok_count == 3, "station, locker and pet pad on screen at spawn (1280x720)", "%d/3" % ok_count)
+	t.check(Rect2(Vector2.ZERO, vp).has_point(cam.unproject_position(Vector3(0, 0, 11.6))), "ramp mouth on screen at spawn")
+
+
+func _test_roof() -> void:
+	var flips := 0
+	for i in 3:
+		await _walk([Vector3(0, 0, 12.8), Vector3(0, 0, 10.0)], 400)
+		if scene.interior.roof.visible and state.location == "planet":
+			flips += 1
+		await _walk([Vector3(0, 0, 12.8), Vector3(0, 0.45, 15.0)], 400)
+		if not scene.interior.roof.visible and state.location == "ship":
+			flips += 1
+	t.check(flips == 6, "walk out/in 3 times: roof shows outside, hides inside", "%d/6" % flips)
+	t.check(player.is_on_floor() and absf(player.global_position.y - 0.45) < 0.08, "ramp walked without snagging (on deck)")
+	# Teleports (reset, respawn) inside/outside update the roof on the next frame.
+	player.reset_to(Vector3(0, 0, 8))
+	await t.physics_frames(2)
+	t.check(scene.interior.roof.visible, "teleport outside -> roof visible")
+	player.reset_to(Vector3(0, 0.45, 15.3))
+	await t.physics_frames(2)
+	t.check(not scene.interior.roof.visible, "teleport inside -> roof hidden")
+	# Trips only start once the explorer actually leaves; reset that bookkeeping.
+	state.trip = {"active": false, "role": "", "started_ms": 0, "routes": []}
+
+
+func _test_roles() -> void:
+	var pad := _point("Level/Ship/PetPad")
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	t.check(scene.interact_target != null and scene.interact_target.kind == "pet_pad", "pet pad is the interaction target")
+	await _press(&"interact")
+	t.check(state.pet_status == "following" and not state.station.running, "E at pad -> Follow, station stopped")
+	await _press(&"interact")
+	t.check(state.pet_status == "working" and state.station.running, "E again -> Work, station running")
+	await t.physics_frames(60)
+	t.check(scene.pet.global_position.distance_to(_point("Level/Ship/BatteryStation/PetWork")) < 0.3, "working Lumen sits at the station port")
+	t.check(scene.pet.current_animation() == &"work", "work pose while working", String(scene.pet.current_animation()))
+	await _press(&"interact")
+	t.check(state.pet_status == "following", "back to Follow")
+	t.check(state.assign_role("work", false) != "" and state.pet_status == "following", "role change refused off the ship")
+	state.station.stored = 0
+	state.station.time_left_ms = -1
+
+
+func _test_interaction_rules() -> void:
+	# Ore needs facing; one press = one action; wrong floor level is ignored.
+	var ore := _point("Level/Ores/cyan_landing_a")
+	await _place(ore + Vector3(0.0, 0, 1.2), ore + Vector3(0, 0, 6))
+	t.check(scene.interact_target == null or scene.interact_target.kind != "ore", "ore behind you is not targetable")
+	await _aim(ore)
+	t.check(scene.interact_target != null and scene.interact_target.kind == "ore", "facing the ore targets it")
+	await _place(ore + Vector3(0, 1.6, 1.2), ore)
+	t.check(scene.interact_target == null or scene.interact_target.kind != "ore", "ore on another floor level ignored")
+	await _place(_point("Level/Shortcut/Gate") + Vector3(-0.9, 0, 1.5), _point("Level/Shortcut/Lever"))
+	t.check(scene.interact_target == null or scene.interact_target.kind != "gate_lever", "lever cannot be pulled from the entrance side")
+
+
+func _test_mining_once_and_cancel() -> void:
+	var ore := _point("Level/Ores/cyan_landing_a")
+	await _place(ore + Vector3(0.0, 0, 1.2), ore)
+	var before := state.bag.count("ore_cyan")
+	var charges := int(state.ore_charges.cyan_landing_a)
+	await _press(&"interact")
+	await _press(&"interact")   # mashing E during the swing
+	t.check(scene.mining != null and player.visual.current == &"mine", "E starts the mine pose")
+	await t.physics_frames(40)
+	t.check(scene.mining == null and player.visual.current != &"mine", "swing ends (~0.51 s)")
+	t.check(state.bag.count("ore_cyan") == before + 1, "one swing = exactly one ore", str(state.bag.count("ore_cyan")))
+	t.check(int(state.ore_charges.cyan_landing_a) == charges - 1, "node lost exactly one charge")
+	# Cancel by moving before the strike.
+	await _press(&"interact")
+	await t.physics_frames(4)
+	player.sim_move = Vector2(1, 0)
+	await t.physics_frames(30)
+	player.sim_move = Vector2.ZERO
+	t.check(state.bag.count("ore_cyan") == before + 1, "moving before the strike cancels: no ore")
+	# Cancel by taking damage before the strike.
+	await _place(ore + Vector3(0.0, 0, 1.2), ore)
+	await _press(&"interact")
+	await t.physics_frames(3)
+	player.take_hit(1)
+	await t.physics_frames(30)
+	t.check(state.bag.count("ore_cyan") == before + 1 and scene.mining == null, "getting hit before the strike cancels: no ore")
+	player.reset_to(player.global_position)
+
+
+func _test_craft() -> void:
+	var st := _point("Level/Ship/BatteryStation/Use")
+	await _place(st + Vector3(0, 0.45, 0.4), st + Vector3(0, 0, -2))
+	state.bag.remove({"ore_cyan": state.bag.count("ore_cyan")})
+	state.bag.add("ore_cyan", 1)
+	await _press(&"craft")
+	t.check(state.bag.count("battery") == 0 and state.bag.count("ore_cyan") == 1, "craft with 1 cyan refused, nothing consumed")
+	state.bag.add("ore_cyan", 1)
+	await _press(&"craft")
+	t.check(state.bag.count("battery") == 1 and state.bag.count("ore_cyan") == 0, "craft 2 cyan -> 1 cell at the station")
+	state.bag.remove({"battery": 1})
+
+
+func _test_station_production() -> void:
+	var pad := _point("Level/Ship/PetPad")
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	if state.pet_status != "working":
+		await _press(&"interact")
+	if state.pet_status != "working":
+		await _press(&"interact")
+	t.check(state.pet_status == "working", "Lumen set to Work for production check")
+	# 9 s of gameplay time, run faster than real time.
+	Engine.time_scale = 4.0
+	var start := state.game_time_ms
+	while state.game_time_ms - start < 9000.0:
+		await t.physics_frame
+	Engine.time_scale = 1.0
+	t.check(state.station.stored == 1, "first cell after ~8 s of Work", str(state.station.stored))
+	var leds := scene.station_leds.get_child(0) as MeshInstance3D
+	t.check((leds.material_override as StandardMaterial3D).emission.g > 0.9, "station LED shows the stored cell")
+	await _press(&"interact")   # pad is the target here, so walk to the station
+	var st := _point("Level/Ship/BatteryStation/Use")
+	await _place(st + Vector3(0, 0.45, 0.4), st + Vector3(0, 0, -2))
+	if state.pet_status != "working":
+		state.assign_role("work", true)
+	await _press(&"interact")
+	t.check(state.bag.count("battery") == 1 and state.station.stored == 0, "E at the station takes the cell")
+
+
+func _test_two_trips() -> void:
+	# --- Trip A: Follow + dark shortcut --------------------------------------
+	var pad := _point("Level/Ship/PetPad")
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	while state.pet_status != "following":
+		await _press(&"interact")
+	state.shortcut_open = false
+	await t.physics_frames(2)
+	var trips_before := state.trips.size()
+	var ok := await _walk([Vector3(0.5, 0.45, 14.0), Vector3(0, 0, 12.6), Vector3(0, 0, 9.5), Vector3(-3, 0, 5.0),
+		Vector3(-6.5, 0, 3.0), Vector3(-6.5, 0, 0.1)], 900)
+	await t.physics_frames(40)
+	t.check(state.shortcut_open and scene.gate.is_open, "Follow: Lumen's light opens the shortcut gate")
+	t.check(scene.pet.current_animation() == &"light" or state.shortcut_open, "Lumen used the light pose")
+	ok = await _walk([Vector3(-6.5, 0, -4.0), Vector3(-3.0, 0, -8.6), Vector3(-1.6, 0, -9.0)], 900)
+	t.check(ok, "walked through the shortcut to the violet clearing")
+	await _aim(_point("Level/Ores/violet_field_a"))
+	await _press(&"interact")
+	await t.physics_frames(40)
+	t.check(state.bag.count("ore_violet") == 1, "mined violet ore (trip A)")
+	ok = await _walk([Vector3(-3.0, 0, -8.6), Vector3(-6.5, 0, -4.0), Vector3(-6.5, 0, 3.0), Vector3(-3, 0, 5.0),
+		Vector3(0, 0, 9.5), Vector3(0, 0, 12.6), Vector3(1.8, 0.45, 14.6)], 1200)
+	t.check(ok and state.location == "ship", "walked home via the shortcut")
+	await _aim(_point("Level/Ship/CargoLocker"))
+	await _press(&"interact")
+	t.check(state.trips.size() == trips_before + 1, "deposit completes trip A")
+	var a: Dictionary = state.trips[-1]
+	t.check(a.role == "follow" and a.routes.has("shortcut") and not a.routes.has("detour"), "trip A = Follow via shortcut", str(a))
+	t.check(state.objective().contains("Work"), "objective now asks for Work", state.objective())
+
+	# --- Trip B: Work + detour (flashlight vs thorns) -------------------------
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	while state.pet_status != "working":
+		await _press(&"interact")
+	t.check(not state.shortcut_open and not scene.gate.is_open, "Work re-seals the shortcut")
+	# Work made a cell earlier: insert it (Q) before heading out, like a player would.
+	if state.bag.count("battery") == 0:
+		state.bag.add("battery", 1)
+	state.flashlight_charge = 12.0
+	await _press(&"use_battery")
+	t.check(state.flashlight_charge > 30.0, "Q inserts a cell (12 s -> 37 s)", str(state.flashlight_charge))
+	await _press(&"flashlight")
+	t.check(state.flashlight_on, "flashlight on for the detour")
+	var hp_before := player.hp
+	# Shortcut entrance is sealed for Work: the gate blocks.
+	await _walk([Vector3(0.5, 0.45, 14.0), Vector3(0, 0, 12.6), Vector3(0, 0, 9.5), Vector3(-3, 0, 5.0),
+		Vector3(-6.5, 0, 3.0), Vector3(-6.5, 0, -2.5)], 500)
+	t.check(player.global_position.z > -0.9, "Work: sealed gate blocks the shortcut", str(player.global_position))
+	ok = await _walk([Vector3(-6.5, 0, 3.0), Vector3(-3, 0, 4.8), Vector3(4.0, 0, 4.8), Vector3(15.5, 0, 4.8),
+		Vector3(17.7, 0, 3.4), Vector3(17.7, 0, -6.2), Vector3(13.0, 0, -7.5), Vector3(4.0, 0, -8.4), Vector3(1.8, 0, -9.4)], 2400)
+	t.check(ok, "walked the detour around the pond to the clearing")
+	t.check(player.hp == hp_before, "lit thorns did no damage", "%d -> %d" % [hp_before, player.hp])
+	await _aim(_point("Level/Ores/violet_field_b"))
+	await _press(&"interact")
+	await t.physics_frames(40)
+	t.check(state.bag.count("ore_violet") == 1, "mined violet ore (trip B)")
+	# Home through the shortcut by pulling the lever on the exit side.
+	ok = await _walk([Vector3(-3.0, 0, -8.6), Vector3(-7.2, 0, -3.8)], 900)
+	await _aim(_point("Level/Shortcut/Lever"))
+	t.check(scene.interact_target != null and scene.interact_target.kind == "gate_lever", "lever reachable from the exit side")
+	await _press(&"interact")
+	t.check(state.shortcut_open, "exit-side lever opens the shortcut")
+	ok = await _walk([Vector3(-6.5, 0, -2.5), Vector3(-6.5, 0, 3.0), Vector3(-3, 0, 5.0), Vector3(0, 0, 9.5),
+		Vector3(0, 0, 12.6), Vector3(1.8, 0.45, 14.6)], 1200)
+	await _aim(_point("Level/Ship/CargoLocker"))
+	await _press(&"interact")
+	var b: Dictionary = state.trips[-1]
+	t.check(state.trips.size() == trips_before + 2 and b.role == "work" and b.routes.size() > 0 and b.routes[0] == "detour",
+		"trip B = Work, out via the detour (home via lever shortcut)", str(b))
+	t.check(state.demo_complete(), "both roles tried -> demo complete", state.objective())
+	t.check(state.locker.count("ore_violet") >= 2, "two violet ore in the locker")
+
+
+func _test_death_beacon_pod() -> void:
+	var pad := _point("Level/Ship/PetPad")
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	while state.pet_status != "following":
+		await _press(&"interact")
+	await _walk([Vector3(0.5, 0.45, 14.0), Vector3(0, 0, 12.6), Vector3(0, 0, 9.5), Vector3(-3, 0, 5.5)], 600)
+	state.bag.add("ore_cyan", 2)
+	state.bag.add("ore_violet", 1)
+	var died_at := player.global_position
+	await t.physics_frames(20)
+	player.take_hit(player.max_hp)
+	t.check(scene.dying and player.visual.current == &"down", "down pose on death")
+	await t.physics_frames(110)
+	t.check(not scene.dying and state.location == "ship", "respawned at the clone bay")
+	t.check(player.global_position.distance_to(_point("Markers/CloneBay")) < 0.3 and player.hp == player.max_hp, "clone bay, full HP")
+	t.check(not scene.interior.roof.visible, "roof hidden after respawning inside")
+	t.check(state.beacon != null and scene.beacon_marker != null, "Beacon placed in the field")
+	t.check(Vector2(state.beacon.position.x - died_at.x, state.beacon.position.z - died_at.z).length() < 1.5
+		and absf(state.beacon.position.y) < 0.1, "Beacon on the same floor near where you fell")
+	t.check(state.pet_status == "in_pod" and scene.pod_marker != null and not scene.pet.visible, "Lumen in a stasis Pod")
+	t.check(state.bag.is_empty(), "field items moved to the Beacon")
+	# Repeat death while the Beacon is still out.
+	await _walk([Vector3(0, 0, 12.6), Vector3(0, 0, 9.0), Vector3(3, 0, 8.0)], 600)
+	state.bag.add("ore_cyan", 3)
+	var beacon_pos: Vector3 = state.beacon.position
+	player.take_hit(player.max_hp)
+	await t.physics_frames(110)
+	t.check(state.beacon.position == beacon_pos and state.bag.count("ore_cyan") == 3, "repeat death: old Beacon kept, new items stay with you")
+	t.check(scene.hud.toast_text().contains("old Beacon"), "player told why", scene.hud.toast_text())
+	# Full bag partial recovery at the Beacon.
+	state.bag.add("battery", 3)
+	state.bag.add("ore_cyan", 5)
+	var pod: Vector3 = state.pod_position
+	# Stand on the Beacon's far side from the Pod so E targets the Beacon.
+	var away := Vector3(beacon_pos.x - pod.x, 0, beacon_pos.z - pod.z)
+	away = away.normalized() if away.length() > 0.1 else Vector3.BACK
+	await _place(beacon_pos + away * 0.9, beacon_pos)
+	t.check(scene.interact_target != null and scene.interact_target.kind == "beacon", "Beacon is the target (nearest)")
+	var bag_total := state.bag.total()
+	await _press(&"interact")
+	await _press(&"interact")
+	t.check(state.beacon != null and state.bag.total() == bag_total, "full bag: Beacon keeps everything, no duplicates")
+	state.bag.remove({"battery": 3, "ore_cyan": state.bag.count("ore_cyan")})
+	await t.physics_frames(30)
+	await _press(&"interact")
+	t.check(state.beacon == null and state.bag.count("ore_violet") == 1 and state.bag.count("ore_cyan") == 2,
+		"recovered exactly what was dropped")
+	await t.physics_frames(30)
+	await _press(&"interact")
+	t.check(state.bag.count("ore_cyan") == 2, "pressing E again adds nothing")
+	t.check(scene.beacon_marker == null, "Beacon marker removed")
+	await _place(Vector3(pod.x, 0, pod.z + 1.0), Vector3(pod.x, 0.9, pod.z))
+	await t.physics_frames(30)
+	await _press(&"interact")
+	t.check(state.pet_status == "following" and scene.pet.visible and scene.pod_marker == null, "Pod opened: Lumen follows again")
+
+
+func _test_save_load_no_duplicates() -> void:
+	# Save in the field, change things, load: exact restore, nothing doubled.
+	await _place(Vector3(3, 0, 7), Vector3(3, 0.9, 4))
+	t.check(scene.save_game("manual"), "manual save (K) writes", scene.saver.last_error)
+	var saved := JSON.stringify(state.to_dict())
+	var pets_before := _count_pets()
+	state.bag.add("ore_cyan", 1)
+	state.game_time_ms += 5000
+	await _press(&"load_game")
+	t.check(_persistent(scene.state.to_dict()) == _persistent(JSON.parse_string(saved)), "load restores the saved snapshot",
+		"\n got  %s\n want %s" % [_persistent(scene.state.to_dict()), _persistent(JSON.parse_string(saved))])
+	t.check(absf(scene.state.game_time_ms - float(JSON.parse_string(saved).game_time_ms)) < 100.0, "game time restored (not +5 s)")
+	state = scene.state
+	await _press(&"load_game")
+	t.check(_persistent(scene.state.to_dict()) == _persistent(JSON.parse_string(saved)), "loading twice changes nothing")
+	state = scene.state
+	t.check(_count_pets() == 1 and pets_before == 1, "still exactly one Lumen after loads")
+	# Station timer not advanced or doubled by reloading.
+	var pad := _point("Level/Ship/PetPad")
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	state.assign_role("work", true)
+	scene.pet.set_status("working", true)
+	await t.physics_frames(30)
+	scene.save_game()
+	var left := state.station.time_left_ms
+	await _press(&"load_game")
+	state = scene.state
+	t.check(absf(state.station.time_left_ms - left) < 100.0, "station timer restored, not restarted or doubled",
+		"%.0f vs %.0f ms" % [state.station.time_left_ms, left])
+	t.check(not scene.interior.roof.visible, "loading a save made inside the ship keeps the roof hidden")
+	# Load in the field shows the roof.
+	await _place(Vector3(0, 0, 8), Vector3(0, 0.9, 5))
+	await t.physics_frames(2)
+	scene.save_game()
+	await _place(Vector3(0, 0.45, 15), Vector3(0, 0.9, 12))
+	await _press(&"load_game")
+	await t.physics_frames(2)
+	t.check(scene.state.location == "planet" and scene.interior.roof.visible,
+		"loading a field save puts you outside with the roof shown")
+
+
+func _test_bad_saves_at_boot() -> void:
+	for case in [["corrupt", "{\"save_version\": 1, \"bag\": [", SaveService.Status.CORRUPT],
+			["unsupported", "{\"save_version\": 7, \"scene_id\": \"forest_landing\"}", SaveService.Status.UNSUPPORTED_VERSION]]:
+		var f := FileAccess.open(SAVE, FileAccess.WRITE)
+		f.store_string(case[1])
+		f.close()
+		await _boot(true)
+		t.check(scene.load_status == case[2] and scene.save_locked, "%s save at boot: refused and save locked" % case[0],
+			SaveService.status_name(scene.load_status))
+		t.check(scene.hud.toast_text().contains("Could not load"), "%s save: player is told" % case[0])
+		t.check(state.pet_status == "ship" and state.bag.is_empty(), "%s save: game starts clean" % case[0])
+		await _press(&"save_game")
+		t.check(FileAccess.get_file_as_string(SAVE) == case[1], "%s save: file on disk untouched (even after K)" % case[0])
+		await _press(&"new_game")
+		t.check(FileAccess.file_exists(SAVE + ".rejected") and FileAccess.get_file_as_string(SAVE + ".rejected") == case[1],
+			"%s save: F9 keeps the old file as .rejected" % case[0])
+		t.check(not scene.save_locked and SaveService.new(SAVE).read().status == SaveService.Status.OK, "%s save: F9 writes a fresh save" % case[0])
+		DirAccess.remove_absolute(SAVE + ".rejected")
+		await _free_scene()

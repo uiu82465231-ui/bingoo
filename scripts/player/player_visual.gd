@@ -16,6 +16,9 @@ const LOOPING := [&"idle", &"walk"]
 
 var manifest: SpriteManifest
 var current: StringName = &""
+## Activity pose that outranks the combat states (1B: mine, recover, down,
+## revive). Set/cleared by gameplay; empty = normal priority rules.
+var override_anim: StringName = &""
 var flipped := false
 var camera: Camera3D
 
@@ -87,7 +90,34 @@ func setup(p_camera: Camera3D, muzzle_anchor: Node3D) -> void:
 		body.scale = Vector3(1.0, vertical, 1.0)
 
 
+## Append clips from another manifest (e.g. the 1B pack) to the body sprite.
+## Clips share the same feet pivot; names lose `strip_prefix`.
+func add_animations(extra: SpriteManifest, anims: Array, strip_prefix := "player_") -> void:
+	if body == null or body.sprite_frames == null or not extra.is_valid():
+		return
+	var extra_frames := extra.build_sprite_frames(anims, strip_prefix)
+	for anim in extra_frames.get_animation_names():
+		if body.sprite_frames.has_animation(anim):
+			body.sprite_frames.remove_animation(anim)
+		body.sprite_frames.add_animation(anim)
+		body.sprite_frames.set_animation_loop(anim, extra_frames.get_animation_loop(anim))
+		body.sprite_frames.set_animation_speed(anim, extra_frames.get_animation_speed(anim))
+		for i in extra_frames.get_frame_count(anim):
+			body.sprite_frames.add_frame(anim, extra_frames.get_frame_texture(anim, i), extra_frames.get_frame_duration(anim, i))
+
+
+## Show an activity pose (restarts it). Pass &"" to return to normal rules.
+func set_override(anim: StringName) -> void:
+	override_anim = anim
+	if anim != &"" and body and body.sprite_frames and body.sprite_frames.has_animation(anim):
+		current = anim
+		body.stop()
+		body.play(anim)
+
+
 func update_state(hit_active: bool, dash_active: bool, shoot_active: bool, moving: bool) -> void:
+	if override_anim != &"":
+		return
 	var want := select_state(hit_active, dash_active, shoot_active, moving)
 	if want != current:
 		_play(want)

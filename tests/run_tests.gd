@@ -11,6 +11,9 @@ const SUITES := [
 	"res://tests/unit/test_sprite_manifest.gd",
 	"res://tests/unit/test_visual_state.gd",
 	"res://tests/integration/test_greybox_scene.gd",
+	"res://tests/unit/test_1b_rules.gd",
+	"res://tests/unit/test_save_v1.gd",
+	"res://tests/integration/test_forest_landing.gd",
 ]
 
 var passed := 0
@@ -37,7 +40,8 @@ func _run() -> void:
 		if not only.is_empty() and not path.contains(only):
 			continue
 		var script := load(path) as GDScript
-		if script == null:
+		if script == null or not script.can_instantiate():
+			_suite = path.get_file().get_basename()
 			_fail("load %s" % path, "script failed to load (parse error?)")
 			continue
 		var suite = script.new()

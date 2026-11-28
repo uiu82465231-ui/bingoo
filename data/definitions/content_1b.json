@@ -1,0 +1,47 @@
+{
+  "items": [
+    { "id": "ore_cyan", "name": "Cyan ore", "kind": "resource", "max_stack": 4 },
+    { "id": "ore_violet", "name": "Violet ore", "kind": "resource", "max_stack": 2 },
+    { "id": "battery", "name": "Battery cell", "kind": "consumable", "max_stack": 3 },
+    { "id": "mining_tool", "name": "Mining tool", "kind": "tool", "max_stack": 1 },
+    { "id": "flashlight", "name": "Flashlight", "kind": "tool", "max_stack": 1 }
+  ],
+  "recipes": [
+    {
+      "id": "craft_battery",
+      "station_id": "battery_station",
+      "inputs": [ { "item_id": "ore_cyan", "count": 2 } ],
+      "output": { "item_id": "battery", "count": 1 },
+      "duration_ms": 0
+    }
+  ],
+  "stations": [
+    { "id": "battery_station", "name": "Battery station", "kind": "battery", "power_per_cycle": 1 }
+  ],
+  "creatures": [
+    {
+      "id": "glow_pet",
+      "name": "Lumen",
+      "native_planet_id": "forest_planet",
+      "compatible_environments": [ "forest_air" ],
+      "skill_ids": [ "mint_light", "battery_work" ],
+      "max_hp": 10
+    }
+  ],
+  "pet_skills": [
+    { "id": "mint_light", "name": "Mint light", "role": "follow", "max_level": 1, "cooldown_ms": 0 },
+    { "id": "battery_work", "name": "Battery work", "role": "work", "max_level": 1, "cooldown_ms": 0 }
+  ],
+  "planets": [
+    {
+      "id": "forest_planet",
+      "name": "Verdant moon",
+      "environment_id": "forest_air",
+      "biome_id": "glow_forest",
+      "landing_scene": "res://scenes/world/forest_landing.tscn",
+      "nests": []
+    }
+  ],
+  "eggs": [],
+  "pet_gear": []
+}

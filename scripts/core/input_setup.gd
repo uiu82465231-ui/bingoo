@@ -20,6 +20,13 @@ const KEY_ACTIONS := {
 	"fixture_3": [KEY_3],
 	"fixture_4": [KEY_4],
 	"toggle_enemy_ai": [KEY_P],
+	# Phase 1B
+	"interact": [KEY_E],
+	"craft": [KEY_C],
+	"use_battery": [KEY_Q],
+	"save_game": [KEY_K],
+	"load_game": [KEY_L],
+	"new_game": [KEY_F9],
 }
 
 const MOUSE_ACTIONS := {

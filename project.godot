@@ -6,9 +6,9 @@ config_version=5
 [application]
 
 config/name="STARLiT"
-config/description="STARLiT Phase 1A greybox: movement, aim, dash, shooting and flashlight test room."
-config/version="0.1.0-1a"
-run/main_scene="res://scenes/prototype/greybox_1a.tscn"
+config/description="STARLiT Phase 1B forest vertical slice (Phase 1A greybox kept as a test scene)."
+config/version="0.2.0-1b"
+run/main_scene="res://scenes/world/forest_landing.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
