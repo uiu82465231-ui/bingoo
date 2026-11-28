@@ -1,0 +1,357 @@
+class_name PlayerController
+extends CharacterBody3D
+## Phase 1A explorer: camera-relative WASD, dash with cooldown, 360° mouse aim
+## from a camera ray, hitscan from MuzzleSocket, and a SpotLight3D flashlight.
+## Gameplay timing (dash, fire rate, hit stun) uses physics delta only.
+
+signal health_changed(hp: int, max_hp: int)
+signal shot_fired(result: Dictionary)
+signal dash_started(direction: Vector3)
+signal flashlight_toggled(on: bool)
+signal downed
+
+@export_group("Movement")
+@export var walk_speed := 4.5
+@export var dash_speed := 17.0
+@export var dash_duration := 0.18
+@export var dash_cooldown := 0.65
+@export var dash_buffer := 0.1
+@export var gravity := 24.0
+@export var max_fall_speed := 30.0
+@export var kill_height := -15.0
+
+@export_group("Combat")
+@export var max_hp := 5
+@export var fire_interval := 0.24
+@export var shot_range := 30.0
+@export var shot_damage := 1
+## Shots aim this far above the floor under the cursor (chest height).
+@export var aim_height := 0.9
+@export var hit_stun := 0.225
+
+@export_group("Flashlight")
+@export var flashlight_on := true
+@export var flashlight_min_pitch_deg := -35.0
+@export var flashlight_max_pitch_deg := 25.0
+
+@export_group("Scene")
+@export var camera_path: NodePath
+
+var hp := 5
+var is_down := false
+var camera: Camera3D
+
+## Aim state (world space). aim_dir is flat (XZ) and always valid.
+var aim_point := Vector3.ZERO
+var aim_surface := Vector3.ZERO
+var aim_dir := Vector3.RIGHT
+var aim_valid := false
+var aim_kind := "none"
+## Result of the preview ray used by the reticle (clear vs blocked).
+var aim_blocked := false
+var last_shot: Dictionary = {}
+var spawn_transform: Transform3D
+
+## Test / automation hooks. When enabled, these replace device input.
+var use_sim_input := false
+var sim_move := Vector2.ZERO
+var sim_shoot := false
+var use_sim_aim := false
+var sim_aim_point := Vector3.ZERO
+
+var dash := DashController.new()
+var fire_cooldown := CooldownTimer.new()
+
+var _hit_left := 0.0
+var _shoot_anim_left := 0.0
+var _wish := Vector3.ZERO
+var _sim_dash_request := false
+
+@onready var aim_pivot: Node3D = $AimPivot
+@onready var muzzle_socket: Marker3D = $AimPivot/MuzzleSocket
+@onready var flashlight_socket: Node3D = $AimPivot/FlashlightSocket
+@onready var flashlight: SpotLight3D = $AimPivot/FlashlightSocket/Flashlight
+@onready var beam: MeshInstance3D = $AimPivot/FlashlightSocket/Beam
+@onready var visual: PlayerVisual = $Visual
+
+
+func _ready() -> void:
+	InputSetup.ensure_actions()
+	add_to_group("player")
+	dash.duration = dash_duration
+	dash.cooldown = dash_cooldown
+	dash.buffer_window = dash_buffer
+	dash.started.connect(_on_dash_started)
+	fire_cooldown.interval = fire_interval
+	hp = max_hp
+	spawn_transform = global_transform
+	if not camera_path.is_empty():
+		camera = get_node_or_null(camera_path) as Camera3D
+	_layout_beam()
+	_set_aim_direction(Vector3.RIGHT)
+	set_flashlight(flashlight_on)
+	_bind_visual.call_deferred()
+
+
+func _bind_visual() -> void:
+	if camera == null:
+		camera = get_viewport().get_camera_3d()
+	visual.setup(camera, muzzle_socket)
+
+
+func set_camera(p_camera: Camera3D) -> void:
+	camera = p_camera
+	if visual:
+		visual.setup(camera, muzzle_socket)
+
+
+# --- Per-frame -----------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	dash.tick(delta)
+	fire_cooldown.tick(delta)
+	_hit_left = maxf(0.0, _hit_left - delta)
+	_shoot_anim_left = maxf(0.0, _shoot_anim_left - delta)
+
+	_update_aim()
+
+	var move_input := Vector2.ZERO
+	var want_dash := false
+	var want_shoot := false
+	if not is_down:
+		if use_sim_input:
+			move_input = sim_move
+			want_dash = _sim_dash_request
+			want_shoot = sim_shoot
+		else:
+			move_input = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+			want_dash = Input.is_action_just_pressed(&"dash")
+			want_shoot = Input.is_action_pressed(&"shoot")
+	_sim_dash_request = false
+
+	_wish = MovementMath.camera_relative(move_input, _camera_basis())
+	if want_dash:
+		var dir := _wish if _wish.length_squared() > 0.01 else aim_dir
+		dash.request(dir)
+
+	if dash.is_active():
+		velocity.x = dash.direction.x * dash_speed
+		velocity.z = dash.direction.z * dash_speed
+	else:
+		velocity.x = _wish.x * walk_speed
+		velocity.z = _wish.z * walk_speed
+
+	if is_on_floor():
+		velocity.y = minf(velocity.y, 0.0)
+	else:
+		velocity.y = maxf(velocity.y - gravity * delta, -max_fall_speed)
+
+	move_and_slide()
+
+	if global_position.y < kill_height:
+		push_warning("Player fell below kill height at %s; respawning." % global_position)
+		respawn()
+		return
+
+	if want_shoot and fire_cooldown.is_ready():
+		fire_at(aim_point)
+
+	_update_visual()
+
+
+func _update_aim() -> void:
+	if use_sim_aim:
+		_apply_aim_point(sim_aim_point, sim_aim_point, "sim")
+	elif camera and is_inside_tree():
+		var vp := get_viewport()
+		var mouse := vp.get_mouse_position()
+		var exclude: Array[RID] = [get_rid()]
+		var a := AimResolver.from_camera(camera, mouse, get_world_3d().direct_space_state,
+			exclude, aim_height, global_position.y)
+		if a.valid:
+			_apply_aim_point(a.point, a.surface, a.kind)
+		else:
+			aim_valid = false
+	_update_aim_preview()
+
+
+func _apply_aim_point(point: Vector3, surface: Vector3, kind: String) -> void:
+	aim_point = point
+	aim_surface = surface
+	aim_kind = kind
+	aim_valid = true
+	var d := MovementMath.flat_direction(global_position, point, 0.25)
+	if d != Vector3.ZERO:
+		_set_aim_direction(d)
+	_point_flashlight(surface)
+
+
+func _set_aim_direction(d: Vector3) -> void:
+	aim_dir = d
+	if aim_pivot:
+		aim_pivot.basis = Basis.looking_at(d, Vector3.UP)
+	if visual:
+		visual.set_aim_screen_x(d.dot(_camera_right()))
+
+
+func _point_flashlight(target: Vector3) -> void:
+	if flashlight_socket == null:
+		return
+	var from := flashlight_socket.global_position
+	var flat := Vector2(target.x - from.x, target.z - from.z).length()
+	var pitch := atan2(target.y - from.y, maxf(flat, 0.5))
+	pitch = clampf(pitch, deg_to_rad(flashlight_min_pitch_deg), deg_to_rad(flashlight_max_pitch_deg))
+	flashlight_socket.rotation = Vector3(pitch, 0.0, 0.0)
+
+
+func _update_aim_preview() -> void:
+	if not is_inside_tree() or muzzle_socket == null:
+		return
+	var exclude: Array[RID] = [get_rid()]
+	var body_center := _body_center()
+	var res := ShotResolver.resolve(get_world_3d().direct_space_state, body_center,
+		muzzle_socket.global_position, aim_point, exclude, shot_range)
+	aim_blocked = ShotResolver.is_blocked_before(res, muzzle_socket.global_position, aim_point)
+
+
+func _update_visual() -> void:
+	if visual == null:
+		return
+	var moving := Vector2(velocity.x, velocity.z).length() > 0.2
+	visual.update_state(_hit_left > 0.0, dash.is_active(), _shoot_anim_left > 0.0, moving)
+
+
+# --- Actions -------------------------------------------------------------
+
+## Fire one hitscan shot toward target. Respects the fire cooldown unless
+## `force` is true (tests). Returns the ShotResolver result.
+func fire_at(target: Vector3, force := false) -> Dictionary:
+	if is_down:
+		return {}
+	if not force and not fire_cooldown.is_ready():
+		return {}
+	var d := MovementMath.flat_direction(global_position, target, 0.25)
+	if d != Vector3.ZERO:
+		_set_aim_direction(d)
+	fire_cooldown.trigger()
+	var exclude: Array[RID] = [get_rid()]
+	var muzzle := muzzle_socket.global_position
+	var res := ShotResolver.resolve(get_world_3d().direct_space_state, _body_center(),
+		muzzle, target, exclude, shot_range)
+	last_shot = res
+	_shoot_anim_left = visual.manifest.total_duration_sec("player_shoot") if visual and visual.manifest else 0.2
+	if visual:
+		visual.update_state(_hit_left > 0.0, dash.is_active(), true, false)
+		visual.on_shot(res.direction)
+	if res.hit:
+		var c = res.collider
+		if c is Object and (c as Object).has_method("apply_shot"):
+			c.apply_shot(shot_damage, res)
+		SpriteFx.spawn_impact(get_tree().current_scene if get_tree().current_scene else get_parent(),
+			res.position, res.normal)
+	shot_fired.emit(res)
+	return res
+
+
+func request_dash() -> void:
+	_sim_dash_request = true
+
+
+func take_hit(amount: int, _from: Vector3 = Vector3.ZERO) -> void:
+	if is_down or amount <= 0:
+		return
+	hp = maxi(0, hp - amount)
+	_hit_left = hit_stun
+	if visual:
+		visual.update_state(true, false, false, false)
+		visual.on_hit()
+	health_changed.emit(hp, max_hp)
+	if hp == 0:
+		is_down = true
+		velocity = Vector3.ZERO
+		downed.emit()
+
+
+func toggle_flashlight() -> void:
+	set_flashlight(not flashlight_on)
+
+
+func set_flashlight(on: bool) -> void:
+	flashlight_on = on
+	if flashlight:
+		flashlight.visible = on
+	if beam:
+		beam.visible = on
+	flashlight_toggled.emit(on)
+
+
+func respawn() -> void:
+	reset_to(spawn_transform.origin)
+
+
+## Restore HP, timers and position (R key / test fixtures).
+func reset_to(position_: Vector3) -> void:
+	global_position = position_
+	velocity = Vector3.ZERO
+	hp = max_hp
+	is_down = false
+	_hit_left = 0.0
+	_shoot_anim_left = 0.0
+	dash.reset()
+	fire_cooldown.reset()
+	reset_physics_interpolation()
+	health_changed.emit(hp, max_hp)
+
+
+# --- Helpers -------------------------------------------------------------
+
+func is_hit_active() -> bool:
+	return _hit_left > 0.0
+
+
+func is_shoot_anim_active() -> bool:
+	return _shoot_anim_left > 0.0
+
+
+func horizontal_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
+func _body_center() -> Vector3:
+	return global_position + Vector3.UP * muzzle_socket.position.y
+
+
+func _camera_basis() -> Basis:
+	if camera:
+		return camera.global_basis
+	return Basis.from_euler(Vector3(deg_to_rad(-45.0), 0.0, 0.0))
+
+
+func _camera_right() -> Vector3:
+	var r := _camera_basis().x
+	r.y = 0.0
+	return r.normalized() if r.length_squared() > 1e-6 else Vector3.RIGHT
+
+
+func _on_dash_started(direction: Vector3) -> void:
+	if visual:
+		visual.update_state(_hit_left > 0.0, true, false, true)
+		visual.on_dash_start(direction)
+	dash_started.emit(direction)
+
+
+## Fit the visual cone to the SpotLight3D range/angle. Purely cosmetic: the
+## beam never decides hits.
+func _layout_beam() -> void:
+	if beam == null or flashlight == null:
+		return
+	var length := minf(flashlight.spot_range, 6.5)
+	var mesh := beam.mesh as CylinderMesh
+	if mesh:
+		mesh.height = length
+		mesh.top_radius = 0.04
+		mesh.bottom_radius = length * tan(deg_to_rad(flashlight.spot_angle)) * 0.85
+	beam.transform = Transform3D(Basis.from_euler(Vector3(PI * 0.5, 0.0, 0.0)), Vector3(0.0, 0.0, -length * 0.5))
+	var mat := beam.get_surface_override_material(0) as ShaderMaterial
+	if mat:
+		mat.set_shader_parameter(&"beam_length", length)

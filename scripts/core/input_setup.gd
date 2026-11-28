@@ -1,0 +1,46 @@
+class_name InputSetup
+extends RefCounted
+## Registers the Phase 1A input actions at runtime.
+##
+## Keys are bound by physical position (physical_keycode) so WASD keeps working
+## on non-QWERTY layouts such as Thai Kedmanee. Actions that already exist in
+## Project Settings > Input Map are left untouched, so designers can rebind there.
+
+const KEY_ACTIONS := {
+	"move_left": [KEY_A, KEY_LEFT],
+	"move_right": [KEY_D, KEY_RIGHT],
+	"move_up": [KEY_W, KEY_UP],
+	"move_down": [KEY_S, KEY_DOWN],
+	"dash": [KEY_SHIFT],
+	"flashlight": [KEY_F],
+	"reset_test": [KEY_R],
+	"fixture_next": [KEY_T],
+	"fixture_1": [KEY_1],
+	"fixture_2": [KEY_2],
+	"fixture_3": [KEY_3],
+	"fixture_4": [KEY_4],
+	"toggle_enemy_ai": [KEY_P],
+}
+
+const MOUSE_ACTIONS := {
+	"shoot": [MOUSE_BUTTON_LEFT],
+}
+
+
+static func ensure_actions() -> void:
+	for action: String in KEY_ACTIONS:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action, 0.2)
+		for key: Key in KEY_ACTIONS[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = key
+			InputMap.action_add_event(action, ev)
+	for action: String in MOUSE_ACTIONS:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action, 0.2)
+		for button: MouseButton in MOUSE_ACTIONS[action]:
+			var mb := InputEventMouseButton.new()
+			mb.button_index = button
+			InputMap.action_add_event(action, mb)

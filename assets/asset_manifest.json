@@ -1,0 +1,564 @@
+{
+  "version": 1,
+  "phase": "1A",
+  "base_facing": {
+    "player": "screen_right",
+    "enemy": "screen_left",
+    "directional_fx": "screen_right"
+  },
+  "assets": {
+    "player/idle_01": {
+      "path": "assets/frames/player/idle_01.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/walk_01": {
+      "path": "assets/frames/player/walk_01.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/walk_02": {
+      "path": "assets/frames/player/walk_02.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/walk_03": {
+      "path": "assets/frames/player/walk_03.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/walk_04": {
+      "path": "assets/frames/player/walk_04.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/dash_02": {
+      "path": "assets/frames/player/dash_02.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/shoot_02": {
+      "path": "assets/frames/player/shoot_02.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/hit_02": {
+      "path": "assets/frames/player/hit_02.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/idle_02": {
+      "path": "assets/frames/player/idle_02.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/dash_01": {
+      "path": "assets/frames/player/dash_01.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/dash_alt": {
+      "path": "assets/frames/player/dash_alt.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/dash_03": {
+      "path": "assets/frames/player/dash_03.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/shoot_01": {
+      "path": "assets/frames/player/shoot_01.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/shoot_03": {
+      "path": "assets/frames/player/shoot_03.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/hit_01": {
+      "path": "assets/frames/player/hit_01.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "player/hit_03": {
+      "path": "assets/frames/player/hit_03.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "enemy/idle_01": {
+      "path": "assets/frames/enemy/idle_01.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "enemy/walk_01": {
+      "path": "assets/frames/enemy/walk_01.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "enemy/walk_02": {
+      "path": "assets/frames/enemy/walk_02.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "enemy/walk_03": {
+      "path": "assets/frames/enemy/walk_03.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "enemy/windup_01": {
+      "path": "assets/frames/enemy/windup_01.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "enemy/lunge_01": {
+      "path": "assets/frames/enemy/lunge_01.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "enemy/hit_01": {
+      "path": "assets/frames/enemy/hit_01.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "enemy/down_01": {
+      "path": "assets/frames/enemy/down_01.png",
+      "pivot_px": [
+        128,
+        232
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "fx/muzzle_01": {
+      "path": "assets/frames/fx/muzzle_01.png",
+      "pivot_px": [
+        34,
+        128
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "fx/muzzle_02": {
+      "path": "assets/frames/fx/muzzle_02.png",
+      "pivot_px": [
+        34,
+        128
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "fx/impact_01": {
+      "path": "assets/frames/fx/impact_01.png",
+      "pivot_px": [
+        128,
+        128
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "fx/impact_02": {
+      "path": "assets/frames/fx/impact_02.png",
+      "pivot_px": [
+        128,
+        128
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "fx/dash_01": {
+      "path": "assets/frames/fx/dash_01.png",
+      "pivot_px": [
+        222,
+        128
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "fx/dash_02": {
+      "path": "assets/frames/fx/dash_02.png",
+      "pivot_px": [
+        222,
+        128
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "fx/reticle_clear": {
+      "path": "assets/frames/fx/reticle_clear.png",
+      "pivot_px": [
+        128,
+        128
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    },
+    "fx/reticle_blocked": {
+      "path": "assets/frames/fx/reticle_blocked.png",
+      "pivot_px": [
+        128,
+        128
+      ],
+      "canvas_px": [
+        256,
+        256
+      ]
+    }
+  },
+  "animations": {
+    "player_idle": {
+      "loop": true,
+      "frames": [
+        {
+          "asset": "player/idle_01",
+          "duration_ms": 560
+        },
+        {
+          "asset": "player/idle_02",
+          "duration_ms": 560
+        }
+      ]
+    },
+    "player_walk": {
+      "loop": true,
+      "frames": [
+        {
+          "asset": "player/walk_01",
+          "duration_ms": 110
+        },
+        {
+          "asset": "player/walk_02",
+          "duration_ms": 110
+        },
+        {
+          "asset": "player/walk_03",
+          "duration_ms": 110
+        },
+        {
+          "asset": "player/walk_04",
+          "duration_ms": 110
+        }
+      ]
+    },
+    "player_dash": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "player/dash_01",
+          "duration_ms": 45
+        },
+        {
+          "asset": "player/dash_02",
+          "duration_ms": 80
+        },
+        {
+          "asset": "player/dash_03",
+          "duration_ms": 55
+        }
+      ]
+    },
+    "player_shoot": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "player/shoot_01",
+          "duration_ms": 55
+        },
+        {
+          "asset": "player/shoot_02",
+          "duration_ms": 60
+        },
+        {
+          "asset": "player/shoot_03",
+          "duration_ms": 90
+        }
+      ]
+    },
+    "player_hit": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "player/hit_01",
+          "duration_ms": 65
+        },
+        {
+          "asset": "player/hit_02",
+          "duration_ms": 75
+        },
+        {
+          "asset": "player/hit_03",
+          "duration_ms": 85
+        }
+      ]
+    },
+    "enemy_idle": {
+      "loop": true,
+      "frames": [
+        {
+          "asset": "enemy/idle_01",
+          "duration_ms": 500
+        }
+      ]
+    },
+    "enemy_walk": {
+      "loop": true,
+      "frames": [
+        {
+          "asset": "enemy/walk_01",
+          "duration_ms": 130
+        },
+        {
+          "asset": "enemy/walk_02",
+          "duration_ms": 130
+        },
+        {
+          "asset": "enemy/walk_03",
+          "duration_ms": 130
+        },
+        {
+          "asset": "enemy/walk_02",
+          "duration_ms": 130
+        }
+      ]
+    },
+    "enemy_windup": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "enemy/windup_01",
+          "duration_ms": 340
+        }
+      ]
+    },
+    "enemy_lunge": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "enemy/lunge_01",
+          "duration_ms": 140
+        }
+      ]
+    },
+    "enemy_hit": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "enemy/hit_01",
+          "duration_ms": 130
+        }
+      ]
+    },
+    "enemy_down": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "enemy/down_01",
+          "duration_ms": 300
+        }
+      ]
+    },
+    "vfx_muzzle": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "fx/muzzle_01",
+          "duration_ms": 40
+        },
+        {
+          "asset": "fx/muzzle_02",
+          "duration_ms": 50
+        }
+      ]
+    },
+    "vfx_impact": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "fx/impact_01",
+          "duration_ms": 45
+        },
+        {
+          "asset": "fx/impact_02",
+          "duration_ms": 70
+        }
+      ]
+    },
+    "vfx_dash": {
+      "loop": false,
+      "frames": [
+        {
+          "asset": "fx/dash_01",
+          "duration_ms": 45
+        },
+        {
+          "asset": "fx/dash_02",
+          "duration_ms": 75
+        }
+      ]
+    }
+  },
+  "hud": {
+    "clear": "fx/reticle_clear",
+    "blocked": "fx/reticle_blocked"
+  },
+  "events": {
+    "muzzle": "on_gameplay_shot",
+    "impact": "on_confirmed_collision",
+    "dash_streak": "on_dash_start"
+  }
+}
