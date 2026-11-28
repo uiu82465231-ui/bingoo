@@ -1,0 +1,70 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_ctrl"]
+[ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="2_vis"]
+[ext_resource type="Shader" path="res://assets/materials/flashlight_beam.gdshader" id="3_beam"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.35
+height = 1.7
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_beam"]
+top_radius = 0.04
+bottom_radius = 2.0
+height = 7.0
+radial_segments = 24
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_beam"]
+shader = ExtResource("3_beam")
+shader_parameter/beam_color = Color(1, 0.86, 0.6, 1)
+shader_parameter/intensity = 0.22
+shader_parameter/beam_length = 7.0
+
+[node name="Player" type="CharacterBody3D" groups=["player"]]
+collision_layer = 2
+collision_mask = 1
+floor_constant_speed = true
+floor_max_angle = 0.802851
+floor_snap_length = 0.5
+script = ExtResource("1_ctrl")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="AimPivot" type="Node3D" parent="."]
+
+[node name="MuzzleSocket" type="Marker3D" parent="AimPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -0.55)
+
+[node name="FlashlightSocket" type="Node3D" parent="AimPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, -0.3)
+
+[node name="Flashlight" type="SpotLight3D" parent="AimPivot/FlashlightSocket"]
+light_color = Color(1, 0.82, 0.56, 1)
+light_energy = 4.5
+shadow_enabled = true
+shadow_bias = 0.05
+light_cull_mask = 4294967293
+spot_range = 13.0
+spot_attenuation = 1.0
+spot_angle = 20.0
+spot_angle_attenuation = 0.8
+
+[node name="Beam" type="MeshInstance3D" parent="AimPivot/FlashlightSocket"]
+layers = 2
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_beam")
+surface_material_override/0 = SubResource("ShaderMaterial_beam")
+
+[node name="Visual" type="Node3D" parent="."]
+script = ExtResource("2_vis")
+
+[node name="Body" type="AnimatedSprite3D" parent="Visual"]
+
+[node name="DashStreak" type="AnimatedSprite3D" parent="Visual"]
+
+[node name="MuzzleFlash" type="AnimatedSprite3D" parent="Visual"]

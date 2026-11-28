@@ -1,0 +1,72 @@
+extends SceneTree
+## Headless test runner for STARLiT Phase 1A.
+##   godot --headless --path . --script res://tests/run_tests.gd
+## Exit code 0 = all passed, 1 = at least one failure.
+## Integration suites run the real greybox scene with real physics frames, so
+## the run takes a few seconds of wall-clock time.
+
+const SUITES := [
+	"res://tests/unit/test_movement_math.gd",
+	"res://tests/unit/test_dash_controller.gd",
+	"res://tests/unit/test_sprite_manifest.gd",
+	"res://tests/unit/test_visual_state.gd",
+	"res://tests/integration/test_greybox_scene.gd",
+]
+
+var passed := 0
+var failed := 0
+var failures := PackedStringArray()
+var _suite := ""
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	print("STARLiT 1A tests · Godot %s · renderer %s" % [
+		Engine.get_version_info().string,
+		ProjectSettings.get_setting("rendering/renderer/rendering_method")])
+	InputSetup.ensure_actions()
+	var only := OS.get_environment("STARLIT_TEST_ONLY")
+	for path: String in SUITES:
+		if not only.is_empty() and not path.contains(only):
+			continue
+		var script := load(path) as GDScript
+		if script == null:
+			_fail("load %s" % path, "script failed to load (parse error?)")
+			continue
+		var suite = script.new()
+		_suite = path.get_file().get_basename()
+		print("\n== %s" % _suite)
+		await suite.run(self)
+	print("\n----------------------------------------")
+	print("PASSED %d  FAILED %d" % [passed, failed])
+	for f in failures:
+		print("  FAIL " + f)
+	quit(1 if failed > 0 else 0)
+
+
+func check(condition: bool, name: String, detail := "") -> bool:
+	if condition:
+		passed += 1
+		print("  ok   %s" % name)
+	else:
+		_fail(name, detail)
+	return condition
+
+
+func near(a: float, b: float, tolerance: float, name: String) -> bool:
+	return check(absf(a - b) <= tolerance, name, "got %.4f expected %.4f ±%.4f" % [a, b, tolerance])
+
+
+func _fail(name: String, detail: String) -> void:
+	failed += 1
+	var line := "%s :: %s%s" % [_suite, name, (" — " + detail) if not detail.is_empty() else ""]
+	failures.append(line)
+	print("  FAIL %s%s" % [name, (" — " + detail) if not detail.is_empty() else ""])
+
+
+func physics_frames(count: int) -> void:
+	for i in count:
+		await physics_frame

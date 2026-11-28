@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "assets": {
+    "player/idle_01": { "path": "assets/frames/player/idle_01.png", "pivot_px": [128, 232], "canvas_px": [256, 256] },
+    "player/bad_pivot": { "path": "assets/frames/player/idle_02.png", "pivot_px": [300, 232], "canvas_px": [256, 256] }
+  },
+  "animations": {
+    "player_idle": { "loop": true, "frames": [ { "asset": "player/idle_01", "duration_ms": 0 } ] },
+    "player_ghost": { "loop": false, "frames": [ { "asset": "player/missing_01", "duration_ms": 100 } ] }
+  }
+}
