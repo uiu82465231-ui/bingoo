@@ -187,7 +187,9 @@ await shot('web1b_07_trip_B_complete_demo');
 
 // ---------------- Save, reload page (same origin) ----------------
 await key('KeyK');
-await sleep(800);
+// Godot Web mirrors user:// to IndexedDB asynchronously on a later frame;
+// at software-rendered 1-5 FPS give it several frames before reloading.
+await sleep(10000);
 const before = await S();
 await page.reload();
 await boot();
