@@ -101,6 +101,7 @@ const count = (list, id) => (list ?? []).filter((s) => s.item_id === id).reduce(
 const SHIP_OUT = [[0.3, 14.2], [0, 12.6], [0, 9.5]];
 const PAD = [1.9, 15.65];
 const LOCKER = [1.8, 14.6];
+// Enter through the 2.5 m door (x -1.25..1.25 at z 13.15) before turning to a station.
 const STATION = [-2.1, 14.7];
 
 await page.goto(url);
@@ -130,7 +131,7 @@ await aim('violet_field_a');
 await key('KeyE');
 s = await waitFor((s) => count(s.bag, 'ore_violet') >= 1, 10000, 'violet A');
 check(!!s, 'mined violet ore (trip A)');
-await walk([[-3, -8.6], [-6.5, -4], [-6.5, 3], [-3, 5], [0, 9.5], [0, 12.6], LOCKER], 'home A', 900000);
+await walk([[-3, -8.6], [-6.5, -4], [-6.5, 3], [-3, 5], [0, 9.5], [0, 12.6], [0, 14.0], LOCKER], 'home A', 900000);
 await aim('cargo_locker');
 await key('KeyE');
 s = await waitFor((s) => s.trips.length >= 1, 5000, 'trip A');
@@ -175,7 +176,7 @@ await aim('shortcut_gate');
 await key('KeyE');
 s = await waitFor((s) => s.shortcut_open, 5000, 'lever');
 check(!!s, 'exit-side lever opens the shortcut home');
-await walk([[-6.5, -2.5], [-6.5, 3], [-3, 5], [0, 9.5], [0, 12.6], LOCKER], 'home B', 900000);
+await walk([[-6.5, -2.5], [-6.5, 3], [-3, 5], [0, 9.5], [0, 12.6], [0, 14.0], LOCKER], 'home B', 900000);
 await aim('cargo_locker');
 await key('KeyE');
 s = await waitFor((s) => s.trips.length >= 2, 5000, 'trip B');
