@@ -43,3 +43,11 @@ PNG ทุกไฟล์ใน `assets/frames` ใช้ Lossless, **mipmaps �
 | `player/hit_01` | มือซ้ายกำหมัดชูขึ้น สแกนเนอร์ย้ายไปถือแนบอก | อ่านได้ว่าสะดุ้ง ไม่กระทบเกมเพลย์ | คงไว้ได้ |
 | `player/shoot_*`, `dash_*`, `hit_*` เทียบกับ `idle/walk` | หมวกและลำตัวในเฟรมแอ็กชันวาดใหญ่กว่าชุด idle/walk ราว 15–25% (สูงรวมใกล้กัน 177–198 px แต่กว้าง 143–160 px เทียบ 106–110 px) | ตัวละครดู "พองขึ้น" ตอนยิง/Dash | ปรับสเกลชุดแอ็กชันให้หัวเท่ากับ idle ก่อนผลิตทิศหลัง/ทิศอื่น |
 | ทุกเฟรมนักสำรวจ | มุม 3/4 ฝั่งเดียว | ใช้ flip ซ้าย-ขวาตามฝั่งเมาส์ + dead zone; เล็งขึ้น/ลงจอยังใช้ภาพหันข้าง | เพิ่มชุดหันหลัง/หันหน้าในรอบถัดไป |
+
+### Phase 1B standalone cutouts
+
+Replaced `set/canopy_tree`, `set/pond_edge`, `set/glow_mushrooms`, and
+`forest/fern` with single-object ImageGen renders. Each is prepared as a
+512×512 RGBA texture using the existing ground pivot at (256, 452); all
+four borders have a transparent margin. Collision is defined by scene
+geometry independently of the texture.

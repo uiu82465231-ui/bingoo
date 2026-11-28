@@ -119,7 +119,7 @@ func _ready() -> void:
 	help.offset_bottom = -8
 	help.add_theme_font_size_override("font_size", 13)
 	help.add_theme_color_override("font_color", Color(0.78, 0.82, 0.92, 0.85))
-	help.text = "WASD move · Shift dash · LMB shoot · E use · C craft · Q insert cell · F flashlight · K save · L load · F9 new game"
+	help.text = "RMB move/attack · WASD override · Shift dash · LMB shoot · E use · C craft · Q insert cell · F flashlight · K save · L load · F9 new game"
 	help.clip_text = true
 	root.add_child(help)
 

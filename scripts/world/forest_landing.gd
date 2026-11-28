@@ -62,6 +62,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("document.querySelector('canvas')?.addEventListener('contextmenu', e => e.preventDefault());", true)
 	_db = ContentDB.load_default()
 	if not _db.is_valid():
 		push_error("1B content invalid: %s" % ", ".join(_db.errors))
@@ -69,6 +71,14 @@ func _ready() -> void:
 	saver = SaveService.new(save_path)
 	var m := SpriteManifest.load_phase_1b()
 	player.set_camera(camera_rig.camera)
+	var orders := ClickOrders.new()
+	orders.level = $Level
+	orders.gate = gate
+	var ramp: Node3D = $Level/Ship/Ramp
+	orders.ramp_start = ramp.to_global(Vector3(0, 0, -1.2))
+	orders.ramp_end = ramp.to_global(Vector3(0, 0.45, 1.6))
+	add_child(orders)
+	player.click_orders = orders
 	player.visual.add_animations(m, ["player_mine", "player_recover", "player_down", "player_revive"], "player_")
 	player.downed.connect(_on_player_downed)
 	_sparks = m.build_sprite_frames(["vfx_mining"], "vfx_")
@@ -366,6 +376,7 @@ func _tick_recover(delta: float) -> void:
 # --- Death (Standard) ------------------------------------------------------
 
 func _on_player_downed() -> void:
+	player.click_orders.cancel()
 	if dying:
 		return
 	if mining:

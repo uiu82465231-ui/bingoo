@@ -31,6 +31,7 @@ const KEY_ACTIONS := {
 
 const MOUSE_ACTIONS := {
 	"shoot": [MOUSE_BUTTON_LEFT],
+	"click_order": [MOUSE_BUTTON_RIGHT],
 }
 
 

@@ -40,6 +40,9 @@ signal downed
 var hp := 5
 var is_down := false
 var camera: Camera3D
+var click_orders: ClickOrders
+var _pending_click: Variant = null
+var _aim_hits_click_target := false
 
 ## Aim state (world space). aim_dir is flat (XZ) and always valid.
 var aim_point := Vector3.ZERO
@@ -111,6 +114,12 @@ func set_camera(p_camera: Camera3D) -> void:
 		visual.setup(camera, muzzle_socket)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if click_orders and event is InputEventMouseButton and event.is_action_pressed(&"click_order"):
+		_pending_click = event.position
+		get_viewport().set_input_as_handled()
+
+
 # --- Per-frame -----------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
@@ -119,6 +128,13 @@ func _physics_process(delta: float) -> void:
 	_hit_left = maxf(0.0, _hit_left - delta)
 	_shoot_anim_left = maxf(0.0, _shoot_anim_left - delta)
 
+	if _pending_click != null:
+		if click_orders and camera and not is_down and not movement_locked and not use_sim_input:
+			var exclude: Array[RID] = [get_rid()]
+			var hit := AimResolver.from_camera(camera, _pending_click, get_world_3d().direct_space_state,
+				exclude, aim_height, global_position.y)
+			click_orders.place_order(hit)
+		_pending_click = null
 	_update_aim()
 
 	var move_input := Vector2.ZERO
@@ -136,6 +152,12 @@ func _physics_process(delta: float) -> void:
 	_sim_dash_request = false
 
 	_wish = MovementMath.camera_relative(move_input, _camera_basis())
+	if click_orders and not use_sim_input and not is_down and not movement_locked:
+		if move_input != Vector2.ZERO or want_dash:
+			click_orders.cancel()
+		else:
+			_wish = click_orders.desired_direction(global_position, delta, _aim_hits_click_target)
+			want_shoot = want_shoot or (click_orders.in_attack_range(global_position) and _aim_hits_click_target)
 	if want_dash:
 		var dir := _wish if _wish.length_squared() > 0.01 else aim_dir
 		dash.request(dir)
@@ -168,6 +190,9 @@ func _physics_process(delta: float) -> void:
 func _update_aim() -> void:
 	if use_sim_aim:
 		_apply_aim_point(sim_aim_point, sim_aim_point, "sim")
+	elif click_orders and is_instance_valid(click_orders.target) and click_orders.target.hp > 0:
+		var point := click_orders.aim_target()
+		_apply_aim_point(point, point, "enemy")
 	elif camera and is_inside_tree():
 		var vp := get_viewport()
 		var mouse := vp.get_mouse_position()
@@ -211,6 +236,7 @@ func _point_flashlight(target: Vector3) -> void:
 
 
 func _update_aim_preview() -> void:
+	_aim_hits_click_target = false
 	if not is_inside_tree() or muzzle_socket == null:
 		return
 	var exclude: Array[RID] = [get_rid()]
@@ -218,6 +244,7 @@ func _update_aim_preview() -> void:
 	var res := ShotResolver.resolve(get_world_3d().direct_space_state, body_center,
 		muzzle_socket.global_position, aim_point, exclude, shot_range)
 	aim_blocked = ShotResolver.is_blocked_before(res, muzzle_socket.global_position, aim_point)
+	_aim_hits_click_target = click_orders != null and is_instance_valid(click_orders.target) and res.collider == click_orders.target
 
 
 func _update_visual() -> void:
@@ -297,6 +324,9 @@ func respawn() -> void:
 
 ## Restore HP, timers and position (R key / test fixtures).
 func reset_to(position_: Vector3) -> void:
+	_pending_click = null
+	if click_orders:
+		click_orders.cancel()
 	global_position = position_
 	velocity = Vector3.ZERO
 	hp = max_hp

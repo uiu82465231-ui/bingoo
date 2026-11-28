@@ -20,6 +20,7 @@ func run(runner) -> void:
 		DirAccess.remove_absolute(SAVE + ".rejected")
 	await _boot()
 	await _test_open_scene()
+	await _test_click_orders()
 	await _test_roof()
 	await _test_roles()
 	await _test_interaction_rules()
@@ -32,6 +33,55 @@ func run(runner) -> void:
 	await _free_scene()
 	await _test_bad_saves_at_boot()
 	SaveService.new(SAVE).delete_save()
+
+
+func _right_click(world_point: Vector3) -> void:
+	scene.camera_rig.snap_to_target()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	click.position = scene.camera_rig.camera.unproject_position(world_point)
+	player.get_viewport().push_input(click, true)
+	await t.physics_frames(2)
+
+
+func _test_click_orders() -> void:
+	await _place(Vector3(0.5, 0.45, 15), Vector3.ZERO)
+	player.use_sim_input = false
+	player.use_sim_aim = false
+	var outside := Vector3(0, 0, 9.5)
+	await _right_click(outside)
+	await t.physics_frames(170)
+	t.check(player.global_position.distance_to(outside) < 0.65,
+		"RMB floor navigates through the ship door and down the ramp", str(player.global_position))
+	var deck := Vector3(0.5, 0.45, 15)
+	await _right_click(deck)
+	await t.physics_frames(190)
+	t.check(player.global_position.distance_to(deck) < 0.65,
+		"RMB floor navigates back up the ramp into the ship", str(player.global_position))
+	var start := Vector3(10.4, 0, 3.8)
+	player.reset_to(start)
+	await t.physics_frames(4)
+	var across_bank := Vector3(17.2, 0, 3.7)
+	await _right_click(across_bank)
+	await t.physics_frames(260)
+	t.check(player.global_position.distance_to(across_bank) < 0.7,
+		"RMB walks around the pond collider", str(player.global_position))
+	var near := Vector3(1.0, 0, 9.0)
+	player.reset_to(near)
+	scene.enemy.reset_at(near + Vector3(3, 0, 0), [])
+	var before := scene.enemy.hp
+	await t.physics_frames(5)
+	await _right_click(scene.enemy.global_position + Vector3.UP * 0.5)
+	await t.physics_frames(15)
+	t.check(scene.enemy.hp < before, "RMB enemy acquires target and fires in range")
+	await _right_click(near + Vector3(0, 0, -2))
+	t.check(player.click_orders.target == null, "new ground order releases the attack target")
+	player.reset_to(scene.spawn.global_position)
+	player.use_sim_input = true
+	player.use_sim_aim = true
+	scene.enemy.reset_at((scene.get_node("Markers/EnemyPatrol").get_child(0) as Node3D).global_position, [])
+	await t.physics_frames(4)
 
 
 # --- harness -------------------------------------------------------------
