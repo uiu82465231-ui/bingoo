@@ -1,0 +1,14 @@
+# Godot
+.godot/
+*.translation
+/android/
+
+# Exports
+build/
+*.pck
+*.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tmp
