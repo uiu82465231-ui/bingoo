@@ -23,7 +23,7 @@ var _station: Label
 var _bag_row: HBoxContainer
 var _locker_label: Label
 var _recovery: Label
-var _debug: Label
+var debug_label: Label
 var _icons := {}
 var _tex_clear: Texture2D
 var _tex_blocked: Texture2D
@@ -95,7 +95,9 @@ func _ready() -> void:
 	_bag_row.add_theme_constant_override("separation", 6)
 	iv.add_child(_bag_row)
 	_locker_label = _label(iv, "Locker", 13, Color(0.75, 0.8, 0.9))
-	_debug = _label(iv, "", 11, Color(0.6, 0.65, 0.75))
+	debug_label = _label(iv, "", 11, Color(0.6, 0.65, 0.75))
+	debug_label.name = "DebugLabel"
+	debug_label.visible = false
 
 	_prompt = Label.new()
 	_prompt.name = "Prompt"
@@ -194,6 +196,15 @@ func prompt_text() -> String:
 	return _prompt.text
 
 
+func toggle_debug() -> void:
+	if debug_label:
+		debug_label.visible = not debug_label.visible
+
+
+func is_debug_visible() -> bool:
+	return debug_label != null and debug_label.visible
+
+
 func refresh(state: GameState1B, player: PlayerController, prompt: String, debug: String) -> void:
 	_hp.max_value = player.max_hp
 	_hp.value = player.hp
@@ -230,7 +241,7 @@ func refresh(state: GameState1B, player: PlayerController, prompt: String, debug
 	_recovery.visible = not rec.is_empty()
 	_objective.text = state.objective()
 	_prompt.text = prompt
-	_debug.text = debug
+	debug_label.text = debug
 	var sig := JSON.stringify(state.bag.to_array())
 	if sig != _bag_sig:
 		_bag_sig = sig

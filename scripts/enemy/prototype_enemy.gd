@@ -13,6 +13,10 @@ signal downed
 enum State { IDLE, WALK, WINDUP, LUNGE, HIT, DOWN }
 const STATE_NAMES := ["idle", "walk", "windup", "lunge", "hit", "down"]
 const ENEMY_ANIMS := ["enemy_idle", "enemy_walk", "enemy_windup", "enemy_lunge", "enemy_hit", "enemy_down"]
+const TEX_BUG_IDLE := preload("res://assets/sprites/starlit_1b/bug_idle.png")
+const TEX_BUG_ATTACK := preload("res://assets/sprites/starlit_1b/bug_attack.png")
+const TEX_BUG_HIT := preload("res://assets/sprites/starlit_1b/bug_hit.png")
+const TEX_BUG_DOWN := preload("res://assets/sprites/starlit_1b/bug_down.png")
 
 @export var max_hp := 5
 @export var walk_speed := 1.6
@@ -44,7 +48,12 @@ var _lunge_dir := Vector3.ZERO
 var _lunge_has_hit := false
 var _facing := Vector3.LEFT
 var _flipped := false
+var _combat_flipped := false
 var _default_layer := 4
+var _combat_pivot: Node3D
+var _combat_sprite: Sprite3D
+var _anim_t := 0.0
+var _hit_flash_left := 0.0
 
 @onready var body_sprite: AnimatedSprite3D = $Visual/Body
 
@@ -60,15 +69,29 @@ func _ready() -> void:
 		body_sprite.offset = manifest.sprite_offset("enemy/idle_01")
 	else:
 		push_error("PrototypeEnemy: manifest invalid: %s" % ", ".join(manifest.errors))
+	body_sprite.visible = false
+	_combat_pivot = Node3D.new()
+	_combat_pivot.name = "CombatPivot"
+	$Visual.add_child(_combat_pivot)
+	_combat_sprite = Sprite3D.new()
+	_combat_sprite.name = "CombatSprite"
+	SpriteFx.configure_character(_combat_sprite, 1.0, 0.0035)
+	_combat_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	_combat_pivot.add_child(_combat_sprite)
+	_set_combat_texture(TEX_BUG_IDLE)
 	_enter(State.IDLE)
 
 
 func setup(p_target: Node3D, p_camera: Camera3D) -> void:
 	target = p_target
 	camera = p_camera
-	if camera and body_sprite:
+	if camera:
 		var pitch := absf(camera.global_basis.get_euler().x)
-		body_sprite.scale = Vector3(1.0, 1.0 / maxf(cos(pitch), 0.2), 1.0)
+		var vertical := 1.0 / maxf(cos(pitch), 0.2)
+		if body_sprite:
+			body_sprite.scale = Vector3(1.0, vertical, 1.0)
+		if _combat_sprite:
+			_combat_sprite.scale = Vector3(1.0, vertical, 1.0)
 
 
 func state_name() -> String:
@@ -190,16 +213,18 @@ func _has_floor_ahead(dir: Vector3) -> bool:
 
 
 func _update_flip() -> void:
-	if body_sprite == null:
-		return
 	var right := Vector3.RIGHT
 	if camera:
 		right = camera.global_basis.x
 		right.y = 0.0
 		right = right.normalized()
-	# Source art faces screen-left; flip when facing screen-right.
+	# Old 1A frames face screen-left; new combat bug sprites face screen-right.
 	_flipped = MovementMath.resolve_flip(_flipped, -_facing.dot(right), flip_dead_zone)
-	body_sprite.flip_h = _flipped
+	if body_sprite:
+		body_sprite.flip_h = _flipped
+	_combat_flipped = MovementMath.resolve_flip(_combat_flipped, _facing.dot(right), flip_dead_zone)
+	if _combat_sprite:
+		_combat_sprite.flip_h = _combat_flipped
 
 
 ## Called by ShotResolver consumers for a confirmed hit.
@@ -232,10 +257,61 @@ func _enter(s: State) -> void:
 	_state_time = 0.0
 	if s == State.LUNGE:
 		_lunge_has_hit = false
+		if _combat_pivot:
+			_combat_pivot.scale = Vector3(1.16, 0.88, 1.0)
 		lunge_started.emit()
+	elif s == State.HIT:
+		_hit_flash_left = 0.18
 	if body_sprite and body_sprite.sprite_frames:
 		var anim := StringName(STATE_NAMES[s])
 		if body_sprite.sprite_frames.has_animation(anim):
 			body_sprite.stop()
 			body_sprite.play(anim)
+	match s:
+		State.WINDUP, State.LUNGE:
+			_set_combat_texture(TEX_BUG_ATTACK)
+		State.HIT:
+			_set_combat_texture(TEX_BUG_HIT)
+		State.DOWN:
+			_set_combat_texture(TEX_BUG_DOWN)
+		_:
+			_set_combat_texture(TEX_BUG_IDLE)
 	state_changed.emit(s)
+
+
+func _set_combat_texture(tex: Texture2D) -> void:
+	if _combat_sprite == null or tex == null or _combat_sprite.texture == tex:
+		return
+	_combat_sprite.texture = tex
+	_combat_sprite.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
+
+
+func _process(delta: float) -> void:
+	_anim_t += delta
+	_hit_flash_left = maxf(0.0, _hit_flash_left - delta)
+	if _combat_pivot == null:
+		return
+	var target_scale := Vector3.ONE
+	var target_y := 0.0
+	match state:
+		State.WALK:
+			target_y = absf(sin(_anim_t * 10.0)) * 0.045
+			target_scale = Vector3(1.0 + sin(_anim_t * 20.0) * 0.03, 1.0 - sin(_anim_t * 20.0) * 0.03, 1.0)
+		State.IDLE:
+			target_scale = Vector3(1.0 + sin(_anim_t * 3.0) * 0.02, 1.0 - sin(_anim_t * 3.0) * 0.02, 1.0)
+		State.WINDUP:
+			target_scale = Vector3(1.08, 0.88, 1.0)
+		State.LUNGE:
+			target_scale = Vector3(1.14, 0.90, 1.0)
+		State.DOWN:
+			target_scale = Vector3(1.05, 0.72, 1.0)
+	_combat_pivot.position.y = lerpf(_combat_pivot.position.y, target_y, 1.0 - exp(-16.0 * delta))
+	_combat_pivot.scale = _combat_pivot.scale.lerp(target_scale, 1.0 - exp(-16.0 * delta))
+	if _combat_sprite:
+		if _hit_flash_left > 0.0:
+			var pulse := sin(_anim_t * 50.0) > 0.0
+			_combat_sprite.modulate = Color(1.4, 1.4, 1.4, 1.0) if pulse else Color(1.0, 0.4, 0.4, 1.0)
+		elif state == State.DOWN:
+			_combat_sprite.modulate = Color(0.75, 0.75, 0.8, 1.0)
+		else:
+			_combat_sprite.modulate = Color.WHITE

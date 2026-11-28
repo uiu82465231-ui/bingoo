@@ -39,15 +39,34 @@ func run(t) -> void:
 	s.tick(1.0)
 	svc.save(s)
 	t.check(FileAccess.file_exists(svc.path + ".bak"), "previous snapshot kept as .bak")
+	# Failed save preserves the existing snapshot on disk.
+	DirAccess.make_dir_recursive_absolute(svc.path + ".tmp")
+	var fail_s := GameState1B.new()
+	t.check(not svc.save(fail_s) and svc.last_status == SaveService.Status.WRITE_FAILED, "blocked temp path fails save cleanly")
+	DirAccess.remove_absolute(svc.path + ".tmp")
+	var after_fail := GameState1B.new()
+	t.check(svc.has_save() and svc.load_into(after_fail) == SaveService.Status.OK and after_fail.pet_status == s.pet_status,
+		"failed save leaves existing save intact")
 
 	# Corrupt JSON.
 	_write(DIR + "/corrupt.json", "{\"save_version\": 1, \"bag\": [")
 	_expect_reject(t, DIR + "/corrupt.json", SaveService.Status.CORRUPT, "corrupt JSON")
-	# Unsupported version.
+	# Unsupported version (integer and fractional).
 	var future := data.duplicate(true)
 	future.save_version = 2
 	_write(DIR + "/future.json", JSON.stringify(future))
 	_expect_reject(t, DIR + "/future.json", SaveService.Status.UNSUPPORTED_VERSION, "save_version 2")
+	var frac := data.duplicate(true)
+	frac.save_version = 1.5
+	_write(DIR + "/frac.json", JSON.stringify(frac))
+	_expect_reject(t, DIR + "/frac.json", SaveService.Status.UNSUPPORTED_VERSION, "fractional save_version 1.5")
+	# Bad nested JSON types must reject cleanly without crashing.
+	var bad_types := data.duplicate(true)
+	bad_types.player.tools = 123
+	bad_types.trip = {"active": true, "role": "follow", "routes": "shortcut"}
+	bad_types.trips = [{"role": "follow", "routes": 42}]
+	_write(DIR + "/bad_types.json", JSON.stringify(bad_types))
+	_expect_reject(t, DIR + "/bad_types.json", SaveService.Status.INVALID, "wrong nested JSON types")
 	# Unknown IDs / cross-field problems.
 	var bad := data.duplicate(true)
 	bad.bag = [{"item_id": "ore_gold", "count": 1}]

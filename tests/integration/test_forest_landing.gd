@@ -30,6 +30,7 @@ func run(runner) -> void:
 	await _test_two_trips()
 	await _test_death_beacon_pod()
 	await _test_save_load_no_duplicates()
+	await _test_pod_obstacle_ring_and_enemy_reset()
 	await _free_scene()
 	await _test_bad_saves_at_boot()
 	SaveService.new(SAVE).delete_save()
@@ -189,6 +190,11 @@ func _test_open_scene() -> void:
 			ok_count += 1
 	t.check(ok_count == 3, "station, locker and pet pad on screen at spawn (1280x720)", "%d/3" % ok_count)
 	t.check(Rect2(Vector2.ZERO, vp).has_point(cam.unproject_position(Vector3(0, 0, 11.6))), "ramp mouth on screen at spawn")
+	t.check(not scene.hud.is_debug_visible(), "HUD debug coordinates start hidden by default")
+	await _press(&"toggle_debug")
+	t.check(scene.hud.is_debug_visible(), "F3 toggle shows HUD debug label")
+	await _press(&"toggle_debug")
+	t.check(not scene.hud.is_debug_visible(), "F3 toggle hides HUD debug label again")
 
 
 func _test_roof() -> void:
@@ -202,13 +208,22 @@ func _test_roof() -> void:
 			flips += 1
 	t.check(flips == 6, "walk out/in 3 times: roof shows outside, hides inside", "%d/6" % flips)
 	t.check(player.is_on_floor() and absf(player.global_position.y - 0.45) < 0.08, "ramp walked without snagging (on deck)")
-	# Teleports (reset, respawn) inside/outside update the roof on the next frame.
+	# Teleports (reset, respawn) inside/outside update the roof and interior labels on the next frame.
+	var labels := [
+		scene.get_node("Level/Ship/BatteryStation/Sign") as Label3D,
+		scene.get_node("Level/Ship/CargoLocker/Sign") as Label3D,
+		scene.get_node("Level/Ship/CloneBay/Sign") as Label3D,
+		scene.get_node("Level/Ship/PetPad/Sign") as Label3D,
+	]
+	t.check(labels.all(func(l: Label3D) -> bool: return l.visible), "ship labels visible when inside")
 	player.reset_to(Vector3(0, 0, 8))
 	await t.physics_frames(2)
 	t.check(scene.interior.roof.visible, "teleport outside -> roof visible")
+	t.check(labels.all(func(l: Label3D) -> bool: return not l.visible), "ship labels hidden when roof is closed")
 	player.reset_to(Vector3(0, 0.45, 15.3))
 	await t.physics_frames(2)
 	t.check(not scene.interior.roof.visible, "teleport inside -> roof hidden")
+	t.check(labels.all(func(l: Label3D) -> bool: return l.visible), "ship labels shown again when back inside")
 	# Trips only start once the explorer actually leaves; reset that bookkeeping.
 	state.trip = {"active": false, "role": "", "started_ms": 0, "routes": []}
 
@@ -402,6 +417,7 @@ func _test_death_beacon_pod() -> void:
 	t.check(player.global_position.distance_to(_point("Markers/CloneBay")) < 0.3 and player.hp == player.max_hp, "clone bay, full HP")
 	t.check(not scene.interior.roof.visible, "roof hidden after respawning inside")
 	t.check(state.beacon != null and scene.beacon_marker != null, "Beacon placed in the field")
+	t.check(not scene.beacon_marker.interact_prompt.is_prompt_visible(), "Beacon [E] prompt hidden at Clone Bay")
 	t.check(Vector2(state.beacon.position.x - died_at.x, state.beacon.position.z - died_at.z).length() < 1.5
 		and absf(state.beacon.position.y) < 0.1, "Beacon on the same floor near where you fell")
 	t.check(state.pet_status == "in_pod" and scene.pod_marker != null and not scene.pet.visible, "Lumen in a stasis Pod")
@@ -423,6 +439,7 @@ func _test_death_beacon_pod() -> void:
 	away = away.normalized() if away.length() > 0.1 else Vector3.BACK
 	await _place(beacon_pos + away * 0.9, beacon_pos)
 	t.check(scene.interact_target != null and scene.interact_target.kind == "beacon", "Beacon is the target (nearest)")
+	t.check(scene.beacon_marker.interact_prompt.is_prompt_visible(), "Beacon [E] prompt visible within interact range")
 	var bag_total := state.bag.total()
 	await _press(&"interact")
 	await _press(&"interact")
@@ -481,6 +498,70 @@ func _test_save_load_no_duplicates() -> void:
 	await t.physics_frames(2)
 	t.check(scene.state.location == "planet" and scene.interior.roof.visible,
 		"loading a field save puts you outside with the roof shown")
+
+
+func _test_pod_obstacle_ring_and_enemy_reset() -> void:
+	state = scene.state
+	state.bag.take_all()
+	state.beacon = null
+	# 1) Pod near Pond/Bank must land on reachable floor, not on top of the 1.2 m obstacle.
+	var pad := _point("Level/Ship/PetPad")
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	for _i in 3:
+		if state.pet_status == "following":
+			break
+		await _press(&"interact")
+	await _place(Vector3(16.3, 0, -1.0), Vector3(18.5, 0.9, -1.0))
+	scene.pet.set_status("following", true)
+	await t.physics_frames(6)
+	player.take_hit(player.max_hp)
+	await t.physics_frames(110)
+	t.check(state.pet_status == "in_pod" and state.pod_position != null and absf(state.pod_position.y) < 0.2,
+		"Pod near pond falls back to walkable floor level", str(state.pod_position))
+	t.check(scene.pod_marker != null and not scene.pod_marker.interact_prompt.is_prompt_visible(),
+		"Pod [E] prompt hidden when explorer is far away")
+	var pod_pos: Vector3 = state.pod_position
+	await _place(pod_pos + Vector3(0, 0, 1.0), pod_pos + Vector3(0, 0.9, 0))
+	t.check(scene.interact_target != null and scene.interact_target.kind == "pod", "Pod near pond is reachable")
+	t.check(scene.pod_marker.interact_prompt.is_prompt_visible(), "Pod [E] prompt visible within interact range")
+	await _press(&"interact")
+	t.check(state.pet_status == "following" and scene.pod_marker == null, "E recovers Lumen from Pod near pond")
+	# 2) Recover ring VFX survives marker queue_free() and frees after finishing.
+	t.check(_has_recover_ring(), "recover ring VFX survives marker free")
+	await t.physics_frames(25)
+	t.check(not _has_recover_ring(), "recover ring VFX frees after animation finishes")
+	# Save and reload confirms Lumen stays recovered.
+	await _place(Vector3(0, 0.45, 15.3), Vector3(0, 0.9, 13.0))
+	scene.save_game("manual")
+	await _press(&"load_game")
+	state = scene.state
+	t.check(state.pet_status == "following" and state.pod_position == null, "Lumen stays following after save/reload")
+	# 3) Load (L) and New game (F9) reset a downed enemy (HP, state, collision, patrol position).
+	var patrol_a := _point("Markers/EnemyPatrol/A")
+	while scene.enemy.hp > 0:
+		scene.enemy.apply_shot(1)
+	await t.physics_frames(20)
+	t.check(scene.enemy.hp == 0 and scene.enemy.collision_layer == 0, "enemy downed before load/F9 check")
+	await _press(&"load_game")
+	state = scene.state
+	t.check(scene.enemy.hp == scene.enemy.max_hp and scene.enemy.state == PrototypeEnemy.State.IDLE
+		and scene.enemy.collision_layer == 4 and scene.enemy.global_position.distance_to(patrol_a) < 0.1,
+		"load restores enemy HP, state, collision and position")
+	while scene.enemy.hp > 0:
+		scene.enemy.apply_shot(1)
+	await t.physics_frames(20)
+	await _press(&"new_game")
+	state = scene.state
+	t.check(scene.enemy.hp == scene.enemy.max_hp and scene.enemy.state == PrototypeEnemy.State.IDLE
+		and scene.enemy.collision_layer == 4 and scene.enemy.global_position.distance_to(patrol_a) < 0.1,
+		"F9 new game restores enemy HP, state, collision and position")
+
+
+func _has_recover_ring() -> bool:
+	for c in scene.field_markers.get_children():
+		if c is AnimatedSprite3D and (c as AnimatedSprite3D).animation == &"recover":
+			return true
+	return false
 
 
 func _test_bad_saves_at_boot() -> void:

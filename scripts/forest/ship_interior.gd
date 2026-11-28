@@ -10,6 +10,8 @@ extends Area3D
 @export var zone_path: NodePath   # CollisionShape3D of the wider "on the ship" zone
 
 var roof: Node3D
+var _labels: Array[Label3D] = []
+var _station_visuals: Array[Node3D] = []
 var _shape: BoxShape3D
 var _shape_xf: Transform3D
 var _zone: BoxShape3D
@@ -18,6 +20,19 @@ var _zone_xf: Transform3D
 
 func _ready() -> void:
 	roof = get_node_or_null(roof_path) as Node3D
+	var ship := get_parent()
+	if ship:
+		for c in ship.find_children("*", "Label3D", true, false):
+			if c is Label3D:
+				_labels.append(c as Label3D)
+		for st_name in ["BatteryStation", "CargoLocker", "CloneBay", "PetPad"]:
+			var st := ship.get_node_or_null(st_name)
+			if st == null:
+				continue
+			for vis_name in ["Visual", "Prop", "Leds", "Ring"]:
+				var vis := st.get_node_or_null(vis_name) as Node3D
+				if vis:
+					_station_visuals.append(vis)
 	var cs := get_node("CollisionShape3D") as CollisionShape3D
 	_shape = cs.shape as BoxShape3D
 	_shape_xf = cs.global_transform
@@ -37,8 +52,13 @@ func on_ship(pos: Vector3) -> bool:
 
 
 func update_roof(player_pos: Vector3) -> void:
+	var inside := contains(player_pos)
 	if roof:
-		roof.visible = not contains(player_pos)
+		roof.visible = not inside
+	for lbl in _labels:
+		lbl.visible = inside
+	for vis in _station_visuals:
+		vis.visible = inside
 
 
 func _inside(box: BoxShape3D, xf: Transform3D, pos: Vector3) -> bool:

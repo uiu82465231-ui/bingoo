@@ -55,6 +55,7 @@ var _db: ContentDB
 var beacon_marker: FieldMarker
 var pod_marker: FieldMarker
 var _route_zones: Array[Node3D] = []
+var _enemy_patrol: Array[Vector3] = []
 
 
 func _enter_tree() -> void:
@@ -83,11 +84,11 @@ func _ready() -> void:
 	player.downed.connect(_on_player_downed)
 	_sparks = m.build_sprite_frames(["vfx_mining"], "vfx_")
 	pet.setup(player, pet_pad, pet_work, camera_rig.camera)
-	var patrol: Array[Vector3] = []
+	_enemy_patrol.clear()
 	for c in $Markers/EnemyPatrol.get_children():
-		patrol.append((c as Node3D).global_position)
+		_enemy_patrol.append((c as Node3D).global_position)
 	enemy.setup(player, camera_rig.camera)
-	enemy.reset_at(patrol[0], patrol)
+	enemy.reset_at(_enemy_patrol[0], _enemy_patrol)
 	enemy.ai_enabled = enemy_ai_enabled
 	# Web automation/playtest switch: ?noenemy pauses the bug (like 1A's P key).
 	if OS.has_feature("web"):
@@ -183,6 +184,8 @@ func _apply_world() -> void:
 	player.set_flashlight(state.flashlight_on)
 	pet.set_status(state.pet_status, true)
 	gate.set_open(state.shortcut_open)
+	if not _enemy_patrol.is_empty():
+		enemy.reset_at(_enemy_patrol[0], _enemy_patrol)
 	for n in get_tree().get_nodes_in_group("ore_nodes"):
 		var ore := n as OreNode
 		ore.show_charges(int(state.ore_charges.get(ore.target_id, 0)))
@@ -224,6 +227,10 @@ func _physics_process(delta: float) -> void:
 	_tick_gate(delta)
 	_tick_mining(delta)
 	_tick_recover(delta)
+	if beacon_marker:
+		beacon_marker.update_prompt(ppos, delta)
+	if pod_marker:
+		pod_marker.update_prompt(ppos, delta)
 	_track_safe_position()
 	if pet.status != state.pet_status:
 		pet.set_status(state.pet_status)
@@ -432,7 +439,7 @@ func _ground_point(p: Vector3) -> Vector3:
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 6.0, ShotResolver.LAYER_WORLD)
 	var r := space.intersect_ray(q)
-	if r.is_empty() or r.normal.y < 0.7:
+	if r.is_empty() or r.normal.y < 0.7 or absf(r.position.y - last_safe_position.y) > 0.6:
 		return last_safe_position
 	return r.position
 
@@ -506,6 +513,8 @@ func _handle_input() -> void:
 		load_game()
 	if _pressed(&"new_game"):
 		new_game()
+	if _pressed(&"toggle_debug"):
+		hud.toggle_debug()
 	if _pressed(&"craft"):
 		craft_at_station()
 	if _pressed(&"interact"):

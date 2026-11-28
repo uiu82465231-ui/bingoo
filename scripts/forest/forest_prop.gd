@@ -21,6 +21,14 @@ extends Node3D
 	set(v):
 		flip = v
 		_rebuild()
+@export var custom_texture: Texture2D:
+	set(v):
+		custom_texture = v
+		_rebuild()
+@export var smooth_alpha := false:
+	set(v):
+		smooth_alpha = v
+		_rebuild()
 ## Lying-flat props (none in 1B yet) would use false.
 @export var upright := true
 @export var shaded := true
@@ -36,21 +44,28 @@ func _ready() -> void:
 func _rebuild() -> void:
 	if not is_inside_tree():
 		return
-	var m := SpriteManifest.load_phase_1b()
-	if not m.is_valid() or not m.has_asset(asset_key):
-		return
+	var tex: Texture2D = custom_texture
+	var off := Vector2.ZERO
+	if tex != null:
+		off = Vector2(0.0, float(tex.get_height()) * 0.5)
+	else:
+		var m := SpriteManifest.load_phase_1b()
+		if not m.is_valid() or not m.has_asset(asset_key):
+			return
+		tex = m.texture(asset_key)
+		off = m.sprite_offset(asset_key)
 	if sprite == null:
 		sprite = get_node_or_null("Sprite") as Sprite3D
 	if sprite == null:
 		sprite = Sprite3D.new()
 		sprite.name = "Sprite"
 		add_child(sprite)   # not owned: rebuilt at runtime, never saved
-	sprite.texture = m.texture(asset_key)
-	sprite.offset = m.sprite_offset(asset_key)
+	sprite.texture = tex
+	sprite.offset = off
 	sprite.pixel_size = pixel_size
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y if upright else BaseMaterial3D.BILLBOARD_DISABLED
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED if smooth_alpha else SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.shaded = shaded
 	sprite.double_sided = true
 	sprite.modulate = tint

@@ -415,13 +415,17 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	s.hp = int(p.get("hp", 0))
 	if s.max_hp < 1 or s.hp < 1 or s.hp > s.max_hp:
 		errs.append("player hp %s/%s invalid" % [p.get("hp"), p.get("max_hp")])
-	s.tools = p.get("tools", [])
-	for t in db.tune("starting_tools", []):
-		if not s.tools.has(t):
-			errs.append("starting tool %s missing" % t)
-	for t in s.tools:
-		if not db.has_item(String(t)):
-			errs.append("unknown tool %s" % t)
+	var raw_tools = p.get("tools", [])
+	if typeof(raw_tools) != TYPE_ARRAY:
+		errs.append("player tools invalid")
+	else:
+		s.tools = raw_tools.duplicate()
+		for t in db.tune("starting_tools", []):
+			if not s.tools.has(t):
+				errs.append("starting tool %s missing" % t)
+		for t in s.tools:
+			if typeof(t) != TYPE_STRING or not db.has_item(String(t)):
+				errs.append("unknown tool %s" % str(t))
 	s.flashlight_charge = float(p.get("flashlight_charge_s", -1))
 	if s.flashlight_charge < 0.0 or s.flashlight_charge > s.flashlight_capacity() + 0.01:
 		errs.append("flashlight charge out of range")
@@ -493,7 +497,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 			s.beacon = {"id": String(b.get("id", "")), "planet_id": planet_id, "position": bp, "loot": loot.to_array()}
 	s.shortcut_open = d.get("shortcut_open") == true
 	var tr = d.get("trip")
-	if typeof(tr) != TYPE_DICTIONARY or typeof(tr.get("active")) != TYPE_BOOL:
+	if typeof(tr) != TYPE_DICTIONARY or typeof(tr.get("active")) != TYPE_BOOL or typeof(tr.get("routes", [])) != TYPE_ARRAY:
 		errs.append("trip invalid")
 	else:
 		s.trip = {"active": tr.active, "role": String(tr.get("role", "")),
@@ -505,7 +509,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("trips invalid")
 	else:
 		for t in tl:
-			if typeof(t) != TYPE_DICTIONARY or not (ROLES.has(String(t.get("role", ""))) or t.get("role") == "none"):
+			if typeof(t) != TYPE_DICTIONARY or not (ROLES.has(String(t.get("role", ""))) or t.get("role") == "none") or typeof(t.get("routes", [])) != TYPE_ARRAY:
 				errs.append("trip record invalid")
 			else:
 				s.trips.append(t.duplicate(true))

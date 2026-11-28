@@ -6,6 +6,10 @@ extends Node3D
 
 const PLAYER_ANIMS := ["player_idle", "player_walk", "player_dash", "player_shoot", "player_hit"]
 const LOOPING := [&"idle", &"walk"]
+const TEX_PLAYER_IDLE := preload("res://assets/sprites/starlit_1b/player_idle.png")
+const TEX_PLAYER_RUN := preload("res://assets/sprites/starlit_1b/player_run.png")
+const TEX_PLAYER_DASH := preload("res://assets/sprites/starlit_1b/player_dash.png")
+const TEX_PLAYER_HIT := preload("res://assets/sprites/starlit_1b/player_hit.png")
 
 @export var pixel_size := SpriteFx.DEFAULT_PIXEL_SIZE
 @export var flip_dead_zone := 0.12
@@ -29,6 +33,11 @@ var camera: Camera3D
 var _muzzle_anchor: Node3D
 var _muzzle_dir := Vector3.RIGHT
 var _streak_dir := Vector3.RIGHT
+var _combat_pivot: Node3D
+var _combat_sprite: Sprite3D
+var _moving := false
+var _anim_t := 0.0
+var _flash_left := 0.0
 
 
 static func select_state(hit_active: bool, dash_active: bool, shoot_active: bool, moving: bool) -> StringName:
@@ -54,6 +63,17 @@ func _ready() -> void:
 		var frames := body.sprite_frames
 		frames.set_frame(&"dash", 1, manifest.texture("player/dash_alt"), frames.get_frame_duration(&"dash", 1))
 	body.offset = manifest.sprite_offset("player/idle_01")
+	body.visible = false
+
+	_combat_pivot = Node3D.new()
+	_combat_pivot.name = "CombatPivot"
+	add_child(_combat_pivot)
+	_combat_sprite = Sprite3D.new()
+	_combat_sprite.name = "CombatSprite"
+	SpriteFx.configure_character(_combat_sprite, 1.0, 0.0040)
+	_combat_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	_combat_pivot.add_child(_combat_sprite)
+	_set_combat_texture(TEX_PLAYER_IDLE)
 
 	SpriteFx.configure_fx(dash_streak, false, 0.008)
 	dash_streak.sprite_frames = manifest.build_sprite_frames(["vfx_dash"], "vfx_")
@@ -88,6 +108,8 @@ func setup(p_camera: Camera3D, muzzle_anchor: Node3D) -> void:
 	var vertical := 1.0 / maxf(cos(pitch), 0.2)
 	if body:
 		body.scale = Vector3(1.0, vertical, 1.0)
+	if _combat_sprite:
+		_combat_sprite.scale = Vector3(1.0, vertical, 1.0)
 
 
 ## Append clips from another manifest (e.g. the 1B pack) to the body sprite.
@@ -109,6 +131,7 @@ func add_animations(extra: SpriteManifest, anims: Array, strip_prefix := "player
 ## Show an activity pose (restarts it). Pass &"" to return to normal rules.
 func set_override(anim: StringName) -> void:
 	override_anim = anim
+	_sync_combat_visibility()
 	if anim != &"" and body and body.sprite_frames and body.sprite_frames.has_animation(anim):
 		current = anim
 		body.stop()
@@ -116,11 +139,13 @@ func set_override(anim: StringName) -> void:
 
 
 func update_state(hit_active: bool, dash_active: bool, shoot_active: bool, moving: bool) -> void:
+	_moving = moving
 	if override_anim != &"":
 		return
 	var want := select_state(hit_active, dash_active, shoot_active, moving)
 	if want != current:
 		_play(want)
+	_sync_combat_pose()
 
 
 ## Facing from aim, not from movement. screen_x = aim · camera right.
@@ -128,6 +153,8 @@ func set_aim_screen_x(screen_x: float) -> void:
 	flipped = MovementMath.resolve_flip(flipped, screen_x, flip_dead_zone)
 	if body:
 		body.flip_h = flipped
+	if _combat_sprite:
+		_combat_sprite.flip_h = flipped
 
 
 ## Restart the shoot pose and muzzle flash. Called only for a real shot.
@@ -135,6 +162,8 @@ func on_shot(direction: Vector3) -> void:
 	if current == &"shoot":
 		body.stop()
 		body.play(&"shoot")
+	if _combat_pivot:
+		_combat_pivot.scale = Vector3(1.06, 0.95, 1.0)
 	_muzzle_dir = direction
 	if muzzle_flash.sprite_frames:
 		muzzle_flash.visible = true
@@ -147,6 +176,8 @@ func on_dash_start(direction: Vector3) -> void:
 	if current == &"dash":
 		body.stop()
 		body.play(&"dash")
+	if _combat_pivot:
+		_combat_pivot.scale = Vector3(1.18, 0.86, 1.0)
 	_streak_dir = direction
 	if dash_streak.sprite_frames:
 		dash_streak.visible = true
@@ -156,16 +187,71 @@ func on_dash_start(direction: Vector3) -> void:
 
 
 func on_hit() -> void:
+	_flash_left = 0.20
 	if current == &"hit":
 		body.stop()
 		body.play(&"hit")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_anim_t += delta
+	_flash_left = maxf(0.0, _flash_left - delta)
 	if muzzle_flash.visible:
 		_place_muzzle()
 	if dash_streak.visible:
 		_place_streak()
+	_update_combat_motion(delta)
+
+
+func _sync_combat_visibility() -> void:
+	var use_combat := override_anim == &""
+	if _combat_pivot:
+		_combat_pivot.visible = use_combat
+	if body:
+		body.visible = not use_combat
+
+
+func _sync_combat_pose() -> void:
+	match current:
+		&"hit":
+			_set_combat_texture(TEX_PLAYER_HIT)
+		&"dash":
+			_set_combat_texture(TEX_PLAYER_DASH)
+		&"walk":
+			_set_combat_texture(TEX_PLAYER_RUN)
+		&"shoot":
+			_set_combat_texture(TEX_PLAYER_RUN if _moving else TEX_PLAYER_IDLE)
+		_:
+			_set_combat_texture(TEX_PLAYER_IDLE)
+
+
+func _set_combat_texture(tex: Texture2D) -> void:
+	if _combat_sprite == null or tex == null or _combat_sprite.texture == tex:
+		return
+	_combat_sprite.texture = tex
+	_combat_sprite.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
+
+
+func _update_combat_motion(delta: float) -> void:
+	if _combat_pivot == null or not _combat_pivot.visible:
+		return
+	var target_scale := Vector3.ONE
+	var target_y := 0.0
+	if current == &"walk" or (current == &"shoot" and _moving):
+		target_y = absf(sin(_anim_t * 11.0)) * 0.06
+		target_scale = Vector3(1.0 - sin(_anim_t * 22.0) * 0.03, 1.0 + sin(_anim_t * 22.0) * 0.04, 1.0)
+	elif current == &"dash":
+		target_scale = Vector3(1.14, 0.88, 1.0)
+	_combat_pivot.position.y = lerpf(_combat_pivot.position.y, target_y, 1.0 - exp(-18.0 * delta))
+	_combat_pivot.scale = _combat_pivot.scale.lerp(target_scale, 1.0 - exp(-16.0 * delta))
+	if _combat_sprite:
+		if _flash_left > 0.0:
+			var pulse := sin(_anim_t * 48.0) > 0.0
+			_combat_sprite.modulate = Color(1.4, 1.4, 1.4, 1.0) if pulse else Color(1.0, 0.35, 0.35, 1.0)
+		elif current == &"hit":
+			_combat_sprite.modulate = Color(1.0, 0.5, 0.5, 1.0)
+		else:
+			_combat_sprite.modulate = Color.WHITE
 
 
 func _place_muzzle() -> void:

@@ -11,6 +11,8 @@ extends SceneTree
 ## around the pond x 16..19.5, violet clearing around (0, -10).
 
 const OUT := "res://scenes/world/forest_landing.tscn"
+const ShipVisual := preload("res://scripts/forest/ship_visual_builder.gd")
+const SpriteMotionScript := preload("res://scripts/forest/sprite_motion.gd")
 
 var scene_root: Node3D
 var mats := {}
@@ -77,7 +79,7 @@ func _std(color: Color, emission := Color(0, 0, 0), energy := 0.0, rough := 0.9)
 
 func _materials() -> void:
 	var g := ShaderMaterial.new()
-	g.shader = load("res://assets/materials/forest_ground.gdshader")
+	g.shader = load("res://shaders/forest_ground.gdshader")
 	mats.ground = g
 	var path := ShaderMaterial.new()
 	path.shader = load("res://assets/materials/forest_ground.gdshader")
@@ -88,14 +90,14 @@ func _materials() -> void:
 	mats.path = path
 	mats.rock = _std(Color(0.2, 0.18, 0.24))
 	mats.moss = _std(Color(0.12, 0.22, 0.15))
-	mats.hull = _std(Color(0.5, 0.52, 0.56), Color(0, 0, 0), 0.0, 0.6)
-	mats.deck = _std(Color(0.22, 0.23, 0.27), Color(0, 0, 0), 0.0, 0.7)
+	mats.hull = ShipVisual.make_hull_material(true)
+	mats.deck = ShipVisual.make_deck_material()
 	mats.amber = _std(Color(1.0, 0.6, 0.15), Color(1.0, 0.55, 0.12), 2.0)
-	mats.ramp = _std(Color(0.75, 0.45, 0.12), Color(1.0, 0.55, 0.12), 0.35, 0.6)
+	mats.ramp = ShipVisual.make_ramp_material()
 	mats.mint = _std(Color(0.4, 1.0, 0.8), Color(0.35, 1.0, 0.75), 2.5)
 	mats.lever = _std(Color(0.3, 0.22, 0.14))
 	var w := ShaderMaterial.new()
-	w.shader = load("res://assets/materials/pond_water.gdshader")
+	w.shader = load("res://shaders/pond_water.gdshader")
 	mats.water = w
 
 
@@ -162,6 +164,29 @@ func _prop(parent: Node, n: String, key: String, pos: Vector3, ps: float, flip :
 	p.position = pos
 	parent.add_child(p)
 	return p
+
+
+func _sprite_prop(parent: Node, n: String, tex_path: String, pos: Vector3, ps: float, flip := false, shaded := true) -> ForestProp:
+	var p := ForestProp.new()
+	p.name = n
+	p.custom_texture = load(tex_path)
+	p.smooth_alpha = true
+	p.pixel_size = ps
+	p.flip = flip
+	p.shaded = shaded
+	p.position = pos
+	parent.add_child(p)
+	return p
+
+
+func _motion_wrap(parent: Node, n: String, pos: Vector3, mode: int, amplitude: float, speed: float, phase := 0.0) -> Node3D:
+	var m := _node(parent, n, pos)
+	m.set_script(SpriteMotionScript)
+	m.set("mode", mode)
+	m.set("amplitude", amplitude)
+	m.set("speed", speed)
+	m.set("phase_offset", phase)
+	return m
 
 
 func _omni(parent: Node, n: String, pos: Vector3, color: Color, energy: float, rng: float, shadow := false) -> OmniLight3D:
@@ -234,7 +259,7 @@ func _ground(level: Node) -> void:
 	skirt.name = "OuterSkirt"
 	var sp := PlaneMesh.new()
 	sp.size = Vector2(140, 120)
-	sp.material = _std(Color(0.05, 0.08, 0.07))
+	sp.material = mats.ground
 	skirt.mesh = sp
 	skirt.position = Vector3(0, -0.53, 1.5)
 	tiles.add_child(skirt)
@@ -335,21 +360,10 @@ func _ship(level: Node) -> void:
 	_box(walls, "TrimNorthRight", Vector3(2.375, 2.2, 12.98), Vector3(2.25, 0.12, 0.05), mats.amber, false)
 	# Roof: visual only, hidden while the explorer is inside.
 	var roof := _node(ship, "Roof", Vector3(0, 2.6, 15.5))
-	var rmesh := MeshInstance3D.new()
-	rmesh.name = "Shell"
-	var rb := BoxMesh.new()
-	rb.size = Vector3(7.4, 0.3, 5.4)
-	rb.material = mats.hull
-	rmesh.mesh = rb
-	roof.add_child(rmesh)
-	var stripe := MeshInstance3D.new()
-	stripe.name = "Stripe"
-	var sb := BoxMesh.new()
-	sb.size = Vector3(7.42, 0.08, 0.5)
-	sb.material = mats.amber
-	stripe.mesh = sb
-	stripe.position = Vector3(0, 0.12, -2.2)
-	roof.add_child(stripe)
+	ShipVisual.build_roof_canopy(roof, 7.4, 5.4, 0.55)
+	var hull_anchor := _node(ship, "ExteriorVisualRoot", Vector3(0, 0.45, 15.5))
+	hull_anchor.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+	ShipVisual.add_exterior_hull_details(hull_anchor, 7.0, 5.0, 2.0)
 	# Interior volume (roof rule) + wider "on the ship" zone (deck + ramp).
 	var interior := Area3D.new()
 	interior.name = "Interior"
@@ -379,7 +393,8 @@ func _ship(level: Node) -> void:
 	_omni(ship, "RampLight", Vector3(0, 1.3, 11.8), Color(1.0, 0.65, 0.3), 1.4, 4.5)
 	# Stations (2.5D props + Godot colliders + interaction points + signs).
 	var st := _node(ship, "BatteryStation", Vector3(-2.3, 0.45, 13.75))
-	_prop(st, "Prop", "ship/battery_station", Vector3.ZERO, 0.0045)
+	var st_vis := _motion_wrap(st, "Visual", Vector3.ZERO, SpriteMotionScript.MotionMode.PULSE_BREATHE, 0.025, 2.2)
+	_sprite_prop(st_vis, "Prop", "res://assets/sprites/starlit_1b/station_battery.png", Vector3.ZERO, 0.0036)
 	_box(st, "Body", Vector3(0, 0.6, -0.1), Vector3(1.3, 1.2, 0.6), null)
 	_interact(st, "Use", "station", "battery_station", "Battery station", Vector3(0.1, 0, 0.75), 1.5)
 	_label(st, "Sign", "BATTERY STATION", Vector3(0, 2.25, 0))
@@ -396,23 +411,17 @@ func _ship(level: Node) -> void:
 	var work := _node(st, "PetWork", Vector3(0.75, 0.85, 0.45), Marker3D)
 	work.name = "PetWork"
 	var locker := _node(ship, "CargoLocker", Vector3(2.3, 0.45, 13.75))
-	_prop(locker, "Prop", "ship/cargo_locker", Vector3.ZERO, 0.0037)
+	_sprite_prop(locker, "Prop", "res://assets/sprites/starlit_1b/station_cargo.png", Vector3.ZERO, 0.0030)
 	_box(locker, "Body", Vector3(0, 0.45, -0.05), Vector3(1.2, 0.9, 0.7), null)
 	_interact(locker, "Use", "locker", "cargo_locker", "Cargo locker", Vector3(-0.1, 0, 0.75), 1.5)
 	_label(locker, "Sign", "CARGO", Vector3(0, 1.6, 0))
 	var clone := _node(ship, "CloneBay", Vector3(-2.55, 0.45, 17.25))
-	_prop(clone, "Prop", "ship/clone_bay", Vector3.ZERO, 0.0054)
+	var clone_vis := _motion_wrap(clone, "Visual", Vector3.ZERO, SpriteMotionScript.MotionMode.PULSE_BREATHE, 0.025, 2.2, 1.4)
+	_sprite_prop(clone_vis, "Prop", "res://assets/sprites/starlit_1b/station_clone_bay.png", Vector3.ZERO, 0.0036)
 	_box(clone, "Body", Vector3(0, 1.0, 0), Vector3(0.9, 2.0, 0.7), null)
 	_label(clone, "Sign", "CLONE BAY", Vector3(0, 2.7, 0))
 	var pad := _node(ship, "PetPad", Vector3(1.9, 0.46, 16.3))
-	var ring := MeshInstance3D.new()
-	ring.name = "Ring"
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.45
-	tm.outer_radius = 0.6
-	tm.material = mats.mint
-	ring.mesh = tm
-	pad.add_child(ring)
+	_sprite_prop(pad, "Prop", "res://assets/sprites/starlit_1b/station_pet_pad.png", Vector3(0, 0.01, 0), 0.0030, false, false)
 	_interact(pad, "Use", "pet_pad", "pet_pad", "Pet pad", Vector3.ZERO, 1.4)
 	_label(pad, "Sign", "PET PAD", Vector3(0, 1.9, 0), Color(0.55, 1.0, 0.85))
 	# Outside: supply crates and amber lanterns at the landing.
@@ -431,6 +440,22 @@ func _shortcut(level: Node) -> void:
 	_prop(gate, "Closed", "set/shortcut_closed", Vector3.ZERO, 0.0096)
 	var open_art := _prop(gate, "Open", "set/shortcut_open", Vector3.ZERO, 0.0096)
 	open_art.visible = false
+	var veil := MeshInstance3D.new()
+	veil.name = "VineArchVeil"
+	var veil_quad := QuadMesh.new()
+	veil_quad.size = Vector2(3.1, 1.9)
+	var veil_mat := ShaderMaterial.new()
+	veil_mat.shader = load("res://shaders/vine_arch_glow.gdshader")
+	veil_quad.material = veil_mat
+	veil.mesh = veil_quad
+	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	veil.position = Vector3(0.0, 2.05, 0.18)
+	gate.add_child(veil)
+	for idx in 2:
+		var vx := -0.85 if idx == 0 else 0.85
+		var vine_m := _motion_wrap(gate, "HangingVines%d" % idx, Vector3(vx, 1.55, 0.2),
+			SpriteMotionScript.MotionMode.WIND_SWAY, 0.04, 1.8, float(idx) * 1.3)
+		_sprite_prop(vine_m, "Prop", "res://assets/sprites/starlit_1b/prop_hanging_vines.png", Vector3.ZERO, 0.0032, idx == 1)
 	var ml := _omni(gate, "MarkerLight", Vector3(0, 2.4, 0.4), Color(0.4, 1.0, 0.8), 1.8, 5.0)
 	ml.visible = false
 	var marker := MeshInstance3D.new()
@@ -449,7 +474,9 @@ func _shortcut(level: Node) -> void:
 	var knob := _box(lever, "Knob", Vector3(0, 0.95, 0), Vector3(0.28, 0.12, 0.28), mats.mint, false)
 	knob.name = "Knob"
 	# Landmarks: mint glow at the left branch.
-	_prop(sc, "MintMushrooms", "set/glow_mushrooms", Vector3(-4.6, 0, 4.2), 0.0046)
+	var sc_mush := _motion_wrap(sc, "MintMushrooms", Vector3(-4.6, 0, 4.2),
+		SpriteMotionScript.MotionMode.WIND_SWAY, 0.04, 1.8, 0.4)
+	_sprite_prop(sc_mush, "Prop", "res://assets/sprites/starlit_1b/prop_glow_mushrooms.png", Vector3.ZERO, 0.0026, false, false)
 	_omni(sc, "MintGlow", Vector3(-4.6, 0.8, 4.2), Color(0.4, 1.0, 0.85), 1.1, 3.5)
 	# Counts only once you are past the gate (north half of the corridor).
 	var zone := _node(sc, "RouteShortcut", Vector3(-6.5, 0, -3.5))
@@ -495,7 +522,9 @@ func _ores(level: Node) -> void:
 		n.add_to_group("ore_nodes", true)
 		ores.add_child(n)
 		var violet: bool = o[1] == "ore_violet"
-		_prop(n, "Prop", "forest/ore_violet" if violet else "forest/ore_cyan", Vector3(0, 0, -0.1), 0.004)
+		_sprite_prop(n, "Prop",
+			"res://assets/sprites/starlit_1b/ore_violet.png" if violet else "res://assets/sprites/starlit_1b/ore_cyan.png",
+			Vector3(0, 0, -0.1), 0.0026 if violet else 0.0025)
 		_omni(n, "Glow", Vector3(0, 0.7, 0.2), Color(0.75, 0.4, 1.0) if violet else Color(0.3, 1.0, 0.9), 1.3 if violet else 0.9, 3.5)
 		_cylinder_body(n, "Body", Vector3(0, 0, -0.2), 0.45, 0.9)
 
@@ -523,12 +552,24 @@ func _decor(level: Node) -> void:
 		_prop(d, "Rock%d" % i, "forest/rock", r, 0.004, i % 2 == 1)
 		i += 1
 	_prop(d, "Stump", "forest/fungal_stump", Vector3(-3.6, 0, -11.8), 0.0041)
-	_prop(d, "MushroomsField", "set/glow_mushrooms", Vector3(4.6, 0, -11.4), 0.0042)
+	for mp in [
+		[Vector3(4.6, 0, -11.4), false, 0.0],
+		[Vector3(10.6, 0, -4.5), true, 0.9],
+		[Vector3(10.7, 0, 2.2), false, 1.8],
+		[Vector3(16.2, 0, -4.8), true, 2.7],
+		[Vector3(16.3, 0, 2.4), false, 3.6],
+		[Vector3(-7.8, 0, 9.5), true, 4.5],
+	]:
+		var mm := _motion_wrap(d, "GlowMushrooms%d" % i, mp[0], SpriteMotionScript.MotionMode.WIND_SWAY, 0.04, 1.8, mp[2])
+		_sprite_prop(mm, "Prop", "res://assets/sprites/starlit_1b/prop_glow_mushrooms.png", Vector3.ZERO, 0.0025, mp[1], false)
+		i += 1
 	_omni(d, "MushroomsFieldGlow", Vector3(4.6, 0.7, -11.4), Color(0.4, 1.0, 0.85), 0.8, 3.0)
 	_prop(d, "LanternW", "set/route_lantern", Vector3(-6.8, 0, 11.8), 0.005)
 	_prop(d, "LanternE", "set/route_lantern", Vector3(7.6, 0, 11.6), 0.005, true)
 	_omni(d, "LanternWLight", Vector3(-6.8, 1.3, 11.8), Color(1.0, 0.7, 0.35), 1.1, 4.5)
 	_omni(d, "LanternELight", Vector3(7.6, 1.3, 11.6), Color(1.0, 0.7, 0.35), 1.1, 4.5)
+	var spores := _node(d, "ForestSpores", Vector3(0.0, 1.2, -2.0))
+	spores.set_script(load("res://scripts/forest/forest_spores.gd"))
 
 
 func _markers() -> void:
@@ -549,9 +590,10 @@ func _actors() -> void:
 	scene_root.add_child(player)
 	var pet := _node(scene_root, "Pet", Vector3(1.9, 1.05, 16.3))
 	pet.set_script(load("res://scripts/forest/pet_controller.gd"))
-	var spr := AnimatedSprite3D.new()
+	var pet_vis := _motion_wrap(pet, "Visual", Vector3.ZERO, SpriteMotionScript.MotionMode.BOB_FLOAT, 0.09, 3.2)
+	var spr := Sprite3D.new()
 	spr.name = "Sprite"
-	pet.add_child(spr)
+	pet_vis.add_child(spr)
 	var glow := OmniLight3D.new()
 	glow.name = "Glow"
 	glow.light_color = Color(0.45, 1.0, 0.8)

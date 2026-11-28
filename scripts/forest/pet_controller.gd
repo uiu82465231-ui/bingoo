@@ -1,20 +1,23 @@
 class_name PetController
 extends Node3D
 ## Lumen, the glow pet. Position and pose follow GameState1B.pet_status:
-##   ship      -> rests on the pet pad (rest pose, dim light)
-##   working   -> hovers at the battery station port (work pose, pulsing light)
-##   following -> trails the explorer at a fixed offset (follow/hover poses,
-##                mint light that lights the dark shortcut)
+##   ship      -> rests on the pet pad (lumen_idle pose, dim light)
+##   working   -> hovers at the battery station port (lumen_work pose, pulsing light)
+##   following -> trails the explorer at a fixed offset (lumen_fly/lumen_idle poses,
+##                mint light + lumen_pulse flare that lights the dark shortcut)
 ##   in_pod    -> hidden; the field Pod shows it instead
-## Visual bob is a sprite offset only; it never moves gameplay position.
+## Visual bobbing uses SpriteMotion (BOB_FLOAT) on the visual child node.
 
-const ANIMS := ["pet_hover", "pet_follow", "pet_light", "pet_work", "pet_rest"]
+const TEX_IDLE := preload("res://assets/sprites/starlit_1b/lumen_idle.png")
+const TEX_FLY := preload("res://assets/sprites/starlit_1b/lumen_fly.png")
+const TEX_WORK := preload("res://assets/sprites/starlit_1b/lumen_work.png")
+const TEX_PULSE := preload("res://assets/sprites/starlit_1b/lumen_pulse.png")
 
 @export var follow_distance := 1.4
 @export var follow_side := 0.7
 @export var hover_height := 0.9
 @export var follow_speed := 6.0
-@export var pixel_size := 0.0055
+@export var pixel_size := 0.0028
 
 var status := "ship"
 var player: Node3D
@@ -26,23 +29,25 @@ var flipped := false
 var _light_left := 0.0
 var _t := 0.0
 var _last_pos := Vector3.ZERO
+var _pose: StringName = &"rest"
 
-@onready var sprite: AnimatedSprite3D = $Sprite
+@onready var sprite: Sprite3D = get_node_or_null("Visual/Sprite") as Sprite3D if has_node("Visual/Sprite") else get_node_or_null("Sprite") as Sprite3D
 @onready var glow: OmniLight3D = $Glow
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var m := SpriteManifest.load_phase_1b()
-	if m.is_valid():
-		SpriteFx.configure_fx(sprite, false, pixel_size)
+	if sprite:
+		sprite.pixel_size = pixel_size
+		sprite.centered = true
 		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 		sprite.shaded = false
-		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sprite.double_sided = true
+		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		sprite.scale = Vector3(1.0, 1.0 / cos(deg_to_rad(45.0)), 1.0)
-		sprite.sprite_frames = m.build_sprite_frames(ANIMS, "pet_")
-		sprite.offset = m.sprite_offset("pet/hover_01")
-		sprite.play(&"rest")
+		_apply_texture(TEX_IDLE)
 
 
 func setup(p_player: Node3D, pad: Node3D, work: Node3D, p_camera: Camera3D) -> void:
@@ -53,22 +58,32 @@ func setup(p_player: Node3D, pad: Node3D, work: Node3D, p_camera: Camera3D) -> v
 
 
 func set_status(s: String, snap := false) -> void:
+	var prev := status
 	status = s
 	visible = s != "in_pod"
+	if not snap and s != prev and (s == "following" or s == "working"):
+		_light_left = 0.6
 	if snap:
 		global_position = _goal()
 		_last_pos = global_position
 
 
-## Mint light skill (opens the shortcut). Visual: light pose + light flare.
+## Mint light skill (opens the shortcut). Visual: pulse pose + light flare.
 func play_light() -> void:
-	_light_left = 0.3
-	sprite.stop()
-	sprite.play(&"light")
+	_light_left = 0.6
+	_pose = &"light"
+	_apply_texture(TEX_PULSE)
 
 
 func current_animation() -> StringName:
-	return sprite.animation
+	return _pose
+
+
+func _apply_texture(tex: Texture2D) -> void:
+	if sprite == null or tex == null or sprite.texture == tex:
+		return
+	sprite.texture = tex
+	sprite.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
 
 
 func _goal() -> Vector3:
@@ -101,29 +116,34 @@ func _process(delta: float) -> void:
 		global_position = global_position.lerp(goal, 1.0 - exp(-follow_speed * delta))
 	var vel := (global_position - _last_pos) / maxf(delta, 1e-4)
 	_last_pos = global_position
-	# Pose
+	# Pose & texture
 	var want: StringName
+	match status:
+		"following":
+			want = &"follow" if Vector2(vel.x, vel.z).length() > 0.6 else &"hover"
+		"working":
+			want = &"work"
+		_:
+			want = &"rest"
 	if _light_left > 0.0:
-		want = &"light"
+		if _pose != &"light":
+			_pose = want
+		_apply_texture(TEX_PULSE)
 	else:
-		match status:
-			"following":
-				want = &"follow" if Vector2(vel.x, vel.z).length() > 0.6 else &"hover"
-			"working":
-				want = &"work"
+		_pose = want
+		match want:
+			&"work":
+				_apply_texture(TEX_WORK)
+			&"follow":
+				_apply_texture(TEX_FLY)
 			_:
-				want = &"rest"
-	if sprite.animation != want or not sprite.is_playing():
-		if want != &"light" or sprite.animation != &"light":
-			sprite.play(want)
-	# Bob (visual only)
-	var bob := sin(_t * 2.6) * (0.06 if status != "ship" else 0.02)
-	sprite.position.y = bob
+				_apply_texture(TEX_IDLE)
 	# Face screen side of travel (art faces screen-right).
 	if camera and Vector2(vel.x, vel.z).length() > 0.3:
 		var right := camera.global_basis.x
 		flipped = MovementMath.resolve_flip(flipped, vel.normalized().dot(Vector3(right.x, 0, right.z).normalized()), 0.15)
-		sprite.flip_h = flipped
+		if sprite:
+			sprite.flip_h = flipped
 	# Light by job
 	match status:
 		"following":

@@ -48,7 +48,7 @@ func _web_store(suffix: String, value: String) -> bool:
 
 
 func has_save() -> bool:
-	return (OS.has_feature("web") and _web_read() != null) or FileAccess.file_exists(path)
+	return (OS.has_feature("web") and _web_read() is String) or FileAccess.file_exists(path)
 
 
 func snapshot(state: GameState1B) -> Dictionary:
@@ -89,11 +89,14 @@ func save(state: GameState1B) -> bool:
 	if FileAccess.get_file_as_string(tmp) != text:
 		DirAccess.remove_absolute(tmp)
 		return _fail(Status.WRITE_FAILED, "temp file verification failed")
+	var had_backup := false
 	if FileAccess.file_exists(path):
-		DirAccess.copy_absolute(path, path + ".bak")
+		had_backup = DirAccess.copy_absolute(path, path + ".bak") == OK
 		DirAccess.remove_absolute(path)
 	var err := DirAccess.rename_absolute(tmp, path)
 	if err != OK:
+		if had_backup and not FileAccess.file_exists(path) and FileAccess.file_exists(path + ".bak"):
+			DirAccess.copy_absolute(path + ".bak", path)
 		return _fail(Status.WRITE_FAILED, "rename failed: %s" % error_string(err))
 	last_status = Status.OK
 	last_error = ""
@@ -134,7 +137,7 @@ func read() -> Dictionary:
 	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
 		_fail(Status.CORRUPT, "save_version missing")
 		return {"status": Status.CORRUPT, "data": {}}
-	if int(v) != SAVE_VERSION:
+	if float(v) != float(int(v)) or int(v) != SAVE_VERSION:
 		_fail(Status.UNSUPPORTED_VERSION, "save_version %s is not supported (expected %d)" % [v, SAVE_VERSION])
 		return {"status": Status.UNSUPPORTED_VERSION, "data": {}}
 	if String(data.get("scene_id", "")) != SCENE_ID:
@@ -150,7 +153,10 @@ func archive_rejected() -> bool:
 		if stored != null:
 			if not stored is String:
 				return false
-			return _web_store(".rejected", stored)
+			if not _web_store(".rejected", stored):
+				return false
+			JavaScriptBridge.eval("try { localStorage.removeItem(%s); } catch (e) {}" % _web_key(), true)
+			return true
 	return DirAccess.rename_absolute(path, path + ".rejected") == OK
 
 

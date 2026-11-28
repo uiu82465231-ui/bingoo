@@ -27,6 +27,7 @@ const KEY_ACTIONS := {
 	"save_game": [KEY_K],
 	"load_game": [KEY_L],
 	"new_game": [KEY_F9],
+	"toggle_debug": [KEY_F3],
 }
 
 const MOUSE_ACTIONS := {
