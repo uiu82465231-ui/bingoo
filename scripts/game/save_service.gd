@@ -2,7 +2,8 @@ class_name SaveService
 extends RefCounted
 ## SaveV1 for Phase 1B in user://. One JSON snapshot per file.
 ##
-## Writes are atomic: the new snapshot goes to "<path>.tmp", the previous file
+## Web commits the same JSON synchronously to localStorage and can read old
+## user:// snapshots. Native writes are atomic: the new snapshot goes to "<path>.tmp", the previous file
 ## is copied to "<path>.bak", then the temp file replaces the save. A file that
 ## fails to parse, has an unknown save_version or fails validation is reported
 ## and never modified or overwritten by a load.
@@ -26,8 +27,18 @@ static func status_name(s: Status) -> String:
 	return ["ok", "no_save", "corrupt", "unsupported_version", "invalid", "write_failed"][s]
 
 
+## JSON-quoted key for the browser copy of this user:// path.
+func _web_key(suffix := "") -> String:
+	return JSON.stringify("STARLiT/" + path + suffix)
+
+
+func _web_read() -> Variant:
+	# null means no browser snapshot; false means storage access was denied.
+	return JavaScriptBridge.eval("try { localStorage.getItem(%s) } catch (e) { false }" % _web_key(), true)
+
+
 func has_save() -> bool:
-	return FileAccess.file_exists(path)
+	return (OS.has_feature("web") and _web_read() != null) or FileAccess.file_exists(path)
 
 
 func snapshot(state: GameState1B) -> Dictionary:
@@ -40,6 +51,21 @@ func snapshot(state: GameState1B) -> Dictionary:
 
 func save(state: GameState1B) -> bool:
 	var text := JSON.stringify(snapshot(state), "\t")
+	if OS.has_feature("web"):
+		var previous: Variant = _web_read()
+		if previous == null and FileAccess.file_exists(path):
+			previous = FileAccess.get_file_as_string(path)
+		var backup := ""
+		if previous is String:
+			backup = "localStorage.setItem(%s, %s);" % [_web_key(".bak"), JSON.stringify(previous)]
+		var committed: Variant = JavaScriptBridge.eval(
+			"try { %s localStorage.setItem(%s, %s); true } catch (e) { false }"
+			% [backup, _web_key(), JSON.stringify(text)], true)
+		if committed != true:
+			return _fail(Status.WRITE_FAILED, "browser storage write failed")
+		last_status = Status.OK
+		last_error = ""
+		return true
 	var tmp := path + ".tmp"
 	var dir_path := path.get_base_dir()
 	if not DirAccess.dir_exists_absolute(dir_path):
@@ -82,10 +108,14 @@ func load_into(state: GameState1B) -> Status:
 
 ## Parse + version/scene check only. Returns {status, data}.
 func read() -> Dictionary:
-	if not FileAccess.file_exists(path):
+	var stored: Variant = _web_read() if OS.has_feature("web") else null
+	if typeof(stored) == TYPE_BOOL:
+		_fail(Status.INVALID, "browser storage unavailable")
+		return {"status": last_status, "data": {}}
+	if stored == null and not FileAccess.file_exists(path):
 		_fail(Status.NO_SAVE, "no save at %s" % path)
 		return {"status": Status.NO_SAVE, "data": {}}
-	var text := FileAccess.get_file_as_string(path)
+	var text := FileAccess.get_file_as_string(path) if stored == null else String(stored)
 	var json := JSON.new()
 	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
 		_fail(Status.CORRUPT, "save is not valid JSON (line %d: %s)" % [json.get_error_line(), json.get_error_message()])
@@ -105,7 +135,20 @@ func read() -> Dictionary:
 	return {"status": Status.OK, "data": data}
 
 
+func archive_rejected() -> bool:
+	if OS.has_feature("web"):
+		var stored: Variant = _web_read()
+		if stored != null:
+			if not stored is String:
+				return false
+			return JavaScriptBridge.eval("try { localStorage.setItem(%s, %s); true } catch (e) { false }"
+				% [_web_key(".rejected"), JSON.stringify(stored)], true) == true
+	return DirAccess.rename_absolute(path, path + ".rejected") == OK
+
+
 func delete_save() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("localStorage.removeItem(%s); localStorage.removeItem(%s)" % [_web_key(), _web_key(".bak")], true)
 	for p in [path, path + ".tmp", path + ".bak"]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)

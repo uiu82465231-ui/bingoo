@@ -24,6 +24,7 @@ const check = (ok, name, detail = '') => {
 };
 
 const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -98,6 +99,26 @@ async function aim(name) {
 async function shot(name) { await page.screenshot({ path: `${outDir}/${name}.png` }); log(`screenshot ${name}`); }
 const count = (list, id) => (list ?? []).filter((s) => s.item_id === id).reduce((a, s) => a + s.count, 0);
 
+async function saveAndReload(label, expectedTrips, checkpoint) {
+  // Depositing already autosaves at the locker. Move before K so restoring
+  // that autosave instead of this manual snapshot cannot pass the check.
+  check(await walk([checkpoint], 'manual save ' + label), 'reached checkpoint for save ' + label);
+  const before = await S();
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => window.__starlit?.toast === 'Game saved');
+  await page.reload();
+  await boot();
+  const after = await S();
+  check(after.trips.length === expectedTrips
+    && JSON.stringify(after.trips) === JSON.stringify(before.trips)
+    && JSON.stringify(after.locker) === JSON.stringify(before.locker)
+    && Math.hypot(after.pos[0] - before.pos[0], after.pos[2] - before.pos[2]) < 0.2
+    && after.pet === before.pet && after.location === 'ship' && !after.roof_visible,
+    `reload after confirmed save ${label} restores checkpoint, trips, locker, Lumen and roof`,
+    JSON.stringify({ position: after.pos, trips: after.trips.length, locker: after.locker, pet: after.pet }));
+  return { before, after };
+}
+
 const SHIP_OUT = [[0.3, 14.2], [0, 12.6], [0, 9.5]];
 const PAD = [1.9, 15.65];
 const LOCKER = [1.8, 14.6];
@@ -139,6 +160,8 @@ check(!!s && s.trips[0].role === 'follow' && s.trips[0].routes.includes('shortcu
 const tripA = s?.trips[0];
 await sleep(300);
 await shot('web1b_04_trip_A_complete');
+
+await saveAndReload('A', 1, [0, 15]);
 
 // ---------------- Trip B: Work + detour ----------------
 await walk([PAD], 'to pad B');
@@ -187,18 +210,8 @@ await sleep(300);
 await shot('web1b_07_trip_B_complete_demo');
 
 // ---------------- Save, reload page (same origin) ----------------
-await key('KeyK');
-// Godot Web mirrors user:// to IndexedDB asynchronously on a later frame;
-// at software-rendered 1-5 FPS give it several frames before reloading.
-await sleep(10000);
-const before = await S();
-await page.reload();
-await boot();
-s = await S();
-check(s.trips.length === 2 && count(s.locker, 'ore_violet') === count(before.locker, 'ore_violet')
-  && s.pet === before.pet && s.location === 'ship' && s.roof_visible === false,
-  'reload restores trips, locker, Lumen and roof from user:// (IndexedDB)',
-  JSON.stringify({ trips: s.trips.length, violet: count(s.locker, 'ore_violet'), pet: s.pet, roof: s.roof_visible }));
+const { before, after } = await saveAndReload('B', 2, [-1, 15]);
+s = after;
 check(Math.abs(s.station.time_left_ms - before.station.time_left_ms) < 1500, 'station timer resumes, not restarted', `${before.station.time_left_ms} -> ${s.station.time_left_ms}`);
 await shot('web1b_08_after_reload');
 

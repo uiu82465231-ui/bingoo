@@ -135,8 +135,9 @@ func load_game(at_boot := false) -> SaveService.Status:
 
 ## F9. A rejected file is moved aside (".rejected"), never silently deleted.
 func new_game() -> void:
-	if save_locked and FileAccess.file_exists(saver.path):
-		DirAccess.rename_absolute(saver.path, saver.path + ".rejected")
+	if save_locked and not saver.archive_rejected():
+		hud.show_toast("Could not preserve rejected save", 4.0)
+		return
 	save_locked = false
 	state = GameState1B.new(_db)
 	_apply_world()
