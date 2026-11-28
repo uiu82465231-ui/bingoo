@@ -23,6 +23,8 @@ func run(runner) -> void:
 	player = scene.player
 	enemy = scene.enemy
 	player.use_sim_input = true
+	# Boot framing is checked first, on the untouched opening state.
+	await _test_boot_framing()
 	player.use_sim_aim = true
 	player.sim_aim_point = player.global_position + Vector3(3, 0.9, 0)
 	scene.set_enemy_ai(false)
@@ -78,7 +80,77 @@ func _press_action(action: StringName) -> void:
 	await t.process_frame
 
 
+## Opaque pixel bounds of a set of frames (union), from the source PNGs.
+func _art_rect(paths: Array) -> Rect2:
+	var out := Rect2()
+	for p: String in paths:
+		var img := Image.new()
+		if img.load(ProjectSettings.globalize_path(p)) != OK:
+			continue
+		var r := Rect2(img.get_used_rect())
+		out = r if out.size == Vector2.ZERO else out.merge(r)
+	return out
+
+
+## Screen rectangle of a character sprite's opaque art when its feet stand at
+## `feet` (Y-billboard, pivot [128,232], sprite flip mirrored on both sides).
+func _sprite_screen_rect(sprite: SpriteBase3D, cam: Camera3D, art: Rect2, feet: Vector3) -> Rect2:
+	var ps := sprite.pixel_size
+	var sy := sprite.scale.y
+	var rect := Rect2(cam.unproject_position(feet), Vector2.ZERO)
+	for px: float in [art.position.x, art.end.x]:
+		for py: float in [art.position.y, art.end.y]:
+			var y := (232.0 - py) * ps * sy
+			for x: float in [(px - 128.0) * ps, (128.0 - px) * ps]:
+				rect = rect.expand(cam.unproject_position(feet + Vector3(x, y, 0.0)))
+	return rect
+
+
 # --- tests -----------------------------------------------------------------
+
+func _test_boot_framing() -> void:
+	# Opening frame at the 1280x720 reference size: the default fixture bug
+	# must be fully on screen at every point of its patrol, below the HUD toast
+	# and away from the status panel, and the explorer must be fully visible.
+	var vp: Vector2 = t.root.get_visible_rect().size
+	t.check(vp == Vector2(1280, 720), "boot framing measured at 1280x720", str(vp))
+	t.check(scene.fixture == "upper", "game opens on the upper-floor fixture", scene.fixture)
+	var cam := scene.camera_rig.camera
+	var enemy_frames := []
+	for a in ["idle_01", "walk_01", "walk_02", "walk_03", "windup_01", "lunge_01", "hit_01", "down_01"]:
+		enemy_frames.append("res://assets/frames/enemy/%s.png" % a)
+	var player_frames := []
+	for a in ["idle_01", "idle_02", "walk_01", "walk_02", "walk_03", "walk_04", "shoot_02", "hit_01", "dash_02"]:
+		player_frames.append("res://assets/frames/player/%s.png" % a)
+	var enemy_art := _art_rect(enemy_frames)
+	var player_art := _art_rect(player_frames)
+	var hud := scene.hud
+	var panel := (hud.get_node("Root/StatusPanel") as Control).get_global_rect()
+	var toast := hud.toast_label.get_global_rect()
+	var debug := hud.debug_label.get_global_rect()
+	var margin := 8.0
+	var safe := Rect2(Vector2(margin, toast.end.y + margin), vp - Vector2(margin * 2.0, toast.end.y + margin * 2.0))
+	var feet_points: Array[Vector3] = [enemy.global_position]
+	for m in scene.get_node("Markers/EnemyFixtures/upper").get_children():
+		feet_points.append((m as Node3D).global_position)
+	var worst_top := INF
+	for feet in feet_points:
+		var r := _sprite_screen_rect(enemy.body_sprite, cam, enemy_art, feet)
+		worst_top = minf(worst_top, r.position.y)
+		t.check(safe.encloses(r), "boot: whole bug on screen at %s" % feet,
+			"bug rect %s, safe area %s" % [r, safe])
+		t.check(not r.intersects(panel) and not r.intersects(debug), "boot: bug clear of HUD panels at %s" % feet,
+			"bug %s panel %s debug %s" % [r, panel, debug])
+	print("       bug top edge at boot: %.0f px (toast bottom %.0f px)" % [worst_top, toast.end.y])
+	var pr := _sprite_screen_rect(scene.player.visual.body, cam, player_art, scene.player.global_position)
+	t.check(Rect2(Vector2.ZERO, vp).encloses(pr) and not pr.intersects(panel), "boot: whole explorer on screen", str(pr))
+	t.check(scene.camera_rig.camera.unproject_position(Vector3(1, 0, 2)).y < vp.y - margin,
+		"boot: ramp foot visible from spawn")
+	# Spawn keeps room for a full dash before the ramp foot.
+	var to_ramp := Vector2(1.0 - scene.player_spawn.global_position.x, 2.0 - scene.player_spawn.global_position.z).length()
+	t.check(to_ramp > player.dash_speed * player.dash_duration + 0.5, "spawn leaves room to dash before the ramp",
+		"%.2f m" % to_ramp)
+
 
 func _test_level_geometry() -> void:
 	var ramp_mesh := scene.get_node("Level/Ramp/Mesh") as MeshInstance3D

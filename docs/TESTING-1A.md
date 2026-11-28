@@ -2,11 +2,11 @@
 
 รันจริงใน Claude Code cloud container (Linux x86_64) วันที่ 28 พ.ย. 2026 ด้วย **Godot 4.7.2-stable official** (`godot` = `Godot_v4.7.2-stable_linux.x86_64`) และ export templates 4.7.2
 
-## 1. Headless (อัตโนมัติ) — ผ่าน 157/157
+## 1. Headless (อัตโนมัติ) — ผ่าน 168/168
 
 ```bash
 godot --headless --path . --editor --import
-godot --headless --path . --script res://tests/run_tests.gd     # PASSED 157 FAILED 0, exit 0, ~26 s
+godot --headless --path . --script res://tests/run_tests.gd     # PASSED 168 FAILED 0, exit 0, ~27 s
 ```
 
 Integration test โหลด `greybox_1a.tscn` จริงและรัน physics frame จริง (Jolt, 60 Hz) ไม่มี error/warning ใน log
@@ -21,6 +21,7 @@ Integration test โหลด `greybox_1a.tscn` จริงและรัน p
 
 | เกณฑ์ตรวจรับ | ผล headless (วัดจาก physics จริง) |
 |---|---|
+| ภาพเปิดเกม 1280×720 | ตัวแมลง (ขอบ art จริงจาก PNG ทุกท่า) อยู่ในจอทั้งตัวทุกจุด patrol บนพื้นบน ใต้แถบ toast (ขอบบน 72 px, toast ล่างสุด 56 px) ไม่ทับ panel HUD; ผู้เล่นและเชิงลาดอยู่ในจอ; จุดเกิดห่างเชิงลาดเกินระยะ Dash 1 ครั้ง |
 | เดินตรงและทแยง | 4.5 m/s ทั้งคู่ อัตราส่วน 1.00 ±0.02, W ไปทางบนจอ |
 | ขึ้นลงลาดด้วยการเดิน | ถึงพื้นบน y=2.0 และกลับพื้นล่าง y=0.0, ไม่จมใต้ผิว (>-0.05 m), on-floor >97%, ไม่ลอยตอนลง (<0.3 m) |
 | ขึ้นลงลาดด้วย Dash ซ้ำ 3 รอบ | ครบ 3/3 รอบ ไม่ตกทะลุ ไม่ค้างที่รอยต่อ ไม่หลุดพื้นตอน Dash ลง |
@@ -45,7 +46,7 @@ xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tests/visua
 
 พบและแก้ระหว่างทดสอบ: ใน Compatibility renderer วัสดุ `blend_add` ที่อยู่ในรัศมี SpotLight3D ที่เปิดอยู่ แสดงเป็นสีขาวทึบ (แม้ intensity = 0) จึงเปลี่ยนลำแสงเป็น `blend_mix` (ดูคอมเมนต์ใน `flashlight_beam.gdshader`) ควรยืนยันอีกครั้งบน GPU จริง
 
-## 3. Web export — export ได้ และเล่นผ่าน HTTP ใน Chromium ได้ 10/10
+## 3. Web export — export ได้ และเล่นผ่าน HTTP ใน Chromium ได้ 13/13
 
 ```bash
 mkdir -p build/web && touch build/.gdignore
@@ -54,7 +55,19 @@ python3 -m http.server --directory build/web 8000
 node tests/web/web_smoke.mjs http://localhost:8000/index.html            # ต้องมีแพ็กเกจ playwright
 ```
 
-ผลจริง (Chromium headless + SwiftShader WebGL2, ไม่มี GPU): บูตได้ไม่มี console error, กด W เดินขึ้นจอ, S+D เดินทแยง, F เปิดปิดไฟ, Shift Dash, เมาส์ ray ชนพื้น, ปุ่ม 3 เปลี่ยน fixture, P หยุด AI, คลิกซ้ายยิงโดนแมลง HP 5→4, R รีเซ็ต HP — **WEB PASSED 10 FAILED 0** (ภาพ `docs/screenshots/08_web_chromium_after_shot.png`)
+ผลจริง (Chromium headless + SwiftShader WebGL2, ไม่มี GPU): บูตได้ไม่มี console error, viewport 1280×720 และเห็นแมลงทั้งตัวตอนเปิดเกม (ขอบบน y 72, เท้า y 131), กด W เดินขึ้นจอ, S+D เดินทแยง, F เปิดปิดไฟ, Shift Dash, เมาส์ ray ชนพื้น, ปุ่ม 3 เปลี่ยน fixture, P หยุด AI, คลิกซ้ายยิงโดนแมลง HP 5→4, R รีเซ็ต HP — **WEB PASSED 13 FAILED 0** (ภาพ `docs/screenshots/09_web_chromium_boot.png`, `08_web_chromium_after_shot.png`, ก่อน–หลัง `before_after_web_boot.png`)
+
+### กรอบภาพตอนเปิดเกม (แก้ใน PR #1)
+
+เดิมจุดเกิด (−3, 0, 6) ทำให้แมลงบนพื้นบนอยู่เหนือขอบจอ (ขอบบน art y = −23 px เห็นแค่ขา) วัดทางเลือกที่ 1280×720 แล้ว:
+
+| ทางเลือก | ขอบบนแมลง | ผลข้างเคียง |
+|---|---|---|
+| กล้อง look_offset z −4 → −7 | 72 px | ผู้เล่นลงไปอยู่ y 520–602 ตลอดเกม เห็นด้านใต้น้อยลง |
+| กล้อง ortho size 16 → 20 | 53 px | สไปรต์เล็กลง ~20% และยังชนแถว toast |
+| **จุดเกิด z 6 → 3** (เลือก) | **72 px** | กรอบกล้องระหว่างเล่นเหมือนเดิม เชิงลาดยังอยู่ในจอ ห่างลาด 4.1 m |
+
+แก้เพิ่ม: `CameraRig.snap_to_target()` ใช้ตำแหน่งจริงแทนตำแหน่ง interpolated ที่ยังค้างค่าเก่า 1 tick หลัง teleport
 
 ข้อจำกัด: FPS บน software WebGL อยู่ราว 2–6 จึงยังไม่ได้วัดความลื่น การตอบสนองเมาส์ หรือคุณภาพเงาบนเบราว์เซอร์ที่มี GPU จริง
 

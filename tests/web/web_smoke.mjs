@@ -35,6 +35,15 @@ let s = await state();
 check(s !== null, 'game boots and publishes state', JSON.stringify(s));
 await page.screenshot({ path: `${outDir}/web_01_boot.png` });
 
+// Opening frame: the bug on the upper floor is fully on screen, below the
+// HUD toast row (y 56), at the 1280x720 reference size.
+const [vw, vh] = s.viewport;
+check(vw === 1280 && vh === 720, 'boot viewport is 1280x720', `${vw}x${vh}`);
+check(s.enemy_top_screen[1] >= 56 && s.enemy_feet_screen[1] <= vh - 8
+  && s.enemy_feet_screen[0] > 0 && s.enemy_feet_screen[0] < vw,
+  'whole bug visible at boot', `top y ${s.enemy_top_screen[1].toFixed(0)}, feet y ${s.enemy_feet_screen[1].toFixed(0)}`);
+check(s.player_screen[1] > 0 && s.player_screen[1] < vh, 'explorer visible at boot', `y ${s.player_screen[1].toFixed(0)}`);
+
 // Focus the canvas.
 await page.mouse.click(640, 200);
 await page.waitForTimeout(300);

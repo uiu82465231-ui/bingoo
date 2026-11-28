@@ -24,6 +24,8 @@ func _run() -> void:
 	root.add_child(scene)
 	current_scene = scene
 	await _frames(10)
+	# 0. Boot frame exactly as the game starts (no input, AI running).
+	await _shot("00_boot")
 	var player := scene.player
 	player.use_sim_input = true
 	player.use_sim_aim = true

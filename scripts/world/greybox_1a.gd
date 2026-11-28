@@ -125,12 +125,22 @@ func _publish_web_debug() -> void:
 		"enemy_state": enemy.state_name(),
 		"fixture": fixture,
 		"enemy_screen": _screen_pos(enemy.global_position + Vector3(0, 0.65, 0)),
+		"enemy_feet_screen": _screen_pos(enemy.global_position),
+		"enemy_top_screen": _screen_pos(enemy.global_position + Vector3.UP * _enemy_art_height()),
+		"viewport": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y],
 		"player_screen": _screen_pos(player.global_position + Vector3(0, 0.9, 0)),
 		"shot": _shot_summary(),
 		"anim": String(player.visual.current),
 		"fps": Engine.get_frames_per_second(),
 	}
 	JavaScriptBridge.eval("window.__starlit = %s;" % JSON.stringify(state), true)
+
+
+## Height of the bug's opaque art above its feet (top of art is row 87 of the
+## 256 px frames across all enemy poses; feet pivot is row 232).
+func _enemy_art_height() -> float:
+	var sprite := enemy.body_sprite
+	return (232.0 - 87.0) * sprite.pixel_size * sprite.scale.y
 
 
 func _screen_pos(p: Vector3) -> Array:

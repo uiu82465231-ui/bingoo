@@ -28,6 +28,10 @@ func _run() -> void:
 		Engine.get_version_info().string,
 		ProjectSettings.get_setting("rendering/renderer/rendering_method")])
 	InputSetup.ensure_actions()
+	# Headless windows do not start at the project size; pin the reference
+	# resolution so screen-space checks (boot framing) are deterministic.
+	root.size = Vector2i(1280, 720)
+	await process_frame
 	var only := OS.get_environment("STARLIT_TEST_ONLY")
 	for path: String in SUITES:
 		if not only.is_empty() and not path.contains(only):

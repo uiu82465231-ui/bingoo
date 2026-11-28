@@ -40,9 +40,11 @@ func apply_projection() -> void:
 		Vector3(0.0, -sin(pitch) * distance, cos(pitch) * distance))
 
 
+## Jump straight to the target (spawn, reset, teleport). Uses the current
+## transform, not the interpolated one, which lags one tick after a teleport.
 func snap_to_target() -> void:
 	if target:
-		global_position = _target_point()
+		global_position = target.global_position + look_offset
 
 
 func _process(delta: float) -> void:
