@@ -45,9 +45,9 @@ func _ready() -> void:
 		interact_prompt.set_prompt("[E] RECOVER GEAR", Color(1.0, 0.78, 0.28, 1.0))
 
 
-func update_prompt(player_pos: Vector3, delta: float) -> void:
+func update_prompt(selected: bool, delta: float) -> void:
 	if interact_prompt:
-		interact_prompt.update_for_player(player_pos, delta)
+		interact_prompt.update_selected(selected, delta)
 
 
 func _create_ring() -> AnimatedSprite3D:

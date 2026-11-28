@@ -374,7 +374,8 @@ static func array_to_vec(a) -> Variant:
 	for n in a:
 		if typeof(n) != TYPE_FLOAT and typeof(n) != TYPE_INT:
 			return null
-	return Vector3(a[0], a[1], a[2])
+	var point := Vector3(a[0], a[1], a[2])
+	return point if point.is_finite() else null
 
 
 func to_dict() -> Dictionary:
@@ -402,11 +403,72 @@ func to_dict() -> Dictionary:
 	}
 
 
+# Check the serialized types before any GDScript conversions. JSON numbers
+# decode as floats, including integers from older SaveV1 writers.
+static func _matches(value: Variant, example: Variant) -> bool:
+	match typeof(example):
+		TYPE_INT:
+			return (value is int or value is float) and is_finite(value) and float(int(value)) == value
+		TYPE_FLOAT:
+			return (value is int or value is float) and is_finite(value)
+		TYPE_ARRAY:
+			if not value is Array:
+				return false
+			for item in value:
+				if not _matches(item, example[0]):
+					return false
+			return true
+		TYPE_DICTIONARY:
+			if not value is Dictionary:
+				return false
+			for field in example:
+				if not value.has(field) or not _matches(value[field], example[field]):
+					return false
+			return true
+	return typeof(value) == typeof(example)
+
+
+func _valid_shape(d: Dictionary) -> bool:
+	var schema := to_dict()
+	var stacks := [{"item_id": "", "count": 0}]
+	schema.bag = stacks
+	schema.locker = stacks
+	schema.player.tools = [""]
+	schema.checkpoint_position = [0.0]
+	schema.trip.routes = [""]
+	schema.trips = [{"role": "", "routes": [""], "violet": 0, "duration_ms": 0}]
+	schema.pet.pod_position = [0.0] if d.get("pet") is Dictionary and d.pet.get("pod_position") != null else null
+	schema.beacon = null
+	if d.get("beacon") != null:
+		schema.beacon = {"id": "", "planet_id": "", "position": [0.0], "loot": stacks}
+	return _matches(d, schema)
+
+
+static func _valid_routes(routes: Array) -> bool:
+	var seen := {}
+	for route in routes:
+		if not ROUTES.has(route) or seen.has(route):
+			return false
+		seen[route] = true
+	return true
+
+
 ## Strictly validates and applies a saved body. Returns errors; on any error
 ## this state is left exactly as it was.
 func load_dict(d: Dictionary) -> PackedStringArray:
 	var errs := PackedStringArray()
 	var s := GameState1B.new(db)
+	if not s._valid_shape(d):
+		return PackedStringArray(["invalid or missing SaveV1 field"])
+	if d.deaths < 0 or d.player.max_hp != s.max_hp:
+		errs.append("inconsistent player state")
+	if d.trip.started_ms < 0 or d.trip.started_ms > d.game_time_ms or not _valid_routes(d.trip.routes):
+		errs.append("invalid current trip")
+	if not d.trip.active and (d.trip.role != "" or not d.trip.routes.is_empty() or d.trip.started_ms != 0):
+		errs.append("inactive trip contains progress")
+	for record in d.trips:
+		if record.violet < 1 or record.duration_ms < 0 or record.duration_ms > d.game_time_ms or not _valid_routes(record.routes):
+			errs.append("invalid completed trip")
 	var p = d.get("player")
 	if typeof(p) != TYPE_DICTIONARY:
 		errs.append("player missing")
@@ -461,6 +523,8 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		if not PET_STATUSES.has(s.pet_status):
 			errs.append("pet status %s not supported in 1B" % s.pet_status)
 		s.pod_position = array_to_vec(pet.get("pod_position"))
+		if pet.pod_position != null and s.pod_position == null:
+			errs.append("invalid pod position")
 		if (s.pet_status == STATUS_IN_POD) != (s.pod_position != null):
 			errs.append("pet in_pod and pod_position disagree")
 		if (s.pet_status == STATUS_WORKING) != s.station.running:

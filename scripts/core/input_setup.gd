@@ -26,6 +26,7 @@ const KEY_ACTIONS := {
 	"use_battery": [KEY_Q],
 	"save_game": [KEY_K],
 	"load_game": [KEY_L],
+	"confirm_overwrite": [KEY_F8],
 	"new_game": [KEY_F9],
 	"toggle_debug": [KEY_F3],
 }

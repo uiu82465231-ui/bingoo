@@ -18,6 +18,9 @@ var saver: SaveService
 ## True when the save on disk could not be loaded; autosave stays off so the
 ## original file is preserved until the player chooses New game (F9).
 var save_locked := false
+var _conflict_action := ""
+var _boot_load_pending := false
+var _web_save_callback: JavaScriptObject
 var load_status := SaveService.Status.NO_SAVE
 
 var interact_target: Interactable
@@ -92,13 +95,15 @@ func _ready() -> void:
 	enemy.ai_enabled = enemy_ai_enabled
 	# Web automation/playtest switch: ?noenemy pauses the bug (like 1A's P key).
 	if OS.has_feature("web"):
+		_web_save_callback = JavaScriptBridge.create_callback(_on_web_save_lock)
+		JavaScriptBridge.get_interface("window").starlitSaveLocked = _web_save_callback
 		var q = JavaScriptBridge.eval("window.location.search", true)
 		if typeof(q) == TYPE_STRING and String(q).contains("noenemy"):
 			enemy.ai_enabled = false
 	for z in [$Level/Shortcut/RouteShortcut, $Level/Detour/RouteDetour]:
 		_route_zones.append(z)
 	if load_save_on_start and saver.has_save():
-		load_game(true)
+		_boot_load_pending = true
 	else:
 		_apply_world()
 	if hide_os_cursor and DisplayServer.get_name() != "headless":
@@ -107,12 +112,50 @@ func _ready() -> void:
 
 # --- Save / load ---------------------------------------------------------
 
-func save_game(reason := "") -> bool:
+# Serialize the compare-and-write across documents sharing this origin.
+func _request_save(action: String) -> void:
+	if not _conflict_action.is_empty() and action != "confirm":
+		hud.show_toast(saver.last_error, 5.0)
+		return
+	if OS.has_feature("web"):
+		var js := "if (navigator.locks) { navigator.locks.request(%s, () => window.starlitSaveLocked(%s)).catch(() => window.starlitSaveLocked('lock_failed')); true } else { false }"
+		if not JavaScriptBridge.eval(js % [JSON.stringify("STARLiT/" + save_path), JSON.stringify(action)], true):
+			hud.show_toast("Save failed: browser locking requires HTTPS or localhost", 5.0)
+		return
+	_commit_action(action)
+
+
+func _on_web_save_lock(args: Array) -> void:
+	if args[0] == "lock_failed":
+		hud.show_toast("Save failed: browser could not lock storage", 5.0)
+		return
+	_commit_action(String(args[0]))
+
+
+func _commit_action(action: String) -> void:
+	var confirm := action == "confirm"
+	if confirm:
+		action = _conflict_action
+		if action.is_empty():
+			return
+	elif not _conflict_action.is_empty():
+		return
+	if action == "new":
+		new_game(confirm)
+	else:
+		save_game(action, confirm)
+
+
+func save_game(reason := "", confirm := false) -> bool:
 	if save_locked:
 		hud.show_toast("Save is locked: the file on disk could not be loaded. F9 starts a new save.", 4.0)
 		return false
 	_sync_player_into_state()
-	var ok := saver.save(state)
+	var ok := saver.save(state, false, confirm)
+	if ok:
+		_conflict_action = ""
+	elif saver.last_status == SaveService.Status.CONFLICT:
+		_conflict_action = "manual"
 	if not ok:
 		hud.show_toast("Save failed: %s" % saver.last_error, 4.0)
 	elif reason == "manual":
@@ -122,22 +165,28 @@ func save_game(reason := "") -> bool:
 
 func _autosave(reason: String) -> void:
 	if autosave:
-		save_game(reason)
+		_request_save(reason)
 
 
 ## Load from disk. On any failure the running game and the file stay as they
-## are; at boot a failed load also locks autosave to protect the file.
+## are. Lock autosave when the file cannot be read or validated.
 func load_game(at_boot := false) -> SaveService.Status:
 	var fresh := GameState1B.new(_db)
 	load_status = saver.load_into(fresh)
 	if load_status == SaveService.Status.OK:
+		var recovered := not _supported_checkpoint(fresh.checkpoint_position)
+		if recovered:
+			fresh.checkpoint_position = spawn.global_position
+			fresh.location = "ship"
+		_conflict_action = ""
 		state = fresh
 		save_locked = false
 		_apply_world()
-		hud.show_toast("Save loaded", 1.5)
+		hud.show_toast("Save loaded: unsafe checkpoint, returned to ship" if recovered else "Save loaded", 3.0)
 	else:
+		_conflict_action = ""
+		save_locked = load_status != SaveService.Status.NO_SAVE
 		if at_boot:
-			save_locked = true
 			_apply_world()
 		hud.show_toast("Could not load save (%s): %s. File kept unchanged. F9 = new game." % [
 			SaveService.status_name(load_status), saver.last_error.left(90)], 6.0)
@@ -145,15 +194,29 @@ func load_game(at_boot := false) -> SaveService.Status:
 
 
 ## F9. A rejected file is moved aside (".rejected"), never silently deleted.
-func new_game() -> void:
-	if save_locked and not saver.archive_rejected():
-		hud.show_toast("Could not preserve rejected save", 4.0)
+func new_game(confirm := false) -> void:
+	var fresh := GameState1B.new(_db)
+	fresh.checkpoint_position = spawn.global_position
+	if not saver.save(fresh, save_locked, confirm):
+		if saver.last_status == SaveService.Status.CONFLICT:
+			_conflict_action = "new"
+		hud.show_toast("Save failed: %s" % saver.last_error, 5.0)
 		return
+	_conflict_action = ""
 	save_locked = false
-	state = GameState1B.new(_db)
+	state = fresh
 	_apply_world()
-	_autosave("new")
 	hud.show_toast("New game", 1.5)
+
+
+func _supported_checkpoint(point: Vector3) -> bool:
+	# ZERO is the original SaveV1 start-of-game sentinel.
+	if point == Vector3.ZERO:
+		return true
+	var query := PhysicsRayQueryParameters3D.create(Vector3(point.x, 6, point.z),
+		Vector3(point.x, -1, point.z), ShotResolver.LAYER_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return not hit.is_empty() and hit.collider in [$Level/Ground, $Level/Ship/Deck, $Level/Ship/Ramp] and absf(hit.position.y - point.y) <= 0.15
 
 
 func _sync_player_into_state() -> void:
@@ -197,6 +260,9 @@ func _apply_world() -> void:
 # --- Per frame -----------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	if _boot_load_pending:
+		_boot_load_pending = false
+		load_game(true)
 	if dying:
 		_tick_death(delta)
 		_publish(delta)
@@ -227,16 +293,16 @@ func _physics_process(delta: float) -> void:
 	_tick_gate(delta)
 	_tick_mining(delta)
 	_tick_recover(delta)
-	if beacon_marker:
-		beacon_marker.update_prompt(ppos, delta)
-	if pod_marker:
-		pod_marker.update_prompt(ppos, delta)
 	_track_safe_position()
 	if pet.status != state.pet_status:
 		pet.set_status(state.pet_status)
 	_update_leds()
 	_handle_input()
 	_update_interaction()
+	if beacon_marker:
+		beacon_marker.update_prompt(interact_target == beacon_marker, delta)
+	if pod_marker:
+		pod_marker.update_prompt(interact_target == pod_marker, delta)
 	_last_hp = player.hp
 	_publish(delta)
 
@@ -512,11 +578,13 @@ func _handle_input() -> void:
 		else:
 			hud.show_toast("No cell to insert" if state.bag.count("battery") == 0 else "Flashlight already full", 1.5)
 	if _pressed(&"save_game"):
-		save_game("manual")
+		_request_save("manual")
 	if _pressed(&"load_game"):
 		load_game()
 	if _pressed(&"new_game"):
-		new_game()
+		_request_save("new")
+	if _pressed(&"confirm_overwrite"):
+		_request_save("confirm")
 	if _pressed(&"toggle_debug"):
 		hud.toggle_debug()
 	if _pressed(&"craft"):

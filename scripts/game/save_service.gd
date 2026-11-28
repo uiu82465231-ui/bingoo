@@ -12,8 +12,10 @@ const SAVE_VERSION := 1
 const DEFAULT_PATH := "user://starlit_1b_save.json"
 const SCENE_ID := "forest_landing"
 
-enum Status { OK, NO_SAVE, CORRUPT, UNSUPPORTED_VERSION, INVALID, WRITE_FAILED }
+enum Status { OK, NO_SAVE, CORRUPT, UNSUPPORTED_VERSION, INVALID, WRITE_FAILED, CONFLICT }
 
+var _observed: Variant = null
+var _conflicting: Variant = null
 var path := DEFAULT_PATH
 var last_status := Status.OK
 var last_error := ""
@@ -24,7 +26,7 @@ func _init(p_path := DEFAULT_PATH) -> void:
 
 
 static func status_name(s: Status) -> String:
-	return ["ok", "no_save", "corrupt", "unsupported_version", "invalid", "write_failed"][s]
+	return ["ok", "no_save", "corrupt", "unsupported_version", "invalid", "write_failed", "conflict"][s]
 
 
 ## JSON-quoted key for the browser copy of this user:// path.
@@ -59,19 +61,26 @@ func snapshot(state: GameState1B) -> Dictionary:
 	return body
 
 
-func save(state: GameState1B) -> bool:
+func save(state: GameState1B, rejected := false, confirm_conflict := false) -> bool:
 	var text := JSON.stringify(snapshot(state), "\t")
 	if OS.has_feature("web"):
 		var previous: Variant = _web_read()
+		if previous != null and not previous is String:
+			return _fail(Status.WRITE_FAILED, "browser storage unavailable")
+		var expected: Variant = _conflicting if confirm_conflict else _observed
+		if previous != expected:
+			_conflicting = previous
+			return _fail(Status.CONFLICT, "Save changed in another tab. L loads it; F8 confirms overwrite.")
 		if previous == null and FileAccess.file_exists(path):
 			previous = FileAccess.get_file_as_string(path)
 		if previous != null:
 			if not previous is String:
 				return _fail(Status.WRITE_FAILED, "browser storage unavailable")
-			if not _web_store(".bak", previous):
+			if not _web_store(".rejected" if rejected else ".bak", previous):
 				return false
 		if not _web_store("", text):
 			return false
+		_observed = text
 		last_status = Status.OK
 		last_error = ""
 		return true
@@ -89,14 +98,12 @@ func save(state: GameState1B) -> bool:
 	if FileAccess.get_file_as_string(tmp) != text:
 		DirAccess.remove_absolute(tmp)
 		return _fail(Status.WRITE_FAILED, "temp file verification failed")
-	var had_backup := false
 	if FileAccess.file_exists(path):
-		had_backup = DirAccess.copy_absolute(path, path + ".bak") == OK
-		DirAccess.remove_absolute(path)
+		var backup := path + (".rejected" if rejected else ".bak")
+		if DirAccess.copy_absolute(path, backup) != OK:
+			return _fail(Status.WRITE_FAILED, "could not preserve previous save")
 	var err := DirAccess.rename_absolute(tmp, path)
 	if err != OK:
-		if had_backup and not FileAccess.file_exists(path) and FileAccess.file_exists(path + ".bak"):
-			DirAccess.copy_absolute(path + ".bak", path)
 		return _fail(Status.WRITE_FAILED, "rename failed: %s" % error_string(err))
 	last_status = Status.OK
 	last_error = ""
@@ -121,6 +128,8 @@ func load_into(state: GameState1B) -> Status:
 ## Parse + version/scene check only. Returns {status, data}.
 func read() -> Dictionary:
 	var stored: Variant = _web_read() if OS.has_feature("web") else null
+	if OS.has_feature("web"):
+		_observed = stored
 	if stored != null and not stored is String:
 		_fail(Status.INVALID, "browser storage unavailable")
 		return {"status": last_status, "data": {}}
@@ -137,27 +146,15 @@ func read() -> Dictionary:
 	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
 		_fail(Status.CORRUPT, "save_version missing")
 		return {"status": Status.CORRUPT, "data": {}}
-	if float(v) != float(int(v)) or int(v) != SAVE_VERSION:
+	if v != SAVE_VERSION:
 		_fail(Status.UNSUPPORTED_VERSION, "save_version %s is not supported (expected %d)" % [v, SAVE_VERSION])
 		return {"status": Status.UNSUPPORTED_VERSION, "data": {}}
-	if String(data.get("scene_id", "")) != SCENE_ID:
-		_fail(Status.INVALID, "scene_id %s unknown" % data.get("scene_id"))
+	if (not data.get("scene_id") is String or data.scene_id != SCENE_ID
+			or not data.get("planet_id") is String or data.planet_id != "forest_planet"):
+		_fail(Status.INVALID, "unknown scene or planet")
 		return {"status": Status.INVALID, "data": {}}
 	last_status = Status.OK
 	return {"status": Status.OK, "data": data}
-
-
-func archive_rejected() -> bool:
-	if OS.has_feature("web"):
-		var stored: Variant = _web_read()
-		if stored != null:
-			if not stored is String:
-				return false
-			if not _web_store(".rejected", stored):
-				return false
-			JavaScriptBridge.eval("try { localStorage.removeItem(%s); } catch (e) {}" % _web_key(), true)
-			return true
-	return DirAccess.rename_absolute(path, path + ".rejected") == OK
 
 
 func delete_save() -> void:

@@ -23,8 +23,8 @@
 [ext_resource type="Script" path="res://scripts/forest/ore_node.gd" id="21_jcqqd"]
 [ext_resource type="Texture2D" path="res://assets/sprites/starlit_1b/ore_cyan.png" id="22_xurm0"]
 [ext_resource type="Texture2D" path="res://assets/sprites/starlit_1b/ore_violet.png" id="23_w5i6r"]
-[ext_resource type="Texture2D" path="res://assets/sprites/starlit_1b/prop_gnarled_tree.png" id="24_0ntfu"]
-[ext_resource type="Texture2D" path="res://assets/sprites/starlit_1b/prop_alien_ferns.png" id="25_5hka6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_1b/prop_alien_ferns.png" id="24_0ntfu"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_1b/prop_gnarled_tree.png" id="25_5hka6"]
 [ext_resource type="Texture2D" path="res://assets/sprites/starlit_1b/prop_camp_lantern.png" id="26_d1xey"]
 [ext_resource type="Script" path="res://scripts/forest/forest_spores.gd" id="27_f7cpt"]
 [ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="28_75vhb"]
@@ -215,62 +215,72 @@ size = Vector2(13, 5.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_274am"]
 size = Vector3(13, 1.4, 34)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dmr4u"]
-albedo_color = Color(0.12, 0.22, 0.15, 1)
-roughness = 0.9
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dmr4u"]
+render_priority = 0
+shader = ExtResource("3_4jk28")
+shader_parameter/color_a = Color(0.08, 0.16, 0.14, 1)
+shader_parameter/color_b = Color(0.27, 0.42, 0.26, 1)
+shader_parameter/moss = Color(0.22, 0.27, 0.17, 1)
+shader_parameter/scale = 0.9
+shader_parameter/roughness_value = null
 
 [sub_resource type="BoxMesh" id="BoxMesh_d4exp"]
-material = SubResource("StandardMaterial3D_dmr4u")
+material = SubResource("ShaderMaterial_dmr4u")
 size = Vector3(13, 1.4, 34)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_w86fy"]
 size = Vector3(1.5, 1.4, 34)
 
 [sub_resource type="BoxMesh" id="BoxMesh_hrojk"]
-material = SubResource("StandardMaterial3D_dmr4u")
+material = SubResource("ShaderMaterial_dmr4u")
 size = Vector3(1.5, 1.4, 34)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_f5cfl"]
 size = Vector3(27.5, 1.4, 3)
 
 [sub_resource type="BoxMesh" id="BoxMesh_2eutr"]
-material = SubResource("StandardMaterial3D_dmr4u")
+material = SubResource("ShaderMaterial_dmr4u")
 size = Vector3(27.5, 1.4, 3)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_6dge5"]
 size = Vector3(11.5, 1.4, 3)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p4gek"]
-albedo_color = Color(0.2, 0.18, 0.24, 1)
-roughness = 0.9
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_p4gek"]
+render_priority = 0
+shader = ExtResource("3_4jk28")
+shader_parameter/color_a = Color(0.16, 0.11, 0.2, 1)
+shader_parameter/color_b = Color(0.46, 0.37, 0.52, 1)
+shader_parameter/moss = Color(0.22, 0.27, 0.17, 1)
+shader_parameter/scale = 0.9
+shader_parameter/roughness_value = null
 
 [sub_resource type="BoxMesh" id="BoxMesh_2rq1a"]
-material = SubResource("StandardMaterial3D_p4gek")
+material = SubResource("ShaderMaterial_p4gek")
 size = Vector3(11.5, 1.4, 3)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_u3wyt"]
 size = Vector3(10.5, 1.4, 12.5)
 
 [sub_resource type="BoxMesh" id="BoxMesh_3bjkp"]
-material = SubResource("StandardMaterial3D_dmr4u")
+material = SubResource("ShaderMaterial_dmr4u")
 size = Vector3(10.5, 1.4, 12.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_tpfss"]
 size = Vector3(17, 1.4, 0.5)
 
 [sub_resource type="BoxMesh" id="BoxMesh_e54cj"]
-material = SubResource("StandardMaterial3D_dmr4u")
+material = SubResource("ShaderMaterial_dmr4u")
 size = Vector3(17, 1.4, 0.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_83flt"]
 size = Vector3(16, 1.6, 9)
 
 [sub_resource type="BoxMesh" id="BoxMesh_4xkdt"]
-material = SubResource("StandardMaterial3D_p4gek")
+material = SubResource("ShaderMaterial_p4gek")
 size = Vector3(16, 1.6, 9)
 
 [sub_resource type="BoxMesh" id="BoxMesh_lnt1w"]
-material = SubResource("StandardMaterial3D_dmr4u")
+material = SubResource("ShaderMaterial_dmr4u")
 size = Vector3(15.6, 0.04, 8.6)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g5yvr"]
@@ -1241,7 +1251,7 @@ prompt = "Cargo locker"
 range_m = 1.5
 
 [node name="Sign" type="Label3D" parent="Level/Ship/CargoLocker" unique_id=669141547]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.65, 0)
 pixel_size = 0.0055
 billboard = 1
 no_depth_test = true
@@ -1658,6 +1668,107 @@ shape = SubResource("CylinderShape3D_pb784")
 
 [node name="Decor" type="Node3D" parent="Level" unique_id=1819788892]
 
+[node name="ForestEdge" type="Node3D" parent="Level/Decor" unique_id=550333680]
+
+[node name="Fern0" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=1022618203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 1.6, 3.1)
+script = ExtResource("5_jisv1")
+pixel_size = 0.005
+flip = true
+custom_texture = ExtResource("24_0ntfu")
+smooth_alpha = true
+
+[node name="Fern1" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=390263955]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.6, 3.25)
+script = ExtResource("5_jisv1")
+pixel_size = 0.0056
+custom_texture = ExtResource("24_0ntfu")
+smooth_alpha = true
+
+[node name="Fern2" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=397829866]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 1.6, 3)
+script = ExtResource("5_jisv1")
+pixel_size = 0.0062
+flip = true
+custom_texture = ExtResource("24_0ntfu")
+smooth_alpha = true
+
+[node name="Fern3" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=1411801482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7, 1.6, 3.3)
+script = ExtResource("5_jisv1")
+pixel_size = 0.005
+custom_texture = ExtResource("24_0ntfu")
+smooth_alpha = true
+
+[node name="Fern4" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=191204100]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.1, 1.6, 2.8)
+script = ExtResource("5_jisv1")
+pixel_size = 0.0056
+flip = true
+custom_texture = ExtResource("24_0ntfu")
+smooth_alpha = true
+
+[node name="Fern5" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=1747732499]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 1.4, 9.7)
+script = ExtResource("5_jisv1")
+pixel_size = 0.0062
+custom_texture = ExtResource("24_0ntfu")
+smooth_alpha = true
+
+[node name="Fern6" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=302603540]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.4, 1.4, 14.2)
+script = ExtResource("5_jisv1")
+pixel_size = 0.005
+flip = true
+custom_texture = ExtResource("24_0ntfu")
+smooth_alpha = true
+
+[node name="Fern7" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=1657642847]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 1.4, 7)
+script = ExtResource("5_jisv1")
+pixel_size = 0.0056
+custom_texture = ExtResource("24_0ntfu")
+smooth_alpha = true
+
+[node name="Fern8" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=1296788445]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, 1.4, 11.5)
+script = ExtResource("5_jisv1")
+pixel_size = 0.0062
+flip = true
+custom_texture = ExtResource("24_0ntfu")
+smooth_alpha = true
+
+[node name="Fern9" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=2117649613]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.7, 1.4, 15.4)
+script = ExtResource("5_jisv1")
+pixel_size = 0.005
+custom_texture = ExtResource("24_0ntfu")
+smooth_alpha = true
+
+[node name="Rock10" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=1840321835]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.3, 0.1, 3.5)
+script = ExtResource("5_jisv1")
+asset_key = "forest/rock"
+pixel_size = 0.007
+
+[node name="Rock11" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=1172881423]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.1, 3.45)
+script = ExtResource("5_jisv1")
+asset_key = "forest/rock"
+pixel_size = 0.007
+
+[node name="Rock12" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=1319562098]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, 0.1, 3.5)
+script = ExtResource("5_jisv1")
+asset_key = "forest/rock"
+pixel_size = 0.007
+
+[node name="Rock13" type="Node3D" parent="Level/Decor/ForestEdge" unique_id=2037780500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 0.1, 3.4)
+script = ExtResource("5_jisv1")
+asset_key = "forest/rock"
+pixel_size = 0.007
+
 [node name="TreeW0" type="Node3D" parent="Level/Decor" unique_id=406701322]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 1.4, -13)
 script = ExtResource("5_jisv1")
@@ -1997,7 +2108,7 @@ speed = 1.4
 
 [node name="Prop" type="Node3D" parent="Level/Decor/GnarledTree0" unique_id=1266898983]
 script = ExtResource("5_jisv1")
-custom_texture = ExtResource("24_0ntfu")
+custom_texture = ExtResource("25_5hka6")
 smooth_alpha = true
 
 [node name="GnarledTree1" type="Node3D" parent="Level/Decor" unique_id=824645117]
@@ -2012,7 +2123,7 @@ phase_offset = 0.8
 script = ExtResource("5_jisv1")
 pixel_size = 0.0095
 flip = true
-custom_texture = ExtResource("24_0ntfu")
+custom_texture = ExtResource("25_5hka6")
 smooth_alpha = true
 
 [node name="GnarledTree2" type="Node3D" parent="Level/Decor" unique_id=146683623]
@@ -2026,7 +2137,7 @@ phase_offset = 1.6
 [node name="Prop" type="Node3D" parent="Level/Decor/GnarledTree2" unique_id=1490698810]
 script = ExtResource("5_jisv1")
 pixel_size = 0.011
-custom_texture = ExtResource("24_0ntfu")
+custom_texture = ExtResource("25_5hka6")
 smooth_alpha = true
 
 [node name="GnarledTree3" type="Node3D" parent="Level/Decor" unique_id=1531601959]
@@ -2041,7 +2152,7 @@ phase_offset = 2.4
 script = ExtResource("5_jisv1")
 pixel_size = 0.0105
 flip = true
-custom_texture = ExtResource("24_0ntfu")
+custom_texture = ExtResource("25_5hka6")
 smooth_alpha = true
 
 [node name="GnarledTree4" type="Node3D" parent="Level/Decor" unique_id=1400407105]
@@ -2055,7 +2166,7 @@ phase_offset = 3.2
 [node name="Prop" type="Node3D" parent="Level/Decor/GnarledTree4" unique_id=36289936]
 script = ExtResource("5_jisv1")
 pixel_size = 0.011
-custom_texture = ExtResource("24_0ntfu")
+custom_texture = ExtResource("25_5hka6")
 smooth_alpha = true
 
 [node name="GnarledTree5" type="Node3D" parent="Level/Decor" unique_id=1066298506]
@@ -2069,7 +2180,7 @@ phase_offset = 4.0
 [node name="Prop" type="Node3D" parent="Level/Decor/GnarledTree5" unique_id=1338724837]
 script = ExtResource("5_jisv1")
 flip = true
-custom_texture = ExtResource("24_0ntfu")
+custom_texture = ExtResource("25_5hka6")
 smooth_alpha = true
 
 [node name="GnarledTree6" type="Node3D" parent="Level/Decor" unique_id=1760373811]
@@ -2083,7 +2194,7 @@ phase_offset = 4.8
 [node name="Prop" type="Node3D" parent="Level/Decor/GnarledTree6" unique_id=254523411]
 script = ExtResource("5_jisv1")
 pixel_size = 0.009
-custom_texture = ExtResource("24_0ntfu")
+custom_texture = ExtResource("25_5hka6")
 smooth_alpha = true
 
 [node name="GnarledTree7" type="Node3D" parent="Level/Decor" unique_id=573644721]
@@ -2098,7 +2209,7 @@ phase_offset = 5.6
 script = ExtResource("5_jisv1")
 pixel_size = 0.009
 flip = true
-custom_texture = ExtResource("24_0ntfu")
+custom_texture = ExtResource("25_5hka6")
 smooth_alpha = true
 
 [node name="AlienFern0" type="Node3D" parent="Level/Decor" unique_id=1906992852]
@@ -2111,7 +2222,7 @@ speed = 1.9
 [node name="Prop" type="Node3D" parent="Level/Decor/AlienFern0" unique_id=911970062]
 script = ExtResource("5_jisv1")
 pixel_size = 0.0025199999999999997
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern1" type="Node3D" parent="Level/Decor" unique_id=1067159321]
@@ -2126,7 +2237,7 @@ phase_offset = 0.4
 script = ExtResource("5_jisv1")
 pixel_size = 0.00216
 flip = true
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern2" type="Node3D" parent="Level/Decor" unique_id=684258663]
@@ -2140,7 +2251,7 @@ phase_offset = 0.8
 [node name="Prop" type="Node3D" parent="Level/Decor/AlienFern2" unique_id=1706962261]
 script = ExtResource("5_jisv1")
 pixel_size = 0.0027599999999999994
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern3" type="Node3D" parent="Level/Decor" unique_id=1787473568]
@@ -2155,7 +2266,7 @@ phase_offset = 1.2
 script = ExtResource("5_jisv1")
 pixel_size = 0.0020399999999999997
 flip = true
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern4" type="Node3D" parent="Level/Decor" unique_id=848873627]
@@ -2169,7 +2280,7 @@ phase_offset = 1.6
 [node name="Prop" type="Node3D" parent="Level/Decor/AlienFern4" unique_id=91016734]
 script = ExtResource("5_jisv1")
 pixel_size = 0.00264
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern5" type="Node3D" parent="Level/Decor" unique_id=2071894697]
@@ -2184,7 +2295,7 @@ phase_offset = 2.0
 script = ExtResource("5_jisv1")
 pixel_size = 0.0028799999999999997
 flip = true
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern6" type="Node3D" parent="Level/Decor" unique_id=2042019511]
@@ -2198,7 +2309,7 @@ phase_offset = 2.4
 [node name="Prop" type="Node3D" parent="Level/Decor/AlienFern6" unique_id=702438241]
 script = ExtResource("5_jisv1")
 pixel_size = 0.00228
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern7" type="Node3D" parent="Level/Decor" unique_id=1163818488]
@@ -2213,7 +2324,7 @@ phase_offset = 2.8
 script = ExtResource("5_jisv1")
 pixel_size = 0.0027599999999999994
 flip = true
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern8" type="Node3D" parent="Level/Decor" unique_id=661836832]
@@ -2227,7 +2338,7 @@ phase_offset = 3.2
 [node name="Prop" type="Node3D" parent="Level/Decor/AlienFern8" unique_id=1422848747]
 script = ExtResource("5_jisv1")
 pixel_size = 0.0020399999999999997
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern9" type="Node3D" parent="Level/Decor" unique_id=281013224]
@@ -2242,7 +2353,7 @@ phase_offset = 3.6
 script = ExtResource("5_jisv1")
 pixel_size = 0.0029999999999999996
 flip = true
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern10" type="Node3D" parent="Level/Decor" unique_id=1654880260]
@@ -2256,7 +2367,7 @@ phase_offset = 4.0
 [node name="Prop" type="Node3D" parent="Level/Decor/AlienFern10" unique_id=1667414028]
 script = ExtResource("5_jisv1")
 pixel_size = 0.0019199999999999998
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern11" type="Node3D" parent="Level/Decor" unique_id=1814662143]
@@ -2271,7 +2382,7 @@ phase_offset = 4.4
 script = ExtResource("5_jisv1")
 pixel_size = 0.0024
 flip = true
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern12" type="Node3D" parent="Level/Decor" unique_id=776788500]
@@ -2285,7 +2396,7 @@ phase_offset = 4.8
 [node name="Prop" type="Node3D" parent="Level/Decor/AlienFern12" unique_id=140658879]
 script = ExtResource("5_jisv1")
 pixel_size = 0.00216
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern13" type="Node3D" parent="Level/Decor" unique_id=236733817]
@@ -2300,7 +2411,7 @@ phase_offset = 5.2
 script = ExtResource("5_jisv1")
 pixel_size = 0.0027599999999999994
 flip = true
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern14" type="Node3D" parent="Level/Decor" unique_id=1358749245]
@@ -2314,7 +2425,7 @@ phase_offset = 5.6
 [node name="Prop" type="Node3D" parent="Level/Decor/AlienFern14" unique_id=1264495689]
 script = ExtResource("5_jisv1")
 pixel_size = 0.0019199999999999998
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="AlienFern15" type="Node3D" parent="Level/Decor" unique_id=1199905286]
@@ -2329,7 +2440,7 @@ phase_offset = 6.0
 script = ExtResource("5_jisv1")
 pixel_size = 0.0025199999999999997
 flip = true
-custom_texture = ExtResource("25_5hka6")
+custom_texture = ExtResource("24_0ntfu")
 smooth_alpha = true
 
 [node name="CampLantern0" type="Node3D" parent="Level/Decor" unique_id=2081515852]

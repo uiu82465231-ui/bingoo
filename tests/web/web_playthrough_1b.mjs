@@ -50,7 +50,16 @@ async function waitFor(pred, timeoutMs = 60000, label = '') {
   log(`timeout waiting for ${label}`);
   return null;
 }
-async function key(k) { await page.keyboard.press(k); await sleep(350); }
+async function ticks(seconds) {
+  const now = (await S()).game_time_s;
+  await page.waitForFunction(target => window.__starlit.game_time_s >= target, now + seconds,
+    { timeout: 30000 });
+}
+async function key(k) {
+  await page.keyboard.down(k);
+  await ticks(0.25);
+  await page.keyboard.up(k);
+}
 const held = new Set();
 async function setKeys(want) {
   for (const k of [...held]) if (!want.has(k)) { await page.keyboard.up(k); held.delete(k); }
@@ -94,7 +103,7 @@ async function aim(name) {
   const s = await S();
   const p = s.points_screen[name];
   if (p) await page.mouse.move(p[0], p[1]);
-  await sleep(400);
+  await ticks(0.4);
 }
 async function shot(name) { await page.screenshot({ path: `${outDir}/${name}.png` }); log(`screenshot ${name}`); }
 const count = (list, id) => (list ?? []).filter((s) => s.item_id === id).reduce((a, s) => a + s.count, 0);
@@ -104,9 +113,10 @@ async function saveAndReload(label, expectedTrips, checkpoint) {
   // that autosave instead of this manual snapshot cannot pass the check.
   check(await walk([checkpoint], 'manual save ' + label), 'reached checkpoint for save ' + label);
   const before = await S();
-  await page.keyboard.press('KeyK');
+  await page.keyboard.down('KeyK');
   await page.waitForFunction(() => window.__starlit?.toast === 'Game saved');
   await page.reload();
+  await page.keyboard.up('KeyK');
   await boot();
   const after = await S();
   check(after.trips.length === expectedTrips

@@ -67,6 +67,18 @@ func run(t) -> void:
 	bad_types.trips = [{"role": "follow", "routes": 42}]
 	_write(DIR + "/bad_types.json", JSON.stringify(bad_types))
 	_expect_reject(t, DIR + "/bad_types.json", SaveService.Status.INVALID, "wrong nested JSON types")
+	for field_value in [["hp", {}], ["max_hp", [5]], ["flashlight_on", "true"], ["hp", 1.5]]:
+		var malformed := data.duplicate(true)
+		malformed.player[field_value[0]] = field_value[1]
+		_write(DIR + "/field.json", JSON.stringify(malformed))
+		_expect_reject(t, DIR + "/field.json", SaveService.Status.INVALID, "bad player.%s" % field_value[0])
+	for field_value in [["planet_id", {}], ["ore_nodes", {"cyan_landing_a": 1.8}], ["deaths", -1],
+			["bag", [{"item_id": "battery", "count": {}}]],
+			["trips", [{"role": "work", "routes": ["invalid"], "duration_ms": 1, "violet": 1}]]]:
+		var malformed := data.duplicate(true)
+		malformed[field_value[0]] = field_value[1]
+		_write(DIR + "/field.json", JSON.stringify(malformed))
+		_expect_reject(t, DIR + "/field.json", SaveService.Status.INVALID, "bad %s" % field_value[0])
 	# Unknown IDs / cross-field problems.
 	var bad := data.duplicate(true)
 	bad.bag = [{"item_id": "ore_gold", "count": 1}]
@@ -82,6 +94,12 @@ func run(t) -> void:
 	pod.pet.pod_position = null
 	_write(DIR + "/pod.json", JSON.stringify(pod))
 	_expect_reject(t, DIR + "/pod.json", SaveService.Status.INVALID, "in_pod without position")
+	# This snapshot was written by the exported SaveService from commit 7654268.
+	var legacy := GameState1B.new()
+	var old_save := SaveService.new("res://tests/fixtures/saves/save_v1_7654268.json")
+	t.check(old_save.load_into(legacy) == SaveService.Status.OK, "previous release SaveV1 loads")
+	t.check(legacy.bag.count("ore_violet") == 1 and legacy.trip.routes == ["shortcut"]
+			and legacy.pet_status == "following", "legacy inventory, route and Lumen restored")
 	# Fixture files checked into the repo.
 	for f in ["save_v1_corrupt.json", "save_v2_unsupported.json"]:
 		var copy: String = DIR + "/" + f
