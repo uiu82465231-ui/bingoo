@@ -190,6 +190,8 @@ func _physics_process(delta: float) -> void:
 	var ev := state.tick(delta)
 	if ev.produced > 0:
 		hud.show_toast("Battery station: %d cell(s) ready" % state.station.stored, 2.0)
+	if ev.auto_cell:
+		hud.show_toast("Flashlight swapped in a fresh cell (%d left)" % state.bag.count("battery"), 2.0)
 	if ev.flashlight_empty:
 		hud.show_toast("Flashlight empty. Q inserts a cell; the station makes more.", 3.0)
 	if player.flashlight_on != state.flashlight_on:

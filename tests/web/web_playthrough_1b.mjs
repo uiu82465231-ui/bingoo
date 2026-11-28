@@ -148,11 +148,14 @@ check(!!s && s.shortcut_open === false, 'E sets Lumen to WORK; shortcut re-seale
 await walk([STATION], 'to station');
 s = await waitFor((s) => s.station.stored >= 1, 300000, 'first cell');
 check(!!s, 'station made a cell while Lumen works', JSON.stringify(s?.station));
+// The detour is long: wait for a second cell like a player planning ahead.
+s = await waitFor((s) => s.station.stored >= 2, 400000, 'second cell');
+check(!!s, 'second cell after 18 s more', JSON.stringify(s?.station));
 await aim('battery_station');
 await shot('web1b_05_station_work_cell_ready');
 await key('KeyE');
-s = await waitFor((s) => count(s.bag, 'battery') >= 1, 5000, 'take cell');
-check(!!s, 'E at the station takes the cell');
+s = await waitFor((s) => count(s.bag, 'battery') >= 2, 5000, 'take cells');
+check(!!s, 'E at the station takes both cells');
 await key('KeyQ');
 await key('KeyF');
 s = await S();

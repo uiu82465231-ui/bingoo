@@ -82,14 +82,19 @@ func tick(delta: float) -> Dictionary:
 	game_time_ms += delta * 1000.0
 	var produced := station.tick(delta) if pet_status == STATUS_WORKING else 0
 	var emptied := false
+	var auto_cell := false
 	if flashlight_on:
 		flashlight_charge = maxf(0.0, flashlight_charge - delta * float(db.tune("flashlight.drain_per_s", 1.0)))
 		if flashlight_charge <= 0.0:
-			flashlight_on = false
-			emptied = true
+			# A carried cell swaps in by itself so the light never blinks out mid-route.
+			if use_battery():
+				auto_cell = true
+			else:
+				flashlight_on = false
+				emptied = true
 	if produced > 0:
 		changed.emit("produced")
-	return {"produced": produced, "flashlight_empty": emptied}
+	return {"produced": produced, "flashlight_empty": emptied, "auto_cell": auto_cell}
 
 
 # --- Pet roles -----------------------------------------------------------

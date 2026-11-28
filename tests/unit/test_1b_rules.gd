@@ -150,7 +150,9 @@ func _craft_and_battery(t) -> void:
 	s.tick(60.0)
 	t.check(s.collect_station() == 0 and s.station.stored >= 1, "full bag leaves cells at the station")
 	s.bag.remove({"ore_cyan": 8})
-	# Flashlight drain and cells.
+	# Flashlight drain and cells (no cells carried -> it switches off).
+	var cells := s.bag.count("battery")
+	s.bag.remove({"battery": cells})
 	s.flashlight_charge = 2.0
 	s.set_flashlight(true)
 	var ev := {}
@@ -158,9 +160,17 @@ func _craft_and_battery(t) -> void:
 		ev = s.tick(DT)
 		if ev.flashlight_empty:
 			break
-	t.check(not s.flashlight_on and s.flashlight_charge == 0.0, "flashlight switches off when empty")
+	t.check(not s.flashlight_on and s.flashlight_charge == 0.0, "flashlight switches off when empty with no cells")
+	s.bag.add("battery", cells)
 	t.check(s.set_flashlight(true) and s.flashlight_charge > 20.0, "turning on with no charge inserts a cell")
 	t.check(s.bag.count("battery") == 2, "one cell consumed")
+	# Running dry while on swaps in a carried cell without switching off.
+	s.flashlight_charge = 0.5
+	var auto := false
+	for i in 60:
+		var e := s.tick(DT)
+		auto = auto or e.auto_cell
+	t.check(auto and s.flashlight_on and s.bag.count("battery") == 1, "empty while on -> next cell swaps in, light stays on")
 
 
 func _death_beacon_pod(t) -> void:
