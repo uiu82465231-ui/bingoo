@@ -13,7 +13,7 @@ func standing() -> String:
 ## An empty error means the entire interaction committed.
 func act(action: String, bag: Inventory) -> String:
 	if looted:
-		return "Cache empty. The camp is hostile."
+		return "Cache empty. The camp is hostile." if action == "camp_cache" else "The camp is hostile: no repairs, rewards or trade."
 	match action:
 		"camp_generator":
 			if powered:

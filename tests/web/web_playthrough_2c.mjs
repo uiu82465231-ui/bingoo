@@ -137,6 +137,9 @@ const GEN = [11.0, 8.85];       // north of the generator box, facing it
 const TRADER = [14.0, 9.85];
 const CACHE = [17.0, 8.85];
 const CAMP_IN = [9.6, 9.2];     // west opening of the camp yard
+// Keep clear of the cyan_landing_b ore collider at (6.4, 9.0).
+const AROUND_ORE_EAST = [[3.5, 10.6], [8.5, 10.6]];
+const AROUND_ORE_WEST = [[8.5, 10.6], [3.5, 10.6]];
 const camp = (s) => s.camp;
 
 async function use(point, target, k = 'KeyE') {
@@ -198,13 +201,13 @@ if (route === 'A') {
   check(count(s.bag, 'battery') === b0 + 3 && count(s.bag, 'ore_cyan') === 0, 'C without cyan: nothing changes', s.toast);
   await shot('web2c_A2_trader');
   const cellsA = count(s.bag, 'battery');
-  await walk([[14, 8.3], CAMP_IN, [5, 10], ...HOME], 'home');
+  await walk([[14, 8.3], CAMP_IN, ...AROUND_ORE_WEST, ...HOME], 'home');
   s = await fly();
   check(!!s && s.p2b.planet === 'spore_moon', 'flew to the Spore moon');
   s = await fly();
   check(!!s && s.p2b.planet === 'forest_planet' && s.camp.gate_open && s.camp.claimed && s.camp.standing === 'FRIENDLY',
     'flew home: shortcut still open, camp FRIENDLY, reward still claimed', JSON.stringify(s?.camp));
-  await walk([...SHIP_OUT, [5, 10], CAMP_IN], 'back to camp');
+  await walk([...SHIP_OUT, ...AROUND_ORE_EAST, CAMP_IN], 'back to camp');
   s = await use(TRADER, 'camp_trader');
   check(count(s.bag, 'battery') === cellsA, 'after the round trip the reward cannot be claimed again', `${cellsA} -> ${count(s.bag, 'battery')}`);
   r = await saveAndReload('route A');
@@ -223,7 +226,7 @@ if (route === 'A') {
   check(s.p2.ember === 'following' && s.p2b.ember_gear === 'spore_rebreather' && s.pet === 'working' && s.p2b.travels === 2
     && count(s.bag, 'battery') === 2 && count(s.bag, 'ore_cyan') === 3 && s.p2.cleared_thorns.includes('ThornsSouth'),
     'player, Emberling (rebreather) and Lumen data intact', JSON.stringify({ ember: s.p2.ember, gear: s.p2b.ember_gear, pet: s.pet, bag: s.bag }));
-  await walk([...SHIP_OUT, [5, 10], [8.5, 10.0], CAMP_IN], 'to camp');
+  await walk([...SHIP_OUT, ...AROUND_ORE_EAST, CAMP_IN], 'to camp');
   s = await use(GEN, 'camp_generator');
   check(s.camp.powered && s.camp.gate_open && count(s.bag, 'ore_cyan') === 1, 'repaired first (2 cyan): shortcut open');
   const c0 = count(s.bag, 'battery');
@@ -242,9 +245,9 @@ if (route === 'A') {
   s = await use(CACHE, 'camp_cache');
   check(count(s.bag, 'battery') === cellsB, 'after reload: cache cannot be raided again', s.toast);
   s = await use(TRADER, 'camp_trader');
-  check(count(s.bag, 'battery') === cellsB && !s.camp.claimed, 'after reload: no repair reward from a hostile camp', s.toast);
+  check(count(s.bag, 'battery') === cellsB && !s.camp.claimed && s.toast.includes('hostile: no repairs'), 'after reload: no repair reward from a hostile camp', s.toast);
   s = await use(TRADER, 'camp_trader', 'KeyC');
-  check(count(s.bag, 'battery') === cellsB && count(s.bag, 'ore_cyan') === 1, 'after reload: hostile camp will not trade (cyan kept)', s.toast);
+  check(count(s.bag, 'battery') === cellsB && count(s.bag, 'ore_cyan') === 1 && s.toast.includes('hostile: no repairs'), 'after reload: hostile camp will not trade (cyan kept)', s.toast);
   check(s.p2.ember === 'following' && s.p2b.ember_gear === 'spore_rebreather', 'Emberling still following with its rebreather');
   await shot('web2c_B2_after_reload');
 }

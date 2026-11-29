@@ -84,3 +84,11 @@ func _test_atomicity_and_migration() -> void:
 	t.check(state.load_dict(legacy).is_empty() and state.camp.standing() == "NEUTRAL", "existing SaveV3 starts with neutral forest camp")
 	legacy.forest_camp = {"claimed": true, "powered": false, "looted": false}
 	t.check(not state.load_dict(legacy).is_empty() and not state.camp.claimed, "invalid paid reward without power rejected atomically")
+	var hostile := ForestCamp.new()
+	var hb := Inventory.new(state.db, 3)
+	hb.add("ore_cyan", 3)
+	hostile.act("camp_generator", hb)
+	hostile.act("camp_cache", hb)
+	t.check(hostile.act("camp_trader", hb).contains("hostile: no repairs") and hostile.act("camp_trade", hb).contains("hostile: no repairs")
+		and hostile.act("camp_cache", hb).begins_with("Cache empty") and hb.count("ore_cyan") == 1 and hb.count("battery") == 3,
+		"hostile camp: trader refusals name the reason; cache says empty; nothing paid")
