@@ -15,6 +15,7 @@ const TEX_PLAYER_MINE := preload("res://assets/sprites/starlit_1b/player_mine.pn
 const TEX_PLAYER_SHOOT := preload("res://assets/sprites/starlit_1b/player_shoot.png")
 const TEX_PLAYER_INTERACT := preload("res://assets/sprites/starlit_1b/player_interact.png")
 const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
+const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
 
 @export var pixel_size := SpriteFx.DEFAULT_PIXEL_SIZE
 @export var flip_dead_zone := 0.12
@@ -82,6 +83,7 @@ func _ready() -> void:
 	_combat_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	_combat_pivot.add_child(_combat_sprite)
 	_set_combat_texture(TEX_PLAYER_IDLE)
+	add_child(ClickFeedbackScript.make_contact_shadow(0.45, 0.32))
 
 	SpriteFx.configure_fx(dash_streak, false, 0.008)
 	dash_streak.sprite_frames = manifest.build_sprite_frames(["vfx_dash"], "vfx_")

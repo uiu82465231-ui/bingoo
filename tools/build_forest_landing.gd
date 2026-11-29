@@ -13,6 +13,7 @@ extends SceneTree
 const OUT := "res://scenes/world/forest_landing.tscn"
 const ShipVisual := preload("res://scripts/forest/ship_visual_builder.gd")
 const SpriteMotionScript := preload("res://scripts/forest/sprite_motion.gd")
+const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
 
 var scene_root: Node3D
 var mats := {}
@@ -82,14 +83,14 @@ func _materials() -> void:
 	g.shader = load("res://shaders/forest_ground.gdshader")
 	mats.ground = g
 	var path := ShaderMaterial.new()
-	path.shader = load("res://assets/materials/forest_ground.gdshader")
+	path.shader = load("res://shaders/forest_path_blend.gdshader")
 	path.set_shader_parameter("color_a", Color(0.27, 0.21, 0.15))
 	path.set_shader_parameter("color_b", Color(0.36, 0.28, 0.19))
 	path.set_shader_parameter("moss", Color(0.22, 0.27, 0.17))
 	path.set_shader_parameter("scale", 0.9)
 	mats.path = path
-	mats.rock = _std(Color(0.2, 0.18, 0.24))
-	mats.moss = _std(Color(0.12, 0.22, 0.15))
+	mats.rock = _std(Color(0.08, 0.09, 0.13), Color(0, 0, 0), 0.0, 1.0)
+	mats.moss = _std(Color(0.055, 0.105, 0.12), Color(0, 0, 0), 0.0, 1.0)
 	mats.hull = ShipVisual.make_hull_material(true)
 	mats.deck = ShipVisual.make_deck_material()
 	mats.amber = _std(Color(1.0, 0.6, 0.15), Color(1.0, 0.55, 0.12), 2.0)
@@ -166,10 +167,11 @@ func _prop(parent: Node, n: String, key: String, pos: Vector3, ps: float, flip :
 	return p
 
 
-func _sprite_prop(parent: Node, n: String, tex_path: String, pos: Vector3, ps: float, flip := false, shaded := true) -> ForestProp:
+func _sprite_prop(parent: Node, n: String, tex_path: String, pos: Vector3, ps: float, flip := false, shaded := true, pivot_px := Vector2(-1.0, -1.0)) -> ForestProp:
 	var p := ForestProp.new()
 	p.name = n
 	p.custom_texture = load(tex_path)
+	p.custom_pivot_px = pivot_px
 	p.smooth_alpha = true
 	p.pixel_size = ps
 	p.flip = flip
@@ -199,6 +201,35 @@ func _omni(parent: Node, n: String, pos: Vector3, color: Color, energy: float, r
 	l.shadow_enabled = shadow
 	parent.add_child(l)
 	return l
+
+
+func _shadow(parent: Node, pos: Vector3, rx := 0.85, rz := 0.65) -> void:
+	var s := ClickFeedbackScript.make_contact_shadow(rx, rz)
+	s.position = pos + Vector3(0.0, 0.025, 0.0)
+	parent.add_child(s)
+
+
+func _decal(parent: Node, n: String, tex_path: String, pos: Vector3, size: Vector2, rot_y_deg := 0.0, additive := false, alpha := 1.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = n
+	var pm := PlaneMesh.new()
+	pm.size = size
+	mi.mesh = pm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if additive else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if additive:
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(1.0, 1.0, 1.0, alpha)
+	mat.albedo_texture = load(tex_path)
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.roughness = 0.95
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = pos
+	mi.rotation_degrees = Vector3(0.0, rot_y_deg, 0.0)
+	parent.add_child(mi)
+	return mi
 
 
 func _label(parent: Node, n: String, text: String, pos: Vector3, color := Color(1, 0.85, 0.55)) -> Label3D:
@@ -294,16 +325,25 @@ func _ground(level: Node) -> void:
 
 func _blockers(level: Node) -> void:
 	var b := _node(level, "Blockers")
-	# Forest walls and the central ridge (raised ground, not climbable).
+	# Forest walls and the central ridge (colliders unchanged; tops blend into forest_ground shader).
 	_box(b, "WestForest", Vector3(-14.5, 0.7, 1.5), Vector3(13, 1.4, 34), mats.moss)
 	_box(b, "EastForest", Vector3(20.25, 0.7, 1.5), Vector3(1.5, 1.4, 34), mats.moss)
 	_box(b, "NorthForest", Vector3(5.75, 0.7, -14.0), Vector3(27.5, 1.4, 3.0), mats.moss)
 	_box(b, "NorthEastRocks", Vector3(13.75, 0.7, -11.0), Vector3(11.5, 1.4, 3.0), mats.rock)
 	_box(b, "SouthEastForest", Vector3(14.25, 0.7, 12.25), Vector3(10.5, 1.4, 12.5), mats.moss)
-	_box(b, "SouthEdge", Vector3(0.5, 0.7, 18.75), Vector3(17, 1.4, 0.5), mats.moss)
+	_box(b, "SouthEdge", Vector3(0.5, 0.7, 18.75), Vector3(17, 1.4, 0.5), null, true, false)
 	_box(b, "Ridge", Vector3(3.0, 0.8, -1.0), Vector3(16, 1.6, 9), mats.rock)
-	var top := _box(b, "RidgeMoss", Vector3(3.0, 1.62, -1.0), Vector3(15.6, 0.04, 8.6), mats.moss, false)
+	var top := _box(b, "RidgeMoss", Vector3(3.0, 1.61, -1.0), Vector3(16.0, 0.02, 9.0), mats.ground, false)
 	top.name = "RidgeMoss"
+	# Seamless mossy ground caps atop perimeter forest walls to soften box silhouettes.
+	for cap in [
+		["WestCap", Vector3(-14.5, 1.41, 1.5), Vector3(13.0, 0.02, 34.0)],
+		["EastCap", Vector3(20.25, 1.41, 1.5), Vector3(1.5, 0.02, 34.0)],
+		["NorthCap", Vector3(5.75, 1.41, -14.0), Vector3(27.5, 0.02, 3.0)],
+		["NorthEastCap", Vector3(13.75, 1.41, -11.0), Vector3(11.5, 0.02, 3.0)],
+		["SouthEastCap", Vector3(14.25, 1.41, 12.25), Vector3(10.5, 0.02, 12.5)],
+	]:
+		_box(b, cap[0], cap[1], cap[2], mats.ground, false)
 
 
 func _pond(level: Node) -> void:
@@ -322,6 +362,34 @@ func _pond(level: Node) -> void:
 	for i in 4:
 		_prop(pond, "EdgeW%d" % i, "set/pond_edge", Vector3(-2.3, 0, -3.8 + i * 2.5), 0.006, i % 2 == 0)
 		_prop(pond, "EdgeE%d" % i, "set/pond_edge", Vector3(2.4, 0, -3.6 + i * 2.5), 0.006, i % 2 == 1)
+	# Painted 2.5D shore bank & corner blend pieces erasing straight water/ground edges.
+	var shore_idx := 0
+	for sc in [
+		[Vector3(-2.05, 0.056, -4.45), 0.0],
+		[Vector3(2.05, 0.056, -4.45), -90.0],
+		[Vector3(2.05, 0.056, 4.45), 180.0],
+		[Vector3(-2.05, 0.056, 4.45), 90.0],
+	]:
+		_decal(pond, "ShoreCorner%d" % shore_idx, "res://assets/sprites/polish_1b/forest/shore_corner_in.png", sc[0], Vector2(2.6, 2.6), sc[1])
+		shore_idx += 1
+	for ss in [
+		[Vector3(0.0, 0.055, -4.65), Vector2(2.6, 2.2), 0.0],
+		[Vector3(0.0, 0.055, 4.65), Vector2(2.6, 2.2), 180.0],
+		[Vector3(-2.22, 0.055, -2.1), Vector2(2.4, 2.1), 90.0],
+		[Vector3(-2.22, 0.055, 0.1), Vector2(2.4, 2.1), 90.0],
+		[Vector3(-2.22, 0.055, 2.3), Vector2(2.4, 2.1), 90.0],
+		[Vector3(2.22, 0.055, -2.1), Vector2(2.4, 2.1), -90.0],
+		[Vector3(2.22, 0.055, 0.1), Vector2(2.4, 2.1), -90.0],
+		[Vector3(2.22, 0.055, 2.3), Vector2(2.4, 2.1), -90.0],
+	]:
+		_decal(pond, "ShoreStrip%d" % shore_idx, "res://assets/sprites/polish_1b/forest/shore_straight.png", ss[0], ss[1], ss[2])
+		shore_idx += 1
+	for wr in [
+		[Vector3(-0.7, 0.058, -1.8), 1.4],
+		[Vector3(0.6, 0.058, 1.3), 1.6],
+	]:
+		_decal(pond, "WaterRipple%d" % shore_idx, "res://assets/sprites/polish_1b/ship-fx/water_ripple.png", wr[0], Vector2(wr[1], wr[1]), 0.0, true, 0.45)
+		shore_idx += 1
 	var lily_idx := 0
 	for lp in [
 		[Vector3(-0.9, 0.06, -2.5), false, 0.0],
@@ -333,6 +401,46 @@ func _pond(level: Node) -> void:
 		var lprop := _sprite_prop(lm, "Prop", "res://assets/sprites/starlit_1b/prop_pond_lilies.png", Vector3.ZERO, 0.0028, lp[1], false)
 		lprop.cast_shadow = false
 		lily_idx += 1
+	# Natural shoreline blending (half-submerged mossy rocks, crystal boulders, swaying cattail reeds).
+	var sr_idx := 0
+	for sr in [
+		[Vector3(-2.15, 0.01, -4.45), 0.0030, false],
+		[Vector3(2.15, 0.01, -4.35), 0.0030, true],
+		[Vector3(-2.15, 0.01, 4.45), 0.0032, true],
+		[Vector3(2.10, 0.01, 4.45), 0.0031, false],
+		[Vector3(-2.35, 0.01, 0.1), 0.0028, false],
+		[Vector3(2.35, 0.01, 0.7), 0.0028, true],
+	]:
+		var sp := _sprite_prop(pond, "ShoreRock%d" % sr_idx, "res://assets/sprites/starlit_1b/shore_rock_cluster.png", sr[0], sr[1], sr[2], false)
+		sp.cast_shadow = false
+		sr_idx += 1
+	var sb_idx := 0
+	for sb in [
+		[Vector3(-2.45, 0.0, -2.0), 0.0034, false],
+		[Vector3(0.45, 0.0, -4.85), 0.0033, true],
+		[Vector3(2.45, 0.0, 2.3), 0.0035, true],
+		[Vector3(-0.75, 0.0, 4.85), 0.0031, false],
+	]:
+		_sprite_prop(pond, "ShoreBoulder%d" % sb_idx, "res://assets/sprites/starlit_1b/shore_crystal_boulder.png", sb[0], sb[1], sb[2])
+		_shadow(pond, sb[0], 0.85, 0.58)
+		sb_idx += 1
+	var reed_idx := 0
+	for rd in [
+		[Vector3(-1.35, 0.0, -4.80), 0.0030, false, 0.0],
+		[Vector3(1.45, 0.0, -4.75), 0.0029, true, 0.7],
+		[Vector3(-1.65, 0.0, 4.80), 0.0031, true, 1.4],
+		[Vector3(1.15, 0.0, 4.82), 0.0030, false, 2.1],
+		[Vector3(-2.45, 0.0, -3.20), 0.0028, false, 2.8],
+		[Vector3(-2.48, 0.0, 1.40), 0.0030, true, 3.5],
+		[Vector3(-2.42, 0.0, 3.10), 0.0028, false, 4.2],
+		[Vector3(2.45, 0.0, -2.80), 0.0029, true, 4.9],
+		[Vector3(2.48, 0.0, -0.50), 0.0031, false, 5.6],
+		[Vector3(2.42, 0.0, 3.30), 0.0028, true, 6.2],
+	]:
+		var rm := _motion_wrap(pond, "ShoreReeds%d" % reed_idx, rd[0], SpriteMotionScript.MotionMode.WIND_SWAY, 0.035, 1.8, rd[3])
+		var rp := _sprite_prop(rm, "Prop", "res://assets/sprites/starlit_1b/shore_reeds.png", Vector3.ZERO, rd[1], rd[2], false)
+		rp.cast_shadow = false
+		reed_idx += 1
 
 
 func _ship(level: Node) -> void:
@@ -401,11 +509,12 @@ func _ship(level: Node) -> void:
 	interior.set("roof_path", NodePath("../Roof"))
 	interior.set("zone_path", NodePath("ShipZone"))
 	_omni(ship, "CabinLight", Vector3(0, 2.1, 15.6), Color(1.0, 0.72, 0.4), 1.6, 6.5)
-	_omni(ship, "RampLight", Vector3(0, 1.3, 11.8), Color(1.0, 0.65, 0.3), 1.4, 4.5)
+	_omni(ship, "RampLight", Vector3(0, 1.3, 11.8), Color(1.0, 0.659, 0.22), 1.65, 5.2)
 	# Stations (2.5D props + Godot colliders + interaction points + signs).
 	var st := _node(ship, "BatteryStation", Vector3(-2.3, 0.45, 13.75))
 	var st_vis := _motion_wrap(st, "Visual", Vector3.ZERO, SpriteMotionScript.MotionMode.PULSE_BREATHE, 0.025, 2.2)
 	_sprite_prop(st_vis, "Prop", "res://assets/sprites/starlit_1b/station_battery.png", Vector3.ZERO, 0.0036)
+	_shadow(st, Vector3(0, 0, -0.05), 0.90, 0.65)
 	_box(st, "Body", Vector3(0, 0.6, -0.1), Vector3(1.3, 1.2, 0.6), null)
 	_interact(st, "Use", "station", "battery_station", "Battery station", Vector3(0.1, 0, 0.75), 1.5)
 	_label(st, "Sign", "BATTERY STATION", Vector3(0, 2.25, 0))
@@ -423,12 +532,14 @@ func _ship(level: Node) -> void:
 	work.name = "PetWork"
 	var locker := _node(ship, "CargoLocker", Vector3(2.3, 0.45, 13.75))
 	_sprite_prop(locker, "Prop", "res://assets/sprites/starlit_1b/station_cargo.png", Vector3.ZERO, 0.0030)
+	_shadow(locker, Vector3(0, 0, -0.05), 0.85, 0.60)
 	_box(locker, "Body", Vector3(0, 0.45, -0.05), Vector3(1.2, 0.9, 0.7), null)
 	_interact(locker, "Use", "locker", "cargo_locker", "Cargo locker", Vector3(-0.1, 0, 0.75), 1.5)
 	_label(locker, "Sign", "CARGO", Vector3(0, 1.6, 0))
 	var clone := _node(ship, "CloneBay", Vector3(-2.55, 0.45, 17.25))
 	var clone_vis := _motion_wrap(clone, "Visual", Vector3.ZERO, SpriteMotionScript.MotionMode.PULSE_BREATHE, 0.025, 2.2, 1.4)
 	_sprite_prop(clone_vis, "Prop", "res://assets/sprites/starlit_1b/station_clone_bay.png", Vector3.ZERO, 0.0036)
+	_shadow(clone, Vector3.ZERO, 0.80, 0.60)
 	_box(clone, "Body", Vector3(0, 1.0, 0), Vector3(0.9, 2.0, 0.7), null)
 	_label(clone, "Sign", "CLONE BAY", Vector3(0, 2.7, 0))
 	var pad := _node(ship, "PetPad", Vector3(1.9, 0.46, 16.3))
@@ -437,7 +548,9 @@ func _ship(level: Node) -> void:
 	_label(pad, "Sign", "PET PAD", Vector3(0, 1.9, 0), Color(0.55, 1.0, 0.85))
 	# Outside: supply crates and amber lanterns at the landing.
 	_prop(ship, "CrateW", "forest/drop_crate", Vector3(-5.2, 0, 13.6), 0.0031)
+	_shadow(ship, Vector3(-5.2, 0, 13.6), 0.60, 0.45)
 	_prop(ship, "CrateE", "forest/drop_crate", Vector3(5.0, 0, 14.4), 0.0031, true)
+	_shadow(ship, Vector3(5.0, 0, 14.4), 0.60, 0.45)
 	_cylinder_body(ship, "CrateWBody", Vector3(-5.2, 0, 13.6), 0.5, 0.7)
 	_cylinder_body(ship, "CrateEBody", Vector3(5.0, 0, 14.4), 0.5, 0.7)
 
@@ -467,7 +580,7 @@ func _shortcut(level: Node) -> void:
 		var vine_m := _motion_wrap(gate, "HangingVines%d" % idx, Vector3(vx, 1.55, 0.2),
 			SpriteMotionScript.MotionMode.WIND_SWAY, 0.04, 1.8, float(idx) * 1.3)
 		_sprite_prop(vine_m, "Prop", "res://assets/sprites/starlit_1b/prop_hanging_vines.png", Vector3.ZERO, 0.0032, idx == 1)
-	var ml := _omni(gate, "MarkerLight", Vector3(0, 2.4, 0.4), Color(0.4, 1.0, 0.8), 1.8, 5.0)
+	var ml := _omni(gate, "MarkerLight", Vector3(0, 2.4, 0.4), Color(0.35, 1.0, 0.78), 2.0, 5.5)
 	ml.visible = false
 	var marker := MeshInstance3D.new()
 	marker.name = "Marker"
@@ -488,7 +601,7 @@ func _shortcut(level: Node) -> void:
 	var sc_mush := _motion_wrap(sc, "MintMushrooms", Vector3(-4.6, 0, 4.2),
 		SpriteMotionScript.MotionMode.WIND_SWAY, 0.04, 1.8, 0.4)
 	_sprite_prop(sc_mush, "Prop", "res://assets/sprites/starlit_1b/prop_glow_mushrooms.png", Vector3.ZERO, 0.0026, false, false)
-	_omni(sc, "MintGlow", Vector3(-4.6, 0.8, 4.2), Color(0.4, 1.0, 0.85), 1.1, 3.5)
+	_omni(sc, "MintGlow", Vector3(-4.6, 0.8, 4.2), Color(0.35, 1.0, 0.82), 1.35, 4.2)
 	# Counts only once you are past the gate (north half of the corridor).
 	var zone := _node(sc, "RouteShortcut", Vector3(-6.5, 0, -3.5))
 	zone.set_meta("route", "shortcut")
@@ -505,11 +618,15 @@ func _detour(level: Node) -> void:
 		tp.set("size", t[2])
 		tp.add_to_group("thorns", true)
 	_prop(d, "RockMarker", "forest/rock", Vector3(2.6, 0, 4.2), 0.0045)
+	_shadow(d, Vector3(2.6, 0, 4.2), 0.65, 0.45)
 	_prop(d, "TrailSign", "set/trail_marker", Vector3(3.6, 0, 5.6), 0.0047)
+	_shadow(d, Vector3(3.6, 0, 5.6), 0.45, 0.35)
 	_prop(d, "LanternEntry", "set/route_lantern", Vector3(15.4, 0, 5.6), 0.005)
-	_omni(d, "LanternEntryLight", Vector3(15.4, 1.3, 5.6), Color(1.0, 0.7, 0.35), 1.0, 3.5)
+	_shadow(d, Vector3(15.4, 0, 5.6), 0.42, 0.32)
+	_omni(d, "LanternEntryLight", Vector3(15.4, 1.3, 5.6), Color(1.0, 0.659, 0.22), 1.05, 3.8)
 	_prop(d, "LanternNorth", "set/route_lantern", Vector3(19.0, 0, -8.8), 0.005, true)
-	_omni(d, "LanternNorthLight", Vector3(19.0, 1.3, -8.8), Color(1.0, 0.7, 0.35), 0.9, 3.5)
+	_shadow(d, Vector3(19.0, 0, -8.8), 0.42, 0.32)
+	_omni(d, "LanternNorthLight", Vector3(19.0, 1.3, -8.8), Color(1.0, 0.659, 0.22), 0.95, 3.8)
 	var zone := _node(d, "RouteDetour", Vector3(17.75, 0, -1.0))
 	zone.set_meta("route", "detour")
 	zone.set_meta("size", Vector3(3.5, 4.0, 10.0))
@@ -536,6 +653,7 @@ func _ores(level: Node) -> void:
 		_sprite_prop(n, "Prop",
 			"res://assets/sprites/starlit_1b/ore_violet.png" if violet else "res://assets/sprites/starlit_1b/ore_cyan.png",
 			Vector3(0, 0, -0.1), 0.0026 if violet else 0.0025)
+		_shadow(n, Vector3(0, 0, -0.1), 0.65, 0.45)
 		_omni(n, "Glow", Vector3(0, 0.7, 0.2), Color(0.75, 0.4, 1.0) if violet else Color(0.3, 1.0, 0.9), 1.3 if violet else 0.9, 3.5)
 		_cylinder_body(n, "Body", Vector3(0, 0, -0.2), 0.45, 0.9)
 
@@ -545,15 +663,19 @@ func _decor(level: Node) -> void:
 	var i := 0
 	for z in [-13.0, -9.0, -5.0, -1.0, 3.0, 7.0, 11.0, 15.0]:
 		_prop(d, "TreeW%d" % i, "set/canopy_tree", Vector3(-10.0, 1.4, z), 0.012, i % 2 == 0)
+		_shadow(d, Vector3(-10.0, 1.4, z), 1.1, 0.75)
 		i += 1
 	for x in [-6.0, -1.0, 4.0, 9.0, 14.0, 18.5]:
 		_prop(d, "TreeN%d" % i, "set/canopy_tree", Vector3(x, 1.4, -14.2), 0.012, i % 2 == 1)
+		_shadow(d, Vector3(x, 1.4, -14.2), 1.1, 0.75)
 		i += 1
 	for p in [Vector3(-1.5, 1.6, -3.0), Vector3(3.0, 1.6, 0.8), Vector3(7.5, 1.6, -3.2)]:
 		_prop(d, "TreeRidge%d" % i, "set/canopy_tree", p, 0.011, i % 2 == 0)
+		_shadow(d, p, 1.0, 0.7)
 		i += 1
 	for p in [Vector3(12.5, 1.4, 9.0), Vector3(17.0, 1.4, 13.0), Vector3(11.5, 1.4, 16.0)]:
 		_prop(d, "TreeSE%d" % i, "set/canopy_tree", p, 0.011, i % 2 == 1)
+		_shadow(d, p, 1.0, 0.7)
 		i += 1
 	for f in [Vector3(-7.6, 0, 6.5), Vector3(-7.4, 0, 12.2), Vector3(8.4, 0, 7.0), Vector3(-7.7, 0, -6.4),
 			Vector3(-4.6, 0, -5.9), Vector3(10.6, 0, -9.0), Vector3(-6.8, 0, -11.6), Vector3(7.5, 0, -11.8)]:
@@ -561,8 +683,10 @@ func _decor(level: Node) -> void:
 		i += 1
 	for r in [Vector3(-7.8, 0, 2.6), Vector3(-4.8, 0, -4.6), Vector3(19.0, 0, 3.6), Vector3(16.3, 0, -5.2)]:
 		_prop(d, "Rock%d" % i, "forest/rock", r, 0.004, i % 2 == 1)
+		_shadow(d, r, 0.6, 0.42)
 		i += 1
 	_prop(d, "Stump", "forest/fungal_stump", Vector3(-3.6, 0, -11.8), 0.0041)
+	_shadow(d, Vector3(-3.6, 0, -11.8), 0.55, 0.4)
 	for mp in [
 		[Vector3(4.6, 0, -11.4), false, 0.0],
 		[Vector3(10.6, 0, -4.5), true, 0.9],
@@ -576,9 +700,11 @@ func _decor(level: Node) -> void:
 		i += 1
 	_omni(d, "MushroomsFieldGlow", Vector3(4.6, 0.7, -11.4), Color(0.4, 1.0, 0.85), 0.8, 3.0)
 	_prop(d, "LanternW", "set/route_lantern", Vector3(-6.8, 0, 11.8), 0.005)
+	_shadow(d, Vector3(-6.8, 0, 11.8), 0.42, 0.32)
 	_prop(d, "LanternE", "set/route_lantern", Vector3(7.6, 0, 11.6), 0.005, true)
-	_omni(d, "LanternWLight", Vector3(-6.8, 1.3, 11.8), Color(1.0, 0.7, 0.35), 1.1, 4.5)
-	_omni(d, "LanternELight", Vector3(7.6, 1.3, 11.6), Color(1.0, 0.7, 0.35), 1.1, 4.5)
+	_shadow(d, Vector3(7.6, 0, 11.6), 0.42, 0.32)
+	_omni(d, "LanternWLight", Vector3(-6.8, 1.3, 11.8), Color(1.0, 0.659, 0.22), 1.15, 4.5)
+	_omni(d, "LanternELight", Vector3(7.6, 1.3, 11.6), Color(1.0, 0.659, 0.22), 1.15, 4.5)
 	# Lush perimeter & archway gnarled trees (8)
 	var tree_idx := 0
 	for gt in [
@@ -593,6 +719,7 @@ func _decor(level: Node) -> void:
 	]:
 		var tm := _motion_wrap(d, "GnarledTree%d" % tree_idx, gt[0], SpriteMotionScript.MotionMode.WIND_SWAY, 0.025, 1.4, gt[3])
 		_sprite_prop(tm, "Prop", "res://assets/sprites/starlit_1b/prop_gnarled_tree.png", Vector3.ZERO, gt[1], gt[2])
+		_shadow(d, gt[0], 1.15, 0.80)
 		tree_idx += 1
 	# Dense purple & teal alien ferns along border seams & roots (16)
 	var fern_idx := 0
@@ -626,10 +753,141 @@ func _decor(level: Node) -> void:
 		[Vector3(11.8, 0.0, 5.0), true],
 	]:
 		_sprite_prop(d, "CampLantern%d" % camp_idx, "res://assets/sprites/starlit_1b/prop_camp_lantern.png", cl[0], 0.0028, cl[1], false)
-		_omni(d, "CampLanternLight%d" % camp_idx, cl[0] + Vector3(0.0, 0.85, 0.0), Color(1.0, 0.72, 0.34), 1.0, 4.5)
+		_shadow(d, cl[0], 0.38, 0.28)
+		_omni(d, "CampLanternLight%d" % camp_idx, cl[0] + Vector3(0.0, 0.85, 0.0), Color(1.0, 0.659, 0.22), 1.15, 4.8)
 		camp_idx += 1
 	var spores := _node(d, "ForestSpores", Vector3(0.0, 1.2, -2.0))
 	spores.set_script(load("res://scripts/forest/forest_spores.gd"))
+	_polish_forest_edges(d)
+
+
+func _polish_forest_edges(d: Node) -> void:
+	# Erase rectangular wall seams (Ridge, SouthEastForest, WestForest, NorthForest) using painted root walls, boulders & low flora.
+	var roots_tex := "res://assets/sprites/polish_1b/forest/forest_edge_roots.png"
+	var tall_tex := "res://assets/sprites/polish_1b/forest/rock_tall.png"
+	var flat_tex := "res://assets/sprites/polish_1b/forest/rock_flat.png"
+	var fern_tex := "res://assets/sprites/polish_1b/forest/fern.png"
+	var grass_tex := "res://assets/sprites/polish_1b/forest/grass.png"
+	var tree_hang_tex := "res://assets/sprites/polish_1b/forest/tree_hanging.png"
+	var tree_blue_tex := "res://assets/sprites/polish_1b/forest/tree_blue.png"
+	var mush_tex := "res://assets/sprites/polish_1b/forest/mushrooms.png"
+
+	var p_roots := Vector2(169.0, 289.0)
+	var p_tall := Vector2(175.0, 282.0)
+	var p_flat := Vector2(177.0, 252.0)
+	var p_fern := Vector2(175.0, 264.0)
+	var p_grass := Vector2(168.0, 255.0)
+	var p_mush := Vector2(177.0, 270.0)
+	var p_tree_b := Vector2(176.0, 308.0)
+	var p_tree_h := Vector2(177.0, 304.0)
+
+	var idx := 0
+	# Central Ridge south face (z = +3.52, x = -4.2..10.4), East face (x = 10.95), West face (x = -4.95).
+	for x in [-4.2, -2.5, -0.8, 0.9, 2.6, 4.3, 6.0, 7.7, 9.4, 10.5]:
+		_sprite_prop(d, "RidgeRootS%d" % idx, roots_tex, Vector3(x, 0.0, 3.52), 0.0068, idx % 2 == 1, true, p_roots)
+		idx += 1
+	for z in [-4.5, -2.4, -0.3, 1.8]:
+		_sprite_prop(d, "RidgeRootE%d" % idx, roots_tex, Vector3(10.95, 0.0, z), 0.0068, idx % 2 == 0, true, p_roots)
+		_sprite_prop(d, "RidgeTopRootE%d" % idx, roots_tex, Vector3(10.55, 1.48, z), 0.0072, idx % 2 == 1, true, p_roots)
+		_sprite_prop(d, "RidgeRootW%d" % idx, roots_tex, Vector3(-4.95, 0.0, z), 0.0066, idx % 2 == 1, true, p_roots)
+		_sprite_prop(d, "RidgeTopRootW%d" % idx, roots_tex, Vector3(-4.55, 1.48, z), 0.0070, idx % 2 == 0, true, p_roots)
+		idx += 1
+	# Break vertical east/west box wall edges on Ridge, SouthEastForest, EastForest & WestForest.
+	for z in [-4.8, -3.5, -2.2, -0.9, 0.4, 1.7, 2.9]:
+		_sprite_prop(d, "RidgeRimE%d" % idx, tall_tex if idx % 2 == 0 else flat_tex, Vector3(10.55, 1.45, z), 0.0062, idx % 2 == 1, true, p_tall if idx % 2 == 0 else p_flat)
+		_sprite_prop(d, "RidgeRimBaseE%d" % idx, fern_tex if idx % 2 == 0 else grass_tex, Vector3(11.02, 0.0, z), 0.0048, idx % 2 == 0, true, p_fern if idx % 2 == 0 else p_grass)
+		idx += 1
+	# SouthEastForest NW corner (9.0, 6.0) + north face (z = 6.02) + west face (x = 9.02).
+	for x in [9.8, 11.4, 13.0, 14.6, 16.4, 18.2]:
+		_sprite_prop(d, "SERootN%d" % idx, roots_tex, Vector3(x, 0.0, 6.04), 0.0065, idx % 2 == 1, true, p_roots)
+		idx += 1
+	for z in [7.0, 8.6, 10.2, 11.8, 13.4, 15.0, 16.6, 18.0]:
+		_sprite_prop(d, "SERootW%d" % idx, roots_tex, Vector3(9.04, 0.0, z), 0.0066, idx % 2 == 0, true, p_roots)
+		_sprite_prop(d, "SERimW%d" % idx, flat_tex if idx % 2 == 0 else fern_tex, Vector3(9.35, 1.32, z), 0.0052, idx % 2 == 1, true, p_flat if idx % 2 == 0 else p_fern)
+		idx += 1
+	# WestForest east edge (x = -8.04) & EastForest west edge (x = 19.35) upper + lower stitching.
+	for z in [-11.5, -9.5, -7.2, -4.8, 2.2, 4.8, 7.6, 10.4, 13.2, 16.0]:
+		_sprite_prop(d, "WRootE%d" % idx, roots_tex, Vector3(-8.04, 0.0, z), 0.0064, idx % 2 == 0, true, p_roots)
+		_sprite_prop(d, "WRimE%d" % idx, flat_tex if idx % 2 == 0 else grass_tex, Vector3(-8.35, 1.32, z), 0.0052, idx % 2 == 1, true, p_flat if idx % 2 == 0 else p_grass)
+		idx += 1
+	for z in [-8.5, -6.2, -3.8, -1.4, 1.0, 3.4, 5.6]:
+		_sprite_prop(d, "ERootW%d" % idx, roots_tex, Vector3(19.45, 0.0, z), 0.0064, idx % 2 == 1, true, p_roots)
+		_sprite_prop(d, "ERimW%d" % idx, fern_tex if idx % 2 == 0 else tall_tex, Vector3(19.65, 1.32, z), 0.0054, idx % 2 == 0, true, p_fern if idx % 2 == 0 else p_tall)
+		idx += 1
+	for x in [-7.0, -5.2, -3.4, -1.6, 0.2, 2.0, 3.8, 5.6, 7.4]:
+		_sprite_prop(d, "NRootS%d" % idx, roots_tex, Vector3(x, 0.0, -12.48), 0.0064, idx % 2 == 1, true, p_roots)
+		idx += 1
+	for x in [8.8, 10.6, 12.4, 14.2, 16.0, 17.8]:
+		_sprite_prop(d, "NERootS%d" % idx, roots_tex, Vector3(x, 0.0, -9.48), 0.0064, idx % 2 == 0, true, p_roots)
+		idx += 1
+	# Corner anchor boulders (tall + flat) rounding every 90-degree blocker corner.
+	for rc in [
+		[tall_tex, Vector3(-4.95, 0.0, 3.55), 0.0072, false, p_tall],
+		[tall_tex, Vector3(10.85, 0.0, 3.55), 0.0072, true, p_tall],
+		[tall_tex, Vector3(10.85, 0.0, -5.35), 0.0068, false, p_tall],
+		[tall_tex, Vector3(-4.95, 0.0, -5.35), 0.0068, true, p_tall],
+		[tall_tex, Vector3(9.12, 0.0, 6.12), 0.0070, false, p_tall],
+		[flat_tex, Vector3(8.55, 0.0, 6.15), 0.0052, true, p_flat],
+		[flat_tex, Vector3(10.15, 0.0, 3.75), 0.0050, false, p_flat],
+		[flat_tex, Vector3(-5.10, 0.0, 3.75), 0.0050, true, p_flat],
+		[tall_tex, Vector3(8.2, 0.0, -9.45), 0.0068, false, p_tall],
+		[flat_tex, Vector3(-7.95, 0.0, 18.2), 0.0052, true, p_flat],
+		[flat_tex, Vector3(8.4, 0.0, 18.2), 0.0052, false, p_flat],
+	]:
+		_sprite_prop(d, "CornerRock%d" % idx, rc[0], rc[1], rc[2], rc[3], true, rc[4])
+		_shadow(d, rc[1], 0.85, 0.58)
+		idx += 1
+	# Extra painterly trees & hanging boughs along Ridge crest and forest edges.
+	for tr in [
+		[tree_hang_tex, Vector3(-2.6, 1.6, 2.1), 0.011, false, p_tree_h],
+		[tree_blue_tex, Vector3(1.5, 1.6, 2.3), 0.0105, true, p_tree_b],
+		[tree_hang_tex, Vector3(6.2, 1.6, 2.2), 0.011, false, p_tree_h],
+		[tree_blue_tex, Vector3(9.4, 1.6, 1.8), 0.010, true, p_tree_b],
+		[tree_hang_tex, Vector3(10.0, 1.55, -2.8), 0.0105, false, p_tree_h],
+		[tree_blue_tex, Vector3(10.1, 1.55, -0.4), 0.010, true, p_tree_b],
+		[tree_hang_tex, Vector3(-4.1, 1.55, -1.6), 0.0105, true, p_tree_h],
+		[tree_hang_tex, Vector3(10.4, 1.4, 7.6), 0.0105, false, p_tree_h],
+		[tree_blue_tex, Vector3(14.5, 1.4, 7.5), 0.0105, true, p_tree_b],
+		[tree_hang_tex, Vector3(9.6, 1.38, 11.4), 0.0105, true, p_tree_h],
+		[tree_blue_tex, Vector3(9.8, 1.38, 15.2), 0.010, false, p_tree_b],
+		[tree_blue_tex, Vector3(19.9, 1.38, 2.2), 0.0105, false, p_tree_b],
+		[tree_hang_tex, Vector3(19.9, 1.38, -4.2), 0.0105, true, p_tree_h],
+	]:
+		var tm := _motion_wrap(d, "EdgeTree%d" % idx, tr[1], SpriteMotionScript.MotionMode.WIND_SWAY, 0.022, 1.35, float(idx) * 0.7)
+		_sprite_prop(tm, "Prop", tr[0], Vector3.ZERO, tr[2], tr[3], true, tr[4])
+		_shadow(d, tr[1], 1.15, 0.78)
+		idx += 1
+	# Soft low flora (grass, fern, mushrooms) stitching floors to cliffs and SouthEdge behind the ship.
+	for fl in [
+		[grass_tex, Vector3(-4.0, 0.0, 3.68), 0.0044, false, p_grass],
+		[fern_tex, Vector3(-1.4, 0.0, 3.68), 0.0046, true, p_fern],
+		[grass_tex, Vector3(1.4, 0.0, 3.68), 0.0042, false, p_grass],
+		[mush_tex, Vector3(4.0, 0.0, 3.68), 0.0042, false, p_mush],
+		[fern_tex, Vector3(7.0, 0.0, 3.68), 0.0046, true, p_fern],
+		[grass_tex, Vector3(9.6, 0.0, 3.68), 0.0044, false, p_grass],
+		[grass_tex, Vector3(9.2, 0.0, 6.22), 0.0045, true, p_grass],
+		[fern_tex, Vector3(11.6, 0.0, 6.20), 0.0045, false, p_fern],
+		[grass_tex, Vector3(14.2, 0.0, 6.20), 0.0045, true, p_grass],
+		[mush_tex, Vector3(10.6, 0.0, 1.2), 0.0040, false, p_mush],
+		[grass_tex, Vector3(10.6, 0.0, -2.5), 0.0042, true, p_grass],
+		[grass_tex, Vector3(-5.2, 0.0, 18.2), 0.0044, false, p_grass],
+		[fern_tex, Vector3(-2.6, 0.0, 18.2), 0.0044, true, p_fern],
+		[fern_tex, Vector3(2.8, 0.0, 18.2), 0.0044, false, p_fern],
+		[grass_tex, Vector3(5.6, 0.0, 18.2), 0.0044, true, p_grass],
+	]:
+		var fm := _motion_wrap(d, "EdgeFlora%d" % idx, fl[1], SpriteMotionScript.MotionMode.WIND_SWAY, 0.035, 1.7, float(idx) * 0.5)
+		_sprite_prop(fm, "Prop", fl[0], Vector3.ZERO, fl[2], fl[3], true, fl[4])
+		idx += 1
+	# Subtle painted stepping stones guiding the paths without touching navigation colliders.
+	for st in [
+		[Vector3(0.0, 0.015, 10.3), Vector2(1.45, 1.25), 0.0],
+		[Vector3(-0.3, 0.015, 6.8), Vector2(1.5, 1.3), 18.0],
+		[Vector3(6.2, 0.015, 4.8), Vector2(1.5, 1.3), -12.0],
+		[Vector3(11.2, 0.015, 4.8), Vector2(1.5, 1.3), 8.0],
+		[Vector3(-6.4, 0.015, -5.2), Vector2(1.4, 1.2), 5.0],
+	]:
+		_decal(d, "StepStone%d" % idx, "res://assets/sprites/polish_1b/forest/stepping_stones.png", st[0], st[1], st[2], false, 0.92)
+		idx += 1
 
 
 func _markers() -> void:

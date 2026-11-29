@@ -3,10 +3,10 @@ render_mode blend_mix, depth_draw_never, cull_back, unshaded;
 
 // Organic bioluminescent alien pond water (Compatibility / WebGL 2 safe).
 uniform vec4 deep_color : source_color = vec4(0.03, 0.16, 0.28, 0.94);
-uniform vec4 shallow_color : source_color = vec4(0.08, 0.52, 0.68, 0.88);
+uniform vec4 shallow_color : source_color = vec4(0.08, 0.46, 0.60, 0.90);
 uniform vec4 glow_rim_color : source_color = vec4(0.28, 0.96, 0.92, 1.0);
 uniform float ripple_speed : hint_range(0.1, 3.0) = 0.85;
-uniform float shoreline_softness : hint_range(0.05, 0.45) = 0.22;
+uniform float shoreline_softness : hint_range(0.05, 0.45) = 0.14;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));

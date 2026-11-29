@@ -208,6 +208,28 @@ func _test_roof() -> void:
 			flips += 1
 	t.check(flips == 6, "walk out/in 3 times: roof shows outside, hides inside", "%d/6" % flips)
 	t.check(player.is_on_floor() and absf(player.global_position.y - 0.45) < 0.08, "ramp walked without snagging (on deck)")
+	# Standing on the ramp fades roof translucent so the explorer silhouette stays visible.
+	await _walk([Vector3(0, 0, 12.2)], 250)
+	await t.physics_frames(20)
+	t.check(scene.interior.roof.visible and scene.interior.roof_alpha < 0.35 and state.location == "ship",
+		"ramp cutaway makes roof translucent while staying on ship", "alpha=%.2f" % scene.interior.roof_alpha)
+	# Saving & reloading right on the ramp restores translucent roof state.
+	scene.save_game()
+	await _press(&"load_game")
+	state = scene.state
+	await t.physics_frames(2)
+	t.check(scene.interior.roof.visible and scene.interior.roof_alpha < 0.35,
+		"load on ramp restores translucent roof immediately", "alpha=%.2f" % scene.interior.roof_alpha)
+	await _walk([Vector3(0, 0, 10.0)], 250)
+	await t.physics_frames(20)
+	t.check(scene.interior.roof.visible and scene.interior.roof_alpha >= 0.99,
+		"past ramp silhouette restores opaque roof", "alpha=%.2f" % scene.interior.roof_alpha)
+	# Rapid reversal mid-ramp returns cleanly inside without leaving roof stuck.
+	await _walk([Vector3(0, 0, 12.4)], 250)
+	await t.physics_frames(4)
+	await _walk([Vector3(0, 0.45, 15.0)], 250)
+	await t.physics_frames(20)
+	t.check(not scene.interior.roof.visible, "fast reversal mid-ramp cancels fade and hides roof")
 	# Teleports (reset, respawn) inside/outside update the roof and interior labels on the next frame.
 	var labels := [
 		scene.get_node("Level/Ship/BatteryStation/Sign") as Label3D,
@@ -535,7 +557,10 @@ func _test_pod_obstacle_ring_and_enemy_reset() -> void:
 	scene.save_game("manual")
 	await _press(&"load_game")
 	state = scene.state
-	t.check(state.pet_status == "following" and state.pod_position == null, "Lumen stays following after save/reload")
+	t.check(state.pet_status == "following" and state.pod_position == null and _count_pets() == 1,
+		"Lumen stays following after save/reload (no duplicates)")
+	t.check(scene.released_pod_visual != null and is_instance_valid(scene.released_pod_visual) and scene.pod_marker == null,
+		"rescued Pod remains visibly open after save/reload with no re-interact marker")
 	# 3) Load (L) and New game (F9) reset a downed enemy (HP, state, collision, patrol position).
 	var patrol_a := _point("Markers/EnemyPatrol/A")
 	while scene.enemy.hp > 0:

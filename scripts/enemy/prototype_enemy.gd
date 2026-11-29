@@ -17,6 +17,7 @@ const TEX_BUG_IDLE := preload("res://assets/sprites/starlit_1b/bug_idle.png")
 const TEX_BUG_ATTACK := preload("res://assets/sprites/starlit_1b/bug_attack.png")
 const TEX_BUG_HIT := preload("res://assets/sprites/starlit_1b/bug_hit.png")
 const TEX_BUG_DOWN := preload("res://assets/sprites/starlit_1b/bug_down.png")
+const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
 
 @export var max_hp := 5
 @export var walk_speed := 1.6
@@ -79,6 +80,7 @@ func _ready() -> void:
 	_combat_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	_combat_pivot.add_child(_combat_sprite)
 	_set_combat_texture(TEX_BUG_IDLE)
+	$Visual.add_child(ClickFeedbackScript.make_contact_shadow(0.55, 0.38))
 	_enter(State.IDLE)
 
 

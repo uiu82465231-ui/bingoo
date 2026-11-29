@@ -117,12 +117,17 @@ func _ready() -> void:
 	help.name = "Help"
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	help.offset_left = 12
-	help.offset_top = -30
-	help.offset_bottom = -8
+	help.offset_right = -12
+	help.offset_top = -42
+	help.offset_bottom = -6
+	help.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	help.add_theme_font_size_override("font_size", 13)
-	help.add_theme_color_override("font_color", Color(0.78, 0.82, 0.92, 0.85))
+	help.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 0.92))
+	help.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
+	help.add_theme_constant_override("outline_size", 5)
 	help.text = "RMB move/attack · WASD override · Shift dash · LMB shoot · E use · C craft · Q insert cell · F flashlight · K save · L load · F9 new game"
-	help.clip_text = true
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.clip_text = false
 	root.add_child(help)
 
 	_status = help
@@ -165,6 +170,8 @@ func _label(parent: Control, text: String, size := 14, color := Color(0.92, 0.94
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
+	l.add_theme_constant_override("outline_size", 4)
 	parent.add_child(l)
 	return l
 

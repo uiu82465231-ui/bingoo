@@ -6,6 +6,8 @@ extends Node3D
 const ARRIVAL := 0.32
 const ATTACK_RANGE := 7.0
 const REPATH_INTERVAL := 0.25
+const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
+const TEX_TARGET_BRACKETS := preload("res://assets/sprites/polish_1b/ship-fx/target_brackets.png")
 
 var level: Node3D
 var gate: ShortcutGate
@@ -24,6 +26,8 @@ var _path := PackedVector3Array()
 var _next := 0
 var _repath_left := 0.0
 var _marker: MeshInstance3D
+var _target_ring: MeshInstance3D
+var _ring_t := 0.0
 
 
 func _ready() -> void:
@@ -51,12 +55,44 @@ func _ready() -> void:
 	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marker.visible = false
 	add_child(_marker)
+	_target_ring = MeshInstance3D.new()
+	_target_ring.name = "EnemyTargetReticle"
+	var target_plane := PlaneMesh.new()
+	target_plane.size = Vector2(1.4, 1.4)
+	_target_ring.mesh = target_plane
+	var target_mat := StandardMaterial3D.new()
+	target_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	target_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	target_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	target_mat.albedo_color = Color(1.0, 0.32, 0.32, 0.95)
+	target_mat.albedo_texture = TEX_TARGET_BRACKETS if TEX_TARGET_BRACKETS != null else ClickFeedbackScript._get_ring_texture()
+	target_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_target_ring.material_override = target_mat
+	_target_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_target_ring.visible = false
+	add_child(_target_ring)
 
 
 func _exit_tree() -> void:
 	NavigationServer3D.free_rid(_ramp_link)
 	NavigationServer3D.free_rid(_region)
 	NavigationServer3D.free_rid(_map)
+
+
+func _process(delta: float) -> void:
+	_ring_t += delta
+	if _target_ring == null:
+		return
+	if is_instance_valid(target) and target.hp > 0 and target.state != PrototypeEnemy.State.DOWN:
+		_target_ring.visible = true
+		_target_ring.global_position = target.global_position + Vector3(0.0, 0.05, 0.0)
+		var s := 1.0 + 0.10 * sin(_ring_t * 6.0)
+		_target_ring.scale = Vector3(s, 1.0, s)
+		var mat := _target_ring.material_override as StandardMaterial3D
+		if mat:
+			mat.albedo_color.a = 0.72 + 0.22 * sin(_ring_t * 6.0)
+	else:
+		_target_ring.visible = false
 
 
 func place_order(hit: Dictionary) -> void:
@@ -69,6 +105,7 @@ func place_order(hit: Dictionary) -> void:
 		target = null
 		destination = hit.surface
 		_marker.hide()
+		ClickFeedbackScript.spawn_move_ring(get_parent() if get_parent() else self, hit.surface)
 	else:
 		return
 	_queued = true
@@ -82,6 +119,8 @@ func cancel() -> void:
 	_next = 0
 	if _marker:
 		_marker.hide()
+	if _target_ring:
+		_target_ring.hide()
 
 
 func aim_target() -> Vector3:

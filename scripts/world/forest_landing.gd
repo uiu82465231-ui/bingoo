@@ -5,6 +5,7 @@ extends Node3D
 ## the state into the scene (pet, gate, ores, roof, Beacon/Pod, HUD).
 
 const ROLE_ORDER := ["follow", "work"]
+const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 
 ## Save file used by the game. Tests point this at a throwaway path.
 @export var save_path := SaveService.DEFAULT_PATH
@@ -54,6 +55,7 @@ var _db: ContentDB
 
 var beacon_marker: FieldMarker
 var pod_marker: FieldMarker
+var released_pod_visual: Node3D
 var _route_zones: Array[Node3D] = []
 var _enemy_patrol: Array[Vector3] = []
 
@@ -190,7 +192,7 @@ func _apply_world() -> void:
 		var ore := n as OreNode
 		ore.show_charges(int(state.ore_charges.get(ore.target_id, 0)))
 	_sync_field_markers()
-	interior.update_roof(player.global_position)
+	interior.update_roof(player.global_position, true)
 	camera_rig.snap_to_target()
 
 
@@ -337,6 +339,7 @@ func _tick_mining(delta: float) -> void:
 		var is_violet := mining_node.item_id == "ore_violet"
 		var spark_col := Color(0.75, 0.45, 1.0, 0.9) if is_violet else Color(0.30, 0.96, 1.0, 0.9)
 		ActionJuice.spawn_burst(self, spark_pos, spark_col, 10, 2.6, 0.13, 0.35)
+		SfxSynthScript.play_tone(self, &"ore_hit")
 		if res == "":
 			var item := String(_db.ore_node(mining.node_id).item_id)
 			hud.show_toast("+1 %s" % _db.item(item).get("name", item), 1.2)
@@ -422,7 +425,7 @@ func _finish_death() -> void:
 	player.set_flashlight(false)
 	pet.set_status(state.pet_status, true)
 	_sync_field_markers()
-	interior.update_roof(player.global_position)
+	interior.update_roof(player.global_position, true)
 	camera_rig.snap_to_target()
 	player.movement_locked = true
 	player.visual.set_override(&"revive")
@@ -455,7 +458,7 @@ func _sync_field_markers() -> void:
 			beacon_marker.name = "Beacon"
 			beacon_marker.kind = "beacon"
 			beacon_marker.asset_key = "forest/beacon"
-			beacon_marker.light_color = Color(0.5, 1.0, 0.8)
+			beacon_marker.light_color = Color(0.32, 0.94, 1.0)
 			beacon_marker.prompt = "Recover Beacon"
 			field_markers.add_child(beacon_marker)
 		beacon_marker.global_position = state.beacon.position
@@ -472,7 +475,7 @@ func _sync_field_markers() -> void:
 			pod_marker.name = "Pod"
 			pod_marker.kind = "pod"
 			pod_marker.asset_key = "ship/stasis_pod"
-			pod_marker.light_color = Color(1.0, 0.7, 0.35)
+			pod_marker.light_color = Color(0.28, 0.96, 1.0)
 			pod_marker.prompt = "Open stasis pod (Lumen)"
 			field_markers.add_child(pod_marker)
 		pod_marker.global_position = state.pod_position
@@ -480,6 +483,14 @@ func _sync_field_markers() -> void:
 	elif pod_marker != null:
 		pod_marker.queue_free()
 		pod_marker = null
+	if state.pod_position == null and state.released_pod_position != null:
+		if released_pod_visual == null or not is_instance_valid(released_pod_visual):
+			released_pod_visual = FieldMarker.make_open_pod_shell()
+			field_markers.add_child(released_pod_visual)
+		released_pod_visual.global_position = state.released_pod_position
+	elif released_pod_visual != null and is_instance_valid(released_pod_visual):
+		released_pod_visual.queue_free()
+		released_pod_visual = null
 
 
 # --- Input & interaction ---------------------------------------------------
@@ -610,11 +621,13 @@ func interact() -> void:
 			if r.moved.is_empty():
 				hud.show_toast("Nothing to deposit (bring ore)", 1.5)
 			elif r.trip_completed:
+				SfxSynthScript.play_tone(self, &"deposit")
 				var t: Dictionary = state.trips[-1]
 				hud.show_toast("Trip %d complete: %s via %s in %ds" % [state.trips.size(), String(t.role).to_upper(),
 					"/".join(t.routes) if not t.routes.is_empty() else "open ground", int(t.duration_ms / 1000)], 5.0)
 				_autosave("trip")
 			else:
+				SfxSynthScript.play_tone(self, &"deposit")
 				hud.show_toast("Deposited ore", 1.5)
 				_autosave("deposit")
 		"pet_pad":
@@ -623,6 +636,7 @@ func interact() -> void:
 			if err != "":
 				hud.show_toast(err, 2.0)
 			else:
+				SfxSynthScript.play_tone(self, &"lumen_chime")
 				pet.set_status(state.pet_status)
 				gate.set_open(state.shortcut_open)
 				hud.show_toast("Lumen: %s" % ("FOLLOW. Its mint light opens the dark shortcut; the station stops."
@@ -652,6 +666,11 @@ func interact() -> void:
 				pet.set_status(state.pet_status, true)
 				hud.show_toast("Lumen is back and following you", 2.0)
 				_sync_field_markers()
+				if released_pod_visual and is_instance_valid(released_pod_visual):
+					released_pod_visual.visible = false
+					var rtw := released_pod_visual.create_tween()
+					rtw.tween_interval(1.12)
+					rtw.tween_property(released_pod_visual, "visible", true, 0.0)
 				_autosave("pod")
 
 
@@ -689,6 +708,7 @@ func debug_state() -> Dictionary:
 		"hp": player.hp,
 		"location": state.location,
 		"roof_visible": interior.roof.visible if interior.roof else null,
+		"roof_alpha": snappedf(interior.roof_alpha, 0.01),
 		"pet": state.pet_status,
 		"pet_pos": _vec(pet.global_position),
 		"pet_anim": String(pet.current_animation()),
@@ -701,6 +721,7 @@ func debug_state() -> Dictionary:
 		"shortcut_open": state.shortcut_open,
 		"beacon": state.beacon != null,
 		"pod": state.pod_position != null,
+		"released_pod": released_pod_visual != null and is_instance_valid(released_pod_visual),
 		"objective": state.objective(),
 		"prompt": _prompt_text(),
 		"toast": hud.toast_text(),

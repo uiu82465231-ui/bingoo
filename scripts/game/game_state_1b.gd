@@ -34,6 +34,7 @@ var pet_instance_id := "lumen_01"
 var pet_creature_id := "glow_pet"
 var pet_status := STATUS_SHIP
 var pod_position = null                      # Vector3 or null
+var released_pod_position = null             # Vector3 or null (visual open Pod shell after rescue)
 
 var ore_charges: Dictionary = {}             # node_id -> charges left
 var beacon = null                            # null or {id, planet_id, position: Vector3, loot: Array}
@@ -64,6 +65,7 @@ func reset_new_game() -> void:
 	pet_creature_id = String(db.tune("pet.creature_id", "glow_pet"))
 	pet_status = STATUS_SHIP
 	pod_position = null
+	released_pod_position = null
 	ore_charges.clear()
 	for nid: String in db.ore_node_ids():
 		ore_charges[nid] = int(db.ore_node(nid).get("charges", 1))
@@ -318,6 +320,7 @@ func die(drop_position: Vector3, pet_position: Vector3, clone_bay: Vector3) -> D
 	if pet_status == STATUS_FOLLOWING:
 		pet_status = STATUS_IN_POD
 		pod_position = pet_position
+		released_pod_position = null
 		result.pod = true
 	hp = max_hp
 	location = "ship"
@@ -357,6 +360,7 @@ func release_pod() -> bool:
 	if pet_status != STATUS_IN_POD:
 		return false
 	pet_status = STATUS_FOLLOWING
+	released_pod_position = pod_position
 	pod_position = null
 	changed.emit("pod")
 	return true
@@ -392,7 +396,8 @@ func to_dict() -> Dictionary:
 		"locker": locker.to_array(),
 		"station": station.to_dict(),
 		"pet": {"instance_id": pet_instance_id, "creature_id": pet_creature_id, "status": pet_status,
-			"pod_position": vec_to_array(pod_position) if pod_position != null else null},
+			"pod_position": vec_to_array(pod_position) if pod_position != null else null,
+			"released_pod_position": vec_to_array(released_pod_position) if released_pod_position != null else null},
 		"ore_nodes": ore_charges.duplicate(),
 		"beacon": b,
 		"shortcut_open": shortcut_open,
@@ -461,6 +466,11 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		if not PET_STATUSES.has(s.pet_status):
 			errs.append("pet status %s not supported in 1B" % s.pet_status)
 		s.pod_position = array_to_vec(pet.get("pod_position"))
+		var rp = pet.get("released_pod_position")
+		if rp != null:
+			s.released_pod_position = array_to_vec(rp)
+			if s.released_pod_position == null:
+				errs.append("released_pod_position invalid")
 		if (s.pet_status == STATUS_IN_POD) != (s.pod_position != null):
 			errs.append("pet in_pod and pod_position disagree")
 		if (s.pet_status == STATUS_WORKING) != s.station.running:
@@ -519,7 +529,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	# Commit.
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
-			"pet_creature_id", "pet_status", "pod_position", "ore_charges", "beacon",
+			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
 			"shortcut_open", "trip", "trips", "deaths"]:
 		set(prop, s.get(prop))
 	changed.emit("load")

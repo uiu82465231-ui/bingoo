@@ -8,16 +8,48 @@ extends Node3D
 ##   in_pod    -> hidden; the field Pod shows it instead
 ## Visual bobbing uses SpriteMotion (BOB_FLOAT) on the visual child node.
 
-const TEX_IDLE := preload("res://assets/sprites/starlit_1b/lumen_idle.png")
-const TEX_FLY := preload("res://assets/sprites/starlit_1b/lumen_fly.png")
-const TEX_WORK := preload("res://assets/sprites/starlit_1b/lumen_work.png")
-const TEX_PULSE := preload("res://assets/sprites/starlit_1b/lumen_pulse.png")
+const FLOAT_FRAMES := [
+	preload("res://assets/sprites/polish_1b/lumen-pod/float_01.png"),
+	preload("res://assets/sprites/polish_1b/lumen-pod/float_02.png"),
+	preload("res://assets/sprites/polish_1b/lumen-pod/float_03.png"),
+	preload("res://assets/sprites/polish_1b/lumen-pod/float_04.png"),
+]
+const FLOAT_OFFSETS := [
+	Vector2(-17.0, 22.0),
+	Vector2(-14.0, 2.0),
+	Vector2(-5.0, -8.0),
+	Vector2(8.0, 21.0),
+]
+const FOLLOW_FRAMES := [
+	preload("res://assets/sprites/polish_1b/lumen-pod/follow_01.png"),
+	preload("res://assets/sprites/polish_1b/lumen-pod/follow_02.png"),
+	preload("res://assets/sprites/polish_1b/lumen-pod/follow_03.png"),
+	preload("res://assets/sprites/polish_1b/lumen-pod/follow_04.png"),
+]
+const FOLLOW_OFFSETS := [
+	Vector2(-18.0, -6.0),
+	Vector2(-12.0, 5.0),
+	Vector2(-10.0, 0.0),
+	Vector2(-4.0, 9.0),
+]
+const WORK_FRAMES := [
+	preload("res://assets/sprites/polish_1b/lumen-pod/work_01.png"),
+	preload("res://assets/sprites/polish_1b/lumen-pod/work_02.png"),
+	preload("res://assets/sprites/polish_1b/lumen-pod/work_03.png"),
+	preload("res://assets/sprites/polish_1b/lumen-pod/work_04.png"),
+]
+const WORK_OFFSETS := [
+	Vector2(-15.0, 3.0),
+	Vector2(-7.0, 3.0),
+	Vector2(-13.0, 9.0),
+	Vector2(-2.0, -5.0),
+]
 
 @export var follow_distance := 1.4
 @export var follow_side := 0.7
 @export var hover_height := 0.9
 @export var follow_speed := 6.0
-@export var pixel_size := 0.0028
+@export var pixel_size := 0.0031
 
 var status := "ship"
 var player: Node3D
@@ -47,7 +79,7 @@ func _ready() -> void:
 		sprite.double_sided = true
 		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		sprite.scale = Vector3(1.0, 1.0 / cos(deg_to_rad(45.0)), 1.0)
-		_apply_texture(TEX_IDLE)
+		_apply_texture(FLOAT_FRAMES[0], FLOAT_OFFSETS[0])
 
 
 func setup(p_player: Node3D, pad: Node3D, work: Node3D, p_camera: Camera3D) -> void:
@@ -72,18 +104,19 @@ func set_status(s: String, snap := false) -> void:
 func play_light() -> void:
 	_light_left = 0.6
 	_pose = &"light"
-	_apply_texture(TEX_PULSE)
+	_apply_texture(FOLLOW_FRAMES[0], FOLLOW_OFFSETS[0])
 
 
 func current_animation() -> StringName:
 	return _pose
 
 
-func _apply_texture(tex: Texture2D) -> void:
-	if sprite == null or tex == null or sprite.texture == tex:
+func _apply_texture(tex: Texture2D, off := Vector2.ZERO) -> void:
+	if sprite == null or tex == null:
 		return
-	sprite.texture = tex
-	sprite.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
+	if sprite.texture != tex:
+		sprite.texture = tex
+	sprite.offset = off
 
 
 func _goal() -> Vector3:
@@ -128,16 +161,20 @@ func _process(delta: float) -> void:
 	if _light_left > 0.0:
 		if _pose != &"light":
 			_pose = want
-		_apply_texture(TEX_PULSE)
+		var fi := int(floor(_t / 0.14)) % FOLLOW_FRAMES.size()
+		_apply_texture(FOLLOW_FRAMES[fi], FOLLOW_OFFSETS[fi])
 	else:
 		_pose = want
 		match want:
 			&"work":
-				_apply_texture(TEX_WORK)
+				var wi := int(floor(_t / 0.18)) % WORK_FRAMES.size()
+				_apply_texture(WORK_FRAMES[wi], WORK_OFFSETS[wi])
 			&"follow":
-				_apply_texture(TEX_FLY)
+				var fli := int(floor(_t / 0.135)) % FOLLOW_FRAMES.size()
+				_apply_texture(FOLLOW_FRAMES[fli], FOLLOW_OFFSETS[fli])
 			_:
-				_apply_texture(TEX_IDLE)
+				var hi := int(floor(_t / 0.16)) % FLOAT_FRAMES.size()
+				_apply_texture(FLOAT_FRAMES[hi], FLOAT_OFFSETS[hi])
 	# Face screen side of travel (art faces screen-right).
 	if camera and Vector2(vel.x, vel.z).length() > 0.3:
 		var right := camera.global_basis.x

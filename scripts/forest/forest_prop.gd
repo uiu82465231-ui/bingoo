@@ -33,6 +33,7 @@ extends Node3D
 @export var upright := true
 @export var shaded := true
 @export var cast_shadow := true
+@export var custom_pivot_px := Vector2(-1.0, -1.0)
 
 var sprite: Sprite3D
 
@@ -47,7 +48,10 @@ func _rebuild() -> void:
 	var tex: Texture2D = custom_texture
 	var off := Vector2.ZERO
 	if tex != null:
-		off = Vector2(0.0, float(tex.get_height()) * 0.5)
+		if custom_pivot_px.x >= 0.0:
+			off = Vector2(float(tex.get_width()) * 0.5 - custom_pivot_px.x, custom_pivot_px.y - float(tex.get_height()) * 0.5)
+		else:
+			off = Vector2(0.0, float(tex.get_height()) * 0.5)
 	else:
 		var m := SpriteManifest.load_phase_1b()
 		if not m.is_valid() or not m.has_asset(asset_key):
