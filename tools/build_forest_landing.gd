@@ -697,7 +697,8 @@ func _decor(level: Node) -> void:
 		_prop(d, "TreeRidge%d" % i, "set/canopy_tree", p, 0.011, i % 2 == 0)
 		_shadow(d, p, 1.0, 0.7)
 		i += 1
-	for p in [Vector3(12.5, 1.4, 14.0), Vector3(17.0, 1.4, 13.0), Vector3(11.5, 1.4, 16.0)]:
+	# 2C: keep canopies off the camp yard (z < 13) and its camera view.
+	for p in [Vector3(12.5, 1.4, 17.2), Vector3(17.0, 1.4, 16.6), Vector3(11.5, 1.4, 16.0)]:
 		_prop(d, "TreeSE%d" % i, "set/canopy_tree", p, 0.011, i % 2 == 1)
 		_shadow(d, p, 1.0, 0.7)
 		i += 1
@@ -870,9 +871,9 @@ func _polish_forest_edges(d: Node) -> void:
 		[tree_hang_tex, Vector3(10.0, 1.55, -2.8), 0.0105, false, p_tree_h],
 		[tree_blue_tex, Vector3(10.1, 1.55, -0.4), 0.010, true, p_tree_b],
 		[tree_hang_tex, Vector3(-4.1, 1.55, -1.6), 0.0105, true, p_tree_h],
-		[tree_hang_tex, Vector3(10.4, 1.4, 14.1), 0.0105, false, p_tree_h],
-		[tree_blue_tex, Vector3(14.5, 1.4, 14.1), 0.0105, true, p_tree_b],
-		[tree_hang_tex, Vector3(9.6, 1.38, 11.4), 0.0105, true, p_tree_h],
+		[tree_hang_tex, Vector3(10.4, 1.4, 17.4), 0.0105, false, p_tree_h],
+		[tree_blue_tex, Vector3(14.5, 1.4, 17.4), 0.0105, true, p_tree_b],
+		[tree_hang_tex, Vector3(9.8, 1.38, 17.8), 0.0105, true, p_tree_h],
 		[tree_blue_tex, Vector3(9.8, 1.38, 15.2), 0.010, false, p_tree_b],
 		[tree_blue_tex, Vector3(19.9, 1.38, 2.2), 0.0105, false, p_tree_b],
 		[tree_hang_tex, Vector3(19.9, 1.38, -4.2), 0.0105, true, p_tree_h],

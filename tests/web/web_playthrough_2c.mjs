@@ -196,6 +196,7 @@ if (route === 'A') {
   s = await use(GEN, 'camp_generator');
   check(s.camp.standing === 'FRIENDLY' && s.camp.powered && s.camp.gate_open && count(s.bag, 'ore_cyan') === 1,
     'E at the generator: 2 cyan spent, camp FRIENDLY, shortcut open', JSON.stringify({ camp: s.camp, bag: s.bag, toast: s.toast }));
+  check((await S()).prompt === 'FRIENDLY camp · Generator running', 'generator prompt now reads "Generator running"', (await S()).prompt);
   await shot('web2c_A1_generator_friendly');
   s = await use(GEN, 'camp_generator');
   check(count(s.bag, 'ore_cyan') === 1 && s.toast.includes('already'), 'E again: no more ore spent', s.toast);
@@ -247,6 +248,7 @@ if (route === 'A') {
   check(count(s.bag, 'battery') === c0 + 3 && s.camp.looted && s.camp.standing === 'HOSTILE', 'E at the cache: 3 cells, camp HOSTILE',
     `${c0} -> ${count(s.bag, 'battery')} ${JSON.stringify(s.camp)}`);
   check(s.camp.gate_open && s.camp.powered, 'repaired before the raid: shortcut stays open (current rule)');
+  check((await S()).prompt === 'HOSTILE camp · Cache empty', 'cache prompt now reads "Cache empty"', (await S()).prompt);
   await shot('web2c_B1_raided_hostile');
   const cellsB = count(s.bag, 'battery');
   s = await use(CACHE, 'camp_cache');

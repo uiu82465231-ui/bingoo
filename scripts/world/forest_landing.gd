@@ -689,7 +689,7 @@ func _prompt_text() -> String:
 	if interact_target == null:
 		return ""
 	if interact_target.kind.begins_with("camp_"):
-		return "%s camp · [E] %s" % [state.camp.standing(), interact_target.prompt]
+		return "%s camp · %s" % [state.camp.standing(), _camp_prompt(interact_target.kind)]
 	var p2_prompt := phase2a.prompt_for(interact_target)
 	if p2_prompt != "":
 		return p2_prompt
@@ -713,6 +713,25 @@ func _prompt_text() -> String:
 		"pod":
 			return "[E] Open stasis pod"
 	return "[E] %s" % interact_target.prompt
+
+
+## Camp prompts follow the saved camp state (powered / claimed / looted).
+func _camp_prompt(kind: String) -> String:
+	var c := state.camp
+	match kind:
+		"camp_generator":
+			if c.powered:
+				return "Generator running"
+			return "Hostile: no repairs" if c.looted else "[E] Repair generator (2 cyan)"
+		"camp_trader":
+			if c.looted:
+				return "Hostile: no rewards or trade"
+			if not c.powered:
+				return "Repair the generator to trade"
+			return "[C] Trade 1 cyan for 1 cell" if c.claimed else "[E] Claim 2 cells   [C] Trade 1 cyan"
+		"camp_cache":
+			return "Cache empty" if c.looted else "[E] Raid cache for 3 cells (turns camp hostile)"
+	return ""
 
 
 func _use_camp(action: String) -> void:

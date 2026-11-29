@@ -21,6 +21,7 @@ func run(runner) -> void:
 	await use_station("Generator")
 	await _press(&"interact")
 	t.check(st().camp.standing() == "FRIENDLY" and st().bag.count("ore_cyan") == 1, "repair consumes real ore once")
+	t.check(scene._prompt_text() == "FRIENDLY camp · Generator running", "generator prompt follows the repair", scene._prompt_text())
 	t.check(player.click_orders._nav_key() != closed_nav_key, "click navigation selects a new map for the open camp gate")
 	await _place(Vector3(14,0,8.5), Vector3(14,0,6))
 	t.check(await _walk([Vector3(14,0,5.8)], 100), "walk through powered shortcut")
@@ -44,6 +45,7 @@ func run(runner) -> void:
 	t.check(st().bag.count("battery") == start + 3, "return trip cannot renew reward")
 	await use_station("Cache")
 	await _press(&"interact")
+	t.check(scene._prompt_text() == "HOSTILE camp · Cache empty", "cache prompt follows the raid", scene._prompt_text())
 	t.check(scene.save_game("manual"), "save raided camp to disk")
 	scene.queue_free()
 	await t.process_frame
