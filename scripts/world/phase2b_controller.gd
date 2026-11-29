@@ -16,8 +16,8 @@ const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 ## tiles swap. The ship, markers and actors stay.
 const FOREST_NODES := ["Level/Paths", "Level/Blockers", "Level/Pond", "Level/Shortcut", "Level/Detour",
 	"Level/Ores", "Level/Decor", "Level/Nest", "Level/Ground/Tiles"]
-const MOON_ENV := {"background": Color(0.09, 0.07, 0.1), "ambient": Color(0.75, 0.68, 0.45),
-	"ambient_energy": 0.42, "light": Color(1.0, 0.85, 0.55), "light_energy": 0.36}
+const MOON_ENV := {"background": Color(0.07, 0.06, 0.08), "ambient": Color(0.62, 0.56, 0.42),
+	"ambient_energy": 0.34, "light": Color(0.95, 0.82, 0.55), "light_energy": 0.3}
 
 var host   # ForestLanding
 var moon: Node3D
@@ -171,7 +171,7 @@ func _render_map() -> void:
 	var t := "[b]STAR MAP[/b]\n"
 	for id in _planet_order():
 		var here := " · [color=#7fe6c8]YOU ARE HERE[/color]" if id == state().planet_id else ""
-		var mark := "▶ " if id == selected else "   "
+		var mark := "> " if id == selected else "   "
 		t += "%s%s ([i]%s[/i])%s\n" % [mark, p2b().planet_name(id), p2b().env_name(id), here]
 		t += "      [color=#8fa3c0]%s[/color]\n" % String(host._db.tune("phase2b.planet_blurbs", {}).get(id, ""))
 	var chk := p2b().travel_check(selected)

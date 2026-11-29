@@ -1060,8 +1060,8 @@ func _spore_moon() -> void:
 	var g := ShaderMaterial.new()
 	g.shader = load("res://shaders/forest_ground.gdshader")
 	g.set_shader_parameter("soil_color", Color(0.16, 0.12, 0.17))
-	g.set_shader_parameter("moss_color", Color(0.30, 0.28, 0.12))
-	g.set_shader_parameter("accent_glow", Color(0.55, 0.50, 0.12))
+	g.set_shader_parameter("moss_color", Color(0.17, 0.16, 0.08))
+	g.set_shader_parameter("accent_glow", Color(0.24, 0.21, 0.06))
 	var vis := _node(moon, "Visual")
 	for p in [["Skirt", Vector3(0, -0.52, 1.5), Vector2(140, 120)], ["Floor", Vector3(0, 0.004, 2.0), Vector2(28, 33)]]:
 		var mi := MeshInstance3D.new()
@@ -1090,7 +1090,7 @@ func _spore_moon() -> void:
 	spores.position = Vector3(0, 1.0, 1.0)
 	vis.add_child(spores)
 	# Glowing fungus: visual only (no colliders), kept off the trail.
-	var cap_mat := _std(Color(0.85, 0.8, 0.3), Color(0.9, 0.8, 0.25), 1.4)
+	var cap_mat := _std(Color(0.7, 0.65, 0.3), Color(0.9, 0.8, 0.25), 0.8)
 	var stem_mat := _std(Color(0.5, 0.45, 0.4))
 	var fi := 0
 	for fp in [Vector3(-9.5, 0, 8.5), Vector3(9.0, 0, 9.5), Vector3(-10.0, 0, -5.5), Vector3(10.2, 0, -6.0),
@@ -1114,8 +1114,8 @@ func _spore_moon() -> void:
 		cap.position.y = cm.height
 		f.add_child(cap)
 		fi += 1
-	_omni(vis, "HazeGlowN", Vector3(0, 2.5, -4.0), Color(0.95, 0.85, 0.35), 0.9, 12.0)
-	_omni(vis, "HazeGlowS", Vector3(0, 2.5, 7.0), Color(0.75, 0.95, 0.45), 0.7, 10.0)
+	_omni(vis, "HazeGlowN", Vector3(0, 2.5, -4.0), Color(0.95, 0.85, 0.35), 0.45, 10.0)
+	_omni(vis, "HazeGlowS", Vector3(0, 2.5, 7.0), Color(0.75, 0.95, 0.45), 0.35, 9.0)
 	_label(moon, "Sign", "SPORE MOON · SPORE HAZE", Vector3(3.2, 2.2, 9.5), Color(0.95, 0.9, 0.45))
 	# Zone edges (x -12..12, z -8.5..18.75) and a few rocks to walk around.
 	var b := _node(moon, "Blockers")
