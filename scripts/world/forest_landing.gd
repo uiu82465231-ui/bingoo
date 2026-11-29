@@ -880,6 +880,8 @@ func debug_state() -> Dictionary:
 		"enemy_ai": enemy.ai_enabled,
 		"p2": phase2a.debug(),
 		"p2b": phase2b.debug(),
+		"camp": {"standing": state.camp.standing(), "powered": state.camp.powered, "claimed": state.camp.claimed,
+			"looted": state.camp.looted, "gate_open": ($Level/ForestCamp/Gate/Solid as CollisionShape3D).disabled},
 		"game_time_s": snappedf(state.game_time_ms / 1000.0, 0.1),
 		"fps": Engine.get_frames_per_second(),
 	}
