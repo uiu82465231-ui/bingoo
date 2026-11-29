@@ -1,0 +1,7 @@
+{
+  "save_version": 2,
+  "scene_id": "forest_landing",
+  "planet_id": "forest_planet",
+  "game_time_ms": 1000,
+  "note": "Future format: must be refused by a SaveV1 build and left on disk untouched."
+}

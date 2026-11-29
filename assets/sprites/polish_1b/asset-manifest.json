@@ -1,0 +1,1848 @@
+{
+  "project": "STARLiT",
+  "milestone": "Phase 1B visual polish",
+  "pixel_origin": "top left",
+  "bounds": "[x, y, width, height] alpha >= 24",
+  "frames": [
+    {
+      "file": "assets/forest/shore_straight.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        1,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        61,
+        124,
+        240,
+        162
+      ],
+      "pivot_guess_px": [
+        180,
+        285
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/shore_corner_in.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        1,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        70,
+        103,
+        218,
+        197
+      ],
+      "pivot_guess_px": [
+        178,
+        299
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/shore_corner_out.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        1,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        59,
+        94,
+        220,
+        216
+      ],
+      "pivot_guess_px": [
+        168,
+        309
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/forest_edge_roots.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        1,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        43,
+        107,
+        253,
+        183
+      ],
+      "pivot_guess_px": [
+        169,
+        289
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/rock_flat.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        2,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        51,
+        119,
+        254,
+        134
+      ],
+      "pivot_guess_px": [
+        177,
+        252
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/rock_tall.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        2,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        51,
+        52,
+        250,
+        231
+      ],
+      "pivot_guess_px": [
+        175,
+        282
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/fern.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        2,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        53,
+        103,
+        245,
+        162
+      ],
+      "pivot_guess_px": [
+        175,
+        264
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/mushrooms.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        2,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        97,
+        90,
+        162,
+        181
+      ],
+      "pivot_guess_px": [
+        177,
+        270
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/tree_blue.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        3,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        62,
+        27,
+        229,
+        282
+      ],
+      "pivot_guess_px": [
+        176,
+        308
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/tree_hanging.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        3,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        31,
+        39,
+        293,
+        266
+      ],
+      "pivot_guess_px": [
+        177,
+        304
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/vines.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        3,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        54,
+        69,
+        246,
+        217
+      ],
+      "pivot_guess_px": [
+        176,
+        285
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/grass.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        3,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        55,
+        83,
+        228,
+        173
+      ],
+      "pivot_guess_px": [
+        168,
+        255
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/ore_violet.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        4,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        67,
+        74,
+        229,
+        188
+      ],
+      "pivot_guess_px": [
+        181,
+        261
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/ore_cyan.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        4,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        57,
+        75,
+        244,
+        189
+      ],
+      "pivot_guess_px": [
+        178,
+        263
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/thorns.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        4,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        44,
+        79,
+        267,
+        182
+      ],
+      "pivot_guess_px": [
+        177,
+        260
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/forest/stepping_stones.png",
+      "sheet": "source-atlases/01-forest.png",
+      "cell": [
+        4,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        62,
+        70,
+        231,
+        198
+      ],
+      "pivot_guess_px": [
+        177,
+        267
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/mine_01.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        1,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        97,
+        51,
+        200,
+        265
+      ],
+      "pivot_guess_px": [
+        168,
+        315
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/mine_02.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        1,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        54,
+        35,
+        193,
+        281
+      ],
+      "pivot_guess_px": [
+        168,
+        315
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/mine_03.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        1,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        92,
+        85,
+        191,
+        237
+      ],
+      "pivot_guess_px": [
+        168,
+        321
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/mine_04.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        1,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        93,
+        56,
+        193,
+        261
+      ],
+      "pivot_guess_px": [
+        168,
+        316
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/shoot_01.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        2,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        100,
+        47,
+        171,
+        269
+      ],
+      "pivot_guess_px": [
+        168,
+        315
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/shoot_02.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        2,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        101,
+        47,
+        195,
+        269
+      ],
+      "pivot_guess_px": [
+        168,
+        315
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/shoot_03.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        2,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        95,
+        48,
+        180,
+        267
+      ],
+      "pivot_guess_px": [
+        168,
+        314
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/shoot_04.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        2,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        101,
+        47,
+        195,
+        269
+      ],
+      "pivot_guess_px": [
+        168,
+        315
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/dash_01.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        3,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        96,
+        94,
+        169,
+        216
+      ],
+      "pivot_guess_px": [
+        168,
+        309
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/dash_02.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        3,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        72,
+        59,
+        226,
+        235
+      ],
+      "pivot_guess_px": [
+        168,
+        293
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/dash_03.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        3,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        95,
+        50,
+        170,
+        259
+      ],
+      "pivot_guess_px": [
+        168,
+        308
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/dash_04.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        3,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        100,
+        45,
+        148,
+        267
+      ],
+      "pivot_guess_px": [
+        168,
+        311
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/idle_01.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        4,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        104,
+        44,
+        142,
+        271
+      ],
+      "pivot_guess_px": [
+        168,
+        314
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/walk_01.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        4,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        92,
+        46,
+        174,
+        262
+      ],
+      "pivot_guess_px": [
+        168,
+        307
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/walk_02.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        4,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        104,
+        46,
+        157,
+        262
+      ],
+      "pivot_guess_px": [
+        168,
+        307
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/player/hit_01.png",
+      "sheet": "source-atlases/02-player.png",
+      "cell": [
+        4,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        81,
+        45,
+        190,
+        265
+      ],
+      "pivot_guess_px": [
+        168,
+        309
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/float_01.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        1,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        138,
+        117,
+        112,
+        164
+      ],
+      "pivot_guess_px": [
+        193,
+        198
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/float_02.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        1,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        134,
+        98,
+        114,
+        161
+      ],
+      "pivot_guess_px": [
+        190,
+        178
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/float_03.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        1,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        123,
+        92,
+        118,
+        154
+      ],
+      "pivot_guess_px": [
+        181,
+        168
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/float_04.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        1,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        112,
+        116,
+        114,
+        163
+      ],
+      "pivot_guess_px": [
+        168,
+        197
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/follow_01.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        2,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        133,
+        79,
+        149,
+        178
+      ],
+      "pivot_guess_px": [
+        207,
+        167
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/follow_02.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        2,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        125,
+        107,
+        128,
+        150
+      ],
+      "pivot_guess_px": [
+        188,
+        181
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/follow_03.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        2,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        78,
+        106,
+        199,
+        141
+      ],
+      "pivot_guess_px": [
+        177,
+        176
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/follow_04.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        2,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        123,
+        103,
+        115,
+        165
+      ],
+      "pivot_guess_px": [
+        180,
+        185
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/work_01.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        3,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        134,
+        94,
+        116,
+        171
+      ],
+      "pivot_guess_px": [
+        191,
+        179
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/work_02.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        3,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        115,
+        105,
+        137,
+        149
+      ],
+      "pivot_guess_px": [
+        183,
+        179
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/work_03.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        3,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        102,
+        106,
+        176,
+        159
+      ],
+      "pivot_guess_px": [
+        189,
+        185
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/work_04.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        3,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        119,
+        86,
+        120,
+        172
+      ],
+      "pivot_guess_px": [
+        178,
+        171
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/pod_closed.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        4,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        115,
+        68,
+        166,
+        215
+      ],
+      "pivot_guess_px": [
+        197,
+        282
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/pod_unlatched.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        4,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        114,
+        67,
+        165,
+        216
+      ],
+      "pivot_guess_px": [
+        196,
+        282
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/pod_open.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        4,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        109,
+        33,
+        166,
+        253
+      ],
+      "pivot_guess_px": [
+        191,
+        285
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/lumen-pod/pod_vapor.png",
+      "sheet": "source-atlases/03-lumen-pod.png",
+      "cell": [
+        4,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        66,
+        80,
+        200,
+        195
+      ],
+      "pivot_guess_px": [
+        165,
+        177
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/roof_overlay.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        1,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        65,
+        72,
+        245,
+        235
+      ],
+      "pivot_guess_px": [
+        187,
+        306
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/ramp_overlay.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        1,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        61,
+        77,
+        246,
+        243
+      ],
+      "pivot_guess_px": [
+        183,
+        319
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/battery_station.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        1,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        68,
+        83,
+        219,
+        219
+      ],
+      "pivot_guess_px": [
+        177,
+        301
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/cargo_locker.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        1,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        54,
+        85,
+        229,
+        219
+      ],
+      "pivot_guess_px": [
+        168,
+        303
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/clone_bay.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        2,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        86,
+        51,
+        207,
+        253
+      ],
+      "pivot_guess_px": [
+        189,
+        303
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/pet_pad.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        2,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        64,
+        103,
+        245,
+        178
+      ],
+      "pivot_guess_px": [
+        186,
+        280
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/beacon.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        2,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        75,
+        70,
+        200,
+        222
+      ],
+      "pivot_guess_px": [
+        174,
+        291
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/lantern.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        2,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        116,
+        76,
+        106,
+        207
+      ],
+      "pivot_guess_px": [
+        168,
+        282
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/move_ring.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        3,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        58,
+        70,
+        263,
+        230
+      ],
+      "pivot_guess_px": [
+        189,
+        184
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/target_brackets.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        3,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        77,
+        85,
+        207,
+        187
+      ],
+      "pivot_guess_px": [
+        180,
+        178
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/muzzle_flash.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        3,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        73,
+        102,
+        221,
+        146
+      ],
+      "pivot_guess_px": [
+        183,
+        174
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/projectile_impact.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        3,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        77,
+        76,
+        205,
+        196
+      ],
+      "pivot_guess_px": [
+        179,
+        173
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/dash_dust.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        4,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        70,
+        98,
+        238,
+        152
+      ],
+      "pivot_guess_px": [
+        188,
+        173
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/mining_violet.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        4,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        78,
+        59,
+        204,
+        194
+      ],
+      "pivot_guess_px": [
+        179,
+        155
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/mining_cyan.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        4,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        60,
+        63,
+        222,
+        196
+      ],
+      "pivot_guess_px": [
+        170,
+        160
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/ship-fx/water_ripple.png",
+      "sheet": "source-atlases/04-ship-fx.png",
+      "cell": [
+        4,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        51,
+        70,
+        234,
+        170
+      ],
+      "pivot_guess_px": [
+        167,
+        154
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/bug_walk_01.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        1,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        56,
+        75,
+        233,
+        215
+      ],
+      "pivot_guess_px": [
+        172,
+        289
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/bug_walk_02.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        1,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        53,
+        71,
+        230,
+        200
+      ],
+      "pivot_guess_px": [
+        167,
+        270
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/bug_walk_03.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        1,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        59,
+        69,
+        226,
+        224
+      ],
+      "pivot_guess_px": [
+        171,
+        292
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/bug_walk_04.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        1,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        66,
+        70,
+        221,
+        221
+      ],
+      "pivot_guess_px": [
+        176,
+        290
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/bug_telegraph.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        2,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        51,
+        85,
+        247,
+        194
+      ],
+      "pivot_guess_px": [
+        174,
+        278
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/bug_lunge.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        2,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        35,
+        59,
+        281,
+        202
+      ],
+      "pivot_guess_px": [
+        175,
+        260
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/bug_hit.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        2,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        51,
+        83,
+        241,
+        196
+      ],
+      "pivot_guess_px": [
+        171,
+        278
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/bug_down.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        2,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        39,
+        147,
+        275,
+        132
+      ],
+      "pivot_guess_px": [
+        176,
+        278
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/icon_violet.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        3,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        113,
+        61,
+        135,
+        227
+      ],
+      "pivot_guess_px": [
+        180,
+        174
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/icon_cyan.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        3,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        107,
+        61,
+        139,
+        227
+      ],
+      "pivot_guess_px": [
+        176,
+        174
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/icon_cell.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        3,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        94,
+        78,
+        160,
+        193
+      ],
+      "pivot_guess_px": [
+        173,
+        174
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/icon_beacon.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        3,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        83,
+        68,
+        184,
+        214
+      ],
+      "pivot_guess_px": [
+        174,
+        174
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/spore_glow.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        4,
+        1
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        80,
+        90,
+        195,
+        181
+      ],
+      "pivot_guess_px": [
+        177,
+        180
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/landing_light.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        4,
+        2
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        62,
+        94,
+        224,
+        175
+      ],
+      "pivot_guess_px": [
+        173,
+        181
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/hud_corner.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        4,
+        3
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        63,
+        67,
+        227,
+        221
+      ],
+      "pivot_guess_px": [
+        176,
+        177
+      ],
+      "edge_warning": false
+    },
+    {
+      "file": "assets/field-ui/interaction_spark.png",
+      "sheet": "source-atlases/05-enemy-ui.png",
+      "cell": [
+        4,
+        4
+      ],
+      "size_px": [
+        352,
+        352
+      ],
+      "alpha_bounds_px": [
+        69,
+        67,
+        212,
+        217
+      ],
+      "pivot_guess_px": [
+        174,
+        175
+      ],
+      "edge_warning": false
+    }
+  ]
+}
