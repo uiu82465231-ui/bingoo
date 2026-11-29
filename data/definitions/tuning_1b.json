@@ -59,6 +59,18 @@
     "violet_field_b": {
       "item_id": "ore_violet",
       "charges": 2
+    },
+    "spore_a": {
+      "item_id": "ore_spore",
+      "charges": 2
+    },
+    "spore_b": {
+      "item_id": "ore_spore",
+      "charges": 2
+    },
+    "spore_c": {
+      "item_id": "ore_spore",
+      "charges": 2
     }
   },
   "phase2a": {
@@ -106,5 +118,17 @@
       "ThornsMid",
       "ThornsNorth"
     ]
+  },
+  "phase2b": {
+    "home_planet": "forest_planet",
+    "gear_id": "spore_rebreather",
+    "environment_names": {
+      "forest_air": "forest air",
+      "spore_haze": "spore haze"
+    },
+    "planet_blurbs": {
+      "forest_planet": "Home landing: brood nest, violet ore, thorns",
+      "spore_moon": "One landing zone: spore crystals for pet gear"
+    }
   }
 }

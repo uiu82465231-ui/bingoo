@@ -32,6 +32,7 @@ const KEY_ACTIONS := {
 	# Phase 2A
 	"pet_skill": [KEY_X],
 	"new_game_hardcore": [KEY_F10],
+	"star_map_close": [KEY_ESCAPE],
 }
 
 const MOUSE_ACTIONS := {

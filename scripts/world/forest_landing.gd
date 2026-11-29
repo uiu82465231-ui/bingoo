@@ -1,6 +1,7 @@
 class_name ForestLanding
 extends Node3D
-## Phase 1B vertical slice controller. GameState1B owns every rule and value;
+## Phase 1B vertical slice controller (2A/2B hook in via Phase2AController
+## and Phase2BController). GameState1B owns every rule and value;
 ## this node reads input, runs gameplay timers on physics delta, and renders
 ## the state into the scene (pet, gate, ores, roof, Beacon/Pod, HUD).
 
@@ -62,6 +63,8 @@ var released_pod_visual: Node3D
 var _route_zones: Array[Node3D] = []
 ## Phase 2A (nest, boss, eggs, incubator, Emberling): see Phase2AController.
 var phase2a: Phase2AController
+## Phase 2B (Star Map, Spore moon zone, rebreather): see Phase2BController.
+var phase2b: Phase2BController
 var _enemy_patrol: Array[Vector3] = []
 
 
@@ -110,6 +113,10 @@ func _ready() -> void:
 	phase2a.name = "Phase2A"
 	add_child(phase2a)
 	phase2a.setup(self)
+	phase2b = Phase2BController.new()
+	phase2b.name = "Phase2B"
+	add_child(phase2b)
+	phase2b.setup(self)
 	if load_save_on_start and saver.has_save():
 		_boot_load_pending = true
 	else:
@@ -184,6 +191,8 @@ func load_game(at_boot := false) -> SaveService.Status:
 	var fresh := GameState1B.new(_db)
 	load_status = saver.load_into(fresh)
 	if load_status == SaveService.Status.OK:
+		# The checkpoint is checked against the zone of the saved planet.
+		phase2b.set_zone(fresh.planet_id)
 		var recovered := not _supported_checkpoint(fresh.checkpoint_position)
 		if recovered:
 			fresh.checkpoint_position = spawn.global_position
@@ -268,6 +277,8 @@ func _apply_world() -> void:
 	camera_rig.snap_to_target()
 	if phase2a:
 		phase2a.apply_world()
+	if phase2b:
+		phase2b.apply_world()
 
 
 # --- Per frame -----------------------------------------------------------
@@ -298,7 +309,7 @@ func _physics_process(delta: float) -> void:
 		hud.show_toast("Trip %d started · Lumen: %s" % [state.trips.size() + 1,
 			"no job (resting on ship)" if job == "none" else job.to_upper()], 2.5)
 	for z in _route_zones:
-		if _in_box(z, ppos):
+		if state.planet_id == Phase2BState.HOME and _in_box(z, ppos):
 			state.note_route(String(z.get_meta("route")))
 	interior.update_roof(ppos)
 
@@ -307,6 +318,7 @@ func _physics_process(delta: float) -> void:
 	_tick_mining(delta)
 	_tick_recover(delta)
 	phase2a.tick(delta, ev)
+	phase2b.tick(delta)
 	_track_safe_position()
 	if pet.status != state.pet_status:
 		pet.set_status(state.pet_status)
@@ -338,7 +350,7 @@ func _track_safe_position() -> void:
 	if not player.is_on_floor():
 		return
 	for t in get_tree().get_nodes_in_group("thorns"):
-		if (t as ThornPatch).contains(player.global_position):
+		if t.can_process() and (t as ThornPatch).contains(player.global_position):
 			return
 	last_safe_position = player.global_position
 
@@ -350,6 +362,8 @@ func _tick_thorns(delta: float) -> void:
 	var in_unlit := false
 	for t in get_tree().get_nodes_in_group("thorns"):
 		var patch := t as ThornPatch
+		if not patch.can_process():
+			continue
 		var lit := patch.is_lit_by(player.flashlight, state.flashlight_on)
 		patch.set_lit(lit)
 		if not lit and patch.contains(player.global_position):
@@ -366,7 +380,7 @@ func _tick_thorns(delta: float) -> void:
 func _tick_gate(delta: float) -> void:
 	if gate.is_open != state.shortcut_open:
 		gate.set_open(state.shortcut_open)
-	if state.shortcut_open or state.pet_status != GameState1B.STATUS_FOLLOWING:
+	if state.shortcut_open or state.pet_status != GameState1B.STATUS_FOLLOWING or state.planet_id != Phase2BState.HOME:
 		_gate_channel = 0.0
 		return
 	var d := Vector2(pet.global_position.x - gate.global_position.x, pet.global_position.z - gate.global_position.z).length()
@@ -590,6 +604,10 @@ func _move_input() -> Vector2:
 
 
 func _handle_input() -> void:
+	if phase2b.map_open:
+		phase2b.handle_map_input(_pressed)
+		_sim_actions.clear()
+		return
 	if _pressed(&"flashlight"):
 		var want := not state.flashlight_on
 		var on := state.set_flashlight(want)
@@ -623,6 +641,8 @@ func _handle_input() -> void:
 
 func craft_at_station() -> void:
 	if phase2a.craft_at_incubator():
+		return
+	if phase2b.craft_at_pet_pad():
 		return
 	var st := get_node("Level/Ship/BatteryStation/Use") as Interactable
 	if not st.can_use_from(player.global_position, player.aim_dir):
@@ -666,6 +686,9 @@ func _prompt_text() -> String:
 	var p2_prompt := phase2a.prompt_for(interact_target)
 	if p2_prompt != "":
 		return p2_prompt
+	var p2b_prompt := phase2b.prompt_for(interact_target)
+	if p2b_prompt != "":
+		return p2b_prompt
 	match interact_target.kind:
 		"station":
 			var s := state.station
@@ -675,7 +698,7 @@ func _prompt_text() -> String:
 		"locker":
 			return "[E] Deposit ore in cargo"
 		"pet_pad":
-			return "[E] Set Lumen to %s (now: %s)" % [_next_role().to_upper(), state.pet_role().to_upper()]
+			return "[E] Set Lumen to %s (now: %s)%s" % [_next_role().to_upper(), state.pet_role().to_upper(), phase2b.pet_pad_hint()]
 		"gate_lever":
 			return "[E] Pull vine lever (open shortcut)"
 		"beacon":
@@ -694,6 +717,8 @@ func interact() -> void:
 		return
 	var it := interact_target
 	if phase2a.interact(it):
+		return
+	if phase2b.interact(it):
 		return
 	match it.kind:
 		"ore":
@@ -824,6 +849,7 @@ func debug_state() -> Dictionary:
 		"points_screen": screen,
 		"enemy_ai": enemy.ai_enabled,
 		"p2": phase2a.debug(),
+		"p2b": phase2b.debug(),
 		"game_time_s": snappedf(state.game_time_ms / 1000.0, 0.1),
 		"fps": Engine.get_frames_per_second(),
 	}

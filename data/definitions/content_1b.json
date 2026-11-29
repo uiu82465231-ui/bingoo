@@ -41,6 +41,18 @@
       "name": "Egg shard",
       "kind": "resource",
       "max_stack": 9
+    },
+    {
+      "id": "ore_spore",
+      "name": "Spore crystal",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "spore_rebreather",
+      "name": "Spore rebreather",
+      "kind": "tool",
+      "max_stack": 1
     }
   ],
   "recipes": [
@@ -73,6 +85,25 @@
         "count": 1
       },
       "duration_ms": 0
+    },
+    {
+      "id": "craft_rebreather",
+      "station_id": "pet_pad",
+      "inputs": [
+        {
+          "item_id": "ore_spore",
+          "count": 2
+        },
+        {
+          "item_id": "battery",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "spore_rebreather",
+        "count": 1
+      },
+      "duration_ms": 0
     }
   ],
   "stations": [
@@ -87,6 +118,12 @@
       "name": "Incubator",
       "kind": "incubator",
       "power_per_cycle": 1
+    },
+    {
+      "id": "pet_pad",
+      "name": "Pet pad",
+      "kind": "craft",
+      "power_per_cycle": 0
     }
   ],
   "creatures": [
@@ -153,6 +190,14 @@
           "drop_probability": 0.35
         }
       ]
+    },
+    {
+      "id": "spore_moon",
+      "name": "Spore moon",
+      "environment_id": "spore_haze",
+      "biome_id": "spore_fields",
+      "landing_scene": "res://scenes/world/forest_landing.tscn",
+      "nests": []
     }
   ],
   "eggs": [
@@ -172,5 +217,13 @@
       ]
     }
   ],
-  "pet_gear": []
+  "pet_gear": [
+    {
+      "id": "spore_rebreather",
+      "recipe_id": "craft_rebreather",
+      "supported_environments": [
+        "spore_haze"
+      ]
+    }
+  ]
 }

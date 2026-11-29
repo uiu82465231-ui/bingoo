@@ -42,7 +42,7 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	panel.add_child(v)
-	_label(v, "STARLiT · Phase 1B", 15, MINT)
+	_label(v, "STARLiT · Phase 2B", 15, MINT)
 	_hp = _bar(v, Color(0.94, 0.42, 0.36))
 	_light_label = _label(v, "Flashlight", 14)
 	_light = _bar(v, AMBER)

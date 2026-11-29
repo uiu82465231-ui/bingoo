@@ -1,7 +1,8 @@
 class_name GameState1B
 extends RefCounted
-## Authoritative Phase 1B run state and rules (no scene nodes). Scene scripts
-## call these methods and render the result; the save file is to_dict().
+## Authoritative run state and rules (no scene nodes). Scene scripts call
+## these methods and render the result; the save body is to_dict() plus the
+## phase blocks added by SaveService (phase2a = state.p2, phase2b = state.p2b).
 ##
 ## Pet status uses the Kit PetInstance enum subset: ship (resting on the ship,
 ## no role), following, working, in_pod.
@@ -42,10 +43,14 @@ var shortcut_open := false
 var trip := {"active": false, "role": "", "started_ms": 0, "routes": []}
 var trips: Array = []                        # [{role, routes, violet, duration_ms}]
 var deaths := 0
+## Current planet (Phase 2B travel changes it). Each planet's progress stays
+## in this state while the ship is elsewhere.
 var planet_id := "forest_planet"
 ## Phase 2A state (nest, eggs, incubator, Emberling). Saved as the SaveV2
 ## "phase2a" block; a SaveV1 file loads with fresh 2A defaults.
 var p2: Phase2AState
+## Phase 2B state (Star Map travel, atmosphere, rebreather): SaveV3 "phase2b".
+var p2b: Phase2BState
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -55,6 +60,7 @@ func _init(p_db: ContentDB = null) -> void:
 
 func reset_new_game() -> void:
 	p2 = Phase2AState.new(db, self)
+	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
 	locker = Inventory.new(db, 0)
 	station = BatteryStationModel.new().configure(db.tune("station", {}))
@@ -116,6 +122,8 @@ func assign_role(role: String, player_on_ship: bool) -> String:
 		return "Roles can only be set on the ship"
 	if pet_status == STATUS_IN_POD:
 		return "Lumen is in a stasis pod in the field"
+	if role == "follow" and not db.can_breathe(pet_creature_id, null, planet_id):
+		return "Lumen cannot breathe %s here. It can still Work on the ship" % p2b.env_name(planet_id)
 	if role == "follow" and p2.ember_following():
 		return "Emberling is following. Only one companion goes out: send Emberling to rest first"
 	if role == "work":
@@ -148,7 +156,8 @@ func set_location(new_location: String) -> void:
 	if new_location == "ship" and p2.ember_status() == Phase2AState.STATUS_CRITICAL:
 		# Walking back aboard without the downed Emberling leaves it behind.
 		p2.resolve_critical_lost("left_area")
-	if new_location == "planet" and not trip.active:
+	# Trips (and the nest regrowing) belong to the forest landing.
+	if new_location == "planet" and not trip.active and planet_id == Phase2BState.HOME:
 		trip = {"active": true, "role": pet_role(), "started_ms": int(game_time_ms), "routes": []}
 		p2.on_trip_start()
 		changed.emit("trip_start")
@@ -204,13 +213,23 @@ func objective() -> String:
 	if pet_status == STATUS_IN_POD:
 		return "Recover Lumen from the stasis pod"
 	if beacon != null:
+		if planet_id != Phase2BState.HOME:
+			return "Recover your Beacon before flying on"
 		return "Recover your Beacon, then bring violet ore home"
+	if planet_id != Phase2BState.HOME:
+		return p2b.objective()
 	var p2_goal := p2.objective()
+	# Phase 2B: once Emberling has used Ember burn, point at the Star Map.
+	if p2b.travels == 0 and p2.ember_alive() and not p2.cleared_thorns.is_empty() \
+			and (p2_goal == "" or p2_goal.begins_with("Ember burn")):
+		return "Fly to the Spore moon: Star Map in the cockpit (E)"
 	if p2_goal != "":
 		return p2_goal
 	if demo_complete():
 		if not p2.has_ember():
 			return "Demo complete: both roles tried (%d trips). Next: beat the Brood Mother at the west nest for an egg" % trips.size()
+		if p2b.travels == 0:
+			return "Demo complete: both roles tried (%d trips). Next: the Star Map in the cockpit" % trips.size()
 		return "Demo complete: both roles tried (%d trips)" % trips.size()
 	if trip.active:
 		if bag.count("ore_violet") > 0:
@@ -409,6 +428,7 @@ func to_dict() -> Dictionary:
 		b = {"id": beacon.id, "planet_id": beacon.planet_id,
 			"position": vec_to_array(beacon.position), "loot": beacon.loot.duplicate(true)}
 	return {
+		"planet_id": planet_id,
 		"game_time_ms": int(game_time_ms),
 		"location": location,
 		"checkpoint_position": vec_to_array(checkpoint_position),
@@ -468,6 +488,9 @@ func _valid_shape(d: Dictionary) -> bool:
 		schema.pet.released_pod_position = [0.0] if d.pet.get("released_pod_position") != null else null
 	else:
 		schema.pet.erase("released_pod_position")
+	# Ore nodes are checked one by one in load_dict (older saves lack the
+	# Spore moon nodes, which then start full).
+	schema.ore_nodes = {}
 	schema.beacon = null
 	if d.get("beacon") != null:
 		schema.beacon = {"id": "", "planet_id": "", "position": [0.0], "loot": stacks}
@@ -490,6 +513,11 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	var s := GameState1B.new(db)
 	if not s._valid_shape(d):
 		return PackedStringArray(["invalid or missing SaveV1 field"])
+	var sv = d.get("save_version")
+	var save_version := int(sv) if Phase2AState._is_int(sv) else 0
+	s.planet_id = String(d.planet_id)
+	if not db.has_planet(s.planet_id):
+		errs.append("planet %s unknown" % s.planet_id)
 	if d.deaths < 0 or d.player.max_hp != s.max_hp:
 		errs.append("inconsistent player state")
 	if d.trip.started_ms < 0 or d.trip.started_ms > d.game_time_ms or not _valid_routes(d.trip.routes):
@@ -572,6 +600,9 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 			if not db.has_ore_node(String(nid)):
 				errs.append("unknown ore node %s" % nid)
 				continue
+			if not _matches(ores[nid], 0):
+				errs.append("ore node %s charges invalid" % nid)
+				continue
 			var c := int(ores[nid])
 			if c < 0 or c > int(db.ore_node(String(nid)).charges):
 				errs.append("ore node %s charges %s out of range" % [nid, ores[nid]])
@@ -589,11 +620,11 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append("beacon position invalid")
 			if loot.is_empty() and loot_errs.is_empty():
 				errs.append("beacon has no loot")
-			if String(b.get("planet_id", "")) != planet_id:
-				errs.append("beacon planet %s unknown" % b.get("planet_id"))
+			if String(b.get("planet_id", "")) != s.planet_id:
+				errs.append("beacon planet %s is not the current planet" % b.get("planet_id"))
 			if not db.is_valid_id(String(b.get("id", "")).replace("-", "_")):
 				errs.append("beacon id invalid")
-			s.beacon = {"id": String(b.get("id", "")), "planet_id": planet_id, "position": bp, "loot": loot.to_array()}
+			s.beacon = {"id": String(b.get("id", "")), "planet_id": s.planet_id, "position": bp, "loot": loot.to_array()}
 	s.shortcut_open = d.get("shortcut_open") == true
 	var tr = d.get("trip")
 	if typeof(tr) != TYPE_DICTIONARY or typeof(tr.get("active")) != TYPE_BOOL or typeof(tr.get("routes", [])) != TYPE_ARRAY:
@@ -615,8 +646,19 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	s.deaths = int(d.get("deaths", 0))
 	if d.has("phase2a"):
 		errs.append_array(s.p2.load_dict(d.phase2a))
-	elif d.get("save_version") == 2:
-		errs.append("SaveV2 is missing its phase2a block")
+	elif save_version >= 2:
+		errs.append("SaveV%d is missing its phase2a block" % save_version)
+	if d.has("phase2b"):
+		errs.append_array(s.p2b.load_dict(d.phase2b))
+	elif save_version >= 3:
+		errs.append("SaveV3 is missing its phase2b block")
+	elif s.planet_id != Phase2BState.HOME:
+		errs.append("only SaveV3 can be away from the home planet")
+	# Atmosphere: nobody follows where it cannot breathe.
+	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
+		errs.append("Lumen follows where it cannot breathe")
+	if s.p2.ember_following() and not db.can_breathe(String(s.p2.ember().creature_id), s.p2.ember().gear_id, s.planet_id):
+		errs.append("Emberling follows where it cannot breathe")
 	# Cross-field: Emberling and Lumen never both follow (one companion rule).
 	if s.p2.ember_following() and s.pet_status == STATUS_FOLLOWING:
 		errs.append("two companions following")
@@ -626,8 +668,9 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "p2"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b"]:
 		set(prop, s.get(prop))
 	p2.host = self
+	p2b.host = self
 	changed.emit("load")
 	return errs

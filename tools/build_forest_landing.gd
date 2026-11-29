@@ -9,6 +9,9 @@ extends SceneTree
 ## Zone 42 x 34 m (x -21..21, z -15.5..18.5). Ship ramp mouth (0, 11.5),
 ## fork (0, 5), dark shortcut x -8..-5 with the vine gate at z -1, detour
 ## around the pond x 16..19.5, violet clearing around (0, -10).
+## Phase 2B adds the Star Map console in the ship and the Spore moon: a
+## temporary landing zone (root node SporeMoon, hidden and disabled) that the
+## controller swaps in around the same ship when you travel.
 
 const OUT := "res://scenes/world/forest_landing.tscn"
 const ShipVisual := preload("res://scripts/forest/ship_visual_builder.gd")
@@ -35,6 +38,7 @@ func _initialize() -> void:
 	_ores(level)
 	_decor(level)
 	_phase2a(level)
+	_phase2b(level)
 	_markers()
 	_actors()
 	_own(scene_root, scene_root)
@@ -1003,6 +1007,145 @@ func _phase2a(level: Node) -> void:
 	_interact(inc, "Use", "incubator", "incubator", "Incubator", Vector3(0, 0, -0.5), 1.2)
 	_label(inc, "Sign", "INCUBATOR", Vector3(0, 1.75, 0), Color(1.0, 0.75, 0.45))
 	_node(inc, "EmberBed", Vector3(0.75, 0.55, -0.35), Marker3D)
+
+
+# --- Phase 2B: Star Map console + temporary Spore moon zone -----------------------
+
+func _phase2b(level: Node) -> void:
+	# Cockpit console against the west hull, between the battery station and the
+	# clone bay (clear of the walkways the 1B/2A routes use).
+	var ship := level.get_node("Ship")
+	var cp := _node(ship, "Cockpit", Vector3(-2.95, 0.45, 15.6))
+	var cv := _node(cp, "Visual")
+	var base := MeshInstance3D.new()
+	base.name = "Base"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.5, 0.9, 0.8)
+	bm.material = mats.hull
+	base.mesh = bm
+	base.position.y = 0.45
+	cv.add_child(base)
+	var screen := MeshInstance3D.new()
+	screen.name = "Screen"
+	var sm := BoxMesh.new()
+	sm.size = Vector3(0.06, 0.5, 0.7)
+	sm.material = _std(Color(0.15, 0.5, 0.8), Color(0.3, 0.8, 1.0), 1.6)
+	screen.mesh = sm
+	screen.position = Vector3(0.12, 1.1, 0)
+	screen.rotation_degrees = Vector3(0, 0, -20)
+	cv.add_child(screen)
+	for i in 2:
+		var dot := MeshInstance3D.new()
+		dot.name = "Planet%d" % i
+		var dm := SphereMesh.new()
+		dm.radius = 0.07
+		dm.height = 0.14
+		dm.material = _std(Color(0.4, 1.0, 0.8) if i == 0 else Color(0.9, 0.95, 0.4),
+			Color(0.4, 1.0, 0.8) if i == 0 else Color(0.9, 0.95, 0.4), 2.0)
+		dot.mesh = dm
+		dot.position = Vector3(0.2, 1.15, -0.15 + i * 0.3)
+		cv.add_child(dot)
+	_omni(cv, "Glow", Vector3(0.5, 1.2, 0), Color(0.4, 0.8, 1.0), 0.6, 2.0)
+	_box(cp, "Body", Vector3(0, 0.5, 0), Vector3(0.5, 1.0, 0.8), null)
+	_interact(cp, "Use", "star_map", "star_map", "Star Map", Vector3(0.6, 0, 0), 1.1)
+	_label(cp, "Sign", "STAR MAP", Vector3(0, 1.85, 0), Color(0.55, 0.85, 1.0))
+	_spore_moon()
+
+
+func _spore_moon() -> void:
+	# Root-level so the forest navmesh (parsed from Level) never includes it.
+	var moon := _node(scene_root, "SporeMoon")
+	moon.visible = false
+	moon.process_mode = Node.PROCESS_MODE_DISABLED
+	var g := ShaderMaterial.new()
+	g.shader = load("res://shaders/forest_ground.gdshader")
+	g.set_shader_parameter("soil_color", Color(0.16, 0.12, 0.17))
+	g.set_shader_parameter("moss_color", Color(0.30, 0.28, 0.12))
+	g.set_shader_parameter("accent_glow", Color(0.55, 0.50, 0.12))
+	var vis := _node(moon, "Visual")
+	for p in [["Skirt", Vector3(0, -0.52, 1.5), Vector2(140, 120)], ["Floor", Vector3(0, 0.004, 2.0), Vector2(28, 33)]]:
+		var mi := MeshInstance3D.new()
+		mi.name = p[0]
+		var pm := PlaneMesh.new()
+		pm.size = p[2]
+		pm.material = g
+		mi.mesh = pm
+		mi.position = p[1]
+		vis.add_child(mi)
+	var trail := MeshInstance3D.new()
+	trail.name = "Trail"
+	var tm := PlaneMesh.new()
+	tm.size = Vector2(3.0, 18.0)
+	tm.material = mats.path
+	trail.mesh = tm
+	trail.position = Vector3(0, 0.008, 2.5)
+	vis.add_child(trail)
+	var spores := Node3D.new()
+	spores.name = "Haze"
+	spores.set_script(load("res://scripts/forest/forest_spores.gd"))
+	spores.set("emission_box_extents", Vector3(12.0, 1.8, 11.0))
+	spores.set("particle_amount", 60)
+	spores.set("spore_color_a", Color(0.95, 0.9, 0.35, 0.8))
+	spores.set("spore_color_b", Color(0.75, 1.0, 0.45, 0.7))
+	spores.position = Vector3(0, 1.0, 1.0)
+	vis.add_child(spores)
+	# Glowing fungus: visual only (no colliders), kept off the trail.
+	var cap_mat := _std(Color(0.85, 0.8, 0.3), Color(0.9, 0.8, 0.25), 1.4)
+	var stem_mat := _std(Color(0.5, 0.45, 0.4))
+	var fi := 0
+	for fp in [Vector3(-9.5, 0, 8.5), Vector3(9.0, 0, 9.5), Vector3(-10.0, 0, -5.5), Vector3(10.2, 0, -6.0),
+			Vector3(-4.5, 0, -7.2), Vector3(4.8, 0, 6.8), Vector3(-7.5, 0, 2.5), Vector3(9.5, 0, 2.0)]:
+		var f := _node(vis, "Fungus%d" % fi, fp)
+		var stem := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.12
+		cm.bottom_radius = 0.18
+		cm.height = 1.0 + 0.25 * (fi % 3)
+		cm.material = stem_mat
+		stem.mesh = cm
+		stem.position.y = cm.height * 0.5
+		f.add_child(stem)
+		var cap := MeshInstance3D.new()
+		var capm := SphereMesh.new()
+		capm.radius = 0.55
+		capm.height = 0.5
+		capm.material = cap_mat
+		cap.mesh = capm
+		cap.position.y = cm.height
+		f.add_child(cap)
+		fi += 1
+	_omni(vis, "HazeGlowN", Vector3(0, 2.5, -4.0), Color(0.95, 0.85, 0.35), 0.9, 12.0)
+	_omni(vis, "HazeGlowS", Vector3(0, 2.5, 7.0), Color(0.75, 0.95, 0.45), 0.7, 10.0)
+	_label(moon, "Sign", "SPORE MOON · SPORE HAZE", Vector3(3.2, 2.2, 9.5), Color(0.95, 0.9, 0.45))
+	# Zone edges (x -12..12, z -8.5..18.75) and a few rocks to walk around.
+	var b := _node(moon, "Blockers")
+	var rock := _std(Color(0.2, 0.16, 0.22), Color(0, 0, 0), 0.0, 1.0)
+	_box(b, "West", Vector3(-13.5, 0.7, 5.0), Vector3(3, 1.4, 28), rock)
+	_box(b, "East", Vector3(13.5, 0.7, 5.0), Vector3(3, 1.4, 28), rock)
+	_box(b, "North", Vector3(0, 0.7, -10.0), Vector3(30, 1.4, 3), rock)
+	_box(b, "SouthEdge", Vector3(0, 0.7, 18.75), Vector3(24, 1.4, 0.5), null, true, false)
+	_box(b, "RockW", Vector3(-6.0, 0.6, 4.5), Vector3(2.0, 1.2, 1.6), rock)
+	_box(b, "RockE", Vector3(6.5, 0.7, 1.0), Vector3(2.4, 1.4, 2.0), rock)
+	_box(b, "RockN", Vector3(-2.8, 0.5, -3.5), Vector3(1.6, 1.0, 1.4), rock)
+	# Local resource: spore crystals (cyan ore sprite, tinted; placeholder art).
+	var ores := _node(moon, "Ores")
+	for o in [["spore_a", Vector3(-7.5, 0, -2.0)], ["spore_b", Vector3(6.5, 0, -4.5)], ["spore_c", Vector3(1.5, 0, -6.5)]]:
+		var n := OreNode.new()
+		n.name = o[0]
+		n.target_id = o[0]
+		n.item_id = "ore_spore"
+		n.ore_label = "spore crystal"
+		n.tint = Color(1.0, 0.95, 0.4)
+		n.kind = "ore"
+		n.needs_facing = true
+		n.range_m = 1.8
+		n.position = o[1]
+		n.add_to_group("ore_nodes", true)
+		ores.add_child(n)
+		_sprite_prop(n, "Prop", "res://assets/sprites/starlit_1b/ore_cyan.png", Vector3(0, 0, -0.1), 0.0025)
+		_shadow(n, Vector3(0, 0, -0.1), 0.65, 0.45)
+		_omni(n, "Glow", Vector3(0, 0.7, 0.2), Color(0.95, 0.9, 0.35), 1.0, 3.5)
+		_cylinder_body(n, "Body", Vector3(0, 0, -0.2), 0.45, 0.9)
 
 
 func _markers() -> void:

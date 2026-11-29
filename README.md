@@ -1,4 +1,6 @@
-# STARLiT · Phase 2A (บนดาวป่า 1B + 1A greybox)
+# STARLiT · Phase 2B (Star Map + ดาวที่สอง บนฐาน 2A/1B + 1A greybox)
+
+**Phase 2B** (ต่อจาก 2A): คอนโซล **STAR MAP** ในยาน บินไป **Spore moon** (โซนชั่วคราวหนึ่งโซน) แล้วบินกลับดาวป่า กฎบรรยากาศ **spore haze** (Emberling ลงไม่ได้ถ้าไม่มีอุปกรณ์ แต่ผู้เล่นลงสำรวจคนเดียวได้ และ Lumen แบบ Work ผลิตเซลล์ต่อ) ทรัพยากรท้องถิ่น **Spore crystal** สูตร **Spore rebreather** ที่ Pet pad และ **SaveV3** ที่เปิด SaveV1/SaveV2 ได้ ดูส่วน [Phase 2B](#phase-2b)
 
 **Phase 2A** (ต่อจาก 1B ในฉากเดิม): รังตัวแม่ทางตะวันตกของลานแร่ม่วง บอส Brood Mother ไข่ Ember ตู้ฟักบนยาน สัตว์ใหม่ **Emberling** ที่ใช้สกิล **Ember burn (X)** เผากอหนามถาวร XP/อัปสกิล ไข่สุ่มพร้อม Pity/Shard, Critical 25 วินาที (Standard ฟื้นบนยาน · Hardcore ตายถาวร) และ **SaveV2** ที่เปิดเซฟ SaveV1 ของ 1B ได้ ดูส่วน [Phase 2A](#phase-2a) · แผน 2B/2C: [docs/PLAN-2B-2C.md](docs/PLAN-2B-2C.md)
 
@@ -14,6 +16,35 @@
 | ฉากหลัก (F5) | `res://scenes/world/forest_landing.tscn` (1B) |
 | ฉากทดสอบ 1A | `res://scenes/prototype/greybox_1a.tscn` (เปิดแล้วกด F6 Run Current Scene) |
 | หน่วย | แกน Y ขึ้น, พื้น XZ, 1 unit = 1 m |
+
+## Phase 2B
+
+### เล่นลูปใหม่
+1. ในยาน เดินไป **STAR MAP** (ผนังซ้ายระหว่าง Battery station กับ Clone bay) กด **E** เปิดแผนที่ · **A/D** เลือกดาว · **E** บิน · **Esc** ปิด
+2. แผนที่บอกก่อนบินว่าคู่หูแต่ละตัวจะทำอะไรที่ดาวปลายทาง เช่น "Emberling cannot breathe spore haze without a Spore rebreather: it waits aboard. You can still land and explore alone" และ "Lumen (WORK) stays on the ship and keeps making battery cells"
+3. บินแล้วยานอยู่ที่เดิม ภายนอกเปลี่ยนเป็น Spore moon ลงไปคนเดียว ขุด **Spore crystal** (3 จุด จุดละ 2) ด้วย E
+4. กลับยาน ที่ **PET PAD** กด **C** คราฟต์ **Spore rebreather** (Spore crystal 2 + Battery cell 1) กด **C** อีกครั้งเพื่อใส่ให้ Emberling แล้วสั่ง Emberling Follow ที่ตู้ฟัก (E) → Emberling ลงดาวได้
+5. Star Map → Verdant moon บินกลับ ความคืบหน้าบนดาวป่า (แร่ หนามที่เผา รัง เที่ยว คลัง) อยู่ครบ
+
+### กติกา 2B (`content_1b.json`: Planet `spore_moon`, Item `ore_spore`/`spore_rebreather`, Station `pet_pad`, Recipe `craft_rebreather`, PetGear `spore_rebreather` · `tuning_1b.json`: `ore_nodes.spore_*`, `phase2b`)
+| เรื่อง | กติกา |
+|---|---|
+| บิน | ต้องอยู่บนยาน · ห้ามบินถ้ามี Beacon, Pod ของ Lumen/Emberling หรือ Emberling Critical ค้างที่ดาวนี้ · เที่ยวป่าที่ยังไม่จบถูกปิด (ของในกระเป๋าไม่หาย) |
+| บรรยากาศ | สัตว์ลงดาวได้เมื่อ `compatible_environments` มีสภาพอากาศของดาว หรือ PetGear ที่ใส่อยู่รองรับ (`ContentDB.can_breathe`) · ตัวที่หายใจไม่ได้และกำลัง Follow จะพักบนยานเมื่อบิน · สั่ง Follow บนดาวที่หายใจไม่ได้ถูกปฏิเสธ · ผู้เล่นลงได้เสมอ |
+| Lumen | Lumen ไม่มีช่องอุปกรณ์ใน 2B: บน Spore moon ทำ Work ได้ (สถานีผลิตต่อระหว่างสำรวจ) แต่ Follow ไม่ได้ |
+| เที่ยว/รัง | เที่ยว (trip) และการเกิดใหม่ของบอสนับเฉพาะดาวป่า |
+| SaveV3 | `save_version: 3` = SaveV2 + บล็อก `phase2b` (`travels`, `visited`) · `planet_id` เป็นดาวปัจจุบัน · `phase2a.pets[].gear_id` เก็บอุปกรณ์ · เปิด SaveV1/V2 ได้ (เริ่มที่ดาวป่า, เก็บไฟล์เดิมเป็น `.bak`) · ปฏิเสธ: V1/V2 อยู่ดาวอื่นหรือมี `phase2b`, V3 ไม่มี `phase2b`, สัตว์ Follow บนดาวที่หายใจไม่ได้, Beacon ต่างดาว ฯลฯ ไฟล์ที่ไม่ผ่านไม่ถูกแก้ |
+
+### โครงสร้าง 2B
+```text
+scripts/game/phase2b_state.gd        กติกา 2B (ไม่มีโหนด) — state.p2b: travel_check/travel, rebreather, objective
+scripts/world/phase2b_controller.gd  สลับโซน, Star Map UI, Pet pad C, HUD (เรียกจาก ForestLanding)
+tools/build_forest_landing.gd        _phase2b(): คอนโซล Level/Ship/Cockpit + โหนดราก SporeMoon (ซ่อน/ปิดไว้)
+tests/unit/test_2b_rules.gd · tests/unit/test_save_v3.gd · tests/integration/test_phase2b_scene.gd
+tests/fixtures/saves/save_v2_from_2a.json   SaveV2 จริงที่เขียนโดยโค้ด 2A (929b454) มี Emberling แล้ว
+tests/web/web_playthrough_2b.mjs
+```
+**ฉากชั่วคราว:** Spore moon อยู่ในไฟล์ฉากเดียวกัน (`SporeMoon` ระดับราก) ตอนบินจะซ่อน/ปิดโหนดของป่า (collider ออกจาก physics) แล้วเปิดโซน moon รอบยานลำเดิม ทางเดินคลิกขวาใช้ navmesh แยกต่อโซน การแยกฉากจริง (`ship_builder` + `planet_landing.gd`) ยังอยู่ในแผน ของใหม่เป็น primitive/สี/ป้ายใต้ `Visual` (Spore crystal ใช้สไปรต์แร่ cyan ย้อมสี) ผลทดสอบ: [docs/TESTING-2B.md](docs/TESTING-2B.md)
 
 ## Phase 2A
 
@@ -187,6 +218,6 @@ godot --headless --path . --export-release "Windows Desktop" build/windows/STARL
 
 ## ขอบเขต
 
-1B ส่งมอบวงจรเดโม: ดาวป่าหนึ่งโซน ยาน สัตว์หนึ่งตัว สองแร่ Standard recovery และ SaveV1 · 2A เพิ่มรัง ไข่ ตู้ฟัก Emberling Critical/Hardcore และ SaveV2 · อุปกรณ์หายใจ/ดาวที่สอง (2B) และค่าย NPC (2C) อยู่ใน [docs/PLAN-2B-2C.md](docs/PLAN-2B-2C.md)
+1B ส่งมอบวงจรเดโม: ดาวป่าหนึ่งโซน ยาน สัตว์หนึ่งตัว สองแร่ Standard recovery และ SaveV1 · 2A เพิ่มรัง ไข่ ตู้ฟัก Emberling Critical/Hardcore และ SaveV2 · 2B เพิ่ม Star Map, Spore moon (โซนชั่วคราว), กฎ spore haze, Spore crystal, Spore rebreather และ SaveV3 · ค่าย NPC (2C) ยังพักไว้ตาม [docs/PLAN-2B-2C.md](docs/PLAN-2B-2C.md)
 
 เฟส 1A คือห้องฝึก ตัวละคร เป้าฝึก และการต่อสู้ขั้นต้นเท่านั้น ยาน สัตว์ Follow/Work คลังแร่ Beacon และ SaveV1 อยู่ในเฟส 1B ตาม [docs/STARLiT-Claude-Code-Kit-TH.md](docs/STARLiT-Claude-Code-Kit-TH.md)

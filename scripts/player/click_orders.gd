@@ -2,6 +2,8 @@ class_name ClickOrders
 extends Node3D
 ## Phase 1B click orders. Navigation uses the same static collision geometry
 ## as movement, with separate cached meshes for the open and closed gate.
+## Phase 2B: on another planet zone the mesh is baked from the nodes in group
+## "nav_<zone>" (shared ground, ship, that zone) and cached per zone.
 
 const ARRIVAL := 0.32
 const ATTACK_RANGE := 7.0
@@ -11,6 +13,8 @@ const TEX_TARGET_BRACKETS := preload("res://assets/sprites/polish_1b/ship-fx/tar
 
 var level: Node3D
 var gate: ShortcutGate
+## "forest" or another planet id (Phase 2B zone swap).
+var zone := "forest"
 var destination := Vector3.ZERO
 var target: PrototypeEnemy
 var _map := RID()
@@ -19,7 +23,7 @@ var _ramp_link := RID()
 var ramp_start := Vector3.ZERO
 var ramp_end := Vector3.ZERO
 var _meshes: Dictionary = {}
-var _map_open: Variant = null
+var _map_key := ""
 var _map_iteration_before_change := 0
 var _queued := false
 var _path := PackedVector3Array()
@@ -127,15 +131,24 @@ func aim_target() -> Vector3:
 	return target.global_position + Vector3.UP * 0.65
 
 
+func _nav_key() -> String:
+	if zone != "forest":
+		return zone
+	return "forest_open" if gate.is_open else "forest_closed"
+
+
 func _update_map() -> bool:
-	var open := gate.is_open
-	if _map_open == open:
+	var key := _nav_key()
+	if _map_key == key:
 		return false
 	# The physics shape's deferred visibility must agree with the gate state.
-	if gate.blocker.disabled != open:
+	if zone == "forest" and gate.blocker.disabled != gate.is_open:
 		return false
-	if not _meshes.has(open):
+	if not _meshes.has(key):
 		var mesh := NavigationMesh.new()
+		if zone != "forest":
+			mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+			mesh.geometry_source_group_name = StringName("nav_" + zone)
 		mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 		mesh.geometry_collision_mask = ShotResolver.LAYER_WORLD
 		mesh.agent_radius = 0.5
@@ -146,12 +159,12 @@ func _update_map() -> bool:
 		var data := NavigationMeshSourceGeometryData3D.new()
 		NavigationServer3D.parse_source_geometry_data(mesh, data, level)
 		NavigationServer3D.bake_from_source_geometry_data(mesh, data)
-		_meshes[open] = mesh
+		_meshes[key] = mesh
 	# Wait for a new server iteration before querying the replacement mesh.
 	_map_iteration_before_change = NavigationServer3D.map_get_iteration_id(_map)
-	NavigationServer3D.region_set_navigation_mesh(_region, _meshes[open])
+	NavigationServer3D.region_set_navigation_mesh(_region, _meshes[key])
 	NavigationServer3D.map_force_update(_map)
-	_map_open = open
+	_map_key = key
 	return true
 
 
@@ -162,7 +175,7 @@ func desired_direction(from: Vector3, delta: float, has_attack_line: bool) -> Ve
 		return Vector3.ZERO
 	if _update_map():
 		_queued = true
-	if _map_open != gate.is_open or NavigationServer3D.map_get_iteration_id(_map) == _map_iteration_before_change:
+	if _map_key != _nav_key() or NavigationServer3D.map_get_iteration_id(_map) == _map_iteration_before_change:
 		return Vector3.ZERO
 	if is_instance_valid(target):
 		if in_attack_range(from) and has_attack_line:

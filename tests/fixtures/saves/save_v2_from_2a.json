@@ -1,0 +1,115 @@
+{
+	"bag": [
+		{
+			"count": 3,
+			"item_id": "battery"
+		}
+	],
+	"beacon": null,
+	"checkpoint_position": [
+		0.0,
+		0.45,
+		15.3
+	],
+	"deaths": 0,
+	"game_time_ms": 85000,
+	"location": "ship",
+	"locker": [
+		{
+			"count": 1,
+			"item_id": "ore_violet"
+		},
+		{
+			"count": 2,
+			"item_id": "ore_cyan"
+		}
+	],
+	"ore_nodes": {
+		"cyan_detour_a": 2,
+		"cyan_landing_a": 0,
+		"cyan_landing_b": 2,
+		"violet_field_a": 1,
+		"violet_field_b": 2
+	},
+	"pet": {
+		"creature_id": "glow_pet",
+		"instance_id": "lumen_01",
+		"pod_position": null,
+		"released_pod_position": null,
+		"status": "working"
+	},
+	"phase2a": {
+		"cleared_thorns": [
+			"ThornsSouth"
+		],
+		"difficulty": "standard",
+		"ground_drop": null,
+		"hatched_total": 1,
+		"incubator": {
+			"boosted": false,
+			"egg_id": "",
+			"remaining_ms": 0,
+			"trait_id": ""
+		},
+		"nest": {
+			"boss_alive": false,
+			"clears": 1,
+			"eggs_dropped": 1,
+			"id": "brood_nest",
+			"misses": 0
+		},
+		"pets": [
+			{
+				"creature_id": "ember_beetle",
+				"gear_id": null,
+				"hp": 6,
+				"incident": null,
+				"instance_id": "ember_01",
+				"level": 1,
+				"skill_levels": {
+					"ember_burn": 1
+				},
+				"status": "following",
+				"xp": 10
+			}
+		],
+		"rng_state": "2140685694337527860",
+		"traits": {
+			"ember_01": "ember_red"
+		}
+	},
+	"planet_id": "forest_planet",
+	"player": {
+		"flashlight_charge_s": 12.0,
+		"flashlight_on": false,
+		"hp": 5,
+		"max_hp": 5,
+		"tools": [
+			"mining_tool",
+			"flashlight"
+		]
+	},
+	"save_version": 2,
+	"scene_id": "forest_landing",
+	"shortcut_open": false,
+	"station": {
+		"running": true,
+		"station_id": "battery_station",
+		"stored": 0,
+		"time_left_ms": 8000
+	},
+	"trip": {
+		"active": true,
+		"role": "work",
+		"routes": [],
+		"started_ms": 30000
+	},
+	"trips": [
+		{
+			"duration_ms": 30000,
+			"role": "follow",
+			"routes": [],
+			"violet": 1
+		}
+	]
+}

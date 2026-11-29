@@ -15,6 +15,13 @@
 
 ## Phase 2B · Star Map, ดาวที่สอง, บรรยากาศ, เครื่องช่วยหายใจสัตว์
 
+> **สถานะ (branch `claude/starlit-phase-2b`):** ทำแล้วแบบ "ฉากชั่วคราว" ตามที่ผู้ใช้สั่ง ต่างจากแผนเดิมดังนี้
+> - ดาวที่สองเป็นโซน `SporeMoon` ในฉากเดียวกัน สลับรอบยานลำเดิม ยังไม่ได้แยก `ship_builder`/`planet_landing.gd` (งานข้อ 2B-1 ยังค้าง)
+> - ไม่บล็อกการบินเพราะสัตว์: ตัวที่หายใจไม่ได้จะพักบนยาน ผู้เล่นลงคนเดียวได้ (บล็อกเฉพาะ Beacon/Pod/Critical ค้าง และต้องอยู่บนยาน)
+> - สูตร rebreather ใช้ทรัพยากรท้องถิ่น: Spore crystal 2 + Battery cell 1 ที่ Pet pad (station kind `craft`)
+> - Lumen ยังอยู่ในบล็อก `pet` ของ SaveV1 (ไม่ย้ายเป็น PetInstance): Work ได้ทุกดาว Follow ได้เฉพาะดาวป่า
+> - SaveV3 = SaveV2 + `phase2b` (`travels`, `visited`) ข้อมูลรายดาวอยู่ใน state เดิม (ore id ไม่ซ้ำกันข้ามดาว) ยังไม่ได้ย้ายเป็น `planets: {...}`
+
 ### ขอบเขต
 - **Cockpit + Star Map** บนยาน: คอนโซลใหม่ฝั่งตะวันออกของห้อง (ราว x 2.8, z 15.2 ระหว่าง Cargo กับ Pet pad ต้องเว้นทางเดินจาก PAD/LOCKER ที่เทสต์ 1B ใช้) `Interactable` kind `star_map`
 - **ดาวที่สองหนึ่งโซน**: `spore_moon` (biome สปอร์/หมอก) environment `spore_haze` ขนาดโซน ~30×24 m มีแร่ชนิดใหม่ 1 ชนิดที่ใช้คราฟต์อุปกรณ์

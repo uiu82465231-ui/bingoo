@@ -297,6 +297,8 @@ func set_ember_follow(on: bool, on_ship: bool, lumen_following: bool) -> String:
 		return "Pets can only be assigned on the ship"
 	if on and lumen_following:
 		return "Lumen is following. Only one companion goes out: set Lumen to Work first"
+	if on and host != null and not db.can_breathe(String(ember().creature_id), ember().gear_id, host.planet_id):
+		return "Emberling cannot breathe %s here: fit a Spore rebreather first (pet pad, C)" % host.p2b.env_name(host.planet_id)
 	ember().status = STATUS_FOLLOWING if on else STATUS_SHIP
 	return ""
 
@@ -593,8 +595,8 @@ func _validate_pet(p: Variant, save_difficulty: String) -> PackedStringArray:
 		errs.append("pet xp does not match level")
 	if not _is_int(p.hp) or int(p.hp) < 0 or int(p.hp) > int(c.get("max_hp", 6)):
 		errs.append("pet hp invalid")
-	if p.gear_id != null:
-		errs.append("pet gear is phase 2")
+	if p.gear_id != null and (not p.gear_id is String or db.pet_gear(p.gear_id).is_empty()):
+		errs.append("pet gear unknown")
 	if not PET_STATUSES.has(p.status):
 		errs.append("pet status invalid")
 	if not p.skill_levels is Dictionary or p.skill_levels.size() != 1 or not _is_int(p.skill_levels.get(skill_id)) \

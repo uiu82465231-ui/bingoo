@@ -1,6 +1,6 @@
 class_name SaveService
 extends RefCounted
-## SaveV2 (reads SaveV1) in user://. One JSON snapshot per file.
+## SaveV3 (reads SaveV1 and SaveV2) in user://. One JSON snapshot per file.
 ##
 ## Web commits the same JSON synchronously to localStorage and can read old
 ## user:// snapshots. Native writes are atomic: the new snapshot goes to "<path>.tmp", the previous file
@@ -8,9 +8,12 @@ extends RefCounted
 ## fails to parse, has an unknown save_version or fails validation is reported
 ## and never modified or overwritten by a load.
 
-## SaveV2 = the SaveV1 body + a "phase2a" block. SaveV1 files still load
-## (Phase 2A starts fresh) and are rewritten as SaveV2 on the next save.
-const SAVE_VERSION := 2
+## SaveV2 = the SaveV1 body + a "phase2a" block. SaveV3 = SaveV2 + a
+## "phase2b" block (travel history); its planet_id may be any known planet,
+## and Emberling's gear_id may hold pet gear. SaveV1/V2 files still load
+## (later phases start fresh, on the home planet) and are rewritten as SaveV3
+## on the next save.
+const SAVE_VERSION := 3
 const MIN_SAVE_VERSION := 1
 const DEFAULT_PATH := "user://starlit_1b_save.json"
 const SCENE_ID := "forest_landing"
@@ -62,6 +65,7 @@ func snapshot(state: GameState1B) -> Dictionary:
 	body["scene_id"] = SCENE_ID
 	body["planet_id"] = state.planet_id
 	body["phase2a"] = state.p2.to_dict()
+	body["phase2b"] = state.p2b.to_dict()
 	return body
 
 
@@ -146,18 +150,20 @@ func read() -> Dictionary:
 		_fail(Status.CORRUPT, "save is not valid JSON (line %d: %s)" % [json.get_error_line(), json.get_error_message()])
 		return {"status": Status.CORRUPT, "data": {}}
 	var data: Dictionary = json.data
-	if data.get("save_version") == 1 and data.has("phase2a"):
-		_fail(Status.INVALID, "SaveV1 cannot carry a phase2a block")
-		return {"status": Status.INVALID, "data": {}}
 	var v = data.get("save_version")
+	if (v == 1 and data.has("phase2a")) or ((v == 1 or v == 2) and data.has("phase2b")):
+		_fail(Status.INVALID, "SaveV%s cannot carry a later phase block" % v)
+		return {"status": Status.INVALID, "data": {}}
 	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
 		_fail(Status.CORRUPT, "save_version missing")
 		return {"status": Status.CORRUPT, "data": {}}
-	if v != MIN_SAVE_VERSION and v != SAVE_VERSION:   # 1 or 2 exactly (1.5, 3 -> unsupported)
+	if float(int(v)) != float(v) or int(v) < MIN_SAVE_VERSION or int(v) > SAVE_VERSION:   # 1, 2 or 3 exactly (1.5, 4 -> unsupported)
 		_fail(Status.UNSUPPORTED_VERSION, "save_version %s is not supported (expected %d..%d)" % [v, MIN_SAVE_VERSION, SAVE_VERSION])
 		return {"status": Status.UNSUPPORTED_VERSION, "data": {}}
+	# Phase 2B: the second planet is a temporary zone of the same scene.
+	var planets := ["forest_planet", "spore_moon"] if int(v) == SAVE_VERSION else ["forest_planet"]
 	if (not data.get("scene_id") is String or data.scene_id != SCENE_ID
-			or not data.get("planet_id") is String or data.planet_id != "forest_planet"):
+			or not data.get("planet_id") is String or not planets.has(data.planet_id)):
 		_fail(Status.INVALID, "unknown scene or planet")
 		return {"status": Status.INVALID, "data": {}}
 	last_status = Status.OK

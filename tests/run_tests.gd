@@ -17,6 +17,9 @@ const SUITES := [
 	"res://tests/unit/test_2a_rules.gd",
 	"res://tests/unit/test_save_v2.gd",
 	"res://tests/integration/test_phase2a_scene.gd",
+	"res://tests/unit/test_2b_rules.gd",
+	"res://tests/unit/test_save_v3.gd",
+	"res://tests/integration/test_phase2b_scene.gd",
 ]
 
 var passed := 0

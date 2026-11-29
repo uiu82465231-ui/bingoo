@@ -5,6 +5,9 @@ extends Interactable
 
 @export var item_id := "ore_cyan"
 @export var glow_color := Color(0.3, 1.0, 0.9)
+## Phase 2B: placeholder tint (spore crystal reuses the cyan sprite) and name.
+@export var tint := Color.WHITE
+@export var ore_label := ""
 
 @onready var prop: ForestProp = $Prop
 @onready var glow: OmniLight3D = $Glow
@@ -19,7 +22,8 @@ func _ready() -> void:
 func show_charges(charges: int) -> void:
 	enabled = charges > 0
 	if prop and prop.sprite:
-		prop.sprite.modulate = Color(1, 1, 1, 1) if charges > 0 else Color(0.35, 0.35, 0.4, 1)
+		prop.sprite.modulate = tint if charges > 0 else Color(0.35, 0.35, 0.4, 1)
 	if glow:
 		glow.visible = charges > 0
-	prompt = "Mine %s (%d left)" % ["violet ore" if item_id == "ore_violet" else "cyan ore", charges]
+	var label := ore_label if ore_label != "" else ("violet ore" if item_id == "ore_violet" else "cyan ore")
+	prompt = "Mine %s (%d left)" % [label, charges]

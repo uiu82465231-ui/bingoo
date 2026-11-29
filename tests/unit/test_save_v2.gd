@@ -49,13 +49,24 @@ func _migrate_v1(t) -> void:
 	var round_trip := s.to_dict()
 	var same := true
 	for k in round_trip:
+		if k == "ore_nodes":
+			# Phase 2B adds the Spore moon nodes; V1's own nodes keep their charges.
+			var ok := true
+			for nid in v1.ore_nodes:
+				ok = ok and int(round_trip.ore_nodes.get(nid, -1)) == int(v1.ore_nodes[nid])
+			for nid in round_trip.ore_nodes:
+				if not v1.ore_nodes.has(nid):
+					ok = ok and String(nid).begins_with("spore_") and int(round_trip.ore_nodes[nid]) == int(s.db.ore_node(nid).charges)
+			same = same and ok
+			t.check(ok, "V1 ore nodes kept, new Spore moon nodes start full", str(round_trip.ore_nodes))
+			continue
 		if _canon(round_trip[k]) != _canon(v1.get(k)):
 			same = false
 			t.check(false, "V1 field %s unchanged" % k, "%s vs %s" % [round_trip[k], v1.get(k)])
 	t.check(same, "every SaveV1 field round-trips unchanged")
 	t.check(svc.save(s), "next save writes", svc.last_error)
 	var v2: Dictionary = svc.read().data
-	t.check(int(v2.save_version) == 2 and v2.has("phase2a"), "rewritten as SaveV2 with a phase2a block")
+	t.check(int(v2.save_version) == SaveService.SAVE_VERSION and v2.has("phase2a"), "rewritten as the current save (V%d) with a phase2a block" % SaveService.SAVE_VERSION)
 	t.check(FileAccess.get_file_as_string(path + ".bak") == v1_text, "the original SaveV1 text is kept as .bak")
 	var again := GameState1B.new()
 	t.check(svc.load_into(again) == SaveService.Status.OK and JSON.stringify(again.to_dict()) == JSON.stringify(s.to_dict())

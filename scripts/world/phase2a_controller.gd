@@ -212,7 +212,7 @@ func tick(delta: float, events: Dictionary) -> void:
 	var lost := String(events.get("critical_expired", ""))
 	if lost != "":
 		_announce_lost(lost, "timeout")
-	if boss and is_instance_valid(boss):
+	if boss and is_instance_valid(boss) and boss.can_process():
 		boss.ai_enabled = boss_ai and host.enemy.ai_enabled and p2().nest.boss_alive
 		_tick_boss_vs_pet()
 		if boss.state == PrototypeEnemy.State.DOWN:
@@ -284,7 +284,7 @@ func use_skill() -> void:
 			if p2().cleared_thorns.has(id):
 				continue
 			var patch := host.get_node_or_null("Level/Detour/%s" % id) as ThornPatch
-			if patch == null:
+			if patch == null or not patch.can_process():
 				continue
 			var d := _distance_to_patch(patch, ember.global_position)
 			if d <= p2().skill_range() and d < best:

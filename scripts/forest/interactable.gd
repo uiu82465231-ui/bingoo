@@ -21,7 +21,8 @@ func _ready() -> void:
 
 
 func can_use_from(pos: Vector3, facing: Vector3) -> bool:
-	if not enabled or not is_inside_tree():
+	# A disabled zone (Phase 2B: the planet you are not on) is not usable.
+	if not enabled or not is_inside_tree() or not can_process():
 		return false
 	var d := global_position - pos
 	if absf(d.y) > max_height_diff:

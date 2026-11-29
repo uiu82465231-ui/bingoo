@@ -1,6 +1,6 @@
 class_name ContentDB
 extends RefCounted
-## Phase 1B + 2A content definitions (data/definitions/content_1b.json, shaped by
+## Phase 1B + 2A + 2B content definitions (data/definitions/content_1b.json, shaped by
 ## the Kit's content.schema.json) plus gameplay tuning (tuning_1b.json).
 ## Runtime checks mirror the schema rules that matter in game: required
 ## fields, enums, stable ID pattern, unique IDs and cross references.
@@ -17,6 +17,7 @@ const REQUIRED := {
 	"pet_skills": ["id", "name", "role", "max_level", "cooldown_ms"],
 	"planets": ["id", "name", "environment_id", "biome_id", "landing_scene", "nests"],
 	"eggs": ["id", "creature_id", "hatch_ms", "variants"],
+	"pet_gear": ["id", "recipe_id", "supported_environments"],
 }
 const ENUMS := {
 	"items.kind": ["resource", "tool", "consumable"],
@@ -123,6 +124,33 @@ func nest(planet_id: String, nest_id: String) -> Dictionary:
 	return {}
 
 
+func has_planet(id: String) -> bool:
+	return _by_id.get("planets", {}).has(id)
+
+
+func planet(id: String) -> Dictionary:
+	return _by_id.get("planets", {}).get(id, {})
+
+
+func planet_ids() -> Array:
+	return _by_id.get("planets", {}).keys()
+
+
+func pet_gear(id: String) -> Dictionary:
+	return _by_id.get("pet_gear", {}).get(id, {})
+
+
+## Kit atmosphere rule: a creature can go out on a planet when the planet's
+## environment is one it breathes, or its fitted gear supports it.
+func can_breathe(creature_id: String, gear_id: Variant, planet_id: String) -> bool:
+	var env := String(planet(planet_id).get("environment_id", ""))
+	if env == "":
+		return false
+	if creature(creature_id).get("compatible_environments", []).has(env):
+		return true
+	return gear_id is String and pet_gear(gear_id).get("supported_environments", []).has(env)
+
+
 func has_ore_node(id: String) -> bool:
 	return tuning.get("ore_nodes", {}).has(id)
 
@@ -207,6 +235,18 @@ func validate() -> void:
 				errors.append("planet %s nest references unknown egg" % pl.get("id"))
 			elif float(n.get("drop_probability", -1)) < 0.0 or float(n.get("drop_probability", -1)) > 1.0:
 				errors.append("planet %s nest drop_probability outside 0..1" % pl.get("id"))
+	# Phase 2B: pet gear is crafted by a recipe that outputs the gear item.
+	for g in content.get("pet_gear", []):
+		var r := recipe(String(g.get("recipe_id", "")))
+		if r.is_empty():
+			errors.append("pet gear %s uses unknown recipe" % g.get("id"))
+		elif String(r.get("output", {}).get("item_id", "")) != String(g.get("id", "")):
+			errors.append("pet gear %s recipe does not make it" % g.get("id"))
+		if not has_item(String(g.get("id", ""))):
+			errors.append("pet gear %s has no item" % g.get("id"))
+		var envs = g.get("supported_environments", [])
+		if not envs is Array or envs.is_empty():
+			errors.append("pet gear %s supports no environment" % g.get("id"))
 	# Tuning cross references.
 	if not tuning.is_empty():
 		if not has_station(String(tune("station.id", ""))):
