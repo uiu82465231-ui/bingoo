@@ -124,6 +124,7 @@ const SHIP_OUT = [[0.3, 14.2], [0, 12.6], [0, 9.5]];
 const HOME = [[0, 9.5], [0, 12.6], [0, 14.0]];
 const PAD = [1.9, 15.65];
 const INCUBATOR = [0.3, 16.1];
+const STATION = [-2.1, 14.7];
 const NEST = [[-3, -8.6], [-6.5, -9.0], [-9.5, -7.6]];
 
 await page.goto(url);
@@ -200,6 +201,19 @@ r = await saveAndReload('after claim');
 check(r.after.p2.ember === 'following' && r.after.p2.hatched_total === 1 && r.after.p2.incubator === 'empty' && r.after.pet === 'working',
   'reload right after K: one Emberling following, Lumen still working', JSON.stringify(r.after.p2));
 
+// Lumen keeps working while Emberling follows: empty the station first, then
+// check production continued while we were out with Emberling.
+await walk([STATION], 'to station');
+await aim('battery_station');
+s = await S();
+if (s.station.stored > 0) {
+  await key('KeyE');
+  await waitFor((s) => s.station.stored === 0, 8000, 'take cells');
+}
+const st0 = await S();
+check(st0.pet === 'working' && st0.station.running && st0.station.stored === 0 && st0.p2.ember === 'following',
+  'Lumen WORK + Emberling FOLLOW together; station emptied before leaving', JSON.stringify({ station: st0.station, ember: st0.p2.ember }));
+
 // Detour: Ember burn on the first thorn patch, then walk through it unlit.
 s = await S();
 if (s.flashlight.on) await key('KeyF');
@@ -208,6 +222,11 @@ await ticks(1.5);
 await key('KeyX');
 s = await waitFor((s) => s.p2.cleared_thorns.includes('ThornsSouth'), 8000, 'burn');
 check(!!s && s.p2.ember_xp === 10, 'X: Ember burn clears ThornsSouth (+10 XP)', JSON.stringify(s?.p2?.cleared_thorns));
+const away = (s?.game_time_s ?? 0) - st0.game_time_s;
+check(!!s && s.pet === 'working' && s.station.running && s.p2.ember === 'following'
+  && (s.station.stored > 0 || s.station.time_left_ms < st0.station.time_left_ms - 1000),
+  'while Emberling burned thorns, Lumen kept the station producing',
+  `${away.toFixed(1)} s away: stored ${st0.station.stored} -> ${s?.station.stored}, next cell ${st0.station.time_left_ms} -> ${s?.station.time_left_ms} ms`);
 await sleep(200);
 await shot('web2a_05_ember_burn');
 const hp = (await S()).hp;
