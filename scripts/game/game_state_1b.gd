@@ -52,6 +52,8 @@ var p2: Phase2AState
 ## Phase 2B state (Star Map travel, atmosphere, rebreather): SaveV3 "phase2b".
 var p2b: Phase2BState
 var camp: ForestCamp
+## Phase 3 forest route (needs, gathered points): SaveV3 "forest_route".
+var route: ForestRoute
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -62,6 +64,7 @@ func _init(p_db: ContentDB = null) -> void:
 func reset_new_game() -> void:
 	p2 = Phase2AState.new(db, self)
 	camp = ForestCamp.new()
+	route = ForestRoute.new(db)
 	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
 	locker = Inventory.new(db, 0)
@@ -108,6 +111,7 @@ func tick(delta: float) -> Dictionary:
 				emptied = true
 	if produced > 0:
 		changed.emit("produced")
+	route.tick(delta)
 	var p2ev := p2.tick(delta)
 	return {"produced": produced, "flashlight_empty": emptied, "auto_cell": auto_cell,
 		"hatch_ready": p2ev.hatch_ready, "critical_expired": p2ev.critical_expired}
@@ -658,6 +662,8 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("only SaveV3 can be away from the home planet")
 	if d.has("forest_camp") and (save_version != 3 or not s.camp.restore(d.forest_camp)):
 		errs.append("invalid forest camp record")
+	if d.has("forest_route") and (save_version != 3 or not s.route.restore(d.forest_route)):
+		errs.append("invalid forest route record")
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -672,7 +678,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self

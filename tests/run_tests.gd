@@ -25,6 +25,8 @@ const SUITES := [
 	"res://tests/integration/test_camp_scene.gd",
 	"res://tests/integration/test_forest_camp.gd",
 	"res://tests/integration/test_phase3_first_planet.gd",
+	"res://tests/unit/test_route_rules.gd",
+	"res://tests/integration/test_forest_route.gd",
 ]
 
 var passed := 0

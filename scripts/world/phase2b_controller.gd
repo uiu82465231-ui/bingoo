@@ -15,7 +15,7 @@ const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 ## Forest-only nodes. Level/Ground keeps its collider (shared floor); only its
 ## tiles swap. The ship, markers and actors stay.
 const FOREST_NODES := ["Level/Paths", "Level/Blockers", "Level/Pond", "Level/Shortcut", "Level/Detour",
-	"Level/ForestCamp", "Level/Ores", "Level/Decor", "Level/Nest", "Level/Ground/Tiles"]
+	"Level/ForestCamp", "Level/ForestRoute", "Level/Ores", "Level/Decor", "Level/Nest", "Level/Ground/Tiles"]
 const MOON_ENV := {"background": Color(0.07, 0.06, 0.08), "ambient": Color(0.62, 0.56, 0.42),
 	"ambient_energy": 0.34, "light": Color(0.95, 0.82, 0.55), "light_energy": 0.3}
 

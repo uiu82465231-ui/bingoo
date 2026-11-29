@@ -53,6 +53,24 @@
       "name": "Spore rebreather",
       "kind": "tool",
       "max_stack": 1
+    },
+    {
+      "id": "fruit_forest",
+      "name": "Forest fruit",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "water_clean",
+      "name": "Clean water",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "trail_ration",
+      "name": "Trail ration",
+      "kind": "consumable",
+      "max_stack": 3
     }
   ],
   "recipes": [
@@ -104,6 +122,25 @@
         "count": 1
       },
       "duration_ms": 0
+    },
+    {
+      "id": "craft_ration",
+      "station_id": "route_camp",
+      "inputs": [
+        {
+          "item_id": "fruit_forest",
+          "count": 1
+        },
+        {
+          "item_id": "water_clean",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "trail_ration",
+        "count": 1
+      },
+      "duration_ms": 0
     }
   ],
   "stations": [
@@ -122,6 +159,12 @@
     {
       "id": "pet_pad",
       "name": "Pet pad",
+      "kind": "craft",
+      "power_per_cycle": 0
+    },
+    {
+      "id": "route_camp",
+      "name": "Lookout camp",
       "kind": "craft",
       "power_per_cycle": 0
     }

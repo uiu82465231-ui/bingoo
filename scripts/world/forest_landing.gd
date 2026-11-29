@@ -65,6 +65,8 @@ var _route_zones: Array[Node3D] = []
 var phase2a: Phase2AController
 ## Phase 2B (Star Map, Spore moon zone, rebreather): see Phase2BController.
 var phase2b: Phase2BController
+## Phase 3 forest route (river glade, swim/climb, supplies): ForestRouteController.
+var forest_route: ForestRouteController
 var _enemy_patrol: Array[Vector3] = []
 
 
@@ -119,6 +121,10 @@ func _ready() -> void:
 	phase2b.name = "Phase2B"
 	add_child(phase2b)
 	phase2b.setup(self)
+	forest_route = ForestRouteController.new()
+	forest_route.name = "ForestRouteCtl"
+	add_child(forest_route)
+	forest_route.setup(self)
 	if load_save_on_start and saver.has_save():
 		_boot_load_pending = true
 	else:
@@ -195,15 +201,21 @@ func load_game(at_boot := false) -> SaveService.Status:
 	if load_status == SaveService.Status.OK:
 		# The checkpoint is checked against the zone of the saved planet.
 		phase2b.set_zone(fresh.planet_id)
-		var recovered := not _supported_checkpoint(fresh.checkpoint_position)
-		if recovered:
+		var recovered := not _supported_checkpoint(fresh.checkpoint_position) \
+			or (fresh.planet_id == Phase2BState.HOME and forest_route.unsafe_checkpoint(fresh.checkpoint_position))
+		var route_safe = forest_route.safe_point_for(fresh.checkpoint_position) if recovered and fresh.planet_id == Phase2BState.HOME else null
+		if route_safe != null:
+			# In the river or on the ladder: nearest safe point, items kept.
+			fresh.checkpoint_position = route_safe
+		elif recovered:
 			fresh.checkpoint_position = spawn.global_position
 			fresh.location = "ship"
 		_conflict_action = ""
 		state = fresh
 		save_locked = false
 		_apply_world()
-		hud.show_toast("Save loaded: unsafe checkpoint, returned to ship" if recovered else "Save loaded", 3.0)
+		hud.show_toast("Save loaded: moved to the nearest safe spot" if route_safe != null
+			else ("Save loaded: unsafe checkpoint, returned to ship" if recovered else "Save loaded"), 3.0)
 	else:
 		_conflict_action = ""
 		save_locked = load_status != SaveService.Status.NO_SAVE
@@ -238,7 +250,8 @@ func _supported_checkpoint(point: Vector3) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(Vector3(point.x, 6, point.z),
 		Vector3(point.x, -1, point.z), ShotResolver.LAYER_WORLD)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return not hit.is_empty() and hit.collider in [$Level/Ground, $Level/Ship/Deck, $Level/Ship/Ramp] and absf(hit.position.y - point.y) <= 0.15
+	return not hit.is_empty() and hit.collider in [$Level/Ground, $Level/Ship/Deck, $Level/Ship/Ramp, $Level/ForestRoute/Cliff] \
+		and absf(hit.position.y - point.y) <= 0.15
 
 
 func _sync_player_into_state() -> void:
@@ -281,6 +294,8 @@ func _apply_world() -> void:
 		phase2a.apply_world()
 	if phase2b:
 		phase2b.apply_world()
+	if forest_route:
+		forest_route.apply_world()
 
 
 # --- Per frame -----------------------------------------------------------
@@ -321,6 +336,7 @@ func _physics_process(delta: float) -> void:
 	_tick_recover(delta)
 	phase2a.tick(delta, ev)
 	phase2b.tick(delta)
+	forest_route.tick(delta)
 	_track_safe_position()
 	if pet.status != state.pet_status:
 		pet.set_status(state.pet_status)
@@ -349,7 +365,7 @@ func _in_box(n: Node3D, p: Vector3) -> bool:
 
 
 func _track_safe_position() -> void:
-	if not player.is_on_floor():
+	if not player.is_on_floor() or player.traverse != "walk":
 		return
 	for t in get_tree().get_nodes_in_group("thorns"):
 		if t.can_process() and (t as ThornPatch).contains(player.global_position):
@@ -638,6 +654,7 @@ func _handle_input() -> void:
 	if _pressed(&"interact"):
 		interact()
 	phase2a.handle_input(_pressed)
+	forest_route.handle_input(_pressed)
 	_sim_actions.clear()
 
 
@@ -646,6 +663,8 @@ func craft_at_station() -> void:
 		return
 	if interact_target and interact_target.kind == "camp_trader":
 		_use_camp("camp_trade")
+		return
+	if forest_route.craft_at_camp():
 		return
 	if phase2b.craft_at_pet_pad():
 		return
@@ -663,7 +682,8 @@ func craft_at_station() -> void:
 
 func _update_interaction() -> void:
 	interact_target = null
-	if mining != null or player.movement_locked:
+	# Swimming and climbing: no E targets (the ladder is used from either end).
+	if mining != null or player.movement_locked or player.traverse != "walk":
 		return
 	var best_d := INF
 	for n in get_tree().get_nodes_in_group("interactables"):
@@ -696,6 +716,9 @@ func _prompt_text() -> String:
 	var p2b_prompt := phase2b.prompt_for(interact_target)
 	if p2b_prompt != "":
 		return p2b_prompt
+	var route_prompt := forest_route.prompt_for(interact_target)
+	if route_prompt != "":
+		return route_prompt
 	match interact_target.kind:
 		"station":
 			var s := state.station
@@ -768,6 +791,8 @@ func interact() -> void:
 	if phase2a.interact(it):
 		return
 	if phase2b.interact(it):
+		return
+	if forest_route.interact(it):
 		return
 	match it.kind:
 		"ore":
@@ -899,6 +924,7 @@ func debug_state() -> Dictionary:
 		"enemy_ai": enemy.ai_enabled,
 		"p2": phase2a.debug(),
 		"p2b": phase2b.debug(),
+		"route": forest_route.debug(),
 		"camp": {"standing": state.camp.standing(), "powered": state.camp.powered, "claimed": state.camp.claimed,
 			"looted": state.camp.looted, "gate_open": ($Level/ForestCamp/Gate/Solid as CollisionShape3D).disabled},
 		"game_time_s": snappedf(state.game_time_ms / 1000.0, 0.1),

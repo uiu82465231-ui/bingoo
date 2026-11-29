@@ -62,6 +62,20 @@ var movement_locked := false
 ## Multiplier on walk speed (1B thorns slow the explorer).
 var speed_scale := 1.0
 
+## Phase 3 traverse. "walk" | "swim" | "climb".
+## Swim: inside a water area the explorer floats at `float_y` (feet level with
+## the banks) and moves at swim_speed; no dash, no shooting, no click orders.
+## Climb: start_climb() moves the explorer along a fixed path over climb_s;
+## input, dash, shooting and click orders are ignored until it ends.
+var traverse := "walk"
+## [{"rect": Rect2 (x, z), "float_y": float}] set by the level.
+var water_areas: Array = []
+var swim_speed := 2.35
+var climb_s := 1.45
+var _climb_points: Array[Vector3] = []
+var _climb_lengths: Array[float] = []
+var _climb_t := 0.0
+
 var use_sim_input := false
 var sim_move := Vector2.ZERO
 var sim_shoot := false
@@ -137,6 +151,21 @@ func _physics_process(delta: float) -> void:
 		_pending_click = null
 	_update_aim()
 
+	if traverse == "climb":
+		# Requests made mid-climb are dropped, not replayed when it ends.
+		_sim_dash_request = false
+		_pending_click = null
+		_step_climb(delta)
+		_update_visual()
+		return
+	var float_y := water_float_y(global_position)
+	traverse = "swim" if not is_nan(float_y) and global_position.y < float_y + 0.8 else "walk"
+	var swimming := traverse == "swim"
+	if swimming:
+		dash.reset()
+		if click_orders:
+			click_orders.cancel()
+
 	var move_input := Vector2.ZERO
 	var want_dash := false
 	var want_shoot := false
@@ -150,9 +179,12 @@ func _physics_process(delta: float) -> void:
 			want_dash = Input.is_action_just_pressed(&"dash")
 			want_shoot = Input.is_action_pressed(&"shoot")
 	_sim_dash_request = false
+	if swimming:
+		want_dash = false
+		want_shoot = false
 
 	_wish = MovementMath.camera_relative(move_input, _camera_basis())
-	if click_orders and not use_sim_input and not is_down and not movement_locked:
+	if click_orders and not use_sim_input and not is_down and not movement_locked and not swimming:
 		if move_input != Vector2.ZERO or want_dash:
 			click_orders.cancel()
 		else:
@@ -166,10 +198,14 @@ func _physics_process(delta: float) -> void:
 		velocity.x = dash.direction.x * dash_speed
 		velocity.z = dash.direction.z * dash_speed
 	else:
-		velocity.x = _wish.x * walk_speed * speed_scale
-		velocity.z = _wish.z * walk_speed * speed_scale
+		var speed := swim_speed if swimming else walk_speed
+		velocity.x = _wish.x * speed * speed_scale
+		velocity.z = _wish.z * speed * speed_scale
 
-	if is_on_floor():
+	if swimming:
+		# Hold the explorer at the surface: feet level with the banks.
+		velocity.y = clampf((float_y - global_position.y) * 9.0, -2.0, 3.0)
+	elif is_on_floor():
 		velocity.y = minf(velocity.y, 0.0)
 	else:
 		velocity.y = maxf(velocity.y - gravity * delta, -max_fall_speed)
@@ -286,6 +322,60 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 	return res
 
 
+## Water float height under `p`, or NAN when not over a water area.
+func water_float_y(p: Vector3) -> float:
+	for w in water_areas:
+		var r: Rect2 = w.rect
+		if r.has_point(Vector2(p.x, p.z)):
+			return float(w.float_y)
+	return NAN
+
+
+## Climb along `points` (world space; first point is where the climb starts).
+## Returns false when not walking or the path is too short.
+func start_climb(points: Array) -> bool:
+	if traverse != "walk" or is_down or points.size() < 2:
+		return false
+	_climb_points.clear()
+	_climb_lengths.clear()
+	for p in points:
+		_climb_points.append(p)
+	for i in range(1, _climb_points.size()):
+		_climb_lengths.append(_climb_points[i - 1].distance_to(_climb_points[i]))
+	_climb_t = 0.0
+	traverse = "climb"
+	velocity = Vector3.ZERO
+	dash.reset()
+	if click_orders:
+		click_orders.cancel()
+	global_position = _climb_points[0]
+	return true
+
+
+func is_climbing() -> bool:
+	return traverse == "climb"
+
+
+func _step_climb(delta: float) -> void:
+	_climb_t = minf(1.0, _climb_t + delta / maxf(climb_s, 0.05))
+	var total := 0.0
+	for l in _climb_lengths:
+		total += l
+	var along := _climb_t * total
+	var pos := _climb_points[-1]
+	for i in _climb_lengths.size():
+		if along <= _climb_lengths[i] or i == _climb_lengths.size() - 1:
+			var f := clampf(along / maxf(_climb_lengths[i], 0.001), 0.0, 1.0)
+			pos = _climb_points[i].lerp(_climb_points[i + 1], f)
+			break
+		along -= _climb_lengths[i]
+	global_position = pos
+	velocity = Vector3.ZERO
+	if _climb_t >= 1.0:
+		traverse = "walk"
+		reset_physics_interpolation()
+
+
 func request_dash() -> void:
 	_sim_dash_request = true
 
@@ -329,6 +419,7 @@ func reset_to(position_: Vector3) -> void:
 		click_orders.cancel()
 	global_position = position_
 	velocity = Vector3.ZERO
+	traverse = "walk"
 	hp = max_hp
 	is_down = false
 	_hit_left = 0.0

@@ -33,6 +33,7 @@ const KEY_ACTIONS := {
 	"pet_skill": [KEY_X],
 	"new_game_hardcore": [KEY_F10],
 	"star_map_close": [KEY_ESCAPE],
+	"eat_ration": [KEY_R],
 }
 
 const MOUSE_ACTIONS := {

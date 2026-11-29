@@ -14,6 +14,14 @@ extends SceneTree
 ## controller swaps in around the same ship when you travel.
 
 const OUT := "res://scenes/world/forest_landing.tscn"
+## Phase 3 forest route: river glade west of the landing (x -20..-8, z 4.5..12.5).
+const GLADE := Rect2(-20.0, 4.5, 12.0, 8.0)
+const RIVER := Rect2(-13.5, 4.5, 2.5, 8.0)          # x -13.5..-11, z 4.5..12.5
+const RIVER_BED_TOP := -1.2
+const WATER_Y := -0.19
+const CLIFF := Rect2(-20.0, 4.5, 3.5, 3.5)           # x -20..-16.5, z 4.5..8
+const CLIFF_TOP := 2.4
+const LADDER_Z := 6.3
 const ShipVisual := preload("res://scripts/forest/ship_visual_builder.gd")
 const SpriteMotionScript := preload("res://scripts/forest/sprite_motion.gd")
 const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
@@ -39,6 +47,7 @@ func _initialize() -> void:
 	_decor(level)
 	_phase2a(level)
 	_phase2b(level)
+	_forest_route(level)
 	_markers()
 	_actors()
 	_own(scene_root, scene_root)
@@ -286,8 +295,38 @@ func _cylinder_body(parent: Node, n: String, pos: Vector3, radius: float, height
 
 # --- layout ----------------------------------------------------------------
 
+## `a` minus `b` as up to four rectangles (XZ).
+static func _rect_minus(a: Rect2, b: Rect2) -> Array:
+	var c := a.intersection(b)
+	if c.size.x <= 0.0 or c.size.y <= 0.0:
+		return [a]
+	var out: Array = []
+	if c.position.x > a.position.x:
+		out.append(Rect2(a.position.x, a.position.y, c.position.x - a.position.x, a.size.y))
+	if c.end.x < a.end.x:
+		out.append(Rect2(c.end.x, a.position.y, a.end.x - c.end.x, a.size.y))
+	if c.position.y > a.position.y:
+		out.append(Rect2(c.position.x, a.position.y, c.size.x, c.position.y - a.position.y))
+	if c.end.y < a.end.y:
+		out.append(Rect2(c.position.x, c.end.y, c.size.x, a.end.y - c.end.y))
+	return out
+
+
 func _ground(level: Node) -> void:
 	var ground := _box(level, "Ground", Vector3(0, -0.5, 1.5), Vector3(42, 1, 34), null)
+	# Phase 3: the river trench is cut out of the floor collider (one body,
+	# several shapes, so checkpoints still resolve to Level/Ground).
+	ground.get_node("CollisionShape3D").free()
+	var gi := 0
+	for r: Rect2 in _rect_minus(Rect2(-21, -15.5, 42, 34), RIVER):
+		var cs := CollisionShape3D.new()
+		cs.name = "CollisionShape3D" if gi == 0 else "Shape%d" % gi
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(r.size.x, 1.0, r.size.y)
+		cs.shape = bs
+		cs.position = Vector3(r.get_center().x, 0.0, r.get_center().y - 1.5)
+		ground.add_child(cs)
+		gi += 1
 	# Visual tiles keep per-object light counts low in the Compatibility renderer.
 	var tiles := _node(ground, "Tiles", Vector3(0, 0.5, -1.5))
 	# Dark skirt beyond the playable zone so the camera never sees the void.
@@ -301,14 +340,18 @@ func _ground(level: Node) -> void:
 	tiles.add_child(skirt)
 	for ix in 6:
 		for iz in 5:
-			var mi := MeshInstance3D.new()
-			mi.name = "Tile_%d_%d" % [ix, iz]
-			var pm := PlaneMesh.new()
-			pm.size = Vector2(7, 6.8)
-			pm.material = mats.ground
-			mi.mesh = pm
-			mi.position = Vector3(-21 + 3.5 + ix * 7, -0.5, -15.5 + 3.4 + iz * 6.8)
-			tiles.add_child(mi)
+			var tile := Rect2(-21 + ix * 7, -15.5 + iz * 6.8, 7, 6.8)
+			var pieces := _rect_minus(tile, RIVER)
+			for pi in pieces.size():
+				var r: Rect2 = pieces[pi]
+				var mi := MeshInstance3D.new()
+				mi.name = "Tile_%d_%d" % [ix, iz] if pieces.size() == 1 else "Tile_%d_%d_%d" % [ix, iz, pi]
+				var pm := PlaneMesh.new()
+				pm.size = r.size
+				pm.material = mats.ground
+				mi.mesh = pm
+				mi.position = Vector3(r.get_center().x, -0.5, r.get_center().y)
+				tiles.add_child(mi)
 	var paths := _node(level, "Paths", Vector3(0, 0.006, 0))
 	for p in [
 		["LandingClearing", Vector3(0.5, 0, 9.25), Vector2(17, 6.5)],
@@ -333,8 +376,13 @@ func _blockers(level: Node) -> void:
 	# Forest walls and the central ridge (colliders unchanged; tops blend into forest_ground shader).
 	# Phase 2A: the west forest is split around the brood nest clearing
 	# (x -15..-8, z -13..-5), which opens onto the violet clearing.
-	_box(b, "WestForest", Vector3(-18.0, 0.7, 1.5), Vector3(6, 1.4, 34), mats.moss)
-	_box(b, "WestForestSouth", Vector3(-11.5, 0.7, 6.75), Vector3(7, 1.4, 23.5), mats.moss)
+	# Phase 3: both west blocks are cut around the river glade (z 4.5..12.5);
+	# a 1 m wall keeps the glade's west edge.
+	_box(b, "WestForest", Vector3(-18.0, 0.7, -5.5), Vector3(6, 1.4, 20), mats.moss)
+	_box(b, "WestForestGladeSouth", Vector3(-18.0, 0.7, 15.5), Vector3(6, 1.4, 6), mats.moss)
+	_box(b, "WestForestGladeWall", Vector3(-20.5, 0.7, 8.5), Vector3(1, 1.4, 8), mats.moss)
+	_box(b, "WestForestSouth", Vector3(-11.5, 0.7, -0.25), Vector3(7, 1.4, 9.5), mats.moss)
+	_box(b, "WestForestSouthGlade", Vector3(-11.5, 0.7, 15.5), Vector3(7, 1.4, 6), mats.moss)
 	_box(b, "WestForestNorth", Vector3(-11.5, 0.7, -14.25), Vector3(7, 1.4, 2.5), mats.moss)
 	_box(b, "EastForest", Vector3(20.25, 0.7, 1.5), Vector3(1.5, 1.4, 34), mats.moss)
 	_box(b, "NorthForest", Vector3(5.75, 0.7, -14.0), Vector3(27.5, 1.4, 3.0), mats.moss)
@@ -346,8 +394,11 @@ func _blockers(level: Node) -> void:
 	top.name = "RidgeMoss"
 	# Seamless mossy ground caps atop perimeter forest walls to soften box silhouettes.
 	for cap in [
-		["WestCap", Vector3(-18.0, 1.41, 1.5), Vector3(6.0, 0.02, 34.0)],
-		["WestSouthCap", Vector3(-11.5, 1.41, 6.75), Vector3(7.0, 0.02, 23.5)],
+		["WestCap", Vector3(-18.0, 1.41, -5.5), Vector3(6.0, 0.02, 20.0)],
+		["WestGladeSouthCap", Vector3(-18.0, 1.41, 15.5), Vector3(6.0, 0.02, 6.0)],
+		["WestGladeWallCap", Vector3(-20.5, 1.41, 8.5), Vector3(1.0, 0.02, 8.0)],
+		["WestSouthCap", Vector3(-11.5, 1.41, -0.25), Vector3(7.0, 0.02, 9.5)],
+		["WestSouthGladeCap", Vector3(-11.5, 1.41, 15.5), Vector3(7.0, 0.02, 6.0)],
 		["WestNorthCap", Vector3(-11.5, 1.41, -14.25), Vector3(7.0, 0.02, 2.5)],
 		["EastCap", Vector3(20.25, 1.41, 1.5), Vector3(1.5, 0.02, 34.0)],
 		["NorthCap", Vector3(5.75, 1.41, -14.0), Vector3(27.5, 0.02, 3.0)],
@@ -1125,6 +1176,8 @@ func _spore_moon() -> void:
 	_box(b, "East", Vector3(13.5, 0.7, 5.0), Vector3(3, 1.4, 28), rock)
 	_box(b, "North", Vector3(0, 0.7, -10.0), Vector3(30, 1.4, 3), rock)
 	_box(b, "SouthEdge", Vector3(0, 0.7, 18.75), Vector3(24, 1.4, 0.5), null, true, false)
+	# The forest river trench is cut out of the shared ground; cover it here.
+	_box(b, "RiverCover", Vector3(RIVER.get_center().x, -0.5, RIVER.get_center().y), Vector3(RIVER.size.x, 1.0, RIVER.size.y), null, true, false)
 	_box(b, "RockW", Vector3(-6.0, 0.6, 4.5), Vector3(2.0, 1.2, 1.6), rock)
 	_box(b, "RockE", Vector3(6.5, 0.7, 1.0), Vector3(2.4, 1.4, 2.0), rock)
 	_box(b, "RockN", Vector3(-2.8, 0.5, -3.5), Vector3(1.6, 1.0, 1.4), rock)
@@ -1147,6 +1200,155 @@ func _spore_moon() -> void:
 		_shadow(n, Vector3(0, 0, -0.1), 0.65, 0.45)
 		_omni(n, "Glow", Vector3(0, 0.7, 0.2), Color(0.95, 0.9, 0.35), 1.0, 3.5)
 		_cylinder_body(n, "Body", Vector3(0, 0, -0.2), 0.45, 0.9)
+
+
+# --- Phase 3: forest route (river glade) ---------------------------------------
+
+func _forest_route(level: Node) -> void:
+	# Decor that stood in the carved glade (inside the old west blocks or on
+	# their east face) goes; the glade gets its own.
+	var decor := level.get_node_or_null("Decor")
+	var removed := 0
+	if decor:
+		for n in decor.get_children():
+			if n is Node3D:
+				var p := (n as Node3D).position
+				if Rect2(-20.6, 4.2, 13.2, 8.6).has_point(Vector2(p.x, p.z)):
+					decor.remove_child(n)
+					n.free()
+					removed += 1
+	print("forest_route: removed %d decor nodes from the glade" % removed)
+	var route := _node(level, "ForestRoute")
+	var vis := _node(route, "Visual")
+	# Trail from the landing into the glade.
+	for t in [["TrailEast", Vector3(-9.5, 0.007, 8.5), Vector2(3.0, 7.6)], ["TrailWest", Vector3(-15.0, 0.007, 10.2), Vector2(3.0, 4.4)]]:
+		var tr := MeshInstance3D.new()
+		tr.name = t[0]
+		var tm := PlaneMesh.new()
+		tm.size = t[2]
+		tm.material = mats.path
+		tr.mesh = tm
+		tr.position = t[1]
+		vis.add_child(tr)
+	# River: bed collider below the surface, water visual (pond shader).
+	var c := RIVER.get_center()
+	_box(route, "RiverBed", Vector3(c.x, RIVER_BED_TOP - 0.25, c.y), Vector3(RIVER.size.x, 0.5, RIVER.size.y), mats.rock)
+	# Straight-banked river surface. Drawn before other transparents so the
+	# swimming explorer's sprite stays on top (the pond shader writes no depth).
+	var wmat := _std(Color(0.08, 0.42, 0.58), Color(0.12, 0.6, 0.7), 0.35, 0.2)
+	wmat.albedo_color.a = 0.82
+	wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wmat.render_priority = -1
+	var water := MeshInstance3D.new()
+	water.name = "Water"
+	var wm := PlaneMesh.new()
+	wm.size = RIVER.size
+	wm.material = wmat
+	water.mesh = wm
+	water.position = Vector3(c.x, WATER_Y, c.y)
+	vis.add_child(water)
+	var ri := 0
+	for z in [5.6, 7.4, 9.3, 11.2]:
+		_decal(vis, "Ripple%d" % ri, "res://assets/sprites/polish_1b/ship-fx/water_ripple.png", Vector3(c.x + (0.4 if ri % 2 == 0 else -0.4), WATER_Y + 0.02, z), Vector2(1.6, 1.6), 0.0, true, 0.4)
+		ri += 1
+	# Glade dressing (existing props) and light: tall trees only on the north
+	# side so they never stand between the camera and the route.
+	var dress := _node(vis, "Dressing")
+	var di := 0
+	for tp in [Vector3(-18.4, 1.4, 3.4), Vector3(-13.6, 1.4, 3.0), Vector3(-9.6, 1.4, 3.5)]:
+		_prop(dress, "Tree%d" % di, "set/canopy_tree", tp, 0.011, di % 2 == 0)
+		di += 1
+	for fx in [-19.2, -15.6, -12.8, -9.2]:
+		_prop(dress, "FernN%d" % di, "forest/fern", Vector3(fx, 0, 4.75), 0.0028, di % 2 == 1)
+		_prop(dress, "FernS%d" % di, "forest/fern", Vector3(fx + 0.6, 0, 12.25), 0.0028, di % 2 == 0)
+		di += 1
+	_prop(dress, "Lantern0", "set/route_lantern", Vector3(-8.4, 0, 8.4), 0.0026)
+	_prop(dress, "Lantern1", "set/route_lantern", Vector3(-16.2, 0, 9.0), 0.0026)
+	_omni(dress, "FruitGlow", Vector3(-9.4, 1.4, 8.5), Color(1.0, 0.7, 0.4), 1.2, 6.0)
+	_omni(dress, "SpringGlow", Vector3(-14.9, 1.2, 10.8), Color(0.45, 0.9, 1.0), 1.1, 5.5)
+	_omni(dress, "RiverGlow", Vector3(c.x, 1.0, c.y), Color(0.35, 0.75, 1.0), 0.8, 6.0)
+	var zone := _node(route, "WaterZone", Vector3(c.x, 0, c.y))
+	zone.set_meta("rect", RIVER)
+	_label(route, "RiverSign", "RIVER · swim across", Vector3(c.x, 1.2, RIVER.end.y - 0.6), Color(0.6, 0.9, 1.0))
+	# Lookout cliff with a ladder on its east face and the craft camp on top.
+	var cc := CLIFF.get_center()
+	var cliff := _box(route, "Cliff", Vector3(cc.x, CLIFF_TOP * 0.5, cc.y), Vector3(CLIFF.size.x, CLIFF_TOP, CLIFF.size.y), mats.rock)
+	var top := MeshInstance3D.new()
+	top.name = "DeckTop"
+	var tpm := PlaneMesh.new()
+	tpm.size = CLIFF.size
+	tpm.material = mats.path
+	top.mesh = tpm
+	top.position = Vector3(0, CLIFF_TOP * 0.5 + 0.006, 0)
+	cliff.add_child(top)
+	# Invisible rails keep the explorer on the deck (the ladder is used with E).
+	var rails := _node(route, "DeckRails")
+	var ry := CLIFF_TOP + 0.5
+	_box(rails, "North", Vector3(cc.x, ry, CLIFF.position.y + 0.1), Vector3(CLIFF.size.x, 1.0, 0.2), null, true, false)
+	_box(rails, "South", Vector3(cc.x, ry, CLIFF.end.y - 0.1), Vector3(CLIFF.size.x, 1.0, 0.2), null, true, false)
+	_box(rails, "West", Vector3(CLIFF.position.x + 0.1, ry, cc.y), Vector3(0.2, 1.0, CLIFF.size.y), null, true, false)
+	# The east rail is closed too: the climb moves the explorer along a fixed
+	# path (no collision), so the ladder needs no opening to walk off through.
+	_box(rails, "East", Vector3(CLIFF.end.x - 0.1, ry, cc.y), Vector3(0.2, 1.0, CLIFF.size.y), null, true, false)
+	for rp in [Vector3(cc.x, CLIFF_TOP + 0.35, CLIFF.position.y + 0.1), Vector3(cc.x, CLIFF_TOP + 0.35, CLIFF.end.y - 0.1)]:
+		_box(vis, "RailBar", rp, Vector3(CLIFF.size.x, 0.06, 0.06), mats.lever, false)
+	var ladder := _node(route, "Ladder", Vector3(CLIFF.end.x + 0.07, 0, LADDER_Z))
+	var lv := _node(ladder, "Visual")
+	for side in [-0.34, 0.34]:
+		_box(lv, "Rail", Vector3(0, CLIFF_TOP * 0.5 + 0.1, side), Vector3(0.12, CLIFF_TOP + 0.2, 0.09), mats.lever, false)
+	for rung in range(1, 8):
+		_box(lv, "Rung%d" % rung, Vector3(0, rung * 0.3, 0), Vector3(0.09, 0.075, 0.7), mats.amber, false)
+	var foot := Vector3(CLIFF.end.x + 0.55, 0.0, LADDER_Z)
+	var top_pt := Vector3(CLIFF.end.x - 0.75, CLIFF_TOP, LADDER_Z)
+	_interact(route, "LadderFoot", "route_ladder", "route_ladder_foot", "Climb up", foot, 1.0)
+	_interact(route, "LadderTop", "route_ladder", "route_ladder_top", "Climb down", top_pt, 1.0)
+	_node(route, "ClimbFoot", foot, Marker3D)
+	_node(route, "ClimbLip", Vector3(foot.x, CLIFF_TOP + 0.02, LADDER_Z), Marker3D)
+	_node(route, "ClimbTop", top_pt, Marker3D)
+	_label(route, "LadderSign", "LADDER", Vector3(foot.x + 0.3, 3.0, LADDER_Z), Color(1.0, 0.85, 0.55))
+	var camp := _node(route, "Camp", Vector3(-18.7, CLIFF_TOP, 5.7))
+	_prop(camp, "Crate", "forest/drop_crate", Vector3.ZERO, 0.0026)
+	_prop(camp, "Lantern", "set/route_lantern", Vector3(-0.9, 0, 1.4), 0.0026)
+	_omni(camp, "Glow", Vector3(0.2, 1.0, 0.6), Color(1.0, 0.7, 0.35), 0.9, 4.0)
+	_interact(camp, "Use", "route_camp", "route_camp", "Lookout camp", Vector3(0.5, 0, 0.75), 1.5)
+	_label(camp, "Sign", "LOOKOUT CAMP", Vector3(0, 1.6, 0), Color(1.0, 0.75, 0.45))
+	# Resource points: stable IDs match tuning route.sources.
+	for f in [["route_fruit_a", Vector3(-9.6, 0, 10.7)], ["route_fruit_b", Vector3(-9.6, 0, 6.3)]]:
+		var bush := _node(route, f[0].capitalize().replace(" ", ""), f[1])
+		var bv := _node(bush, "Visual")
+		_prop(bv, "Fern", "forest/fern", Vector3.ZERO, 0.0032)
+		for k in 3:
+			var fruit := MeshInstance3D.new()
+			fruit.name = "Fruit%d" % k
+			var sm := SphereMesh.new()
+			sm.radius = 0.09
+			sm.height = 0.18
+			sm.material = _std(Color(1.0, 0.55, 0.25), Color(1.0, 0.45, 0.15), 1.2)
+			fruit.mesh = sm
+			fruit.position = Vector3(-0.2 + k * 0.2, 0.45 + 0.08 * (k % 2), 0.15)
+			bv.add_child(fruit)
+		_interact(bush, "Use", "route_fruit", f[0], "Pick forest fruit", Vector3.ZERO, 1.5)
+	var spring := _node(route, "Spring", Vector3(-14.9, 0, 11.3))
+	var sv := _node(spring, "Visual")
+	var pool := MeshInstance3D.new()
+	pool.name = "Pool"
+	var pcm := CylinderMesh.new()
+	pcm.top_radius = 0.55
+	pcm.bottom_radius = 0.55
+	pcm.height = 0.04
+	pcm.material = mats.water
+	pool.mesh = pcm
+	pool.position.y = 0.03
+	sv.add_child(pool)
+	_prop(sv, "Rocks", "set/pond_edge", Vector3(0, 0, -0.35), 0.0022)
+	_interact(spring, "Use", "route_water", "route_spring", "Fill a flask", Vector3.ZERO, 1.5)
+	_label(spring, "Sign", "SPRING", Vector3(0, 1.1, 0), Color(0.55, 0.95, 1.0))
+	# Safe reload points (nearest one is used for an unsafe checkpoint).
+	var safe := _node(route, "SafePoints")
+	for sp in [["EastBank", Vector3(-10.2, 0, 8.5)], ["WestBank", Vector3(-14.9, 0, 9.4)],
+			["LadderBase", Vector3(-15.4, 0, LADDER_Z)], ["Deck", Vector3(-18.0, CLIFF_TOP, 6.8)]]:
+		_node(safe, sp[0], sp[1], Marker3D)
+	_label(route, "GladeSign", "RIVER GLADE · fruit · spring · lookout", Vector3(-8.6, 2.0, 12.0), Color(0.8, 1.0, 0.75))
 
 
 func _markers() -> void:

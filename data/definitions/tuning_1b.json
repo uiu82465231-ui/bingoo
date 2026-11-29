@@ -130,5 +130,24 @@
       "forest_planet": "Home landing: brood nest, violet ore, thorns",
       "spore_moon": "One landing zone: spore crystals for pet gear"
     }
+  },
+  "route": {
+    "_note": "Phase 3 forest route (river glade west of the landing). Experimental values: tune here.",
+    "hunger_start": 80.0,
+    "thirst_start": 70.0,
+    "hunger_drain_per_s": 0.2,
+    "thirst_drain_per_s": 0.35,
+    "ration_food": 35.0,
+    "ration_water": 45.0,
+    "empty_speed_scale": 0.8,
+    "swim_speed": 2.35,
+    "swim_float_y": 0.035,
+    "climb_s": 1.45,
+    "recipe_id": "craft_ration",
+    "sources": {
+      "route_fruit_a": "fruit_forest",
+      "route_fruit_b": "fruit_forest",
+      "route_spring": "water_clean"
+    }
   }
 }
