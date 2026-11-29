@@ -171,12 +171,20 @@ async function fly() {
   await key('KeyE');
   return waitFor((s) => s.p2b.planet !== from && !s.p2b.map_open, 8000, 'travel');
 }
+// Mine `times` ore from a node: press E again (max 3 tries per ore) until
+// the bag count really goes up, so a swing lost to CPU load is retried.
 async function mine(id, stand, times) {
   await walk([stand], `to ${id}`);
   for (let i = 0; i < times; i++) {
-    await aim(id);
-    await key('KeyE');
-    await ticks(1.0);
+    const before = (await S()).bag.reduce((a, s) => a + s.count, 0);
+    for (let tries = 0; tries < 3; tries++) {
+      await aim(id);
+      await key('KeyE');
+      await ticks(1.0);
+      const now = (await S()).bag.reduce((a, s) => a + s.count, 0);
+      if (now > before) break;
+      log(`mine ${id}: retry ${tries + 1}`);
+    }
   }
 }
 
