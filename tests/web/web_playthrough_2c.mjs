@@ -142,12 +142,25 @@ const AROUND_ORE_EAST = [[3.5, 10.6], [8.5, 10.6]];
 const AROUND_ORE_WEST = [[8.5, 10.6], [3.5, 10.6]];
 const camp = (s) => s.camp;
 
+// Press a key at a camp station. Returns the state plus every toast seen
+// meanwhile (another toast, e.g. the battery station, can replace it fast).
 async function use(point, target, k = 'KeyE') {
   await walk([point], `to ${target}`);
   await aim(target);
-  await key(k);
-  await ticks(0.6);
-  return S();
+  const seen = new Set();
+  await page.keyboard.down(k);
+  const end = Date.now() + 8000;
+  const t1 = (await S()).game_time_s + 0.85;
+  let s;
+  while (Date.now() < end) {
+    s = await S();
+    if (s.toast) seen.add(s.toast);
+    if (s.game_time_s >= t1) break;
+    await sleep(60);
+  }
+  await page.keyboard.up(k);
+  s.toast = [...seen].join(' | ');
+  return s;
 }
 async function fly() {
   await walk([COCKPIT], 'to cockpit');
