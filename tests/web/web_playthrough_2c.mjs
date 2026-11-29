@@ -145,7 +145,11 @@ const camp = (s) => s.camp;
 // Press a key at a camp station. Returns the state plus every toast seen
 // meanwhile (another toast, e.g. the battery station, can replace it fast).
 async function use(point, target, k = 'KeyE') {
-  await walk([point], `to ${target}`);
+  // Coming from the west yard entrance: go round the generator box
+  // (x 10.55..11.45, z 9.55..10.45) instead of walking into it.
+  const here = (await S()).pos;
+  const via = here[0] < 11.8 && point[0] > 12 ? [[12.2, 8.4]] : [];
+  await walk([...via, point], `to ${target}`);
   await aim(target);
   const seen = new Set();
   await page.keyboard.down(k);
