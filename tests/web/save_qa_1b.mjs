@@ -93,7 +93,8 @@ try {
     await boot(a);
     await press(a,'F9','New game');
     assert.equal(await read(a,'.rejected'),bad);
-    assert.equal(JSON.parse(await read(a)).save_version,1);
+    // Phase 2A writes SaveV2 (SaveV1 files still load and migrate).
+    assert.equal(JSON.parse(await read(a)).save_version,2);
   }
   console.log('PASS invalid JSON, hp and flashlight_on, rejected F9 and successful retry');
 } finally {

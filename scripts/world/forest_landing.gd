@@ -60,6 +60,8 @@ var beacon_marker: FieldMarker
 var pod_marker: FieldMarker
 var released_pod_visual: Node3D
 var _route_zones: Array[Node3D] = []
+## Phase 2A (nest, boss, eggs, incubator, Emberling): see Phase2AController.
+var phase2a: Phase2AController
 var _enemy_patrol: Array[Vector3] = []
 
 
@@ -104,6 +106,10 @@ func _ready() -> void:
 			enemy.ai_enabled = false
 	for z in [$Level/Shortcut/RouteShortcut, $Level/Detour/RouteDetour]:
 		_route_zones.append(z)
+	phase2a = Phase2AController.new()
+	phase2a.name = "Phase2A"
+	add_child(phase2a)
+	phase2a.setup(self)
 	if load_save_on_start and saver.has_save():
 		_boot_load_pending = true
 	else:
@@ -144,6 +150,8 @@ func _commit_action(action: String) -> void:
 		return
 	if action == "new":
 		new_game(confirm)
+	elif action == "new_hardcore":
+		new_game(confirm, "hardcore")
 	else:
 		save_game(action, confirm)
 
@@ -196,8 +204,9 @@ func load_game(at_boot := false) -> SaveService.Status:
 
 
 ## F9. A rejected file is moved aside (".rejected"), never silently deleted.
-func new_game(confirm := false) -> void:
+func new_game(confirm := false, difficulty := "standard") -> void:
 	var fresh := GameState1B.new(_db)
+	fresh.p2.difficulty = difficulty
 	fresh.checkpoint_position = spawn.global_position
 	if not saver.save(fresh, save_locked, confirm):
 		if saver.last_status == SaveService.Status.CONFLICT:
@@ -208,7 +217,7 @@ func new_game(confirm := false) -> void:
 	save_locked = false
 	state = fresh
 	_apply_world()
-	hud.show_toast("New game", 1.5)
+	hud.show_toast("New game" if difficulty == "standard" else "New HARDCORE game: pets left down are lost", 2.5)
 
 
 func _supported_checkpoint(point: Vector3) -> bool:
@@ -257,6 +266,8 @@ func _apply_world() -> void:
 	_sync_field_markers()
 	interior.update_roof(player.global_position, true)
 	camera_rig.snap_to_target()
+	if phase2a:
+		phase2a.apply_world()
 
 
 # --- Per frame -----------------------------------------------------------
@@ -295,6 +306,7 @@ func _physics_process(delta: float) -> void:
 	_tick_gate(delta)
 	_tick_mining(delta)
 	_tick_recover(delta)
+	phase2a.tick(delta, ev)
 	_track_safe_position()
 	if pet.status != state.pet_status:
 		pet.set_status(state.pet_status)
@@ -485,7 +497,7 @@ func _tick_death(delta: float) -> void:
 
 func _finish_death() -> void:
 	var pet_ground := _ground_point(pet.global_position)
-	var result := state.die(last_safe_position, pet_ground, clone_bay.global_position)
+	var result := state.die(last_safe_position, pet_ground, clone_bay.global_position, phase2a.ember_ground())
 	player.reset_to(clone_bay.global_position)
 	_last_hp = player.hp
 	player.set_flashlight(false)
@@ -504,6 +516,7 @@ func _finish_death() -> void:
 			msg += " Your old Beacon is still out there, so this run's items stay with you."
 	if result.pod:
 		msg += " Lumen is safe in a stasis pod where you fell."
+	msg += phase2a.after_player_death(result)
 	hud.show_toast(msg, 6.0)
 	_autosave("death")
 
@@ -594,6 +607,8 @@ func _handle_input() -> void:
 		load_game()
 	if _pressed(&"new_game"):
 		_request_save("new")
+	if _pressed(&"new_game_hardcore"):
+		_request_save("new_hardcore")
 	if _pressed(&"confirm_overwrite"):
 		_request_save("confirm")
 	if _pressed(&"toggle_debug"):
@@ -602,10 +617,13 @@ func _handle_input() -> void:
 		craft_at_station()
 	if _pressed(&"interact"):
 		interact()
+	phase2a.handle_input(_pressed)
 	_sim_actions.clear()
 
 
 func craft_at_station() -> void:
+	if phase2a.craft_at_incubator():
+		return
 	var st := get_node("Level/Ship/BatteryStation/Use") as Interactable
 	if not st.can_use_from(player.global_position, player.aim_dir):
 		hud.show_toast("Craft at the battery station", 1.5)
@@ -645,6 +663,9 @@ func _prompt_text() -> String:
 		return "Mining..."
 	if interact_target == null:
 		return ""
+	var p2_prompt := phase2a.prompt_for(interact_target)
+	if p2_prompt != "":
+		return p2_prompt
 	match interact_target.kind:
 		"station":
 			var s := state.station
@@ -672,6 +693,8 @@ func interact() -> void:
 	if interact_target == null:
 		return
 	var it := interact_target
+	if phase2a.interact(it):
+		return
 	match it.kind:
 		"ore":
 			start_mining(it as OreNode)
@@ -800,6 +823,7 @@ func debug_state() -> Dictionary:
 		"points": points,
 		"points_screen": screen,
 		"enemy_ai": enemy.ai_enabled,
+		"p2": phase2a.debug(),
 		"game_time_s": snappedf(state.game_time_ms / 1000.0, 0.1),
 		"fps": Engine.get_frames_per_second(),
 	}

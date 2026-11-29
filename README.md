@@ -1,4 +1,6 @@
-# STARLiT · Phase 1B forest slice (+ 1A greybox)
+# STARLiT · Phase 2A (บนดาวป่า 1B + 1A greybox)
+
+**Phase 2A** (ต่อจาก 1B ในฉากเดิม): รังตัวแม่ทางตะวันตกของลานแร่ม่วง บอส Brood Mother ไข่ Ember ตู้ฟักบนยาน สัตว์ใหม่ **Emberling** ที่ใช้สกิล **Ember burn (X)** เผากอหนามถาวร XP/อัปสกิล ไข่สุ่มพร้อม Pity/Shard, Critical 25 วินาที (Standard ฟื้นบนยาน · Hardcore ตายถาวร) และ **SaveV2** ที่เปิดเซฟ SaveV1 ของ 1B ได้ ดูส่วน [Phase 2A](#phase-2a) · แผน 2B/2C: [docs/PLAN-2B-2C.md](docs/PLAN-2B-2C.md)
 
 **Phase 1B** (ฉากหลัก): ดาวป่าหนึ่งโซน ยานที่เดินเข้าได้ สัตว์เรืองแสง Lumen หนึ่งตัวที่ตั้งเป็น **Follow** (ส่องเปิดทางลัดมืด) หรือ **Work** (ผลิตแบตเตอรี่ให้ไฟฉาย) แร่ฟ้า/ม่วง คราฟต์ ไฟฉายใช้แบต หนามกลัวแสงบนทางอ้อม Standard recovery (Clone Bay, Beacon, Pod) และเซฟ SaveV1 ดูส่วน [Phase 1B](#phase-1b) ด้านล่าง
 
@@ -12,6 +14,47 @@
 | ฉากหลัก (F5) | `res://scenes/world/forest_landing.tscn` (1B) |
 | ฉากทดสอบ 1A | `res://scenes/prototype/greybox_1a.tscn` (เปิดแล้วกด F6 Run Current Scene) |
 | หน่วย | แกน Y ขึ้น, พื้น XZ, 1 unit = 1 m |
+
+## Phase 2A
+
+### เล่นลูปใหม่
+1. ออกจากยานไปลานแร่ม่วง (ทางลัดกับ Lumen Follow หรือทางอ้อม) แล้วเดินไปทาง **ตะวันตก** ของลาน เข้าลาน **BROOD NEST**
+2. ยิงบอส **Brood Mother** (14 HP, พุ่งทำ 2 ดาเมจและเตือนก่อนพุ่ง) ครั้งแรกดรอป **Ember egg** แน่นอน
+3. กด **E** เก็บไข่ กลับยาน วางที่ **INCUBATOR** (E) ฟัก 40 วินาทีเวลาเกม · **C** ที่ตู้ฟัก = ใส่เซลล์แบต 1 ก้อนลดเวลาครึ่งหนึ่ง (ครั้งเดียวต่อไข่)
+4. ฟักเสร็จกด **E** รับ Emberling · กด **E** ที่ตู้ฟักอีกครั้ง = ให้ Emberling ตาม (Follow) หรือพัก
+5. ออกไปทางอ้อม เข้าใกล้กอหนาม กด **X** = Ember burn เผากอหนามนั้นถาวร (+10 XP, cooldown 8 s · Lv2 ที่ 30 XP: ระยะ 3.5→5 m, cooldown 5 s)
+
+| ปุ่มใหม่ | ผล |
+|---|---|
+| X | Ember burn (Emberling ต้อง Follow และกอหนามอยู่ในระยะของมัน) |
+| E (ตู้ฟัก) | วางไข่ / รับลูก / สลับ Emberling Follow-พัก |
+| C (ตู้ฟัก) | ใส่เซลล์เร่งฟัก หรือหลอม Egg shard 3 ชิ้นเป็นไข่ |
+| E (Emberling ล้ม) | ช่วยภายใน 25 วินาที (ฟื้น 50% HP) |
+| F10 | เกมใหม่แบบ **Hardcore** (F9 = เกมใหม่ Standard) |
+
+### กติกา 2A (`data/definitions/content_1b.json` + `tuning_1b.json` ส่วน `phase2a`)
+| ระบบ | กฎ |
+|---|---|
+| รัง/บอส | บอสตายแล้วไม่เกิดซ้ำจนกว่าเก็บของที่ดรอปและเริ่ม trip ใหม่ (ออกจากยาน) |
+| ไข่ | ครั้งแรกการันตี (`egg_drop_mode: guaranteed_first`) จากนั้นโอกาส 35% (Planet.nests) ไม่ได้ไข่ = Egg shard 1 ชิ้น พลาด 2 ครั้งติด ครั้งต่อไปการันตี (Pity) · Shard 3 ชิ้นหลอมเป็นไข่ที่ตู้ฟัก · ผลสุ่มมาจาก RNG ที่เก็บในเซฟ (โหลดใหม่ไม่ทำให้สุ่มใหม่) |
+| ฟัก | ไข่ใบแรกได้ Emberling (trait แดง 3 : ทอง 1 สุ่มตอนวางไข่) ใบต่อไปเป็น +40 XP ให้ Emberling ตัวเดิม |
+| คู่หู | ออกสนามได้ทีละตัว: Lumen Follow กับ Emberling Follow พร้อมกันไม่ได้ (Lumen Work + Emberling Follow ได้) ตั้งได้บนยานเท่านั้น |
+| Critical | Emberling HP 0 (โดนบอสพุ่ง) → ล้ม 25 วินาที กด E ข้าง ๆ เพื่อช่วย · หมดเวลา/เดินกลับยานทิ้งไว้/ผู้เล่นตาย: **Standard** กลับยาน เสีย 10 XP (ไม่ต่ำกว่าพื้นเลเวล) · **Hardcore** ตายถาวร |
+| Pod | ผู้เล่นตายขณะ Emberling ตาม → Emberling เข้า Pod ของตัวเองที่จุดนั้น (แยกจาก Pod ของ Lumen) |
+| SaveV2 | `save_version: 2` = บอดี้ SaveV1 เดิม + บล็อก `phase2a` (Kit PetInstance สำหรับ Emberling) เปิด SaveV1 ของ 1B ได้ครบ (เขียนกลับเป็น V2, เก็บ V1 เดิมเป็น `.bak`) ตรวจ phase2a เข้ม (เลเวล/XP/สกิล, Critical ≤ 25 s, ดรอปขณะบอสยังอยู่ ฯลฯ) ไฟล์ที่ไม่ผ่านไม่ถูกแก้ · Web ใช้กลไก localStorage + navigator.locks เดิม |
+| Web | `?noenemy` หยุด AI ทั้งแมลงและบอส (บอสยังยิงได้) |
+
+### โครงสร้าง 2A
+```text
+scripts/game/phase2a_state.gd        กติกา 2A (ไม่มีโหนด) — state.p2 ใน GameState1B
+scripts/world/phase2a_controller.gd  แสดงผล/รับ input 2A ในฉากป่า (บอส, ดรอป, ตู้ฟัก, Emberling, HUD)
+scripts/forest/ember_pet.gd          Emberling (Visual แยกจากจุดโต้ตอบ Revive)
+tools/build_forest_landing.gd        _phase2a(): ลานรัง (ตัด WestForest) + ตู้ฟักบนยาน
+tests/unit/test_2a_rules.gd · tests/unit/test_save_v2.gd · tests/integration/test_phase2a_scene.gd
+tests/fixtures/saves/save_v1_from_1b.json   เซฟ SaveV1 จริงที่เขียนโดยโค้ด 1B (cbeee63)
+tests/web/web_playthrough_2a.mjs
+```
+ของใหม่ทั้งหมดเป็น primitive/สี/ป้ายใต้โหนด `Visual` (Emberling ใช้สไปรต์ Lumen เดิมย้อมสี, บอสใช้ฉากแมลงเดิมขยาย + collider ใหม่) ยังไม่ใช้โมเดล Tripo หรือ Polish Pack ผลทดสอบ: [docs/TESTING-2A.md](docs/TESTING-2A.md)
 
 ## Phase 1B
 
@@ -144,6 +187,6 @@ godot --headless --path . --export-release "Windows Desktop" build/windows/STARL
 
 ## ขอบเขต
 
-1B ส่งมอบวงจรเดโม: ดาวป่าหนึ่งโซน ยาน สัตว์หนึ่งตัว สองแร่ Standard recovery และ SaveV1 รัง ไข่ ตู้ฟัก อุปกรณ์หายใจ Critical/Hardcore และค่าย NPC อยู่เฟส 2
+1B ส่งมอบวงจรเดโม: ดาวป่าหนึ่งโซน ยาน สัตว์หนึ่งตัว สองแร่ Standard recovery และ SaveV1 · 2A เพิ่มรัง ไข่ ตู้ฟัก Emberling Critical/Hardcore และ SaveV2 · อุปกรณ์หายใจ/ดาวที่สอง (2B) และค่าย NPC (2C) อยู่ใน [docs/PLAN-2B-2C.md](docs/PLAN-2B-2C.md)
 
 เฟส 1A คือห้องฝึก ตัวละคร เป้าฝึก และการต่อสู้ขั้นต้นเท่านั้น ยาน สัตว์ Follow/Work คลังแร่ Beacon และ SaveV1 อยู่ในเฟส 1B ตาม [docs/STARLiT-Claude-Code-Kit-TH.md](docs/STARLiT-Claude-Code-Kit-TH.md)

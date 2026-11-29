@@ -23,7 +23,8 @@ func run(t) -> void:
 	t.check(svc.save(s), "save writes", svc.last_error)
 	t.check(not FileAccess.file_exists(svc.path + ".tmp"), "temp file replaced atomically")
 	var data: Dictionary = svc.read().data
-	t.check(int(data.save_version) == 1 and data.scene_id == "forest_landing", "save_version 1 + scene id")
+	t.check(int(data.save_version) == SaveService.SAVE_VERSION and data.scene_id == "forest_landing",
+		"current save_version (%d, Phase 2A SaveV2) + scene id" % SaveService.SAVE_VERSION)
 
 	var loaded := GameState1B.new()
 	t.check(svc.load_into(loaded) == SaveService.Status.OK, "load OK", svc.last_error)
@@ -53,9 +54,9 @@ func run(t) -> void:
 	_expect_reject(t, DIR + "/corrupt.json", SaveService.Status.CORRUPT, "corrupt JSON")
 	# Unsupported version (integer and fractional).
 	var future := data.duplicate(true)
-	future.save_version = 2
+	future.save_version = SaveService.SAVE_VERSION + 1
 	_write(DIR + "/future.json", JSON.stringify(future))
-	_expect_reject(t, DIR + "/future.json", SaveService.Status.UNSUPPORTED_VERSION, "save_version 2")
+	_expect_reject(t, DIR + "/future.json", SaveService.Status.UNSUPPORTED_VERSION, "save_version %d (future)" % (SaveService.SAVE_VERSION + 1))
 	var frac := data.duplicate(true)
 	frac.save_version = 1.5
 	_write(DIR + "/frac.json", JSON.stringify(frac))

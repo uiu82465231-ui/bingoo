@@ -1,6 +1,6 @@
 class_name SaveService
 extends RefCounted
-## SaveV1 for Phase 1B in user://. One JSON snapshot per file.
+## SaveV2 (reads SaveV1) in user://. One JSON snapshot per file.
 ##
 ## Web commits the same JSON synchronously to localStorage and can read old
 ## user:// snapshots. Native writes are atomic: the new snapshot goes to "<path>.tmp", the previous file
@@ -8,7 +8,10 @@ extends RefCounted
 ## fails to parse, has an unknown save_version or fails validation is reported
 ## and never modified or overwritten by a load.
 
-const SAVE_VERSION := 1
+## SaveV2 = the SaveV1 body + a "phase2a" block. SaveV1 files still load
+## (Phase 2A starts fresh) and are rewritten as SaveV2 on the next save.
+const SAVE_VERSION := 2
+const MIN_SAVE_VERSION := 1
 const DEFAULT_PATH := "user://starlit_1b_save.json"
 const SCENE_ID := "forest_landing"
 
@@ -58,6 +61,7 @@ func snapshot(state: GameState1B) -> Dictionary:
 	body["save_version"] = SAVE_VERSION
 	body["scene_id"] = SCENE_ID
 	body["planet_id"] = state.planet_id
+	body["phase2a"] = state.p2.to_dict()
 	return body
 
 
@@ -142,12 +146,15 @@ func read() -> Dictionary:
 		_fail(Status.CORRUPT, "save is not valid JSON (line %d: %s)" % [json.get_error_line(), json.get_error_message()])
 		return {"status": Status.CORRUPT, "data": {}}
 	var data: Dictionary = json.data
+	if data.get("save_version") == 1 and data.has("phase2a"):
+		_fail(Status.INVALID, "SaveV1 cannot carry a phase2a block")
+		return {"status": Status.INVALID, "data": {}}
 	var v = data.get("save_version")
 	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
 		_fail(Status.CORRUPT, "save_version missing")
 		return {"status": Status.CORRUPT, "data": {}}
-	if v != SAVE_VERSION:
-		_fail(Status.UNSUPPORTED_VERSION, "save_version %s is not supported (expected %d)" % [v, SAVE_VERSION])
+	if v != MIN_SAVE_VERSION and v != SAVE_VERSION:   # 1 or 2 exactly (1.5, 3 -> unsupported)
+		_fail(Status.UNSUPPORTED_VERSION, "save_version %s is not supported (expected %d..%d)" % [v, MIN_SAVE_VERSION, SAVE_VERSION])
 		return {"status": Status.UNSUPPORTED_VERSION, "data": {}}
 	if (not data.get("scene_id") is String or data.scene_id != SCENE_ID
 			or not data.get("planet_id") is String or data.planet_id != "forest_planet"):

@@ -29,6 +29,9 @@ const KEY_ACTIONS := {
 	"confirm_overwrite": [KEY_F8],
 	"new_game": [KEY_F9],
 	"toggle_debug": [KEY_F3],
+	# Phase 2A
+	"pet_skill": [KEY_X],
+	"new_game_hardcore": [KEY_F10],
 }
 
 const MOUSE_ACTIONS := {

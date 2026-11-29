@@ -1,0 +1,90 @@
+{
+	"bag": [],
+	"beacon": {
+		"id": "beacon_1",
+		"loot": [
+			{
+				"count": 1,
+				"item_id": "battery"
+			},
+			{
+				"count": 1,
+				"item_id": "ore_cyan"
+			}
+		],
+		"planet_id": "forest_planet",
+		"position": [
+			17.7,
+			0.0,
+			3.4
+		]
+	},
+	"checkpoint_position": [
+		-2.0,
+		0.45,
+		16.3
+	],
+	"deaths": 1,
+	"game_time_ms": 47000,
+	"location": "ship",
+	"locker": [
+		{
+			"count": 1,
+			"item_id": "ore_violet"
+		},
+		{
+			"count": 2,
+			"item_id": "ore_cyan"
+		}
+	],
+	"ore_nodes": {
+		"cyan_detour_a": 1,
+		"cyan_landing_a": 0,
+		"cyan_landing_b": 2,
+		"violet_field_a": 1,
+		"violet_field_b": 2
+	},
+	"pet": {
+		"creature_id": "glow_pet",
+		"instance_id": "lumen_01",
+		"pod_position": null,
+		"released_pod_position": null,
+		"status": "working"
+	},
+	"planet_id": "forest_planet",
+	"player": {
+		"flashlight_charge_s": 12.0,
+		"flashlight_on": false,
+		"hp": 5,
+		"max_hp": 5,
+		"tools": [
+			"mining_tool",
+			"flashlight"
+		]
+	},
+	"save_version": 1,
+	"scene_id": "forest_landing",
+	"shortcut_open": false,
+	"station": {
+		"running": true,
+		"station_id": "battery_station",
+		"stored": 0,
+		"time_left_ms": 9000
+	},
+	"trip": {
+		"active": true,
+		"role": "work",
+		"routes": [],
+		"started_ms": 42000
+	},
+	"trips": [
+		{
+			"duration_ms": 30000,
+			"role": "follow",
+			"routes": [
+				"shortcut"
+			],
+			"violet": 1
+		}
+	]
+}

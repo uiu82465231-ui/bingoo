@@ -1,6 +1,6 @@
 class_name ContentDB
 extends RefCounted
-## Phase 1B content definitions (data/definitions/content_1b.json, shaped by
+## Phase 1B + 2A content definitions (data/definitions/content_1b.json, shaped by
 ## the Kit's content.schema.json) plus gameplay tuning (tuning_1b.json).
 ## Runtime checks mirror the schema rules that matter in game: required
 ## fields, enums, stable ID pattern, unique IDs and cross references.
@@ -16,6 +16,7 @@ const REQUIRED := {
 	"creatures": ["id", "name", "native_planet_id", "compatible_environments", "skill_ids", "max_hp"],
 	"pet_skills": ["id", "name", "role", "max_level", "cooldown_ms"],
 	"planets": ["id", "name", "environment_id", "biome_id", "landing_scene", "nests"],
+	"eggs": ["id", "creature_id", "hatch_ms", "variants"],
 }
 const ENUMS := {
 	"items.kind": ["resource", "tool", "consumable"],
@@ -102,6 +103,26 @@ func has_creature(id: String) -> bool:
 	return _by_id.get("creatures", {}).has(id)
 
 
+func creature(id: String) -> Dictionary:
+	return _by_id.get("creatures", {}).get(id, {})
+
+
+func pet_skill(id: String) -> Dictionary:
+	return _by_id.get("pet_skills", {}).get(id, {})
+
+
+func egg(id: String) -> Dictionary:
+	return _by_id.get("eggs", {}).get(id, {})
+
+
+## Nest definition on a planet (Kit Planet.nests), or {}.
+func nest(planet_id: String, nest_id: String) -> Dictionary:
+	for n in _by_id.get("planets", {}).get(planet_id, {}).get("nests", []):
+		if n is Dictionary and String(n.get("id", "")) == nest_id:
+			return n
+	return {}
+
+
 func has_ore_node(id: String) -> bool:
 	return tuning.get("ore_nodes", {}).has(id)
 
@@ -167,6 +188,25 @@ func validate() -> void:
 				errors.append("creature %s references unknown skill %s" % [c.get("id"), sid])
 		if not _by_id.get("planets", {}).has(String(c.get("native_planet_id", ""))):
 			errors.append("creature %s has unknown native planet" % c.get("id"))
+	# Phase 2A: eggs hatch known creatures with weighted variants; nests drop known eggs.
+	for e in content.get("eggs", []):
+		if not has_creature(String(e.get("creature_id", ""))):
+			errors.append("egg %s hatches unknown creature" % e.get("id"))
+		if int(e.get("hatch_ms", 0)) < 1:
+			errors.append("egg %s hatch_ms < 1" % e.get("id"))
+		var variants = e.get("variants", [])
+		if not variants is Array or variants.is_empty():
+			errors.append("egg %s has no variants" % e.get("id"))
+		else:
+			for v in variants:
+				if not v is Dictionary or not is_valid_id(String(v.get("trait_id", ""))) or int(v.get("weight", 0)) < 1:
+					errors.append("egg %s has a bad variant" % e.get("id"))
+	for pl in content.get("planets", []):
+		for n in pl.get("nests", []):
+			if not n is Dictionary or not _by_id.get("eggs", {}).has(String(n.get("egg_id", ""))):
+				errors.append("planet %s nest references unknown egg" % pl.get("id"))
+			elif float(n.get("drop_probability", -1)) < 0.0 or float(n.get("drop_probability", -1)) > 1.0:
+				errors.append("planet %s nest drop_probability outside 0..1" % pl.get("id"))
 	# Tuning cross references.
 	if not tuning.is_empty():
 		if not has_station(String(tune("station.id", ""))):

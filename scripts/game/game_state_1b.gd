@@ -43,6 +43,9 @@ var trip := {"active": false, "role": "", "started_ms": 0, "routes": []}
 var trips: Array = []                        # [{role, routes, violet, duration_ms}]
 var deaths := 0
 var planet_id := "forest_planet"
+## Phase 2A state (nest, eggs, incubator, Emberling). Saved as the SaveV2
+## "phase2a" block; a SaveV1 file loads with fresh 2A defaults.
+var p2: Phase2AState
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -51,6 +54,7 @@ func _init(p_db: ContentDB = null) -> void:
 
 
 func reset_new_game() -> void:
+	p2 = Phase2AState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
 	locker = Inventory.new(db, 0)
 	station = BatteryStationModel.new().configure(db.tune("station", {}))
@@ -96,7 +100,9 @@ func tick(delta: float) -> Dictionary:
 				emptied = true
 	if produced > 0:
 		changed.emit("produced")
-	return {"produced": produced, "flashlight_empty": emptied, "auto_cell": auto_cell}
+	var p2ev := p2.tick(delta)
+	return {"produced": produced, "flashlight_empty": emptied, "auto_cell": auto_cell,
+		"hatch_ready": p2ev.hatch_ready, "critical_expired": p2ev.critical_expired}
 
 
 # --- Pet roles -----------------------------------------------------------
@@ -110,6 +116,8 @@ func assign_role(role: String, player_on_ship: bool) -> String:
 		return "Roles can only be set on the ship"
 	if pet_status == STATUS_IN_POD:
 		return "Lumen is in a stasis pod in the field"
+	if role == "follow" and p2.ember_following():
+		return "Emberling is following. Only one companion goes out: send Emberling to rest first"
 	if role == "work":
 		pet_status = STATUS_WORKING
 		station.start()
@@ -137,8 +145,12 @@ func set_location(new_location: String) -> void:
 	if new_location == location:
 		return
 	location = new_location
+	if new_location == "ship" and p2.ember_status() == Phase2AState.STATUS_CRITICAL:
+		# Walking back aboard without the downed Emberling leaves it behind.
+		p2.resolve_critical_lost("left_area")
 	if new_location == "planet" and not trip.active:
 		trip = {"active": true, "role": pet_role(), "started_ms": int(game_time_ms), "routes": []}
+		p2.on_trip_start()
 		changed.emit("trip_start")
 
 
@@ -187,11 +199,18 @@ func demo_complete() -> bool:
 
 
 func objective() -> String:
+	if p2.ember_status() == Phase2AState.STATUS_CRITICAL:
+		return p2.objective()
 	if pet_status == STATUS_IN_POD:
 		return "Recover Lumen from the stasis pod"
 	if beacon != null:
 		return "Recover your Beacon, then bring violet ore home"
+	var p2_goal := p2.objective()
+	if p2_goal != "":
+		return p2_goal
 	if demo_complete():
+		if not p2.has_ember():
+			return "Demo complete: both roles tried (%d trips). Next: beat the Brood Mother at the west nest for an egg" % trips.size()
 		return "Demo complete: both roles tried (%d trips)" % trips.size()
 	if trip.active:
 		if bag.count("ore_violet") > 0:
@@ -300,10 +319,12 @@ func mine_hit(node_id: String) -> String:
 
 ## Standard death in the field. `drop_position` must already be a safe,
 ## reachable floor point on the level where the player died.
-## Returns {"beacon": "created"|"kept"|"none", "kept_items": Array, "pod": bool}.
-func die(drop_position: Vector3, pet_position: Vector3, clone_bay: Vector3) -> Dictionary:
+## Returns {"beacon": "created"|"kept"|"none", "kept_items": Array, "pod": bool,
+## "ember": ""|"pod"|"recovered"|"dead"} (Phase 2A Emberling outcome).
+func die(drop_position: Vector3, pet_position: Vector3, clone_bay: Vector3, ember_position := Vector3.ZERO) -> Dictionary:
 	deaths += 1
-	var result := {"beacon": "none", "kept_items": [], "pod": false}
+	var result := {"beacon": "none", "kept_items": [], "pod": false, "ember": ""}
+	result.ember = p2.on_player_died(ember_position if ember_position != Vector3.ZERO else pet_position)
 	if not bag.is_empty():
 		if beacon == null:
 			beacon = {
@@ -592,13 +613,21 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 			else:
 				s.trips.append(t.duplicate(true))
 	s.deaths = int(d.get("deaths", 0))
+	if d.has("phase2a"):
+		errs.append_array(s.p2.load_dict(d.phase2a))
+	elif d.get("save_version") == 2:
+		errs.append("SaveV2 is missing its phase2a block")
+	# Cross-field: Emberling and Lumen never both follow (one companion rule).
+	if s.p2.ember_following() and s.pet_status == STATUS_FOLLOWING:
+		errs.append("two companions following")
 	if not errs.is_empty():
 		return errs
 	# Commit.
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths"]:
+			"shortcut_open", "trip", "trips", "deaths", "p2"]:
 		set(prop, s.get(prop))
+	p2.host = self
 	changed.emit("load")
 	return errs

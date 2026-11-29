@@ -35,6 +35,8 @@ const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
 @export var ai_enabled := true
 @export var pixel_size := SpriteFx.DEFAULT_PIXEL_SIZE
 @export var flip_dead_zone := 0.12
+## Colour multiplier for variants (Phase 2A Brood Mother).
+@export var tint := Color.WHITE
 
 var hp := 5
 var state: State = State.IDLE
@@ -314,6 +316,6 @@ func _process(delta: float) -> void:
 			var pulse := sin(_anim_t * 50.0) > 0.0
 			_combat_sprite.modulate = Color(1.4, 1.4, 1.4, 1.0) if pulse else Color(1.0, 0.4, 0.4, 1.0)
 		elif state == State.DOWN:
-			_combat_sprite.modulate = Color(0.75, 0.75, 0.8, 1.0)
+			_combat_sprite.modulate = Color(0.75, 0.75, 0.8, 1.0) * tint
 		else:
-			_combat_sprite.modulate = Color.WHITE
+			_combat_sprite.modulate = tint

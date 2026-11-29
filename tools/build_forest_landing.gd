@@ -34,6 +34,7 @@ func _initialize() -> void:
 	_detour(level)
 	_ores(level)
 	_decor(level)
+	_phase2a(level)
 	_markers()
 	_actors()
 	_own(scene_root, scene_root)
@@ -326,7 +327,11 @@ func _ground(level: Node) -> void:
 func _blockers(level: Node) -> void:
 	var b := _node(level, "Blockers")
 	# Forest walls and the central ridge (colliders unchanged; tops blend into forest_ground shader).
-	_box(b, "WestForest", Vector3(-14.5, 0.7, 1.5), Vector3(13, 1.4, 34), mats.moss)
+	# Phase 2A: the west forest is split around the brood nest clearing
+	# (x -15..-8, z -13..-5), which opens onto the violet clearing.
+	_box(b, "WestForest", Vector3(-18.0, 0.7, 1.5), Vector3(6, 1.4, 34), mats.moss)
+	_box(b, "WestForestSouth", Vector3(-11.5, 0.7, 6.75), Vector3(7, 1.4, 23.5), mats.moss)
+	_box(b, "WestForestNorth", Vector3(-11.5, 0.7, -14.25), Vector3(7, 1.4, 2.5), mats.moss)
 	_box(b, "EastForest", Vector3(20.25, 0.7, 1.5), Vector3(1.5, 1.4, 34), mats.moss)
 	_box(b, "NorthForest", Vector3(5.75, 0.7, -14.0), Vector3(27.5, 1.4, 3.0), mats.moss)
 	_box(b, "NorthEastRocks", Vector3(13.75, 0.7, -11.0), Vector3(11.5, 1.4, 3.0), mats.rock)
@@ -337,7 +342,9 @@ func _blockers(level: Node) -> void:
 	top.name = "RidgeMoss"
 	# Seamless mossy ground caps atop perimeter forest walls to soften box silhouettes.
 	for cap in [
-		["WestCap", Vector3(-14.5, 1.41, 1.5), Vector3(13.0, 0.02, 34.0)],
+		["WestCap", Vector3(-18.0, 1.41, 1.5), Vector3(6.0, 0.02, 34.0)],
+		["WestSouthCap", Vector3(-11.5, 1.41, 6.75), Vector3(7.0, 0.02, 23.5)],
+		["WestNorthCap", Vector3(-11.5, 1.41, -14.25), Vector3(7.0, 0.02, 2.5)],
 		["EastCap", Vector3(20.25, 1.41, 1.5), Vector3(1.5, 0.02, 34.0)],
 		["NorthCap", Vector3(5.75, 1.41, -14.0), Vector3(27.5, 0.02, 3.0)],
 		["NorthEastCap", Vector3(13.75, 1.41, -11.0), Vector3(11.5, 0.02, 3.0)],
@@ -901,6 +908,101 @@ func _polish_forest_edges(d: Node) -> void:
 	]:
 		_decal(d, "StepStone%d" % idx, "res://assets/sprites/polish_1b/forest/stepping_stones.png", st[0], st[1], st[2], false, 0.92)
 		idx += 1
+
+
+## Phase 2A layout: brood nest clearing west of the violet clearing and the
+## incubator on the ship. New things are simple shapes under "Visual" nodes,
+## separate from colliders, interaction points and markers.
+const NEST_RECT := Rect2(-15.0, -13.0, 7.0, 8.0)   # x, z, width, depth
+
+
+func _phase2a(level: Node) -> void:
+	# Drop decor that stood on top of the removed wall section (y > 0.5).
+	var decor := level.get_node_or_null("Decor")
+	var removed := 0
+	if decor:
+		for n in decor.get_children():
+			if n is Node3D:
+				var gp := (n as Node3D).position
+				if NEST_RECT.has_point(Vector2(gp.x, gp.z)) and gp.y > 0.5:
+					decor.remove_child(n)
+					n.free()
+					removed += 1
+	print("phase2a: removed %d decor nodes from the nest clearing" % removed)
+	var nest := _node(level, "Nest", Vector3(-11.5, 0, -9.0))
+	var path := MeshInstance3D.new()
+	path.name = "NestFloor"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(6.6, 7.6)
+	pm.material = mats.path
+	path.mesh = pm
+	path.position = Vector3(0, 0.006, 0)
+	nest.add_child(path)
+	var vis := _node(nest, "Visual")
+	var ring := MeshInstance3D.new()
+	ring.name = "NestRing"
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.0
+	tm.outer_radius = 1.6
+	tm.material = _std(Color(0.28, 0.18, 0.12))
+	ring.mesh = tm
+	ring.scale = Vector3(1, 0.45, 1)
+	ring.position = Vector3(0, 0.12, 0)
+	vis.add_child(ring)
+	for i in 10:
+		var twig := MeshInstance3D.new()
+		twig.name = "Twig%d" % i
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		cm.bottom_radius = 0.07
+		cm.height = 0.9
+		cm.material = _std(Color(0.36, 0.22, 0.14))
+		twig.mesh = cm
+		var a := TAU * i / 10.0
+		twig.position = Vector3(cos(a) * 1.35, 0.35, sin(a) * 1.35)
+		twig.rotation = Vector3(sin(a) * 0.6, 0, -cos(a) * 0.6)
+		vis.add_child(twig)
+	_omni(vis, "NestGlow", Vector3(0, 0.8, 0), Color(1.0, 0.45, 0.2), 1.2, 6.0)
+	_label(nest, "Sign", "BROOD NEST", Vector3(0, 2.6, 0), Color(1.0, 0.6, 0.4))
+	_node(nest, "BossSpawn", Vector3(0, 0, -0.6), Marker3D)
+	_node(nest, "DropPoint", Vector3(0.4, 0, 0.9), Marker3D)
+	var zone := _node(nest, "RouteNest", Vector3.ZERO)
+	zone.set_meta("route", "nest")
+	zone.set_meta("size", Vector3(7.0, 4.0, 8.0))
+	# Incubator on the ship, between the clone bay and the pet pad.
+	var ship := level.get_node("Ship")
+	var inc := _node(ship, "Incubator", Vector3(0.3, 0.45, 17.25))
+	var iv := _node(inc, "Visual")
+	var base := MeshInstance3D.new()
+	base.name = "Base"
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.42
+	bm.bottom_radius = 0.5
+	bm.height = 0.45
+	bm.material = mats.hull
+	base.mesh = bm
+	base.position.y = 0.22
+	iv.add_child(base)
+	var dome := MeshInstance3D.new()
+	dome.name = "Dome"
+	var dm := SphereMesh.new()
+	dm.radius = 0.4
+	dm.height = 0.8
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(1.0, 0.7, 0.4, 0.35)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.emission_enabled = true
+	glass.emission = Color(1.0, 0.5, 0.2)
+	glass.emission_energy_multiplier = 0.6
+	dm.material = glass
+	dome.mesh = dm
+	dome.position.y = 0.72
+	iv.add_child(dome)
+	_omni(iv, "Glow", Vector3(0, 0.9, 0.2), Color(1.0, 0.6, 0.3), 0.8, 2.5)
+	_box(inc, "Body", Vector3(0, 0.55, 0), Vector3(0.9, 1.1, 0.8), null)
+	_interact(inc, "Use", "incubator", "incubator", "Incubator", Vector3(0, 0, -0.5), 1.2)
+	_label(inc, "Sign", "INCUBATOR", Vector3(0, 1.75, 0), Color(1.0, 0.75, 0.45))
+	_node(inc, "EmberBed", Vector3(0.75, 0.55, -0.35), Marker3D)
 
 
 func _markers() -> void:

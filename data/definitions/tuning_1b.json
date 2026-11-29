@@ -1,7 +1,10 @@
 {
   "version": 1,
   "bag_slots": 3,
-  "starting_tools": [ "mining_tool", "flashlight" ],
+  "starting_tools": [
+    "mining_tool",
+    "flashlight"
+  ],
   "station": {
     "id": "battery_station",
     "first_unit_ms": 8000,
@@ -37,10 +40,71 @@
     "down_s": 1.2
   },
   "ore_nodes": {
-    "cyan_landing_a": { "item_id": "ore_cyan", "charges": 2 },
-    "cyan_landing_b": { "item_id": "ore_cyan", "charges": 2 },
-    "cyan_detour_a": { "item_id": "ore_cyan", "charges": 2 },
-    "violet_field_a": { "item_id": "ore_violet", "charges": 2 },
-    "violet_field_b": { "item_id": "ore_violet", "charges": 2 }
+    "cyan_landing_a": {
+      "item_id": "ore_cyan",
+      "charges": 2
+    },
+    "cyan_landing_b": {
+      "item_id": "ore_cyan",
+      "charges": 2
+    },
+    "cyan_detour_a": {
+      "item_id": "ore_cyan",
+      "charges": 2
+    },
+    "violet_field_a": {
+      "item_id": "ore_violet",
+      "charges": 2
+    },
+    "violet_field_b": {
+      "item_id": "ore_violet",
+      "charges": 2
+    }
+  },
+  "phase2a": {
+    "egg_drop_mode": "guaranteed_first",
+    "pity_after_misses": 2,
+    "shards_per_miss": 1,
+    "boss": {
+      "max_hp": 14,
+      "lunge_damage": 2,
+      "windup_range": 4.2,
+      "leash_m": 8.0,
+      "respawn": "next_trip"
+    },
+    "incubator": {
+      "battery_boost": 0.5
+    },
+    "pet": {
+      "creature_id": "ember_beetle",
+      "instance_id": "ember_01",
+      "max_hp": 6,
+      "xp_per_level": 30,
+      "xp_skill_use": 10,
+      "xp_boss": 20,
+      "xp_extra_hatch": 40,
+      "xp_loss_standard": 10
+    },
+    "skill": {
+      "id": "ember_burn",
+      "range_m": [
+        3.5,
+        5.0
+      ],
+      "cooldown_ms": [
+        8000,
+        5000
+      ]
+    },
+    "critical": {
+      "duration_ms": 25000,
+      "revive_hp_fraction": 0.5,
+      "revive_range_m": 1.8
+    },
+    "thorn_ids": [
+      "ThornsSouth",
+      "ThornsMid",
+      "ThornsNorth"
+    ]
   }
 }
