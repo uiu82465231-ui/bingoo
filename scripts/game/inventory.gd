@@ -73,6 +73,19 @@ func add(item_id: String, amount: int) -> int:
 	return left
 
 
+## Exchange a cost for an item, including the slot freed by the cost.
+func exchange(cost: Dictionary, item_id: String, amount: int) -> bool:
+	if amount <= 0 or not can_remove(cost):
+		return false
+	var trial := Inventory.new(_db, slots)
+	trial.stacks = stacks.duplicate(true)
+	trial.remove(cost)
+	if trial.add(item_id, amount) != 0:
+		return false
+	stacks = trial.stacks
+	return true
+
+
 func can_remove(requirements: Dictionary) -> bool:
 	for item_id: String in requirements:
 		if int(requirements[item_id]) < 0 or count(item_id) < int(requirements[item_id]):

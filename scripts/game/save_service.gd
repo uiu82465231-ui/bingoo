@@ -65,6 +65,7 @@ func snapshot(state: GameState1B) -> Dictionary:
 	body["scene_id"] = SCENE_ID
 	body["planet_id"] = state.planet_id
 	body["phase2a"] = state.p2.to_dict()
+	body["forest_camp"] = state.camp.to_dict()
 	body["phase2b"] = state.p2b.to_dict()
 	return body
 

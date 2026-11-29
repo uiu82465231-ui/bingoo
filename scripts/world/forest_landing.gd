@@ -113,6 +113,8 @@ func _ready() -> void:
 	phase2a.name = "Phase2A"
 	add_child(phase2a)
 	phase2a.setup(self)
+	$Level.add_child(preload("res://scenes/world/forest_camp.tscn").instantiate())
+	orders.camp_gate = $Level/ForestCamp/Gate/Solid
 	phase2b = Phase2BController.new()
 	phase2b.name = "Phase2B"
 	add_child(phase2b)
@@ -642,6 +644,9 @@ func _handle_input() -> void:
 func craft_at_station() -> void:
 	if phase2a.craft_at_incubator():
 		return
+	if interact_target and interact_target.kind == "camp_trader":
+		_use_camp("camp_trade")
+		return
 	if phase2b.craft_at_pet_pad():
 		return
 	var st := get_node("Level/Ship/BatteryStation/Use") as Interactable
@@ -683,6 +688,8 @@ func _prompt_text() -> String:
 		return "Mining..."
 	if interact_target == null:
 		return ""
+	if interact_target.kind.begins_with("camp_"):
+		return "%s camp · [E] %s" % [state.camp.standing(), interact_target.prompt]
 	var p2_prompt := phase2a.prompt_for(interact_target)
 	if p2_prompt != "":
 		return p2_prompt
@@ -708,6 +715,26 @@ func _prompt_text() -> String:
 	return "[E] %s" % interact_target.prompt
 
 
+func _use_camp(action: String) -> void:
+	if state.planet_id != Phase2BState.HOME:
+		return
+	var error := state.camp.act(action, state.bag)
+	if not error.is_empty():
+		hud.show_toast(error, 3.0)
+		return
+	sync_camp_gate()
+	var messages := {"camp_generator": "Generator powered. Shortcut open.", "camp_trader": "Received 2 cells.",
+		"camp_trade": "Traded 1 cyan for 1 cell.", "camp_cache": "Took 3 cells. Camp is hostile."}
+	hud.show_toast(messages[action], 3.0)
+	_autosave("camp")
+
+
+func sync_camp_gate() -> void:
+	var barrier := $Level/ForestCamp/Gate as StaticBody3D
+	barrier.visible = not state.camp.powered
+	barrier.get_node("Solid").set_deferred("disabled", state.camp.powered)
+
+
 func _next_role() -> String:
 	return "work" if state.pet_status == GameState1B.STATUS_FOLLOWING else "follow"
 
@@ -716,6 +743,9 @@ func interact() -> void:
 	if interact_target == null:
 		return
 	var it := interact_target
+	if it.kind.begins_with("camp_"):
+		_use_camp(it.kind)
+		return
 	if phase2a.interact(it):
 		return
 	if phase2b.interact(it):

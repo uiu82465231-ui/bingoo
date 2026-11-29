@@ -339,7 +339,7 @@ func _blockers(level: Node) -> void:
 	_box(b, "EastForest", Vector3(20.25, 0.7, 1.5), Vector3(1.5, 1.4, 34), mats.moss)
 	_box(b, "NorthForest", Vector3(5.75, 0.7, -14.0), Vector3(27.5, 1.4, 3.0), mats.moss)
 	_box(b, "NorthEastRocks", Vector3(13.75, 0.7, -11.0), Vector3(11.5, 1.4, 3.0), mats.rock)
-	_box(b, "SouthEastForest", Vector3(14.25, 0.7, 12.25), Vector3(10.5, 1.4, 12.5), mats.moss)
+	_box(b, "SouthEastForest", Vector3(14.25, 0.7, 15.75), Vector3(10.5, 1.4, 5.5), mats.moss)
 	_box(b, "SouthEdge", Vector3(0.5, 0.7, 18.75), Vector3(17, 1.4, 0.5), null, true, false)
 	_box(b, "Ridge", Vector3(3.0, 0.8, -1.0), Vector3(16, 1.6, 9), mats.rock)
 	var top := _box(b, "RidgeMoss", Vector3(3.0, 1.61, -1.0), Vector3(16.0, 0.02, 9.0), mats.ground, false)
@@ -352,7 +352,7 @@ func _blockers(level: Node) -> void:
 		["EastCap", Vector3(20.25, 1.41, 1.5), Vector3(1.5, 0.02, 34.0)],
 		["NorthCap", Vector3(5.75, 1.41, -14.0), Vector3(27.5, 0.02, 3.0)],
 		["NorthEastCap", Vector3(13.75, 1.41, -11.0), Vector3(11.5, 0.02, 3.0)],
-		["SouthEastCap", Vector3(14.25, 1.41, 12.25), Vector3(10.5, 0.02, 12.5)],
+		["SouthEastCap", Vector3(14.25, 1.41, 15.75), Vector3(10.5, 0.02, 5.5)],
 	]:
 		_box(b, cap[0], cap[1], cap[2], mats.ground, false)
 
@@ -697,7 +697,7 @@ func _decor(level: Node) -> void:
 		_prop(d, "TreeRidge%d" % i, "set/canopy_tree", p, 0.011, i % 2 == 0)
 		_shadow(d, p, 1.0, 0.7)
 		i += 1
-	for p in [Vector3(12.5, 1.4, 9.0), Vector3(17.0, 1.4, 13.0), Vector3(11.5, 1.4, 16.0)]:
+	for p in [Vector3(12.5, 1.4, 14.0), Vector3(17.0, 1.4, 13.0), Vector3(11.5, 1.4, 16.0)]:
 		_prop(d, "TreeSE%d" % i, "set/canopy_tree", p, 0.011, i % 2 == 1)
 		_shadow(d, p, 1.0, 0.7)
 		i += 1
@@ -821,11 +821,11 @@ func _polish_forest_edges(d: Node) -> void:
 		_sprite_prop(d, "RidgeRimE%d" % idx, tall_tex if idx % 2 == 0 else flat_tex, Vector3(10.55, 1.45, z), 0.0062, idx % 2 == 1, true, p_tall if idx % 2 == 0 else p_flat)
 		_sprite_prop(d, "RidgeRimBaseE%d" % idx, fern_tex if idx % 2 == 0 else grass_tex, Vector3(11.02, 0.0, z), 0.0048, idx % 2 == 0, true, p_fern if idx % 2 == 0 else p_grass)
 		idx += 1
-	# SouthEastForest NW corner (9.0, 6.0) + north face (z = 6.02) + west face (x = 9.02).
+	# SouthEastForest NW corner (9.0, 13.0) + north face (z = 13.04) + west face (x = 9.02).
 	for x in [9.8, 11.4, 13.0, 14.6, 16.4, 18.2]:
-		_sprite_prop(d, "SERootN%d" % idx, roots_tex, Vector3(x, 0.0, 6.04), 0.0065, idx % 2 == 1, true, p_roots)
+		_sprite_prop(d, "SERootN%d" % idx, roots_tex, Vector3(x, 0.0, 13.04), 0.0065, idx % 2 == 1, true, p_roots)
 		idx += 1
-	for z in [7.0, 8.6, 10.2, 11.8, 13.4, 15.0, 16.6, 18.0]:
+	for z in [13.1, 13.8, 14.5, 15.2, 15.9, 16.6, 17.3, 18.0]:
 		_sprite_prop(d, "SERootW%d" % idx, roots_tex, Vector3(9.04, 0.0, z), 0.0066, idx % 2 == 0, true, p_roots)
 		_sprite_prop(d, "SERimW%d" % idx, flat_tex if idx % 2 == 0 else fern_tex, Vector3(9.35, 1.32, z), 0.0052, idx % 2 == 1, true, p_flat if idx % 2 == 0 else p_fern)
 		idx += 1
@@ -870,8 +870,8 @@ func _polish_forest_edges(d: Node) -> void:
 		[tree_hang_tex, Vector3(10.0, 1.55, -2.8), 0.0105, false, p_tree_h],
 		[tree_blue_tex, Vector3(10.1, 1.55, -0.4), 0.010, true, p_tree_b],
 		[tree_hang_tex, Vector3(-4.1, 1.55, -1.6), 0.0105, true, p_tree_h],
-		[tree_hang_tex, Vector3(10.4, 1.4, 7.6), 0.0105, false, p_tree_h],
-		[tree_blue_tex, Vector3(14.5, 1.4, 7.5), 0.0105, true, p_tree_b],
+		[tree_hang_tex, Vector3(10.4, 1.4, 14.1), 0.0105, false, p_tree_h],
+		[tree_blue_tex, Vector3(14.5, 1.4, 14.1), 0.0105, true, p_tree_b],
 		[tree_hang_tex, Vector3(9.6, 1.38, 11.4), 0.0105, true, p_tree_h],
 		[tree_blue_tex, Vector3(9.8, 1.38, 15.2), 0.010, false, p_tree_b],
 		[tree_blue_tex, Vector3(19.9, 1.38, 2.2), 0.0105, false, p_tree_b],

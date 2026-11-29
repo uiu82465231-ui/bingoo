@@ -276,11 +276,11 @@ material = SubResource("StandardMaterial3D_d6y5o")
 size = Vector3(11.5, 1.4, 3)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_pcusb"]
-size = Vector3(10.5, 1.4, 12.5)
+size = Vector3(10.5, 1.4, 5.5)
 
 [sub_resource type="BoxMesh" id="BoxMesh_mgjlr"]
 material = SubResource("StandardMaterial3D_81o3r")
-size = Vector3(10.5, 1.4, 12.5)
+size = Vector3(10.5, 1.4, 5.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_3djbp"]
 size = Vector3(17, 1.4, 0.5)
@@ -322,7 +322,7 @@ size = Vector3(11.5, 0.02, 3)
 
 [sub_resource type="BoxMesh" id="BoxMesh_p3r2a"]
 material = SubResource("ShaderMaterial_s7ud2")
-size = Vector3(10.5, 0.02, 12.5)
+size = Vector3(10.5, 0.02, 5.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_kwelu"]
 size = Vector3(5, 1.2, 10)
@@ -2151,7 +2151,7 @@ shape = SubResource("BoxShape3D_opjeg")
 mesh = SubResource("BoxMesh_ocu6b")
 
 [node name="SouthEastForest" type="StaticBody3D" parent="Level/Blockers" unique_id=21365480 groups=["world"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.25, 0.7, 12.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.25, 0.7, 15.75)
 collision_mask = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Level/Blockers/SouthEastForest" unique_id=373247781]
@@ -2220,7 +2220,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.75, 1.41, -11)
 mesh = SubResource("BoxMesh_17uei")
 
 [node name="SouthEastCap" type="Node3D" parent="Level/Blockers" unique_id=512038120]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.25, 1.41, 12.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.25, 1.41, 15.75)
 
 [node name="Mesh" type="MeshInstance3D" parent="Level/Blockers/SouthEastCap" unique_id=567957169]
 mesh = SubResource("BoxMesh_p3r2a")
@@ -3878,14 +3878,14 @@ cast_shadow = 0
 mesh = SubResource("PlaneMesh_q5572")
 
 [node name="TreeSE17" type="Node3D" parent="Level/Decor" unique_id=819052995]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 1.4, 9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 1.4, 14)
 script = ExtResource("5_r05xy")
 asset_key = "set/canopy_tree"
 pixel_size = 0.011
 flip = true
 
 [node name="@MeshInstance3D@25" type="MeshInstance3D" parent="Level/Decor" unique_id=546393027]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 1.425, 9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 1.425, 14)
 material_override = SubResource("StandardMaterial3D_df5rn")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_govkb")
@@ -4955,7 +4955,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(175, 264)
 
 [node name="SERootN21" type="Node3D" parent="Level/Decor" unique_id=1569079612]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 0, 6.04)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 0, 13.04)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0065
 flip = true
@@ -4964,7 +4964,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERootN22" type="Node3D" parent="Level/Decor" unique_id=1446080060]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0, 6.04)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0, 13.04)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0065
 custom_texture = ExtResource("34_unbqr")
@@ -4972,7 +4972,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERootN23" type="Node3D" parent="Level/Decor" unique_id=116189158]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 6.04)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 13.04)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0065
 flip = true
@@ -4981,7 +4981,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERootN24" type="Node3D" parent="Level/Decor" unique_id=2109891275]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.6, 0, 6.04)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.6, 0, 13.04)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0065
 custom_texture = ExtResource("34_unbqr")
@@ -4989,7 +4989,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERootN25" type="Node3D" parent="Level/Decor" unique_id=649630185]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.4, 0, 6.04)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.4, 0, 13.04)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0065
 flip = true
@@ -4998,7 +4998,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERootN26" type="Node3D" parent="Level/Decor" unique_id=773243148]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.2, 0, 6.04)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.2, 0, 13.04)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0065
 custom_texture = ExtResource("34_unbqr")
@@ -5006,7 +5006,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERootW27" type="Node3D" parent="Level/Decor" unique_id=1163078500]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 13.1)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0066
 custom_texture = ExtResource("34_unbqr")
@@ -5014,7 +5014,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERimW27" type="Node3D" parent="Level/Decor" unique_id=1592417655]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 13.1)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0052
 flip = true
@@ -5023,7 +5023,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(175, 264)
 
 [node name="SERootW28" type="Node3D" parent="Level/Decor" unique_id=583937278]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 8.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 13.8)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0066
 flip = true
@@ -5032,7 +5032,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERimW28" type="Node3D" parent="Level/Decor" unique_id=1616916071]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 8.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 13.8)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0052
 custom_texture = ExtResource("37_n2afn")
@@ -5040,7 +5040,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(177, 252)
 
 [node name="SERootW29" type="Node3D" parent="Level/Decor" unique_id=1751947402]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 10.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 14.5)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0066
 custom_texture = ExtResource("34_unbqr")
@@ -5048,7 +5048,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERimW29" type="Node3D" parent="Level/Decor" unique_id=294517575]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 10.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 14.5)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0052
 flip = true
@@ -5057,7 +5057,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(175, 264)
 
 [node name="SERootW30" type="Node3D" parent="Level/Decor" unique_id=390435275]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 11.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 15.2)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0066
 flip = true
@@ -5066,7 +5066,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERimW30" type="Node3D" parent="Level/Decor" unique_id=130704420]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 11.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 15.2)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0052
 custom_texture = ExtResource("37_n2afn")
@@ -5074,7 +5074,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(177, 252)
 
 [node name="SERootW31" type="Node3D" parent="Level/Decor" unique_id=2136130657]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 13.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 15.9)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0066
 custom_texture = ExtResource("34_unbqr")
@@ -5082,7 +5082,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERimW31" type="Node3D" parent="Level/Decor" unique_id=87652707]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 13.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 15.9)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0052
 flip = true
@@ -5091,7 +5091,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(175, 264)
 
 [node name="SERootW32" type="Node3D" parent="Level/Decor" unique_id=1972220848]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 16.6)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0066
 flip = true
@@ -5100,7 +5100,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERimW32" type="Node3D" parent="Level/Decor" unique_id=404565662]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 16.6)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0052
 custom_texture = ExtResource("37_n2afn")
@@ -5108,7 +5108,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(177, 252)
 
 [node name="SERootW33" type="Node3D" parent="Level/Decor" unique_id=606068889]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 16.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.04, 0, 17.3)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0066
 custom_texture = ExtResource("34_unbqr")
@@ -5116,7 +5116,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(169, 289)
 
 [node name="SERimW33" type="Node3D" parent="Level/Decor" unique_id=917745715]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 16.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.35, 1.32, 17.3)
 script = ExtResource("5_r05xy")
 pixel_size = 0.0052
 flip = true
@@ -5840,7 +5840,7 @@ cast_shadow = 0
 mesh = SubResource("PlaneMesh_03tqk")
 
 [node name="EdgeTree85" type="Node3D" parent="Level/Decor" unique_id=1800533955]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.4, 1.4, 7.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.4, 1.4, 14.1)
 script = ExtResource("9_0ntfu")
 mode = 1
 amplitude = 0.022
@@ -5855,13 +5855,13 @@ smooth_alpha = true
 custom_pivot_px = Vector2(177, 304)
 
 [node name="@MeshInstance3D@65" type="MeshInstance3D" parent="Level/Decor" unique_id=788309615]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.4, 1.425, 7.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.4, 1.425, 14.1)
 material_override = SubResource("StandardMaterial3D_myk8i")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_gfbbg")
 
 [node name="EdgeTree86" type="Node3D" parent="Level/Decor" unique_id=2095114258]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 1.4, 7.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 1.4, 14.1)
 script = ExtResource("9_0ntfu")
 mode = 1
 amplitude = 0.022
@@ -5877,7 +5877,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(176, 308)
 
 [node name="@MeshInstance3D@66" type="MeshInstance3D" parent="Level/Decor" unique_id=1225796957]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 1.425, 7.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 1.425, 14.1)
 material_override = SubResource("StandardMaterial3D_2ekuy")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_aowjq")

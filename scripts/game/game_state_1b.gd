@@ -51,6 +51,7 @@ var planet_id := "forest_planet"
 var p2: Phase2AState
 ## Phase 2B state (Star Map travel, atmosphere, rebreather): SaveV3 "phase2b".
 var p2b: Phase2BState
+var camp: ForestCamp
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -60,6 +61,7 @@ func _init(p_db: ContentDB = null) -> void:
 
 func reset_new_game() -> void:
 	p2 = Phase2AState.new(db, self)
+	camp = ForestCamp.new()
 	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
 	locker = Inventory.new(db, 0)
@@ -654,6 +656,8 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("SaveV3 is missing its phase2b block")
 	elif s.planet_id != Phase2BState.HOME:
 		errs.append("only SaveV3 can be away from the home planet")
+	if d.has("forest_camp") and (save_version != 3 or not s.camp.restore(d.forest_camp)):
+		errs.append("invalid forest camp record")
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -668,7 +672,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self

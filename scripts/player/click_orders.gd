@@ -12,6 +12,7 @@ const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
 const TEX_TARGET_BRACKETS := preload("res://assets/sprites/polish_1b/ship-fx/target_brackets.png")
 
 var level: Node3D
+var camp_gate: CollisionShape3D
 var gate: ShortcutGate
 ## "forest" or another planet id (Phase 2B zone swap).
 var zone := "forest"
@@ -134,7 +135,8 @@ func aim_target() -> Vector3:
 func _nav_key() -> String:
 	if zone != "forest":
 		return zone
-	return "forest_open" if gate.is_open else "forest_closed"
+	var key := "forest_open" if gate.is_open else "forest_closed"
+	return key + "_camp_open" if camp_gate and camp_gate.disabled else key
 
 
 func _update_map() -> bool:

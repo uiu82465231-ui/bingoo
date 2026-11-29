@@ -15,7 +15,7 @@ const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 ## Forest-only nodes. Level/Ground keeps its collider (shared floor); only its
 ## tiles swap. The ship, markers and actors stay.
 const FOREST_NODES := ["Level/Paths", "Level/Blockers", "Level/Pond", "Level/Shortcut", "Level/Detour",
-	"Level/Ores", "Level/Decor", "Level/Nest", "Level/Ground/Tiles"]
+	"Level/ForestCamp", "Level/Ores", "Level/Decor", "Level/Nest", "Level/Ground/Tiles"]
 const MOON_ENV := {"background": Color(0.07, 0.06, 0.08), "ambient": Color(0.62, 0.56, 0.42),
 	"ambient_energy": 0.34, "light": Color(0.95, 0.82, 0.55), "light_energy": 0.3}
 
@@ -108,6 +108,7 @@ func set_zone(planet_id: String) -> void:
 	var forest := planet_id == Phase2BState.HOME
 	for path in FOREST_NODES:
 		_set_active(host.get_node(path), forest)
+	host.sync_camp_gate()
 	_set_active(moon, not forest)
 	_set_active(host.enemy, forest)
 	if host.phase2a:
