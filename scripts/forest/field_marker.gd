@@ -71,9 +71,9 @@ func _process(delta: float) -> void:
 		light.light_energy = 1.15 + 0.55 * sin(_pulse_t * 3.4)
 
 
-func update_prompt(player_pos: Vector3, delta: float) -> void:
+func update_prompt(selected: bool, delta: float) -> void:
 	if interact_prompt:
-		interact_prompt.update_for_player(player_pos, delta)
+		interact_prompt.update_selected(selected, delta)
 
 
 func _create_ring() -> AnimatedSprite3D:

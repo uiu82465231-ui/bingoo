@@ -535,7 +535,7 @@ func _ship(level: Node) -> void:
 	_shadow(locker, Vector3(0, 0, -0.05), 0.85, 0.60)
 	_box(locker, "Body", Vector3(0, 0.45, -0.05), Vector3(1.2, 0.9, 0.7), null)
 	_interact(locker, "Use", "locker", "cargo_locker", "Cargo locker", Vector3(-0.1, 0, 0.75), 1.5)
-	_label(locker, "Sign", "CARGO", Vector3(0, 1.6, 0))
+	_label(locker, "Sign", "CARGO", Vector3(0, 2.65, 0))
 	var clone := _node(ship, "CloneBay", Vector3(-2.55, 0.45, 17.25))
 	var clone_vis := _motion_wrap(clone, "Visual", Vector3.ZERO, SpriteMotionScript.MotionMode.PULSE_BREATHE, 0.025, 2.2, 1.4)
 	_sprite_prop(clone_vis, "Prop", "res://assets/sprites/starlit_1b/station_clone_bay.png", Vector3.ZERO, 0.0036)
@@ -660,6 +660,19 @@ func _ores(level: Node) -> void:
 
 func _decor(level: Node) -> void:
 	var d := _node(level, "Decor")
+	# Break up the straight front lip of the ridge and the landing-side walls.
+	# The dressing sits on the blocked side of each existing collider.
+	var edge := _node(d, "ForestEdge")
+	for point in [Vector3(-4.4, 1.6, 3.1), Vector3(-1.5, 1.6, 3.25),
+			Vector3(2.3, 1.6, 3.0), Vector3(5.7, 1.6, 3.3), Vector3(9.1, 1.6, 2.8),
+			Vector3(-8.6, 1.4, 9.7), Vector3(-8.4, 1.4, 14.2),
+			Vector3(9.5, 1.4, 7.0), Vector3(9.4, 1.4, 11.5), Vector3(9.7, 1.4, 15.4)]:
+		var index := edge.get_child_count()
+		_sprite_prop(edge, "Fern%d" % index, "res://assets/sprites/starlit_1b/prop_alien_ferns.png",
+			point, 0.005 + (index % 3) * 0.0006, index % 2 == 0)
+	for point in [Vector3(-3.3, 0.1, 3.5), Vector3(0.5, 0.1, 3.45),
+			Vector3(4.4, 0.1, 3.5), Vector3(8.2, 0.1, 3.4)]:
+		_prop(edge, "Rock%d" % edge.get_child_count(), "forest/rock", point, 0.007)
 	var i := 0
 	for z in [-13.0, -9.0, -5.0, -1.0, 3.0, 7.0, 11.0, 15.0]:
 		_prop(d, "TreeW%d" % i, "set/canopy_tree", Vector3(-10.0, 1.4, z), 0.012, i % 2 == 0)

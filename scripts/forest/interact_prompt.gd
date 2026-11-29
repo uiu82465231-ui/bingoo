@@ -6,8 +6,6 @@ class_name InteractPrompt
 
 @export var prompt_text: String = "[E] RECOVER"
 @export var accent_color: Color = Color(0.32, 0.98, 0.90, 1.0)
-@export var show_distance: float = 2.6
-@export var max_dy: float = 1.0
 @export var base_height: float = 1.35
 
 var _label: Label3D
@@ -38,15 +36,11 @@ func set_prompt(text_val: String, color_val: Color) -> void:
 		_label.modulate = accent_color
 
 
-func update_for_player(player_pos: Vector3, delta: float) -> void:
+func update_selected(selected: bool, delta: float) -> void:
 	if _label == null:
 		return
-	var origin := global_position
-	var flat_dist := Vector2(player_pos.x - origin.x, player_pos.z - origin.z).length()
-	var dy := absf(player_pos.y - origin.y)
-	var in_range := flat_dist <= show_distance and dy <= max_dy
-	_label.visible = in_range
-	if in_range:
+	_label.visible = selected
+	if selected:
 		_bob_time += delta
 		_label.position.y = base_height + sin(_bob_time * 4.2) * 0.08
 
