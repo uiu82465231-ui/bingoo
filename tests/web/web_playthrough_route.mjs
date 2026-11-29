@@ -171,12 +171,15 @@ await page.keyboard.up('ShiftLeft');
 await page.keyboard.up('KeyW');
 s = await S();
 check(Math.hypot(s.pos[0] - a[0], s.pos[2] - a[2]) > 1.2, 'Shift dash works on the bank', `${a} -> ${s.pos}`);
-a = s.pos;
-// Right-click ~1.5 m south on the bank (screen y grows southward).
-await page.mouse.click(s.screen[0], s.screen[1] + 60, { button: 'right' });
-await ticks(1.2);
+// Back to the middle of the bank, then right-click ~2.5 m south of the
+// explorer (screen y grows southward) on open bank.
+await walk([[-14.6, 8.6]], 'mid bank');
 s = await S();
-check(Math.hypot(s.pos[0] - a[0], s.pos[2] - a[2]) > 0.8, 'right-click order works on the bank', `${a} -> ${s.pos}`);
+a = s.pos;
+await page.mouse.click(s.screen[0], s.screen[1] + 95, { button: 'right' });
+await ticks(2.0);
+s = await S();
+check(Math.hypot(s.pos[0] - a[0], s.pos[2] - a[2]) > 0.8 && s.pos[2] > a[2], 'right-click order works on the bank', `${a} -> ${s.pos}`);
 check(await walk([SPRING], 'spring'), 'to the spring');
 s = await useKey('route_spring', 'KeyE');
 check(count(s.bag, 'water_clean') === 1 && s.route.gathered.includes('route_spring'), 'E fills a flask of clean water');
