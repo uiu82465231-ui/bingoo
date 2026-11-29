@@ -1,0 +1,150 @@
+# การทดสอบ Phase 3 · เส้นทางป่าในเกมหลัก (F5)
+
+รันจริงใน Claude Code cloud container (Linux x86_64, 4 คอร์, ไม่มี GPU, ไม่มี Windows) วันที่ 29 พ.ย. 2026 · Godot 4.7.2-stable + export templates 4.7.2 · Chromium 158.0.8127.36 (Playwright, SwiftShader) · branch `claude/starlit-phase-3-forest-route` แตกจาก `ebdbd71` (มี QA ค่าย 2C `9ceb336` ในประวัติ)
+
+## SHA
+
+| SHA | เนื้อหา |
+|---|---|
+| `ebdbd71` | ฐาน (ต้นแบบ Phase 3 ใน `experiments/`) |
+| **`5313a1e`** (`5313a1ee0a570b3de222900450e4568679a69e70`) | โค้ดเส้นทางป่า — **Web release ทุกชุดด้านล่าง export จาก commit นี้** (`build/webroute/BUILD_SHA.txt`) |
+| `682dd87`, `5c3593b`, `ed476c1` | แก้สคริปต์ทดสอบ Web เท่านั้น (ดู "รอบที่ล้ม") |
+| `eb3516a`, `a905539` | README / AGENTS.md / ภาพ |
+
+ระหว่าง `5313a1e` กับ HEAD ไม่มีไฟล์ใน `scripts/`, `tools/`, `scenes/`, `data/` เปลี่ยน (`git diff --stat 5313a1e HEAD -- scripts tools scenes data` ว่าง)
+
+## ไปยังเส้นทาง
+
+F5 → ออกจากยานลงทางลาด → เลี้ยวซ้าย (ตะวันตก) ผ่านแร่ไซแอนเข้า **RIVER GLADE** (x −20..−8, z 4.5..12.5) → E พุ่มผลไม้ → ว่ายข้ามแม่น้ำ (x −13.5..−11) → E SPRING → E โคนบันได ปีนขึ้น LOOKOUT CAMP → C คราฟต์ ration, R กิน → E หัวบันได ลง → ว่ายกลับ → เดินกลับยาน · ฉากทดลองเดิมยังเปิดด้วย F6 (`experiments/phase_3_first_planet/first_planet_traverse.tscn`, `experiments/phase_3_traverse/traverse.tscn`)
+
+พื้นที่เลือกให้ไม่ทับเส้นทางเดิม: ค่าย 2C อยู่ฝั่งตะวันออก (x 9..19.5) Cargo อยู่ในยาน (2.3, 13.75) ลานลงจอดและแร่ cyan_landing_a (−5.6, 8.6) อยู่นอกลาน ทางเข้าลานคือขอบ x −8 ของลานลงจอด
+
+## ค่าทดลองที่เลือก (`data/definitions/tuning_1b.json` → `route`)
+
+| ค่า | ใช้ |
+|---|---|
+| อาหาร / น้ำเริ่มต้น | 80 / 70 (เต็ม 100) |
+| ลดลง | อาหาร 0.2/s, น้ำ 0.35/s — **เริ่มลดหลังเก็บของครั้งแรกบนเส้นทางเท่านั้น** เฟสก่อนจึงไม่ถูกกระทบ |
+| Trail ration | ผลไม้ 1 + น้ำสะอาด 1 จากกระเป๋า → +35 อาหาร, +45 น้ำ |
+| หมด | อาหารหรือน้ำ 0 → เดิน/ว่ายช้าลงเหลือ 80% |
+| ว่าย | 2.35 m/s, ลอยที่ y 0.035 (เท้าเสมอฝั่ง) |
+| ปีน | 1.45 s ตามทางคงที่ (ขึ้นแนวตั้งข้างหน้าผาแล้วเข้าดาดฟ้า) |
+| ไอเท็ม | `fruit_forest` (stack 3), `water_clean` (3), `trail_ration` (3) · station `route_camp` · recipe `craft_ration` |
+
+## ผล
+
+| ชุด | คำสั่ง | ผล |
+|---|---|---|
+| Headless ทั้งหมด | `godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd` | **950/950** exit 0, ~12 วินาที, ไม่มี error/warning (863 เดิม + `test_route_rules` 27 + `test_forest_route` 60) |
+| Traverse Lab เดิม | `godot --headless --path . --fixed-fps 60 --script res://experiments/phase_3_traverse/test_traverse.gd` | **21/21** |
+| Web เส้นทางป่า | `node tests/web/web_playthrough_route.mjs "http://localhost:8021/index.html?noenemy" out` | **29/29**, no console errors, 2208 วินาที |
+| Web ค่าย 2C เส้นทาง A | `node tests/web/web_playthrough_2c.mjs A "http://localhost:8022/index.html?noenemy" out` | **18/18**, no console errors |
+| Web ค่าย 2C เส้นทาง B | `node tests/web/web_playthrough_2c.mjs B "http://localhost:8023/index.html?noenemy" out` | **13/13**, no console errors |
+| Web Save QA | `node tests/web/save_qa_1b.mjs "http://localhost:8023/index.html?noenemy"` | **4/4** (8 นาที 7 วินาที) |
+| Web playthrough 2B (ข้ามดาว, Star Map, rebreather, สถานะสัตว์) | `node tests/web/web_playthrough_2b.mjs "http://localhost:8024/index.html?noenemy" out` | **23/23**, no console errors |
+| ภาพจาก renderer | `xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tests/visual/capture_route.gd` | `docs/screenshots/route_0*.jpg` |
+
+### Web เส้นทางป่า (คีย์บอร์ด + เมาส์ เกมใหม่)
+
+| ขั้น | ผลจริง |
+|---|---|
+| เริ่ม | traverse walk, เส้นทางยังไม่เริ่ม, แม่น้ำลงทะเบียน |
+| ยาน → ลาน → E พุ่มผลไม้ | Forest fruit 1, HUD "WALK Food 80 Water 70 Fruit 1…" · E ซ้ำไม่ได้เพิ่ม |
+| ลงแม่น้ำ | SWIM ที่ y 0.03 |
+| ขึ้นฝั่งตะวันตก | WALK y 0 · **Shift dash** 4.1 m · **คลิกขวา** เดิน 1.9 m · E ที่ SPRING ได้น้ำ 1 |
+| E โคนบันได | CLIMB → ถึงดาดฟ้า (−17.25, 2.4, 6.3) |
+| C ที่แคมป์ / C ซ้ำ | ration 1 (ผลไม้และน้ำหาย) / ไม่มีอะไรเกิด |
+| R | อาหาร 72.5 → 99.8, น้ำ 56.9 → 99.6 |
+| **K + รีโหลดบนดาดฟ้า** | ตำแหน่งเดิม (−17.85, 2.4, 6.3) จุดที่เก็บแล้วและค่าอาหาร/น้ำอยู่ครบ |
+| E หัวบันได | ลงถึงโคน (−15.95, 0, 6.3) |
+| ลงแม่น้ำอีกครั้ง → **K + รีโหลดในน้ำ** | กลับมาบนฝั่ง (−14.9, 0, 9.4) WALK, ของและความคืบหน้าครบ |
+| เดินกลับยาน | location ship |
+
+### เช็ก headless ในฉากจริง (`tests/integration/test_forest_route.gd`, 60 ข้อ)
+
+ 1. route glade and controller in the main scene
+ 2. river registered as a water area on the forest
+ 3. river trench is open to its bed (floor at -1.20)
+ 4. ground tiles split around the river
+ 5. food/water HUD hidden at the ship before the route
+ 6. walked from the ship into the glade
+ 7. fruit bush is the E target
+ 8. E picks a fruit; route started, HUD shows food/water
+ 9. pressing E again gives nothing
+10. to the east bank
+11. into the river: swimming at the surface
+12. HUD shows SWIM
+13. no E target while swimming
+14. dash does nothing in water (0.47 m in 12 frames)
+15. right-click orders are ignored while swimming (moved 0.000 m)
+16. swims at swim speed without sinking (max off surface 0.034 m)
+17. swam to the west bank
+18. climbed out on the west bank: walking
+19. dash works again on the bank (3.19 m)
+20. right-click order works again on the bank (moved 2.48 m)
+21. E works again after swimming: spring is the target
+22. filled a flask of clean water
+23. to the ladder foot
+24. ladder foot is the E target
+25. E starts the climb
+26. climbing: no dash, no E target, input ignored
+27. reached the lookout deck
+28. dash on the deck stays on the deck (rails)
+29. lookout camp prompt
+30. not enough (no water): nothing crafted, fruit kept
+31. bag restored for the real craft
+32. C crafts one ration: inputs and output in one step
+33. pressing C again crafts nothing
+34. R eats the ration: food 40 -> 74.99, water 30 -> 74.99
+35. back to the ladder top
+36. ladder top is the E target
+37. climbed down to the ladder foot
+38. right-click works after climbing (moved 2.25 m)
+39. back into the river from the west bank
+40. swam to the east bank
+41. out on the east bank: walking
+42. walked back aboard the ship
+43. swimming again mid-route
+44. save before reload
+45. reload after K in the river: back on the east bank (last safe spot)
+46. reload keeps gathered points and needs
+47. gathered bush stays empty, the other still has fruit
+48. checkpoint in the river: loads at the nearest safe point
+49. checkpoint in the river: progress kept
+50. checkpoint mid-ladder: loads at the nearest safe point
+51. checkpoint mid-ladder: progress kept
+52. a checkpoint on the deck is kept
+53. save_v1_from_1b.json loads with a fresh route
+54. save_v2_from_2a.json loads with a fresh route
+55. save_v3_from_2b.json loads with a fresh route
+56. 2B save: Emberling and its gear intact
+57. fresh route: fruit back on the bush
+58. on the Spore moon: no river, route nodes disabled
+59. moon floor covers the forest river trench (0.00)
+60. home again: river back
+
+`tests/unit/test_route_rules.gd` (27 ข้อ): ข้อมูล content, เก็บครั้งเดียว, กระเป๋าเต็ม (จุดยังไม่ถูกเก็บ), ของไม่พอไม่หักอะไร, คราฟต์ใช้ช่องที่วัตถุดิบเพิ่งว่าง, คราฟต์จากกระเป๋าเท่านั้น, กิน/อิ่ม, อัตราลดและค่าหมด, บล็อกเซฟ `forest_route` (round trip, เซฟไม่มีบล็อก → เริ่มใหม่, ปฏิเสธ 5 แบบโดย state ไม่เปลี่ยน)
+
+## บั๊กที่เจอและแก้ (ก่อน `5313a1e`)
+
+1. **Dash ที่สั่งระหว่างปีนถูกเก็บไว้แล้วออกตัวทันทีที่ปีนเสร็จ** จนหลุดจากดาดฟ้าทางช่องบันได — ทำซ้ำ: เริ่มปีน กด Dash ระหว่างปีน · `PlayerController` ทิ้งคำขอ dash/คลิกที่เกิดระหว่างปีน และปิดราวด้านบันได (การปีนเคลื่อนตามทางโดยไม่ชน)
+2. **ผู้เล่นหายเมื่ออยู่ในน้ำ** (shader บ่อเดิมไม่เขียน depth จึงวาดทับสไปรต์) → ใช้วัสดุแม่น้ำโปร่งแสง `render_priority -1`
+3. **ลานมืดและหน้าตัดป่าโล่ง** → ต้นไม้ (เฉพาะด้านเหนือ ไม่บังกล้อง) เฟิร์น โคม และแสงจาก asset เดิม
+
+## รอบที่ล้ม (สคริปต์ทดสอบ ไม่ใช่บั๊กเกม) — แก้แล้วรันใหม่บน build เดิม
+
+- Web เส้นทางป่ารอบ 1: 28/29 — Shift+S พาไปชนขอบใต้ แล้วคลิกขวาลงในบล็อกป่า (ไม่มีทาง) · รอบ 2 ถูกหยุดหลังจุดคลิกชิดขอบเหนือ (เดิน 0.6 m) · แก้ให้เดินกลับกลางฝั่งก่อนคลิก (`5c3593b`) → รอบ 3 ผ่าน 29/29
+- Web ค่าย A รอบ 1: ขุดได้ 2/3 ขณะเบราว์เซอร์ 4 ตัวรันพร้อมกัน (headless ขุดจุดเดียวกันได้ปกติ) · เพิ่มการกด E ซ้ำเมื่อของไม่เพิ่ม (`682dd87`) · รอบ 2 ติดกล่อง Generator หลังบินกลับ (เดินตรงชนกล่อง) · เพิ่มทางอ้อม (`ed476c1`) → รอบ 3 ผ่าน 18/18
+- เซิร์ฟเวอร์ทดสอบ 4 ตัวถูกหยุดอัตโนมัติเมื่อครบเวลา 2 ชั่วโมงหลังทุกชุดจบแล้ว
+
+## คำเตือน Jolt
+
+ในรอบนี้ (ชุดเต็ม 3 รอบบน branch นี้) **ไม่พบ** `WARNING: Jolt Physics job system exceeded the maximum number of jobs` · ที่เคยพบอยู่ใน log ของ branch ต้นแบบ (`docs/TESTING-3-FIRST-PLANET.md`): ขึ้น 1 บรรทัดระหว่างชุดเต็ม ตำแหน่งใน log อยู่หลังเช็ก "walked back" ของ `test_phase3_first_planet` (ช่วงที่ chunk ถูกสร้าง/ถอดต่อเนื่อง) และอีกครั้งที่ `571c16c` ขณะเบราว์เซอร์ 3 ตัวรันพร้อมกัน · อาการที่เห็น: ข้อความเดียว ไม่มีผลต่อเทสต์ (ผ่านครบทุกครั้ง) ไม่มีการค้าง · สภาพแวดล้อม: 4 คอร์, headless, `--fixed-fps 60` · ยังไม่ได้หาสาเหตุลึก
+
+## ยังไม่ได้ทำ / ข้อจำกัด
+
+- **chunk:** เกมหลักไม่ได้ใช้ chunk (ลานเป็นส่วนของฉาก forest_landing ที่สร้างจาก generator) จึงไม่มีรอยต่อในน้ำหรือทางปีนให้ทดสอบในเกมหลัก การข้ามรอยต่อทดสอบเฉพาะในฉากต้นแบบ F6 (`docs/TESTING-3-FIRST-PLANET.md`)
+- **Windows / GPU จริง:** ไม่มีในสภาพแวดล้อมนี้ Web ใช้ SwiftShader (~1 FPS) ภาพ renderer จาก Xvfb + Mesa · ยังไม่ได้กด F5 ด้วยมือบนเครื่องจริง · ยังไม่ทดสอบ GitHub Pages
+- objective ด้านบนจอยังเป็นข้อความเดิมของ 1B/2A ขณะเดินเส้นทาง (HUD บรรทัดเส้นทางบอกสถานะแทน)
+- อาหาร/น้ำหมดมีผลแค่ความเร็ว 80% ไม่มีความเสียหายหรือความตาย
+- ใช้ภาพเดิม + primitive · พักไว้ตามคำสั่ง: รถ โดรน ดำน้ำ บอสเพิ่ม โลกขนาดใหญ่ โมเดล
