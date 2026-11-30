@@ -148,3 +148,18 @@ F5 → ออกจากยานลงทางลาด → เลี้ย�
 - objective ด้านบนจอยังเป็นข้อความเดิมของ 1B/2A ขณะเดินเส้นทาง (HUD บรรทัดเส้นทางบอกสถานะแทน)
 - อาหาร/น้ำหมดมีผลแค่ความเร็ว 80% ไม่มีความเสียหายหรือความตาย
 - ใช้ภาพเดิม + primitive · พักไว้ตามคำสั่ง: รถ โดรน ดำน้ำ บอสเพิ่ม โลกขนาดใหญ่ โมเดล
+
+## River Glade objective QA — 1e9316548002a7fe3e58c0daf653da73b1c21473
+
+Local Web release, Godot 4.7.2, Chromium 156 / SwiftShader, fresh browser profile. The official 4.7.2-stable export templates archive matched the published SHA-256 f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011.
+
+```sh
+godot --headless --editor --import
+godot --headless --export-release Web build/rg-qa/index.html
+python3 -m http.server 4193 --bind 127.0.0.1 --directory build/rg-qa
+node tests/web/web_playthrough_route.mjs 'http://127.0.0.1:4193/index.html?noenemy' /tmp/rgshots
+godot --headless --fixed-fps 60 --script res://tests/run_tests.gd
+godot --headless --fixed-fps 60 --script res://experiments/phase_3_traverse/test_traverse.gd
+```
+
+Web 39/39, zero console errors. Fruit → swim west → fill flask → climb → craft → eat → descend → ship. Reload immediately after Game saved restored the deck checkpoint (-17.85, 2.4, 6.3), bag, gathered sources, needs and descent objective. Boarding restored the main objective. A pre-route 2B SaveV3 fixture placed in the glade with a Beacon displayed the recovery objective. Headless 965/965 and Traverse Lab 21/21.
