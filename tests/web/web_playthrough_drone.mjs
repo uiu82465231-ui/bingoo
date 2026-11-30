@@ -199,6 +199,10 @@ async function stopRover() {
 }
 async function standBy(pointName, away = 0.7) {
   const s = await S();
+  // The seat is the rover centre: walk to the rover's checked exit spot.
+  if (pointName === 'rover_01' && s.rover.exit_spot) {
+    return walk([[s.rover.exit_spot[0], s.rover.exit_spot[2]]], 'to the rover side');
+  }
   const p = s.points[pointName];
   const b = s.rover.body;
   const dx = p[0] - b[0], dz = p[2] - b[2];
@@ -255,9 +259,9 @@ async function fly(points, label, timeoutMs = 600000) {
 const CRADLE_STAND = [-0.4, 7.4];
 const LAUNCH = [-1.0, 5.0];
 const FLY_OUT = [[14, 5.0], [26, 5.0], [34.0, 0.5], [32.0, -5.5]];
-const TO_PIN = [[-3.0, 5.0], [8.0, 5.0], [19.5, 5.0], [27.0, 5.0], [34.0, 3.5], [34.0, -1.5], [33.2, -4.6]];
+const TO_PIN = [[-3.0, 5.0], [8.0, 5.0], [19.5, 5.0], [27.0, 5.0], [34.0, 3.5], [34.0, -1.5], [34.0, -3.2]];   // park ~4 m from the vein
 const BACK = [[34.0, -1.5], [34.0, 3.5], [26.0, 5.0], [19.5, 5.0], [8.0, 5.0], [0.0, 5.0], [-2.6, 5.6], [-3.0, 7.4]];
-const VEIN_STAND = [32.0, -5.75];
+const VEIN_STAND = [31.4, -5.9];
 const STATION = [-2.1, 14.7];
 
 await page.goto(url);
@@ -351,6 +355,13 @@ for (let i = 0; i < 5; i++) {
   const b = count((await S()).bag, 'ore_cyan');
   for (let tries = 0; tries < 3; tries++) {
     await aim('hollow_cyan_vein');
+    const pre = await S();
+    if (!pre.prompt.includes('Mine')) {
+      log(`mine: prompt is '${pre.prompt}' at ${pre.pos}, re-walking`);
+      if (pre.rover.driving) { await stopRover(); await key('KeyE'); await waitFor((s) => !s.rover.driving, 5000, 'exit'); }
+      await walk([VEIN_STAND], 'to the vein again');
+      continue;
+    }
     await key('KeyE');
     await ticks(1.0);
     const now = await S();

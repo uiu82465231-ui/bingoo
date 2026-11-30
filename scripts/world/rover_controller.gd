@@ -157,7 +157,10 @@ func _build_body() -> void:
 	sign_label.render_priority = 5
 	sign_label.position = Vector3(0, 2.0, 0)
 	body.add_child(sign_label)
-	seat = _point("Seat", "rover", Vector3(-1.2, 0, 0.3), 1.9)
+	# Board from any side (face the rover): parked with one side against a
+	# wall, the other side still reaches the seat. The cargo point at the rear
+	# stays the nearer target when you stand behind the rover.
+	seat = _point("Seat", "rover", Vector3(0, 0, 0.2), 2.3)
 	cargo_point = _point("Cargo", "rover_cargo", Vector3(0, 0, -1.75), 1.6)
 
 
@@ -689,6 +692,8 @@ func debug() -> Dictionary:
 	d["loads"] = loads
 	d["unloads"] = unloads
 	d["last_block"] = last_block
+	var es = find_exit_spot() if not driving else null
+	d["exit_spot"] = [snappedf(es.x, 0.01), snappedf(es.y, 0.01), snappedf(es.z, 0.01)] if es != null else null
 	d["distance"] = snappedf(distance_driven, 0.1)
 	d["player_hidden"] = not host.player.visible
 	d["camera_on_rover"] = host.camera_rig.target == body

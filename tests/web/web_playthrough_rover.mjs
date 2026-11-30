@@ -197,6 +197,10 @@ async function stopRover() {
 }
 async function standBy(pointName, away = 0.7) {
   const s = await S();
+  // The seat is the rover centre: walk to the rover's checked exit spot.
+  if (pointName === 'rover_01' && s.rover.exit_spot) {
+    return walk([[s.rover.exit_spot[0], s.rover.exit_spot[2]]], 'to the rover side');
+  }
   const p = s.points[pointName];
   const b = s.rover.body;
   const dx = p[0] - b[0], dz = p[2] - b[2];

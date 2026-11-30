@@ -39,6 +39,7 @@ func run(runner) -> void:
 	await _down_at_the_wheel()
 	await _old_save()
 	await _quarry_fixture()
+	await _wall_side_board()
 	scene.saver.delete_save()
 	scene.queue_free()
 	await t.process_frame
@@ -59,6 +60,11 @@ func _rover_point(n: String) -> Vector3:
 ## Stand beside the rover seat (or the cargo hold) and face it.
 func _at_rover(n := "Seat") -> void:
 	var p := _rover_point(n)
+	if n == "Seat":
+		# The seat point is the rover centre: stand on a checked exit spot.
+		var spot = V().find_exit_spot()
+		await _place(spot if spot != null else p + Vector3(-1.6, 0, 0), p)
+		return
 	var out := (p - body().global_position)
 	out.y = 0.0
 	out = out.normalized()
@@ -510,5 +516,24 @@ func _quarry_fixture() -> void:
 	t.check(scene._objective_text().begins_with("Rover: Drive the cargo back"), "fixture objective: drive the cargo home", scene._objective_text())
 	await _board()
 	t.check(V().driving and await _drive([Vector3(26.0, 0, 5.0)], 0.6), "fixture: drives off")
+	await _stop()
+	await _exit()
+
+
+## Found in the 4B Web QA: parked with the (old) driver side against the pit's
+## west wall, the seat could not be reached. Boarding works from any side.
+func _wall_side_board() -> void:
+	if V().driving:
+		await _stop()
+		await _exit()
+	V()._place(Vector3(29.85, -0.05, 8.0), 0.0)
+	st().rover.park(Vector3(29.85, -0.05, 8.0), 0.0)
+	await _frames(3)
+	var spot = V().find_exit_spot()
+	t.check(spot != null and spot.x > 30.5, "against the west wall: the free side is the exit", str(spot))
+	await _place(spot, body().global_position)
+	t.check(scene.interact_target == V().seat and scene._prompt_text() == "[E] Drive rover", "seat reachable from the open side", scene._prompt_text())
+	await _press(&"interact")
+	t.check(V().driving, "boarded from the open side")
 	await _stop()
 	await _exit()
