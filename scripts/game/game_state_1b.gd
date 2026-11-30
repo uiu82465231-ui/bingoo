@@ -56,6 +56,8 @@ var camp: ForestCamp
 var route: ForestRoute
 ## Lookout survey route (parts, station, return ramp): SaveV3 "lookout_survey".
 var survey: LookoutSurvey
+## Phase 4A rover (unlock, parking, cargo): SaveV3 "rover".
+var rover: RoverState
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -68,6 +70,7 @@ func reset_new_game() -> void:
 	camp = ForestCamp.new()
 	route = ForestRoute.new(db)
 	survey = LookoutSurvey.new(db)
+	rover = RoverState.new(db)
 	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
 	locker = Inventory.new(db, 0)
@@ -180,13 +183,18 @@ func note_route(route: String) -> void:
 ## Moves ores from bag to locker. A trip completes when violet ore is
 ## deposited. Returns {"moved": {item: n}, "trip_completed": bool}.
 func deposit() -> Dictionary:
+	return deposit_from(bag)
+
+
+## Same as deposit() from any source (Phase 4A: the rover cargo at the bay).
+func deposit_from(source: Inventory) -> Dictionary:
 	var moved := {}
 	for item_id in ["ore_violet", "ore_cyan"]:
-		var n := bag.count(item_id)
+		var n := source.count(item_id)
 		if n == 0:
 			continue
 		var fit := mini(n, locker.space_for(item_id))
-		if fit > 0 and bag.remove({item_id: fit}):
+		if fit > 0 and source.remove({item_id: fit}):
 			locker.add(item_id, fit)
 			moved[item_id] = fit
 	var completed := false
@@ -669,6 +677,10 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("invalid forest route record")
 	if d.has("lookout_survey") and (save_version != 3 or not s.survey.restore(d.lookout_survey)):
 		errs.append("invalid lookout survey record")
+	if d.has("rover") and (save_version != 3 or not s.rover.restore(d.rover)):
+		errs.append("invalid rover record")
+	elif s.rover.unlocked and not s.survey.repaired:
+		errs.append("rover repaired before the survey station")
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -683,7 +695,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self

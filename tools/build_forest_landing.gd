@@ -29,6 +29,17 @@ const CORRIDOR_Z := Vector2(1.0, 3.0)
 const RAMP_BOTTOM_X := -9.6
 const SURVEY_SOUTH := Rect2(-20.0, -2.5, 3.5, 7.0)   # chunk bounds (seam at z -2.5)
 const SURVEY_NORTH := Rect2(-20.0, -10.0, 3.5, 7.5)
+# Phase 4A rover: bay by the landing (visible from the return ramp), a gap in
+# the east forest wall and a quarry road/pit east of it. The floor is static
+# (checkpoint support); walls, rocks and the ore point stream as two chunks
+# with their seam at x = QUARRY_SEAM_X on the straight road.
+const ROVER_BAY := Vector3(-3.0, 0.0, 7.2)
+const EAST_GAP_Z := Vector2(3.4, 6.6)
+const QUARRY_FLOOR := Rect2(20.5, -1.0, 15.5, 12.0)   # x 20.5..36, z -1..11
+const QUARRY_ROAD := Rect2(19.5, 3.4, 8.5, 3.2)       # chunk bounds, x 19.5..28
+const QUARRY_PIT := Rect2(28.0, -1.0, 8.0, 12.0)      # chunk bounds, x 28..36
+const QUARRY_SEAM_X := 28.0
+const QUARRY_ORE := Vector3(33.0, 0.0, 6.6)
 const ShipVisual := preload("res://scripts/forest/ship_visual_builder.gd")
 const SpriteMotionScript := preload("res://scripts/forest/sprite_motion.gd")
 const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
@@ -56,6 +67,7 @@ func _initialize() -> void:
 	_phase2b(level)
 	_forest_route(level)
 	_lookout_survey(level)
+	_rover_quarry(level)
 	_markers()
 	_actors()
 	_own(scene_root, scene_root)
@@ -394,7 +406,9 @@ func _blockers(level: Node) -> void:
 	_box(b, "WestForestSouthLookout", Vector3(-11.5, 0.7, 3.75), Vector3(7, 1.4, 1.5), mats.moss)
 	_box(b, "WestForestSouthGlade", Vector3(-11.5, 0.7, 15.5), Vector3(7, 1.4, 6), mats.moss)
 	_box(b, "WestForestNorth", Vector3(-11.5, 0.7, -14.25), Vector3(7, 1.4, 2.5), mats.moss)
-	_box(b, "EastForest", Vector3(20.25, 0.7, 1.5), Vector3(1.5, 1.4, 34), mats.moss)
+	# Phase 4A: the quarry road cuts the east wall at z 3.4..6.6.
+	_box(b, "EastForest", Vector3(20.25, 0.7, -6.05), Vector3(1.5, 1.4, 18.9), mats.moss)
+	_box(b, "EastForestSouth", Vector3(20.25, 0.7, 12.55), Vector3(1.5, 1.4, 11.9), mats.moss)
 	_box(b, "NorthForest", Vector3(5.75, 0.7, -14.0), Vector3(27.5, 1.4, 3.0), mats.moss)
 	_box(b, "NorthEastRocks", Vector3(13.75, 0.7, -11.0), Vector3(11.5, 1.4, 3.0), mats.rock)
 	_box(b, "SouthEastForest", Vector3(14.25, 0.7, 15.75), Vector3(10.5, 1.4, 5.5), mats.moss)
@@ -411,7 +425,8 @@ func _blockers(level: Node) -> void:
 		["WestSouthLookoutCap", Vector3(-11.5, 1.41, 3.75), Vector3(7.0, 0.02, 1.5)],
 		["WestSouthGladeCap", Vector3(-11.5, 1.41, 15.5), Vector3(7.0, 0.02, 6.0)],
 		["WestNorthCap", Vector3(-11.5, 1.41, -14.25), Vector3(7.0, 0.02, 2.5)],
-		["EastCap", Vector3(20.25, 1.41, 1.5), Vector3(1.5, 0.02, 34.0)],
+		["EastCap", Vector3(20.25, 1.41, -6.05), Vector3(1.5, 0.02, 18.9)],
+		["EastSouthCap", Vector3(20.25, 1.41, 12.55), Vector3(1.5, 0.02, 11.9)],
 		["NorthCap", Vector3(5.75, 1.41, -14.0), Vector3(27.5, 0.02, 3.0)],
 		["NorthEastCap", Vector3(13.75, 1.41, -11.0), Vector3(11.5, 0.02, 3.0)],
 		["SouthEastCap", Vector3(14.25, 1.41, 15.75), Vector3(10.5, 0.02, 5.5)],
@@ -1406,6 +1421,107 @@ func _lookout_survey(level: Node) -> void:
 	_survey_south()
 	_survey_north()
 	_survey_ramp()
+
+
+func _rover_quarry(level: Node) -> void:
+	var decor := level.get_node_or_null("Decor")
+	var removed := 0
+	var bay_rect := Rect2(ROVER_BAY.x - 2.2, ROVER_BAY.z - 2.2, 4.4, 4.4)
+	var gap_rect := Rect2(18.0, EAST_GAP_Z.x - 0.6, 4.0, EAST_GAP_Z.y - EAST_GAP_Z.x + 1.2)
+	if decor:
+		for n in decor.get_children():
+			if n is Node3D:
+				var p := (n as Node3D).position
+				var q := Vector2(p.x, p.z)
+				if bay_rect.has_point(q) or gap_rect.has_point(q) or p.x > 21.0:
+					decor.remove_child(n)
+					n.free()
+					removed += 1
+	print("rover_quarry: removed %d decor nodes from the bay and the east gap" % removed)
+	var quarry := _node(level.get_node("ForestRoute"), "Quarry")
+	# One floor body for road and pit: the chunk seam has no physics edge.
+	var fc := QUARRY_FLOOR.get_center()
+	var floor_body := _box(quarry, "Floor", Vector3(fc.x, -0.5, fc.y), Vector3(QUARRY_FLOOR.size.x, 1.0, QUARRY_FLOOR.size.y), null, true, false)
+	var pit_top := MeshInstance3D.new()
+	pit_top.name = "PitTop"
+	var ppm := PlaneMesh.new()
+	ppm.size = QUARRY_PIT.size
+	ppm.material = mats.ground
+	pit_top.mesh = ppm
+	pit_top.position = Vector3(QUARRY_PIT.get_center().x - fc.x, 0.5, QUARRY_PIT.get_center().y - fc.y)
+	floor_body.add_child(pit_top)
+	var road := MeshInstance3D.new()
+	road.name = "RoadTop"
+	var rpm := PlaneMesh.new()
+	rpm.size = Vector2(QUARRY_SEAM_X + 4.0 - 8.0, EAST_GAP_Z.y - EAST_GAP_Z.x)
+	rpm.material = mats.path
+	road.mesh = rpm
+	road.position = Vector3((8.0 + QUARRY_SEAM_X + 4.0) * 0.5 - fc.x, 0.507, (EAST_GAP_Z.x + EAST_GAP_Z.y) * 0.5 - fc.y)
+	floor_body.add_child(road)
+	# Bay: pad outline, sign and lamp (the rover itself is spawned by RoverController).
+	var bay := _node(quarry, "Bay", ROVER_BAY)
+	for e in [["EdgeW", Vector3(-1.3, 0.01, 0), Vector3(0.12, 0.02, 3.6)], ["EdgeE", Vector3(1.3, 0.01, 0), Vector3(0.12, 0.02, 3.6)],
+			["EdgeN", Vector3(0, 0.01, -1.8), Vector3(2.72, 0.02, 0.12)], ["EdgeS", Vector3(0, 0.01, 1.8), Vector3(2.72, 0.02, 0.12)]]:
+		_box(bay, e[0], e[1], e[2], mats.amber, false)
+	_label(bay, "Sign", "ROVER BAY", Vector3(-2.0, 2.0, 0.6), Color(1.0, 0.8, 0.4))
+	_omni(bay, "Lamp", Vector3(-1.8, 1.6, 0.8), Color(1.0, 0.7, 0.35), 0.8, 4.5)
+	_label(quarry, "GapSign", "QUARRY ->", Vector3(18.6, 1.9, 5.0), Color(1.0, 0.8, 0.4))
+	var safe := _node(quarry, "SafePoints")
+	for sp in [["Bay", ROVER_BAY + Vector3(-2.2, 0, 0)], ["Gap", Vector3(18.0, 0, 5.0)], ["Road", Vector3(24.0, 0, 5.0)],
+			["Pit", Vector3(30.0, 0, 8.5)]]:
+		_node(safe, sp[0], sp[1], Marker3D)
+	_quarry_road()
+	_quarry_pit()
+
+
+func _quarry_road() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "QuarryRoad"
+	var x0 := 21.0
+	var x1 := QUARRY_SEAM_X
+	_box(chunk, "WallNorth", Vector3((x0 + x1) * 0.5, 0.7, EAST_GAP_Z.x - 0.5), Vector3(x1 - x0, 1.4, 1.0), mats.moss)
+	_box(chunk, "WallSouth", Vector3((x0 + x1) * 0.5, 0.7, EAST_GAP_Z.y + 0.5), Vector3(x1 - x0, 1.4, 1.0), mats.moss)
+	for c in [["CapNorth", EAST_GAP_Z.x - 0.5], ["CapSouth", EAST_GAP_Z.y + 0.5]]:
+		_box(chunk, c[0], Vector3((x0 + x1) * 0.5, 1.41, c[1]), Vector3(x1 - x0, 0.02, 1.0), mats.ground, false)
+	_prop(chunk, "LanternRoad", "set/route_lantern", Vector3(24.5, 0, EAST_GAP_Z.y - 0.3), 0.005)
+	_omni(chunk, "LanternRoadLight", Vector3(24.5, 1.3, EAST_GAP_Z.y - 0.3), Color(1.0, 0.659, 0.22), 0.9, 4.0)
+	_label(chunk, "RoadSign", "QUARRY ROAD", Vector3(22.5, 1.9, EAST_GAP_Z.x + 0.4), Color(1.0, 0.8, 0.4))
+	_save_chunk(chunk, "quarry_road")
+
+
+func _quarry_pit() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "QuarryPit"
+	var r := QUARRY_PIT
+	var cx := r.get_center().x
+	var cz := r.get_center().y
+	_box(chunk, "WallNorth", Vector3(cx, 0.7, r.position.y - 0.5), Vector3(r.size.x + 1.0, 1.4, 1.0), mats.rock)
+	_box(chunk, "WallSouth", Vector3(cx, 0.7, r.end.y + 0.5), Vector3(r.size.x + 1.0, 1.4, 1.0), mats.rock)
+	_box(chunk, "WallEast", Vector3(r.end.x + 0.5, 0.7, cz), Vector3(1.0, 1.4, r.size.y), mats.rock)
+	var wn := EAST_GAP_Z.x - r.position.y
+	var ws := r.end.y - EAST_GAP_Z.y
+	_box(chunk, "WallWestNorth", Vector3(r.position.x + 0.5, 0.7, r.position.y + wn * 0.5), Vector3(1.0, 1.4, wn), mats.rock)
+	_box(chunk, "WallWestSouth", Vector3(r.position.x + 0.5, 0.7, EAST_GAP_Z.y + ws * 0.5), Vector3(1.0, 1.4, ws), mats.rock)
+	# Boulders: obstacles for the rover inside the pit.
+	_box(chunk, "BoulderA", Vector3(31.5, 0.6, 2.0), Vector3(1.6, 1.2, 1.4), mats.rock)
+	_box(chunk, "BoulderB", Vector3(34.6, 0.5, 9.2), Vector3(1.4, 1.0, 1.4), mats.rock)
+	var ore := OreNode.new()
+	ore.name = "QuarryCyanA"
+	ore.target_id = "quarry_cyan_a"
+	ore.item_id = "ore_cyan"
+	ore.kind = "ore"
+	ore.needs_facing = true
+	ore.range_m = 1.8
+	ore.position = QUARRY_ORE
+	ore.add_to_group("ore_nodes", true)
+	chunk.add_child(ore)
+	_sprite_prop(ore, "Prop", "res://assets/sprites/starlit_1b/ore_cyan.png", Vector3(0, 0, -0.1), 0.0034)
+	_shadow(ore, Vector3(0, 0, -0.1), 0.85, 0.6)
+	_omni(ore, "Glow", Vector3(0, 0.8, 0.2), Color(0.3, 1.0, 0.9), 1.1, 4.0)
+	_cylinder_body(ore, "Body", Vector3(0, 0, -0.2), 0.55, 1.0)
+	_label(chunk, "Sign", "CYAN QUARRY", Vector3(QUARRY_ORE.x, 2.2, QUARRY_ORE.z - 0.4), Color(0.5, 1.0, 0.95))
+	_omni(chunk, "PitLight", Vector3(cx, 3.0, cz), Color(0.75, 0.85, 1.0), 0.7, 9.0)
+	_save_chunk(chunk, "quarry_pit")
 
 
 func _rail(parent: Node, n: String, from: Vector3, to: Vector3) -> void:

@@ -71,6 +71,10 @@
     "spore_c": {
       "item_id": "ore_spore",
       "charges": 2
+    },
+    "quarry_cyan_a": {
+      "item_id": "ore_cyan",
+      "charges": 6
     }
   },
   "phase2a": {
@@ -171,5 +175,23 @@
     ],
     "low_need_warning": 30.0,
     "confirm_s": 6.0
+  },
+  "rover": {
+    "_note": "Phase 4A rover (one vehicle) and the south quarry. Experimental values: tune here.",
+    "repair_cost": [
+      {
+        "item_id": "battery",
+        "count": 2
+      }
+    ],
+    "cargo_slots": 2,
+    "max_speed": 8.0,
+    "reverse_speed": 3.0,
+    "accel": 6.0,
+    "brake": 10.0,
+    "drag": 3.0,
+    "turn_rate": 2.2,
+    "max_slope_deg": 15.0,
+    "bay_radius": 4.5
   }
 }

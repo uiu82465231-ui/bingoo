@@ -76,6 +76,11 @@ var _climb_points: Array[Vector3] = []
 var _climb_lengths: Array[float] = []
 var _climb_t := 0.0
 
+## Phase 4A: aboard the rover. The body is hidden, not simulated and not
+## collidable; the level keeps its position on the rover seat.
+var in_vehicle := false
+## After leaving the rover a held shoot button must be released first.
+var _shoot_needs_release := false
 var use_sim_input := false
 var sim_move := Vector2.ZERO
 var sim_shoot := false
@@ -190,6 +195,11 @@ func _physics_process(delta: float) -> void:
 		else:
 			_wish = click_orders.desired_direction(global_position, delta, _aim_hits_click_target)
 			want_shoot = want_shoot or (click_orders.in_attack_range(global_position) and _aim_hits_click_target)
+	if _shoot_needs_release:
+		if want_shoot:
+			want_shoot = false
+		else:
+			_shoot_needs_release = false
 	if want_dash:
 		var dir := _wish if _wish.length_squared() > 0.01 else aim_dir
 		dash.request(dir)
@@ -381,7 +391,7 @@ func request_dash() -> void:
 
 
 func take_hit(amount: int, _from: Vector3 = Vector3.ZERO) -> void:
-	if is_down or amount <= 0:
+	if is_down or amount <= 0 or in_vehicle:
 		return
 	hp = maxi(0, hp - amount)
 	_hit_left = hit_stun
@@ -417,6 +427,7 @@ func reset_to(position_: Vector3) -> void:
 	_pending_click = null
 	if click_orders:
 		click_orders.cancel()
+	_set_in_vehicle(false)
 	global_position = position_
 	velocity = Vector3.ZERO
 	traverse = "walk"
@@ -482,3 +493,39 @@ func _layout_beam() -> void:
 	var mat := beam.get_surface_override_material(0) as ShaderMaterial
 	if mat:
 		mat.set_shader_parameter(&"beam_length", length)
+
+
+# --- Rover (Phase 4A) -------------------------------------------------------
+
+## Board: drop every queued order (click move/attack, dash buffer, pending click).
+func enter_vehicle() -> void:
+	_drop_orders()
+	_set_in_vehicle(true)
+
+
+## Leave at a checked walkable spot. Orders given before boarding are gone and
+## a shoot button still held from the drive does nothing until released.
+func leave_vehicle(at: Vector3) -> void:
+	_drop_orders()
+	_set_in_vehicle(false)
+	global_position = at
+	traverse = "walk"
+	reset_physics_interpolation()
+	_shoot_needs_release = true
+
+
+func _drop_orders() -> void:
+	_pending_click = null
+	if click_orders:
+		click_orders.cancel()
+	_sim_dash_request = false
+	dash.reset()
+	velocity = Vector3.ZERO
+	_wish = Vector3.ZERO
+
+
+func _set_in_vehicle(on: bool) -> void:
+	in_vehicle = on
+	visible = not on
+	set_physics_process(not on)
+	($CollisionShape3D as CollisionShape3D).disabled = on
