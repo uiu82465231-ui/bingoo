@@ -108,12 +108,25 @@ async function walk(points, label, timeoutMs = 900000) {
   return ok;
 }
 // Two passes: at low frame rates the camera may still be settling after a
-// walk, so the first screen point can be stale.
+// walk, so the first screen point can be stale. A target closer than 120 px
+// to the explorer on screen is pushed out along its direction, so the cursor
+// never lands on the explorer's own feet (no usable facing there).
 async function aim(name) {
   for (let pass = 0; pass < 2; pass++) {
     const s = await S();
     const p = s.points_screen[name];
-    if (p) await page.mouse.move(p[0], p[1]);
+    if (p) {
+      let [x, y] = p;
+      const [px, py] = s.screen;
+      const vx = x - px, vy = y - py;
+      const len = Math.hypot(vx, vy);
+      if (len < 120) {
+        const ux = len > 1 ? vx / len : 0, uy = len > 1 ? vy / len : 1;
+        x = px + ux * 120;
+        y = py + uy * 120;
+      }
+      await page.mouse.move(x, y);
+    }
     await ticks(0.4);
   }
 }
