@@ -191,6 +191,9 @@ func _point(n: String, kind: String, pos: Vector3, rng: float) -> Interactable:
 	it.prompt = "Rover"
 	it.range_m = rng
 	it.position = pos
+	# Face the rover to use it: ore or a station right beside it stays the
+	# E target while you look at that instead.
+	it.needs_facing = true
 	body.add_child(it)
 	return it
 

@@ -275,6 +275,17 @@ func _pit_obstacles_and_exit() -> void:
 
 func _mine_and_load() -> void:
 	var ore := Vector3(33.0, 0, 6.6)
+	# Rover parked right beside the ore: facing the ore, E mines (not boards).
+	var keep := body().global_position
+	var keep_yaw := body().rotation.y
+	V()._place(Vector3(31.2, -0.05, 5.6), PI * 0.5)
+	await _place(Vector3(31.8, 0, 6.6), ore)
+	t.check(scene.interact_target != null and scene.interact_target.kind == "ore", "facing the ore beside the rover: the ore is the E target",
+		str(scene.interact_target.kind if scene.interact_target else null))
+	await _place(Vector3(31.8, 0, 6.6), Vector3(31.2, 0, 5.6))
+	t.check(scene.interact_target != null and scene.interact_target.kind.begins_with("rover"), "facing the rover: the rover is")
+	V()._place(keep, keep_yaw)
+	await _frames(2)
 	await _place(ore + Vector3(-1.2, 0, 0), ore)
 	var got := 0
 	for i in 3:
