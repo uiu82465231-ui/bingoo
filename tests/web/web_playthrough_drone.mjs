@@ -264,6 +264,33 @@ async function fly(points, label, timeoutMs = 600000) {
   return ok;
 }
 
+// The straight-line walker has no pathing: when a walk stalls (rover in the
+// way), detour sideways and try again.
+async function walkAround(target, label) {
+  if (await walk([target], label)) return true;
+  for (const [ox, oz] of [[-2.2, 0], [2.2, 0], [0, 2.2], [0, -2.2]]) {
+    const p = (await S()).pos;
+    await walk([[p[0] + ox, p[2] + oz]], `${label} detour`);
+    if (await walk([target], label)) return true;
+  }
+  return false;
+}
+// Stand 1.3 m from the vein on the side away from the parked rover.
+async function veinStand() {
+  const s = await S();
+  const v = s.points.hollow_cyan_vein;
+  const b = s.rover.body;
+  let best = null, bestD = -1;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const c = [v[0] + Math.cos(a) * 1.3, v[2] + Math.sin(a) * 1.3];
+    if (c[0] < 28.8 || c[0] > 35.2 || c[1] < -10.2 || c[1] > -2.8) continue;
+    const d = Math.hypot(c[0] - b[0], c[1] - b[2]);
+    if (d > bestD) { bestD = d; best = c; }
+  }
+  return best ?? VEIN_STAND;
+}
+
 const CRADLE_STAND = [-0.4, 7.4];
 const LAUNCH = [-1.0, 5.0];
 const FLY_OUT = [[14, 5.0], [26, 5.0], [34.0, 0.5], [32.0, -5.5]];
@@ -358,7 +385,7 @@ await key('KeyE');
 s = await waitFor((s) => !s.rover.driving, 5000, 'exit');
 check(!!s, 'E: out in the hollow');
 await shot('drone_web_05_hollow');
-check(await walk([VEIN_STAND], 'to the vein'), 'walked to the vein');
+check(await walkAround(await veinStand(), 'to the vein'), 'walked to the vein (side away from the rover)');
 for (let i = 0; i < 5; i++) {
   const b = count((await S()).bag, 'ore_cyan');
   for (let tries = 0; tries < 3; tries++) {
@@ -367,7 +394,7 @@ for (let i = 0; i < 5; i++) {
     if (!pre.prompt.includes('Mine')) {
       log(`mine: prompt is '${pre.prompt}' at ${pre.pos}, re-walking`);
       if (pre.rover.driving) { await stopRover(); await key('KeyE'); await waitFor((s) => !s.rover.driving, 5000, 'exit'); }
-      await walk([VEIN_STAND], 'to the vein again');
+      await walkAround(await veinStand(), 'to the vein again');
       continue;
     }
     await key('KeyE');
