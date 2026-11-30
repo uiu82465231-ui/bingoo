@@ -178,7 +178,12 @@ func _test_land_alone_and_mine() -> void:
 	# The moon navmesh is baked from the moon zone: (2, 0, 0) is open floor there.
 	var co := player.click_orders
 	co._update_map()
-	await t.physics_frames(3)
+	# A fixed number of physics ticks can elapse before the server publishes
+	# its new mesh (especially in --fixed-fps headless runs).
+	for frame in 120:
+		await t.physics_frame
+		if NavigationServer3D.map_get_iteration_id(co._map) != co._map_iteration_before_change:
+			break
 	var cp := NavigationServer3D.map_get_closest_point(co._map, Vector3(2, 0, 0))
 	t.check(cp.distance_to(Vector3(2, 0, 0)) < 0.5, "moon navmesh covers open moon floor", str(cp))
 	var got := await _mine("spore_a", 2)

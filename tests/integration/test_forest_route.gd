@@ -162,7 +162,21 @@ func _spring_and_ladder() -> void:
 	await _press(&"interact")
 	await _frames(35)
 	t.check(player.is_climbing() and player.global_position.y > 0.5, "saving during ascent")
-	await _reload()
+	t.check(scene.save_game("manual"), "save before reload", scene.saver.last_error)
+	# At the default view distance both chunks normally fit. Probe outside
+	# that distance during CLIMB to distinguish a pin from ordinary proximity.
+	var route := scene.forest_route
+	var far := Vector3(8, 0, 10.2)
+	player.global_position = far
+	route.apply_world()
+	t.check(route.resident.has("LookoutFoot") and route.resident.has("LookoutDeck"),
+		"active climb pins both endpoint chunks outside the unload distance")
+	player.reset_to(far)
+	route.apply_world()
+	t.check(not route.resident.has("LookoutFoot") and not route.resident.has("LookoutDeck"),
+		"cancelling the climb releases both distant chunks")
+	scene.load_game()
+	await _frames(3)
 	t.check(player.traverse == "walk" and player.is_on_floor() and player.global_position.distance_to(base) < 0.15,
 		"mid-climb reload cancels climb at last safe foot position")
 	t.check(st().bag.to_array() == inventory and st().route.gathered == sources and scene._objective_text().contains("Climb to the lookout"),

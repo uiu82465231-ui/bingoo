@@ -176,3 +176,74 @@ On the chunk build, the main headless suite passed 977/977 and Traverse Lab
 passed 21/21. On the local Web release, River Glade passed 39/39, camp A
 18/18, camp B 13/13 and interplanetary travel 23/23, each with zero console
 errors. All four Web save QA groups reached their PASS markers.
+
+## Lookout Camp ladder across streamed chunks
+
+Base `8e06fd932c5ca40585dcfea07b56d44e71fe759c`. The baseline counts were
+977 main headless, 21 Traverse Lab and 39 Web route checks. The local Web
+release for this change was exported from `306e5831a4563117620658b083d615d9e801f4e9`
+using Godot 4.7.2-stable and the matching Web release template.
+
+The path follows the original markers from the foot (-15.95, 0, 6.3) up to
+the lip (-15.95, 2.42, 6.3), then across the cliff edge at x = -16.5 to the
+deck (-17.25, 2.4, 6.3). The bank chunk owns the ladder and its lower E
+target. The deck chunk owns the upper E target, camp and four rail colliders.
+The terrain underneath stays available to the checkpoint support ray during a
+cold boot. Both chunks use the river's 15 m load and 17 m unload distances.
+CLIMB keeps both resident until the player finishes or resets.
+
+### Replay
+
+1. Press F5, leave the ship, walk west to River Glade and pick a fruit with E.
+   Swim across the river, take water at the spring and walk to the ladder.
+2. Press E at the foot. During ascent, press K and reload immediately after
+   “Game saved”. Check the last safe ground position, fruit and water, consumed
+   sources and climb objective. Ascend again.
+3. At camp press C then R. Save and reload on the deck. Check the position
+   and descent objective. Press E to descend. Try Dash, right-click and E
+   during transit in either direction and resume walking on arrival.
+4. Walk east past (8, 0, 10.2), return and use both ends again. The integration
+   test checks that the former instances were freed, the two E targets are
+   unique, the rails only exist once and the player lands on walkable ground.
+
+### Commands
+
+Run from the project root. Web QA uses a fresh Chromium context and its own
+loopback origin. Headless route tests use `user://test_saves/forest_route_it.json`.
+
+```sh
+godot --headless --editor --import
+godot --headless --fixed-fps 60 --script res://tests/run_tests.gd
+godot --headless --fixed-fps 60 --script res://experiments/phase_3_traverse/test_traverse.gd
+mkdir -p build/climb /tmp/lookshots
+godot --headless --export-release Web build/climb/index.html
+python3 -m http.server 4196 --bind 127.0.0.1 --directory build/climb
+# In another terminal, with Playwright and Chromium installed
+node tests/web/web_playthrough_route.mjs 'http://127.0.0.1:4196/index.html?noenemy' /tmp/lookshots
+```
+
+The runner used the system Chromium with SwiftShader, a 1280×720 viewport
+and a 0.375 device scale factor (480 physical pixels wide).
+
+The headless run on the final tests passed **992/992**, and Traverse Lab
+passed **21/21**. Moving the streaming probe outside the unload radius
+during CLIMB kept both chunks alive; cancelling at that location removed
+both. Repeating the focused route suite with the base revision's player
+controller reproduced queued right-click orders after both ascent and descent.
+The updated controller passed both checks.
+
+Two intermediate full runs failed only the existing moon navmesh check
+(989 passed, 1 failed each). The test queried the replacement mesh after
+three physics ticks. It now waits up to 120 ticks for the navigation server's
+iteration to advance before asserting the same walkable position. The final
+suite includes this test and the two additional pin/cancel assertions.
+
+Chromium 156.0.8078.79 completed the local release playthrough in 647 s:
+**41/41 passed, 0 failed, 0 console or page errors**. After “Game saved”,
+immediate reload during ascent restored (-15.80, 0, 6.23), one fruit, one
+water, both harvested IDs and the climb objective. Reload on the deck
+restored (-17.85, 2.4, 6.3), the empty post-ration bag and the descent
+objective. Reload in the river returned the explorer to (-14.9, 0, 9.4).
+Walking back aboard restored the main objective, and Beacon recovery took
+priority when opening the pre-route SaveV3 fixture. Changes following the
+export commit affect headless tests and this report only.
