@@ -17,6 +17,17 @@
 | ฉากทดสอบ 1A | `res://scenes/prototype/greybox_1a.tscn` (เปิดแล้วกด F6 Run Current Scene) |
 | หน่วย | แกน Y ขึ้น, พื้น XZ, 1 unit = 1 m |
 
+## Phase 3 · เส้นทางสำรวจ Lookout (ในเกมหลัก)
+
+ต่อจากเส้นทางป่า: บนดาดฟ้า **LOOKOUT CAMP** คราฟต์ ration (C) แล้วเดิน**ขึ้นเหนือ**ออกจากดาดฟ้าไปตาม **SURVEY TRAIL** (สันหน้าผาระดับเดียวกับดาดฟ้า x −20..−16.5, z −10..4.5)
+
+1. เก็บ **SURVEY PART** 3 ชิ้น (E) ตามสัน · **REST POINT** กลางทาง (E กิน ration)
+2. **SURVEY STATION** ปลายเหนือ: prompt แสดงวัสดุที่ต้องใช้ (3 parts) และสิ่งที่ปลดล็อก → E แล้ว E อีกครั้งเพื่อยืนยัน
+3. E รับรางวัลครั้งแรก: 2 battery cells + 1 trail ration (กระเป๋าเต็ม = รอรับทีหลังได้ การซ่อมและทางลัดยังอยู่)
+4. **RETURN RAMP** ทางลาดลงทางตะวันออกของสัน (z 1..3) ออกที่ทาง shortcut ใกล้ลานลงจอด → เดินกลับยาน
+
+พื้นที่ใหม่แบ่ง chunk: `survey_south` / `survey_north` (รอยต่อ z −2.5 บนสัน) / `survey_ramp` โหลดและถอดตามระยะ (15/17 m) · SaveV3 บล็อก `lookout_survey` (parts, repaired, reward_claimed, shortcut_used, complete) · เซฟเก่าเริ่มพื้นที่นี้ใหม่ · ผลทดสอบ: [docs/TESTING-LOOKOUT-SURVEY.md](docs/TESTING-LOOKOUT-SURVEY.md)
+
 ## Phase 3 · เส้นทางป่า (ในเกมหลัก)
 
 กด **F5** → ออกจากยานลงทางลาด เลี้ยวซ้าย (ตะวันตก) ผ่านแร่ไซแอน เข้าลาน **RIVER GLADE** (x −20..−8, z 4.5..12.5)
