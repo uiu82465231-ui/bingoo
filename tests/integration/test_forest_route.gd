@@ -99,8 +99,13 @@ func _ship_to_fruit() -> void:
 	t.check(ok and player.is_on_floor() and st().location == "planet", "walked from the ship into the glade", str(player.global_position))
 	player.sim_aim_point = R("RouteFruitA")
 	await _frames(3)
+	t.check(scene.hud.get_node("Root/Objective").text == "River Glade: Pick a forest fruit (E)", "the top HUD shows the glade's first objective")
+	st().beacon = {"loot": []}
+	t.check(scene._objective_text().begins_with("Recover your Beacon"), "Beacon recovery takes priority inside the glade")
+	st().beacon = null
 	t.check(scene.interact_target != null and scene.interact_target.target_id == "route_fruit_a", "fruit bush is the E target")
 	await _press(&"interact")
+	t.check(scene._objective_text().contains("Swim west to the spring"), "fruit advances the objective to crossing the river")
 	t.check(st().bag.count("fruit_forest") == 1 and st().route.started and scene.forest_route.hud_line.visible, "E picks a fruit; route started, HUD shows food/water",
 		scene.forest_route.hud_line.text)
 	await _press(&"interact")
@@ -131,6 +136,7 @@ func _swim_west() -> void:
 	await _frames(6)
 	t.check(player.traverse == "walk" and player.is_on_floor() and absf(player.global_position.y) < 0.06, "climbed out on the west bank: walking",
 		str(player.global_position))
+	t.check(scene._objective_text().contains("Collect clean water"), "the west bank objective points to the spring")
 	var dd := await _dash_distance(Vector2(0, 1))
 	t.check(dd > 1.5, "dash works again on the bank (%.2f m)" % dd)
 	var cc := await _click_to(Vector3(-15.0, 0, 9.3), 90)
@@ -144,6 +150,7 @@ func _spring_and_ladder() -> void:
 	t.check(scene.interact_target != null and scene.interact_target.target_id == "route_spring", "E works again after swimming: spring is the target")
 	await _press(&"interact")
 	t.check(st().bag.count("water_clean") == 1 and st().route.gathered.has("route_spring"), "filled a flask of clean water")
+	t.check(scene._objective_text().contains("Climb to the lookout"), "full ingredients point to the ladder")
 	t.check(await _walk([Vector3(-14.6, 0, 8.6), Vector3(-15.6, 0, 6.3)]), "to the ladder foot")
 	player.sim_aim_point = R("Ladder")
 	await _frames(3)
@@ -158,6 +165,7 @@ func _spring_and_ladder() -> void:
 	await _wait_climb()
 	var p := player.global_position
 	t.check(player.traverse == "walk" and player.is_on_floor() and absf(p.y - 2.4) < 0.08, "reached the lookout deck", str(p))
+	t.check(scene._objective_text().contains("Craft a trail ration"), "the deck objective points to crafting")
 
 
 func _deck_craft_eat() -> void:
@@ -177,6 +185,7 @@ func _deck_craft_eat() -> void:
 	await _press(&"craft")
 	t.check(st().bag.count("trail_ration") == 1 and st().bag.count("fruit_forest") == 0 and st().bag.count("water_clean") == 0,
 		"C crafts one ration: inputs and output in one step")
+	t.check(scene._objective_text().contains("Eat the trail ration"), "a crafted ration points to eating")
 	await _press(&"craft")
 	t.check(st().bag.count("trail_ration") == 1, "pressing C again crafts nothing")
 	st().route.hunger = 40.0
@@ -184,6 +193,9 @@ func _deck_craft_eat() -> void:
 	await _press(&"eat_ration")
 	t.check(st().bag.count("trail_ration") == 0 and absf(st().route.hunger - 75.0) < 0.1 and absf(st().route.thirst - 75.0) < 0.1,
 		"R eats the ration: food 40 -> %.2f, water 30 -> %.2f" % [st().route.hunger, st().route.thirst])
+	t.check(scene._objective_text().contains("Climb down"), "eating begins the return objective")
+	await _reload()
+	t.check(scene._objective_text().contains("Climb down"), "reload on the deck preserves the return objective")
 
 
 func _down_and_swim_back() -> void:
@@ -201,9 +213,12 @@ func _down_and_swim_back() -> void:
 	t.check(await _walk([Vector3(-10.4, 0, 9.0)]), "swam to the east bank")
 	await _frames(6)
 	t.check(player.traverse == "walk" and player.is_on_floor() and absf(player.global_position.y) < 0.06, "out on the east bank: walking")
+	t.check(await _walk([Vector3(-7.0, 0, 10.2)]) and scene._objective_text() == "River Glade: Return to the ship",
+		"the return objective follows the player beyond the glade")
 	var ok := await _walk([Vector3(-7.0, 0, 10.2), Vector3(0, 0, 10.2), Vector3(0, 0, 12.6), Vector3(0.3, 0.45, 14.2)], 1600)
 	await _frames(4)
 	t.check(ok and st().location == "ship", "walked back aboard the ship")
+	t.check(st().route.progress == ForestRoute.COMPLETE and scene._objective_text() == st().objective(), "boarding restores the main objective")
 
 
 func _save_reload_mid_route() -> void:
@@ -217,6 +232,7 @@ func _save_reload_mid_route() -> void:
 		"reload after K in the river: back on the east bank (last safe spot)", str(p))
 	t.check(st().route.gathered.size() == 2 and absf(st().route.hunger - hunger) < 0.05 and st().bag.count("trail_ration") == 0,
 		"reload keeps gathered points and needs")
+	t.check(scene._objective_text() == "River Glade: Route complete", "reloading on the recovered bank remembers the completed route")
 	t.check(not (scene.get_node("Level/ForestRoute/RouteFruitA/Use") as Interactable).enabled
 		and (scene.get_node("Level/ForestRoute/RouteFruitB/Use") as Interactable).enabled, "gathered bush stays empty, the other still has fruit")
 

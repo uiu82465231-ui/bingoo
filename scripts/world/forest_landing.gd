@@ -353,9 +353,18 @@ func _physics_process(delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	hud.set_reticle(get_viewport().get_mouse_position(), player.aim_blocked)
-	hud.refresh(state, player, _prompt_text(), "pos %.1f %.1f %.1f · %s · FPS %d" % [
+	hud.refresh(state, player, _objective_text(), _prompt_text(), "pos %.1f %.1f %.1f · %s · FPS %d" % [
 		player.global_position.x, player.global_position.y, player.global_position.z,
 		state.location, Engine.get_frames_per_second()])
+
+
+func _objective_text() -> String:
+	if state.planet_id == Phase2BState.HOME and state.beacon == null and state.pet_status != GameState1B.STATUS_IN_POD \
+			and state.p2.ember_status() != Phase2AState.STATUS_CRITICAL:
+		var hint := forest_route.objective_hint()
+		if not hint.is_empty():
+			return hint
+	return state.objective()
 
 
 func _in_box(n: Node3D, p: Vector3) -> bool:
@@ -912,7 +921,7 @@ func debug_state() -> Dictionary:
 		"beacon": state.beacon != null,
 		"pod": state.pod_position != null,
 		"released_pod": released_pod_visual != null and is_instance_valid(released_pod_visual),
-		"objective": state.objective(),
+		"objective": _objective_text(),
 		"prompt": _prompt_text(),
 		"toast": hud.toast_text(),
 		"anim": String(player.visual.current),

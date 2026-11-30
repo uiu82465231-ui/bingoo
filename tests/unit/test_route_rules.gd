@@ -87,10 +87,14 @@ func _save_block() -> void:
 	t.check(a.load_dict(snap).is_empty() and a.route.gathered.has("route_fruit_a") and is_equal_approx(a.route.hunger, s.route.hunger),
 		"forest_route round trip")
 	var legacy := snap.duplicate(true)
+	legacy.forest_route.erase("progress")
+	var older_route := GameState1B.new()
+	t.check(older_route.load_dict(legacy).is_empty() and older_route.route.progress == ForestRoute.OUTBOUND
+		and older_route.route.gathered.has("route_fruit_a"), "older forest route blocks retain resources and default to outbound")
 	legacy.erase("forest_route")
 	var b := GameState1B.new()
 	t.check(b.load_dict(legacy).is_empty() and not b.route.started and b.route.gathered.is_empty(), "save without the block: fresh route")
-	for label in ["unknown point", "hunger > 100", "gathered but not started", "unknown field", "SaveV2 with the block"]:
+	for label in ["unknown point", "hunger > 100", "gathered but not started", "unknown field", "invalid route progress", "SaveV2 with the block"]:
 		var d := snap.duplicate(true)
 		match label:
 			"unknown point":
@@ -101,6 +105,8 @@ func _save_block() -> void:
 				d.forest_route.started = false
 			"unknown field":
 				d.forest_route.speed = 2
+			"invalid route progress":
+				d.forest_route.progress = "unknown"
 			"SaveV2 with the block":
 				d.save_version = 2
 				d.erase("phase2b")

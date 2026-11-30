@@ -212,7 +212,7 @@ func is_debug_visible() -> bool:
 	return debug_label != null and debug_label.visible
 
 
-func refresh(state: GameState1B, player: PlayerController, prompt: String, debug: String) -> void:
+func refresh(state: GameState1B, player: PlayerController, objective: String, prompt: String, debug: String) -> void:
 	_hp.max_value = player.max_hp
 	_hp.value = player.hp
 	var cap := state.flashlight_capacity()
@@ -246,7 +246,7 @@ func refresh(state: GameState1B, player: PlayerController, prompt: String, debug
 		rec.append("Pod: Lumen waiting")
 	_recovery.text = "\n".join(rec)
 	_recovery.visible = not rec.is_empty()
-	_objective.text = state.objective()
+	_objective.text = objective
 	_prompt.text = prompt
 	debug_label.text = debug
 	var sig := JSON.stringify(state.bag.to_array())

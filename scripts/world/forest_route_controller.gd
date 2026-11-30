@@ -75,12 +75,52 @@ func in_glade(p: Vector3) -> bool:
 	return glade.has_point(Vector2(p.x, p.z))
 
 
+## Empty outside the route so the main objective can take over.
+func objective_hint() -> String:
+	var p: Vector3 = host.player.global_position
+	var rt := route()
+	if rt.progress == ForestRoute.RETURNING:
+		if host.player.traverse == "climb":
+			return "River Glade: Return to the ship after climbing"
+		if p.y >= root_node.get_node("ClimbTop").global_position.y - 0.1 and in_glade(p):
+			return "River Glade: Climb down (E) and head back to the ship"
+		if p.x < water_rect.end.x and in_glade(p):
+			return "River Glade: Swim east, then return to the ship"
+		return "River Glade: Return to the ship"
+	if not in_glade(p):
+		return ""
+	if rt.progress == ForestRoute.COMPLETE:
+		return "River Glade: Route complete"
+	if host.player.traverse == "climb":
+		return "River Glade: Finish climbing the ladder"
+	var bag: Inventory = host.state.bag
+	if bag.count(ForestRoute.RATION) > 0:
+		return "River Glade: Eat the trail ration (R) on solid ground"
+	if bag.count("fruit_forest") == 0 and (not rt.gathered.has("route_fruit_a") or not rt.gathered.has("route_fruit_b")):
+		if p.x < water_rect.end.x:
+			return "River Glade: Swim east to pick a forest fruit (E)"
+		return "River Glade: Pick a forest fruit (E)"
+	if bag.count("water_clean") == 0 and not rt.gathered.has("route_spring"):
+		if p.x >= water_rect.position.x:
+			return "River Glade: Swim west to the spring"
+		return "River Glade: Collect clean water at the spring (E)"
+	if bag.count("fruit_forest") == 0 or bag.count("water_clean") == 0:
+		return "River Glade: Bring fruit and clean water to the lookout"
+	if p.x >= water_rect.position.x:
+		return "River Glade: Swim west to the lookout ladder"
+	if p.y < root_node.get_node("ClimbTop").global_position.y - 0.1:
+		return "River Glade: Climb to the lookout camp (E)"
+	return "River Glade: Craft a trail ration at camp (C)"
+
+
 # --- Per frame --------------------------------------------------------------------
 
 func tick(_delta: float) -> void:
 	var water_on: bool = not host.player.water_areas.is_empty()
 	if water_on != on_forest():
 		apply_world()
+	if on_forest() and host.state.location == "ship":
+		route().arrive_at_ship()
 	host.player.speed_scale *= route().speed_factor()
 	var show: bool = route().started or in_glade(host.player.global_position) or host.player.traverse != "walk"
 	hud_line.visible = show and on_forest()

@@ -8,6 +8,9 @@ extends RefCounted
 
 const MAX_NEED := 100.0
 const RATION := "trail_ration"
+const OUTBOUND := "outbound"
+const RETURNING := "returning"
+const COMPLETE := "complete"
 
 var db: ContentDB
 var started := false
@@ -15,6 +18,7 @@ var hunger := 80.0
 var thirst := 70.0
 ## source id -> true. IDs come from tuning route.sources, never from nodes.
 var gathered: Dictionary = {}
+var progress := OUTBOUND
 
 
 func _init(p_db: ContentDB) -> void:
@@ -84,13 +88,21 @@ func eat(bag: Inventory) -> String:
 	bag.remove({RATION: 1})
 	hunger = minf(MAX_NEED, hunger + float(cfg("ration_food", 35.0)))
 	thirst = minf(MAX_NEED, thirst + float(cfg("ration_water", 45.0)))
+	if started and progress == OUTBOUND:
+		progress = RETURNING
 	return ""
+
+
+func arrive_at_ship() -> void:
+	if progress == RETURNING:
+		progress = COMPLETE
 
 
 func to_dict() -> Dictionary:
 	var ids := gathered.keys()
 	ids.sort()
-	return {"started": started, "hunger": snappedf(hunger, 0.01), "thirst": snappedf(thirst, 0.01), "gathered": ids}
+	return {"started": started, "hunger": snappedf(hunger, 0.01), "thirst": snappedf(thirst, 0.01),
+		"gathered": ids, "progress": progress}
 
 
 static func _need_ok(v: Variant) -> bool:
@@ -102,7 +114,7 @@ func restore(data: Variant) -> bool:
 	if not data is Dictionary:
 		return false
 	for k in data:
-		if not ["started", "hunger", "thirst", "gathered"].has(k):
+		if not ["started", "hunger", "thirst", "gathered", "progress"].has(k):
 			return false
 	if not data.get("started") is bool or not _need_ok(data.get("hunger")) or not _need_ok(data.get("thirst")) \
 			or not data.get("gathered") is Array:
@@ -112,10 +124,14 @@ func restore(data: Variant) -> bool:
 		if not id is String or not sources().has(id) or seen.has(id):
 			return false
 		seen[id] = true
-	if not seen.is_empty() and not data.started:
+	var restored_progress: Variant = data.get("progress", OUTBOUND)
+	if not restored_progress is String or not [OUTBOUND, RETURNING, COMPLETE].has(restored_progress):
+		return false
+	if not data.started and (not seen.is_empty() or restored_progress != OUTBOUND):
 		return false
 	started = data.started
 	hunger = float(data.hunger)
 	thirst = float(data.thirst)
 	gathered = seen
+	progress = restored_progress
 	return true
