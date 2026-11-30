@@ -41,7 +41,7 @@ func _run() -> void:
 	st.survey.arrive_at_ship()
 	st.bag.add("battery", 2)
 	st.rover.repair(st.bag, true)
-	await _at(Vector3(-0.4, 0.0, 7.4), Vector3(-0.4, 0.0, 6.3))
+	await _at(Vector3(1.6, 0.0, 8.7), Vector3(1.6, 0.0, 7.6))
 	await _shot("drone_01_cradle_offline")
 	st.bag.add("battery", 2)
 	st.drone.unlock(st.bag, true)

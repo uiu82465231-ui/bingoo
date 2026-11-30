@@ -39,7 +39,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd
 |---|---|
 | Rules (no nodes) | `scripts/game/drone_state.gd` (`state.drone`): set-up, scan range, found sites, the one pin, haul/craft progress, SaveV3 `drone` block (strict) |
 | Scene side | `scripts/world/drone_controller.gd`: body `Level/ForestRoute/Drone` and pin `Level/ForestRoute/DronePin` (made at runtime), flight, auto return, scan, HUD line, objective chain, site styling |
-| Layout | `tools/build_forest_landing.gd`: cradle `Quarry/DroneCradle` (-0.4, 0, 6.3); pit north wall gap x 32.5..35.5; chunk `scenes/world/quarry_hollow.tscn` (x 28..36, z -11..-2) streamed by `RoverController`; second floor shape `Quarry/Floor/HollowShape` |
+| Layout | `tools/build_forest_landing.gd`: cradle `Quarry/DroneCradle` (1.6, 0, 7.6), east of the bay, face it to use it; pit north wall gap x 32.5..35.5; chunk `scenes/world/quarry_hollow.tscn` (x 28..36, z -11..-2) streamed by `RoverController`; second floor shape `Quarry/Floor/HollowShape` |
 | Player | `PlayerController.begin_remote/end_remote/remote_control`: no input while flying; afterwards held move/shoot keys need a release |
 | Streaming | `ForestLanding.stream_distance(area)`: nearest of the explorer (or the driven rover) and a flying drone; used by the River Glade, survey and quarry streamers |
 | Input | `drone` action = **G** (`InputSetup`); E scans while flying |

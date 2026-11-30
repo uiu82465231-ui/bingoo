@@ -97,6 +97,11 @@ func _new_game_to_cradle() -> void:
 	await _frames(2)
 	t.check((cradle.get_node("Visual") as Node3D).visible and D().cradle_use.enabled, "after the repair the drone cradle shows at the bay")
 	t.check(scene._objective_text().begins_with("Drone: Set up"), "objective: set up the drone", scene._objective_text())
+	# Found in the 4B Web QA: the cradle stood beside the rover's east side
+	# and took E from a player boarding there. Facing the rover boards it.
+	await _place(Vector3(-0.9, 0, 6.9), body().global_position)
+	t.check(scene.interact_target == V().seat, "east of the rover, facing it: E means the rover, not the cradle",
+		str(scene.interact_target.kind if scene.interact_target else null))
 	var cp := D().cradle_use.global_position
 	await _place(cp + Vector3(0, 0, 1.0), cp)
 	t.check(scene.interact_target == D().cradle_use and scene._prompt_text().contains("have 0") and scene._prompt_text().contains("battery station"),

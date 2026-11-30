@@ -291,7 +291,7 @@ async function veinStand() {
   return best ?? VEIN_STAND;
 }
 
-const CRADLE_STAND = [-0.4, 7.4];
+const CRADLE_STAND = [1.6, 8.7];
 const LAUNCH = [-1.0, 5.0];
 const FLY_OUT = [[14, 5.0], [26, 5.0], [34.0, 0.5], [32.0, -5.5]];
 const TO_PIN = [[-3.0, 5.0], [8.0, 5.0], [19.5, 5.0], [27.0, 5.0], [34.0, 3.5], [34.0, -1.5], [34.0, -3.2]];   // park ~4 m from the vein

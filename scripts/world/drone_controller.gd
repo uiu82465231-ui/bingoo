@@ -48,6 +48,9 @@ func setup(p_host) -> void:
 	root_node = host.get_node("Level/ForestRoute")
 	cradle = root_node.get_node("Quarry/DroneCradle")
 	cradle_use = cradle.get_node("Use")
+	# Face the cradle to use it (it stands near the rover bay; the rover is
+	# also an E target there).
+	cradle_use.needs_facing = true
 	_build_body()
 	_build_pin()
 	hud_line = Label.new()
