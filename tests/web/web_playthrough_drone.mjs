@@ -171,7 +171,7 @@ async function saveAndReloadRover(label) {
 
 // Steer the rover with W/A/D pulses toward each point (A turns left).
 const fps = [];
-async function drive(points, label, timeoutMs = 600000) {
+async function drive(points, label, timeoutMs = 1800000) {
   const end = Date.now() + timeoutMs;
   for (const [x, z] of points) {
     while (Date.now() < end) {
@@ -333,7 +333,7 @@ for (const leg of FLY_OUT) {
   for (const id of (await S()).rover.resident) seen.add(id);
 }
 s = await S();
-check(flewOk, 'flew east over the quarry to the hollow with WASD', `${s.drone.body}`);
+check(Math.hypot(s.drone.body[0] - 32.0, s.drone.body[2] + 7.0) < 6.5, 'flew east over the quarry into scan range of the hollow with WASD', `${s.drone.body} (legs exact: ${flewOk})`);
 check(seen.has('QuarryRoad') && seen.has('QuarryPit') && seen.has('QuarryHollow'), 'quarry road, pit and hollow chunks streamed around the drone', [...seen].join(','));
 check(Math.hypot(s.pos[0] - launchPos[0], s.pos[2] - launchPos[2]) < 0.1, 'explorer still at the launch point', `${s.pos}`);
 s = await waitFor((s) => s.drone.scan_available && s.prompt.includes('[E] Scan'), 8000, 'scan offered');

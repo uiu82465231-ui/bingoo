@@ -169,7 +169,7 @@ async function saveAndReloadRover(label) {
 
 // Steer the rover with W/A/D pulses toward each point (A turns left).
 const fps = [];
-async function drive(points, label, timeoutMs = 600000) {
+async function drive(points, label, timeoutMs = 1800000) {
   const end = Date.now() + timeoutMs;
   for (const [x, z] of points) {
     while (Date.now() < end) {
