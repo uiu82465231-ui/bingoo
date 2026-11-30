@@ -1351,6 +1351,24 @@ func _forest_route(level: Node) -> void:
 	_label(route, "GladeSign", "RIVER GLADE · fruit · spring · lookout", Vector3(-8.6, 2.0, 12.0), Color(0.8, 1.0, 0.75))
 
 	_store_river_chunks(route)
+	_store_lookout_chunk(route, "LookoutFoot", ["Ladder", "LadderFoot", "LadderSign"])
+	_store_lookout_chunk(route, "LookoutDeck", ["DeckRails", "LadderTop", "Camp"])
+
+
+func _store_lookout_chunk(route: Node3D, id: String, children: Array) -> void:
+	var chunk := Node3D.new()
+	chunk.name = id
+	for child in children:
+		route.get_node(child).reparent(chunk, false)
+	_own(chunk, chunk)
+	var packed := PackedScene.new()
+	var err := packed.pack(chunk)
+	if err == OK:
+		err = ResourceSaver.save(packed, "res://scenes/world/%s.tscn" % id.to_snake_case())
+	chunk.free()
+	if err != OK:
+		push_error("Could not build %s: %s" % [id, error_string(err)])
+		quit(1)
 
 
 ## Bake the same authored water, bed and sources into two independently

@@ -143,7 +143,7 @@ func _physics_process(delta: float) -> void:
 	_shoot_anim_left = maxf(0.0, _shoot_anim_left - delta)
 
 	if _pending_click != null:
-		if click_orders and camera and not is_down and not movement_locked and not use_sim_input:
+		if traverse != "climb" and click_orders and camera and not is_down and not movement_locked and not use_sim_input:
 			var exclude: Array[RID] = [get_rid()]
 			var hit := AimResolver.from_camera(camera, _pending_click, get_world_3d().direct_space_state,
 				exclude, aim_height, global_position.y)

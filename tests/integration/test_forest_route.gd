@@ -153,9 +153,20 @@ func _spring_and_ladder() -> void:
 	t.check(st().bag.count("water_clean") == 1 and st().route.gathered.has("route_spring"), "filled a flask of clean water")
 	t.check(scene._objective_text().contains("Climb to the lookout"), "full ingredients point to the ladder")
 	t.check(await _walk([Vector3(-14.6, 0, 8.6), Vector3(-15.6, 0, 6.3)]), "to the ladder foot")
-	player.sim_aim_point = R("Ladder")
+	player.sim_aim_point = R("LookoutFoot/Ladder")
 	await _frames(3)
 	t.check(scene.interact_target != null and scene.interact_target.target_id == "route_ladder_foot", "ladder foot is the E target")
+	var base := player.global_position
+	var inventory := st().bag.to_array()
+	var sources := st().route.gathered.duplicate()
+	await _press(&"interact")
+	await _frames(35)
+	t.check(player.is_climbing() and player.global_position.y > 0.5, "saving during ascent")
+	await _reload()
+	t.check(player.traverse == "walk" and player.is_on_floor() and player.global_position.distance_to(base) < 0.15,
+		"mid-climb reload cancels climb at last safe foot position")
+	t.check(st().bag.to_array() == inventory and st().route.gathered == sources and scene._objective_text().contains("Climb to the lookout"),
+		"mid-climb reload retains ingredients, harvested sources and ladder objective")
 	await _press(&"interact")
 	t.check(player.traverse == "climb", "E starts the climb")
 	player.sim_move = Vector2(1, 0)          # input must be ignored while climbing
@@ -174,7 +185,7 @@ func _deck_craft_eat() -> void:
 	t.check(dd > 0.5 and player.global_position.y > 2.3 and player.global_position.x > -19.9, "dash on the deck stays on the deck (rails)",
 		str(player.global_position))
 	await _walk([Vector3(-18.0, 0, 6.6)])
-	player.sim_aim_point = R("Camp")
+	player.sim_aim_point = R("LookoutDeck/Camp")
 	await _frames(3)
 	t.check(scene._prompt_text().contains("Craft trail ration"), "lookout camp prompt", scene._prompt_text())
 	var bag_before := JSON.stringify(st().bag.to_array())
@@ -201,7 +212,7 @@ func _deck_craft_eat() -> void:
 
 func _down_and_swim_back() -> void:
 	t.check(await _walk([Vector3(-17.3, 0, 6.3)]), "back to the ladder top")
-	player.sim_aim_point = R("LadderFoot")
+	player.sim_aim_point = R("LookoutFoot/LadderFoot")
 	await _frames(3)
 	t.check(scene.interact_target != null and scene.interact_target.target_id == "route_ladder_top", "ladder top is the E target")
 	await _press(&"interact")
@@ -240,6 +251,8 @@ func _save_reload_mid_route() -> void:
 
 func _stream_round_trip() -> void:
 	var route := scene.forest_route
+	var old_ladder: WeakRef = weakref(route.resident["LookoutFoot"])
+	var old_deck: WeakRef = weakref(route.resident["LookoutDeck"])
 	var previous: WeakRef = weakref(route.resident["RiverEast"])
 	await _walk([Vector3(-7,0,10.2), Vector3(5.5,0,10.2)])
 	t.check(route.resident.has("RiverEast") and not route.resident.has("RiverWest"), "halves stream independently")
@@ -247,8 +260,9 @@ func _stream_round_trip() -> void:
 	await _frames(3)
 	t.check(route.resident.is_empty() and previous.get_ref() == null and player.water_areas.is_empty(),
 		"river nodes freed and swim area unregistered")
+	t.check(old_ladder.get_ref() == null and old_deck.get_ref() == null, "foot and deck chunks were freed")
 	t.check(await _walk([Vector3(-7,0,10.2), Vector3(-10.5,0,9)]), "return to east bank")
-	t.check(route.resident.size() == 2 and not route._source_node("route_fruit_a").get_node("Use").enabled
+	t.check(route.resident.has("RiverWest") and route.resident.has("RiverEast") and not route._source_node("route_fruit_a").get_node("Use").enabled
 			and not route._source_node("route_fruit_a").get_node("Visual/Fruit0").visible,
 		"reinstanced east bank restores harvested fruit state")
 	for x in [-12.6, -12.25, -11.8]:
@@ -275,6 +289,49 @@ func _stream_round_trip() -> void:
 	await _reload()
 	t.check(not route._source_node("route_fruit_a").get_node("Use").enabled and st().bag.count("fruit_forest") == 0,
 		"save/reload after streaming preserves consumed fruit")
+
+	await _walk([Vector3(-14.4,0,9), Vector3(-15.6,0,6.3)])
+	for target in ["route_ladder_foot", "route_ladder_top"]:
+		var up: bool = target == "route_ladder_foot"
+		var end := R("ClimbTop") if up else R("ClimbFoot")
+		var start := player.global_position
+		player.sim_aim_point = R("LookoutFoot/Ladder")
+		await _frames(3)
+		var matches := 0
+		for node in scene.get_tree().get_nodes_in_group("interactables"):
+			if node.target_id == target:
+				matches += 1
+		t.check(matches == 1 and scene.interact_target != null and scene.interact_target.target_id == target, "single usable " + target)
+		t.check(route.root_node.find_children("Ladder", "", true, false).size() == 1
+			and route.root_node.find_children("DeckRails", "", true, false).size() == 1
+			and route.resident["LookoutDeck"].get_node("DeckRails").get_child_count() == 4, "one ladder and four deck rails on return")
+		await _press(&"interact")
+		var crossed := false
+		var pinned := true
+		var last_x := start.x
+		player.use_sim_input = false
+		for frame in 180:
+			if not player.is_climbing():
+				break
+			var x := player.global_position.x
+			if (x < ForestRouteController.DECK_BOUNDS.end.x) != (last_x < ForestRouteController.DECK_BOUNDS.end.x):
+				crossed = true
+			last_x = x
+			pinned = pinned and route.resident.has("LookoutFoot") and route.resident.has("LookoutDeck")
+			player.request_dash()
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_RIGHT
+			click.pressed = true
+			click.position = player.camera.unproject_position(end + Vector3.FORWARD)
+			player._unhandled_input(click)
+			scene.sim_press(&"interact")
+			await t.physics_frame
+		player.use_sim_input = true
+		await _frames(8)
+		t.check(crossed and pinned and player.is_on_floor() and player.global_position.distance_to(end) < 0.12,
+			"crossed lookout seam to grounded endpoint " + target)
+		t.check(player.traverse == "walk" and not player.dash.is_active() and not player.click_orders._queued,
+			"mid-climb inputs discarded on arrival " + target)
 
 
 func _write_with_checkpoint(cp: Vector3) -> void:

@@ -9,8 +9,13 @@ extends Node3D
 ## Called from ForestLanding: setup, apply_world, tick, handle_input,
 ## prompt_for, interact, craft_at_camp, safe_point_for, debug.
 
-const CHUNKS := {"RiverWest": preload("res://scenes/world/river_west.tscn"),
+const RIVER_CHUNKS := {"RiverWest": preload("res://scenes/world/river_west.tscn"),
 	"RiverEast": preload("res://scenes/world/river_east.tscn")}
+const LOOKOUT_FOOT := preload("res://scenes/world/lookout_foot.tscn")
+const LOOKOUT_DECK := preload("res://scenes/world/lookout_deck.tscn")
+# The cliff face at x = -16.5 divides the bank from the deck.
+const FOOT_BOUNDS := Rect2(-16.5, 4.5, 3.0, 3.5)
+const DECK_BOUNDS := Rect2(-20.0, 4.5, 3.5, 3.5)
 const LOAD_DISTANCE := 15.0
 const UNLOAD_DISTANCE := 17.0
 var resident := {}
@@ -53,39 +58,51 @@ func on_forest() -> bool:
 
 ## Make the scene match state (boot, load, new game, death, travel).
 func apply_world() -> void:
-	_stream_river(true)
+	_stream_glade(true)
 
 
 ## Keep a margin around the visible banks and hysteresis at the outer edge.
 ## Rectangles meet exactly at the center line; use their union for swimming.
-func _stream_river(refresh_sources := false) -> void:
+func _stream_glade(refresh_sources := false) -> void:
 	var p: Vector3 = host.player.global_position
 	var point := Vector2(p.x, p.z)
 	var bounds := Rect2()
 	var changed := false
-	for side: String in CHUNKS:
+	for side: String in RIVER_CHUNKS:
 		var half := Rect2(water_rect.position, Vector2(water_rect.size.x * 0.5, water_rect.size.y))
 		if side == "RiverEast":
 			half.position.x += half.size.x
-		var distance := point.distance_to(point.clamp(half.position, half.end))
-		if resident.has(side):
-			if not on_forest() or distance > UNLOAD_DISTANCE:
-				var old: Node3D = resident[side]
-				root_node.remove_child(old)
-				old.queue_free()
-				resident.erase(side)
-				changed = true
-		elif on_forest() and distance <= LOAD_DISTANCE:
-			var chunk: Node3D = CHUNKS[side].instantiate()
-			root_node.add_child(chunk)
-			resident[side] = chunk
+		if _stream_chunk(side, RIVER_CHUNKS[side], half, point):
 			changed = true
 		if resident.has(side):
 			bounds = bounds.merge(half) if bounds.has_area() else half
+	# Both ends own geometry used by the same movement. Its lifetime is tied
+	# to traverse so a load, death or completed climb also releases the pin.
+	var pin: bool = host.player.is_climbing()
+	_stream_chunk("LookoutFoot", LOOKOUT_FOOT, FOOT_BOUNDS, point, pin)
+	_stream_chunk("LookoutDeck", LOOKOUT_DECK, DECK_BOUNDS, point, pin)
 	if changed:
 		host.player.water_areas = [{"rect": bounds, "float_y": float(host._db.tune("route.swim_float_y", 0.035))}] if bounds.has_area() else []
 	if changed or refresh_sources:
 		_refresh_sources()
+
+
+func _stream_chunk(id: String, packed: PackedScene, area: Rect2, point: Vector2, pinned := false) -> bool:
+	var distance := point.distance_to(point.clamp(area.position, area.end))
+	if resident.has(id):
+		if on_forest() and (pinned or distance <= UNLOAD_DISTANCE):
+			return false
+		var old: Node3D = resident[id]
+		root_node.remove_child(old)
+		old.queue_free()
+		resident.erase(id)
+	elif on_forest() and (pinned or distance <= LOAD_DISTANCE):
+		var chunk := packed.instantiate()
+		root_node.add_child(chunk)
+		resident[id] = chunk
+	else:
+		return false
+	return true
 
 
 func _refresh_sources() -> void:
@@ -157,7 +174,7 @@ func objective_hint() -> String:
 # --- Per frame --------------------------------------------------------------------
 
 func tick(_delta: float) -> void:
-	_stream_river()
+	_stream_glade()
 	if on_forest() and host.state.location == "ship":
 		route().arrive_at_ship()
 	host.player.speed_scale *= route().speed_factor()
@@ -238,8 +255,8 @@ func climb(up: bool) -> bool:
 
 ## C at the lookout camp. Returns true when the camp was the target.
 func craft_at_camp() -> bool:
-	var use := root_node.get_node("Camp/Use") as Interactable
-	if not use.can_use_from(host.player.global_position, host.player.aim_dir) or host.player.traverse != "walk":
+	var use := root_node.get_node_or_null("LookoutDeck/Camp/Use") as Interactable
+	if use == null or not use.can_use_from(host.player.global_position, host.player.aim_dir) or host.player.traverse != "walk":
 		return false
 	var err := route().craft(host.state.bag)
 	if err != "":

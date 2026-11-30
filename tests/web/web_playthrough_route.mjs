@@ -188,6 +188,18 @@ s = await useKey('route_spring', 'KeyE');
 check(count(s.bag, 'water_clean') === 1 && s.route.gathered.includes('route_spring'), 'E fills a flask of clean water');
 check((await S()).objective.includes('Climb to the lookout'), 'HUD: Climb to the lookout');
 check(await walk([[-14.6, 8.6], LADDER_FOOT], 'ladder foot'), 'to the ladder foot');
+await aim('route_ladder_foot');
+const foot = await S();
+await page.keyboard.down('KeyE');
+await page.waitForFunction(() => window.__starlit.route.traverse === 'climb');
+await page.keyboard.up('KeyE');
+const midClimb = await saveAndReload('mid-climb');
+check(midClimb.before.route.traverse === 'climb' && midClimb.after.route.traverse === 'walk'
+  && Math.hypot(...midClimb.after.pos.map((v, i) => v - foot.pos[i])) < 0.25,
+  'K during climb reloads at the last safe foot position');
+check(JSON.stringify(midClimb.after.bag) === JSON.stringify(foot.bag)
+  && JSON.stringify(midClimb.after.route.gathered) === JSON.stringify(foot.route.gathered)
+  && midClimb.after.objective.includes('Climb to the lookout'), 'mid-climb reload preserves supplies, sources and objective');
 s = await useKey('route_ladder_foot', 'KeyE');
 check(s.route.traverse === 'climb' || s.pos[1] > 0.3, 'E starts the climb', JSON.stringify({ t: s.route.traverse, pos: s.pos }));
 s = await waitFor((s) => s.route.traverse === 'walk' && s.pos[1] > 2.3, 20000, 'climb up');
