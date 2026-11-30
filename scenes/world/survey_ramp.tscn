@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/ship_ramp.gdshader" id="1_c51fb"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_c51fb"]
+points = PackedVector3Array(-16.5, 2.4, 1, -16.5, 2.4, 3, -16.5, 0, 1, -16.5, 0, 3, -9.6, 0, 1, -9.6, 0, 3)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_j8ev1"]
+render_priority = 0
+shader = ExtResource("1_c51fb")
+shader_parameter/frame_color = null
+shader_parameter/slat_amber = null
+shader_parameter/slat_count = null
+shader_parameter/glow_strength = null
+
+[sub_resource type="BoxMesh" id="BoxMesh_oo2ik"]
+material = SubResource("ShaderMaterial_j8ev1")
+size = Vector3(7.3054776, 0.08, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_eqex7"]
+size = Vector3(6.9, 3.6, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0lb5u"]
+albedo_color = Color(0.3, 0.22, 0.14, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_u3t0i"]
+material = SubResource("StandardMaterial3D_0lb5u")
+size = Vector3(7.3054776, 0.06, 0.06)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gw86a"]
+size = Vector3(6.9, 3.6, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6dvbt"]
+material = SubResource("StandardMaterial3D_0lb5u")
+size = Vector3(7.3054776, 0.06, 0.06)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xn5xv"]
+size = Vector3(0.5, 1.4, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v8wsn"]
+albedo_color = Color(0.55, 0.3, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_ih870"]
+material = SubResource("StandardMaterial3D_v8wsn")
+size = Vector3(0.5, 1.4, 2)
+
+[node name="SurveyRamp" type="Node3D" unique_id=1142838631]
+
+[node name="Ramp" type="StaticBody3D" parent="." unique_id=1176398615 groups=["world"]]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ramp" unique_id=752965642]
+shape = SubResource("ConvexPolygonShape3D_c51fb")
+
+[node name="Surface" type="MeshInstance3D" parent="Ramp" unique_id=639369079]
+transform = Transform3D(0.9444968, 0.32852063, 0, -0.32852063, 0.9444968, 0, 0, 0, 1, -13.05, 1.22, 2)
+mesh = SubResource("BoxMesh_oo2ik")
+
+[node name="WallNorth" type="StaticBody3D" parent="." unique_id=1844942674 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.05, 1.8, 0.9)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=706875706]
+shape = SubResource("BoxShape3D_eqex7")
+
+[node name="WallNorthBar" type="MeshInstance3D" parent="." unique_id=2143507000]
+transform = Transform3D(0.9444968, 0.32852063, 0, -0.32852063, 0.9444968, 0, 0, 0, 1, -13.05, 1.95, 0.9)
+mesh = SubResource("BoxMesh_u3t0i")
+
+[node name="WallSouth" type="StaticBody3D" parent="." unique_id=45436795 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.05, 1.8, 3.1)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallSouth" unique_id=1647212106]
+shape = SubResource("BoxShape3D_gw86a")
+
+[node name="WallSouthBar" type="MeshInstance3D" parent="." unique_id=31420540]
+transform = Transform3D(0.9444968, 0.32852063, 0, -0.32852063, 0.9444968, 0, 0, 0, 1, -13.05, 1.95, 3.1)
+mesh = SubResource("BoxMesh_6dvbt")
+
+[node name="Barrier" type="StaticBody3D" parent="." unique_id=1344935558 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.2, 2.9, 2)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Barrier" unique_id=1426607903]
+shape = SubResource("BoxShape3D_xn5xv")
+
+[node name="Mesh" type="MeshInstance3D" parent="Barrier" unique_id=1531192329]
+mesh = SubResource("BoxMesh_ih870")
+
+[node name="Sign" type="Label3D" parent="Barrier" unique_id=710514710]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.2, 0)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(1, 0.6, 0.45, 1)
+text = "BLOCKED · repair the survey station"
+font_size = 44
+
+[node name="RampSign" type="Label3D" parent="." unique_id=1835600198]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.4, 1.4, 2)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(0.7, 1, 0.7, 1)
+text = "RETURN RAMP"
+font_size = 44
+
+[node name="RampGlow" type="OmniLight3D" parent="." unique_id=1850950673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, 1.2, 2)
+light_color = Color(0.6, 1, 0.6, 1)
+light_energy = 0.8

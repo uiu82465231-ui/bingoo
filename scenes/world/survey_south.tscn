@@ -1,0 +1,192 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/ship_hull.gdshader" id="1_hdtiy"]
+[ext_resource type="Script" path="res://scripts/forest/interactable.gd" id="2_a1kxt"]
+[ext_resource type="Script" path="res://scripts/forest/forest_prop.gd" id="3_iv2h2"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hdtiy"]
+size = Vector3(0.2, 1, 7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0lb5u"]
+albedo_color = Color(0.3, 0.22, 0.14, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_a1kxt"]
+material = SubResource("StandardMaterial3D_0lb5u")
+size = Vector3(0.2, 0.06, 7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iv2h2"]
+size = Vector3(0.2, 1, 3.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8aect"]
+material = SubResource("StandardMaterial3D_0lb5u")
+size = Vector3(0.2, 0.06, 3.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c0i13"]
+size = Vector3(0.2, 1, 1.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_p74vs"]
+material = SubResource("StandardMaterial3D_0lb5u")
+size = Vector3(0.2, 0.06, 1.5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pwcro"]
+render_priority = 0
+shader = ExtResource("1_hdtiy")
+shader_parameter/hull_base = Color(0.62, 0.65, 0.7, 1)
+shader_parameter/hull_seam = null
+shader_parameter/accent_amber = null
+shader_parameter/panel_grid = null
+shader_parameter/metallic_val = null
+shader_parameter/roughness_val = null
+shader_parameter/show_amber_stripe = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_twy1c"]
+material = SubResource("ShaderMaterial_pwcro")
+size = Vector3(0.5, 0.35, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w8f7i"]
+albedo_color = Color(0.4, 0.9, 1, 1)
+roughness = 0.9
+emission_enabled = true
+emission = Color(0.3, 0.85, 1, 1)
+emission_energy_multiplier = 1.8
+
+[sub_resource type="SphereMesh" id="SphereMesh_5cmg2"]
+material = SubResource("StandardMaterial3D_w8f7i")
+radius = 0.12
+height = 0.24
+
+[sub_resource type="BoxMesh" id="BoxMesh_q3s0s"]
+material = SubResource("StandardMaterial3D_0lb5u")
+size = Vector3(0.5, 0.3, 1.1)
+
+[node name="SurveySouth" type="Node3D" unique_id=175374887]
+
+[node name="RailWest" type="StaticBody3D" parent="." unique_id=1155810070 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.9, 2.9, 1)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RailWest" unique_id=1139336163]
+shape = SubResource("BoxShape3D_hdtiy")
+
+[node name="RailWestBar" type="Node3D" parent="." unique_id=1596292752]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.9, 2.75, 1)
+
+[node name="Mesh" type="MeshInstance3D" parent="RailWestBar" unique_id=1291955518]
+mesh = SubResource("BoxMesh_a1kxt")
+
+[node name="RailEastNorth" type="StaticBody3D" parent="." unique_id=523918196 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 2.9, -0.75)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RailEastNorth" unique_id=1281317381]
+shape = SubResource("BoxShape3D_iv2h2")
+
+[node name="RailEastNorthBar" type="Node3D" parent="." unique_id=1882561007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 2.75, -0.75)
+
+[node name="Mesh" type="MeshInstance3D" parent="RailEastNorthBar" unique_id=1366355139]
+mesh = SubResource("BoxMesh_8aect")
+
+[node name="RailEastSouth" type="StaticBody3D" parent="." unique_id=660987987 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 2.9, 3.75)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RailEastSouth" unique_id=380592431]
+shape = SubResource("BoxShape3D_c0i13")
+
+[node name="RailEastSouthBar" type="Node3D" parent="." unique_id=935684480]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 2.75, 3.75)
+
+[node name="Mesh" type="MeshInstance3D" parent="RailEastSouthBar" unique_id=1484271801]
+mesh = SubResource("BoxMesh_p74vs")
+
+[node name="SurveyPartA" type="Node3D" parent="." unique_id=276373051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.3, 2.4, 2.8)
+metadata/part_id = "survey_part_a"
+
+[node name="Visual" type="Node3D" parent="SurveyPartA" unique_id=1542451767]
+
+[node name="Crate" type="MeshInstance3D" parent="SurveyPartA/Visual" unique_id=1936464243]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+mesh = SubResource("BoxMesh_twy1c")
+
+[node name="Core" type="MeshInstance3D" parent="SurveyPartA/Visual" unique_id=775745085]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("SphereMesh_5cmg2")
+
+[node name="Glow" type="OmniLight3D" parent="SurveyPartA/Visual" unique_id=1924871993]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.2)
+light_color = Color(0.35, 0.85, 1, 1)
+light_energy = 0.8
+omni_range = 3.0
+
+[node name="Use" type="Node3D" parent="SurveyPartA" unique_id=1875164896]
+script = ExtResource("2_a1kxt")
+kind = "survey_part"
+target_id = "survey_part_a"
+prompt = "Pick up survey part"
+range_m = 1.5
+
+[node name="Sign" type="Label3D" parent="SurveyPartA" unique_id=149717185]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(0.55, 0.9, 1, 1)
+text = "SURVEY PART"
+font_size = 44
+
+[node name="RestPoint" type="Node3D" parent="." unique_id=764267438]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.2, 2.4, -1.4)
+
+[node name="Lantern" type="Node3D" parent="RestPoint" unique_id=1849532348]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0, -0.4)
+script = ExtResource("3_iv2h2")
+asset_key = "set/route_lantern"
+pixel_size = 0.0026
+
+[node name="Glow" type="OmniLight3D" parent="RestPoint" unique_id=811479459]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1, 0.3)
+light_color = Color(1, 0.75, 0.4, 1)
+light_energy = 0.9
+omni_range = 4.0
+
+[node name="Bench" type="MeshInstance3D" parent="RestPoint" unique_id=1972654957]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.15, 0.3)
+mesh = SubResource("BoxMesh_q3s0s")
+
+[node name="Use" type="Node3D" parent="RestPoint" unique_id=44973776]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, 0.3)
+script = ExtResource("2_a1kxt")
+kind = "survey_rest"
+target_id = "survey_rest"
+prompt = "Rest point"
+range_m = 1.4
+
+[node name="Sign" type="Label3D" parent="RestPoint" unique_id=922623543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(1, 0.85, 0.55, 1)
+text = "REST POINT"
+font_size = 44
+
+[node name="TrailSign" type="Label3D" parent="." unique_id=1068200376]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.2, 3.6, 4)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(0.55, 0.9, 1, 1)
+text = "SURVEY TRAIL · parts · station"
+font_size = 44
+
+[node name="TrailGlow" type="OmniLight3D" parent="." unique_id=1048637051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.2, 3.4, 1.5)
+light_color = Color(0.45, 0.8, 1, 1)
+light_energy = 0.7
+omni_range = 6.0

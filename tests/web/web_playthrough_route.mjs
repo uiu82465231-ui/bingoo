@@ -216,14 +216,14 @@ await key('KeyR');
 await ticks(0.4);
 s = await S();
 check(count(s.bag, 'trail_ration') === 0 && s.route.hunger > food0 && s.route.thirst > water0, 'R eats the ration', `food ${food0} -> ${s.route.hunger}, water ${water0} -> ${s.route.thirst}`);
-check((await S()).objective.includes('Climb down'), 'HUD: Climb down');
+check((await S()).objective.includes('Survey: Walk north'), 'HUD: deck points to the survey ridge (Lookout survey)', (await S()).objective);
 await shot('route_web_03_lookout');
 let r = await saveAndReload('on the deck');
 check(Math.abs(r.after.pos[1] - 2.4) < 0.1 && Math.hypot(r.after.pos[0] - r.before.pos[0], r.after.pos[2] - r.before.pos[2]) < 0.6
   && JSON.stringify(r.after.bag) === JSON.stringify(r.before.bag) && Math.abs(r.after.route.thirst-r.before.route.thirst)<0.5
   && r.after.route.gathered.length === 2 && Math.abs(r.after.route.hunger - r.before.route.hunger) < 0.5,
   'reload right after K on the deck: same spot, gathered points and needs kept', `${r.before.pos} -> ${r.after.pos}`);
-check((await S()).objective.includes('Climb down'), 'HUD: Climb down');
+check((await S()).objective.includes('Survey: Walk north'), 'HUD: deck points to the survey ridge (Lookout survey)', (await S()).objective);
 check(await walk([LADDER_TOP], 'ladder top'), 'to the ladder top');
 s = await useKey('route_ladder_top', 'KeyE');
 s = await waitFor((s) => s.route.traverse === 'walk' && s.pos[1] < 0.1, 20000, 'climb down');

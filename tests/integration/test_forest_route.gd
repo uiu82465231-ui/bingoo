@@ -219,9 +219,13 @@ func _deck_craft_eat() -> void:
 	await _press(&"eat_ration")
 	t.check(st().bag.count("trail_ration") == 0 and absf(st().route.hunger - 75.0) < 0.1 and absf(st().route.thirst - 75.0) < 0.1,
 		"R eats the ration: food 40 -> %.2f, water 30 -> %.2f" % [st().route.hunger, st().route.thirst])
-	t.check(scene._objective_text().contains("Climb down"), "eating begins the return objective")
+	# Lookout survey: once supplied, the deck points north along the ridge;
+	# the River Glade return objective is still recorded underneath.
+	t.check(st().route.progress == ForestRoute.RETURNING and scene._objective_text().contains("Survey: Walk north"),
+		"eating begins the return progress; the deck points to the survey ridge", scene._objective_text())
 	await _reload()
-	t.check(scene._objective_text().contains("Climb down"), "reload on the deck preserves the return objective")
+	t.check(st().route.progress == ForestRoute.RETURNING and scene._objective_text().contains("Survey: Walk north"),
+		"reload on the deck preserves the progress and the survey hint", scene._objective_text())
 
 
 func _down_and_swim_back() -> void:
@@ -318,7 +322,8 @@ func _stream_round_trip() -> void:
 		t.check(matches == 1 and scene.interact_target != null and scene.interact_target.target_id == target, "single usable " + target)
 		t.check(route.root_node.find_children("Ladder", "", true, false).size() == 1
 			and route.root_node.find_children("DeckRails", "", true, false).size() == 1
-			and route.resident["LookoutDeck"].get_node("DeckRails").get_child_count() == 4, "one ladder and four deck rails on return")
+			and route.resident["LookoutDeck"].get_node("DeckRails").get_child_count() == 3,
+			"one ladder and three deck rails on return (north side opens onto the survey ridge)")
 		await _press(&"interact")
 		var crossed := false
 		var pinned := true

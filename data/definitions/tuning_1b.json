@@ -149,5 +149,27 @@
       "route_fruit_b": "fruit_forest",
       "route_spring": "water_clean"
     }
+  },
+  "survey": {
+    "_note": "Lookout survey route (cliff ridge north of the Lookout deck). Experimental values: tune here.",
+    "part_item": "survey_part",
+    "parts": [
+      "survey_part_a",
+      "survey_part_b",
+      "survey_part_c"
+    ],
+    "parts_needed": 3,
+    "reward": [
+      {
+        "item_id": "battery",
+        "count": 2
+      },
+      {
+        "item_id": "trail_ration",
+        "count": 1
+      }
+    ],
+    "low_need_warning": 30.0,
+    "confirm_s": 6.0
   }
 }

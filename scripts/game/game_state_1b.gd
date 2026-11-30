@@ -54,6 +54,8 @@ var p2b: Phase2BState
 var camp: ForestCamp
 ## Phase 3 forest route (needs, gathered points): SaveV3 "forest_route".
 var route: ForestRoute
+## Lookout survey route (parts, station, return ramp): SaveV3 "lookout_survey".
+var survey: LookoutSurvey
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -65,6 +67,7 @@ func reset_new_game() -> void:
 	p2 = Phase2AState.new(db, self)
 	camp = ForestCamp.new()
 	route = ForestRoute.new(db)
+	survey = LookoutSurvey.new(db)
 	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
 	locker = Inventory.new(db, 0)
@@ -664,6 +667,8 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("invalid forest camp record")
 	if d.has("forest_route") and (save_version != 3 or not s.route.restore(d.forest_route)):
 		errs.append("invalid forest route record")
+	if d.has("lookout_survey") and (save_version != 3 or not s.survey.restore(d.lookout_survey)):
+		errs.append("invalid lookout survey record")
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -678,7 +683,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self

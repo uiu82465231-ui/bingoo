@@ -22,6 +22,13 @@ const WATER_Y := -0.19
 const CLIFF := Rect2(-20.0, 4.5, 3.5, 3.5)           # x -20..-16.5, z 4.5..8
 const CLIFF_TOP := 2.4
 const LADDER_Z := 6.3
+## Lookout survey route: cliff ridge north of the deck (deck height), the
+## return ramp east through a corridor cut in WestForestSouth.
+const RIDGE := Rect2(-20.0, -10.0, 3.5, 14.5)       # x -20..-16.5, z -10..4.5
+const CORRIDOR_Z := Vector2(1.0, 3.0)
+const RAMP_BOTTOM_X := -9.6
+const SURVEY_SOUTH := Rect2(-20.0, -2.5, 3.5, 7.0)   # chunk bounds (seam at z -2.5)
+const SURVEY_NORTH := Rect2(-20.0, -10.0, 3.5, 7.5)
 const ShipVisual := preload("res://scripts/forest/ship_visual_builder.gd")
 const SpriteMotionScript := preload("res://scripts/forest/sprite_motion.gd")
 const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
@@ -48,6 +55,7 @@ func _initialize() -> void:
 	_phase2a(level)
 	_phase2b(level)
 	_forest_route(level)
+	_lookout_survey(level)
 	_markers()
 	_actors()
 	_own(scene_root, scene_root)
@@ -381,7 +389,9 @@ func _blockers(level: Node) -> void:
 	_box(b, "WestForest", Vector3(-18.0, 0.7, -5.5), Vector3(6, 1.4, 20), mats.moss)
 	_box(b, "WestForestGladeSouth", Vector3(-18.0, 0.7, 15.5), Vector3(6, 1.4, 6), mats.moss)
 	_box(b, "WestForestGladeWall", Vector3(-20.5, 0.7, 8.5), Vector3(1, 1.4, 8), mats.moss)
-	_box(b, "WestForestSouth", Vector3(-11.5, 0.7, -0.25), Vector3(7, 1.4, 9.5), mats.moss)
+	# Lookout survey: the return-ramp corridor (z 1..3) cuts this block in two.
+	_box(b, "WestForestSouth", Vector3(-11.5, 0.7, -2.0), Vector3(7, 1.4, 6.0), mats.moss)
+	_box(b, "WestForestSouthLookout", Vector3(-11.5, 0.7, 3.75), Vector3(7, 1.4, 1.5), mats.moss)
 	_box(b, "WestForestSouthGlade", Vector3(-11.5, 0.7, 15.5), Vector3(7, 1.4, 6), mats.moss)
 	_box(b, "WestForestNorth", Vector3(-11.5, 0.7, -14.25), Vector3(7, 1.4, 2.5), mats.moss)
 	_box(b, "EastForest", Vector3(20.25, 0.7, 1.5), Vector3(1.5, 1.4, 34), mats.moss)
@@ -397,7 +407,8 @@ func _blockers(level: Node) -> void:
 		["WestCap", Vector3(-18.0, 1.41, -5.5), Vector3(6.0, 0.02, 20.0)],
 		["WestGladeSouthCap", Vector3(-18.0, 1.41, 15.5), Vector3(6.0, 0.02, 6.0)],
 		["WestGladeWallCap", Vector3(-20.5, 1.41, 8.5), Vector3(1.0, 0.02, 8.0)],
-		["WestSouthCap", Vector3(-11.5, 1.41, -0.25), Vector3(7.0, 0.02, 9.5)],
+		["WestSouthCap", Vector3(-11.5, 1.41, -2.0), Vector3(7.0, 0.02, 6.0)],
+		["WestSouthLookoutCap", Vector3(-11.5, 1.41, 3.75), Vector3(7.0, 0.02, 1.5)],
 		["WestSouthGladeCap", Vector3(-11.5, 1.41, 15.5), Vector3(7.0, 0.02, 6.0)],
 		["WestNorthCap", Vector3(-11.5, 1.41, -14.25), Vector3(7.0, 0.02, 2.5)],
 		["EastCap", Vector3(20.25, 1.41, 1.5), Vector3(1.5, 0.02, 34.0)],
@@ -1255,7 +1266,9 @@ func _forest_route(level: Node) -> void:
 	# side so they never stand between the camera and the route.
 	var dress := _node(vis, "Dressing")
 	var di := 0
-	for tp in [Vector3(-18.4, 1.4, 3.4), Vector3(-13.6, 1.4, 3.0), Vector3(-9.6, 1.4, 3.5)]:
+	# Kept off the survey ridge (x -20..-16.5) and the ramp corridor (z 1..3).
+	# (north of the corridor, so they stand behind the ramp from the camera).
+	for tp in [Vector3(-11.0, 1.4, -1.5), Vector3(-13.8, 1.4, -2.2), Vector3(-9.4, 1.4, -3.0)]:
 		_prop(dress, "Tree%d" % di, "set/canopy_tree", tp, 0.011, di % 2 == 0)
 		di += 1
 	for fx in [-19.2, -15.6, -12.8, -9.2]:
@@ -1284,14 +1297,13 @@ func _forest_route(level: Node) -> void:
 	# Invisible rails keep the explorer on the deck (the ladder is used with E).
 	var rails := _node(route, "DeckRails")
 	var ry := CLIFF_TOP + 0.5
-	_box(rails, "North", Vector3(cc.x, ry, CLIFF.position.y + 0.1), Vector3(CLIFF.size.x, 1.0, 0.2), null, true, false)
+	# No north rail: the survey ridge continues north at deck height.
 	_box(rails, "South", Vector3(cc.x, ry, CLIFF.end.y - 0.1), Vector3(CLIFF.size.x, 1.0, 0.2), null, true, false)
 	_box(rails, "West", Vector3(CLIFF.position.x + 0.1, ry, cc.y), Vector3(0.2, 1.0, CLIFF.size.y), null, true, false)
 	# The east rail is closed too: the climb moves the explorer along a fixed
 	# path (no collision), so the ladder needs no opening to walk off through.
 	_box(rails, "East", Vector3(CLIFF.end.x - 0.1, ry, cc.y), Vector3(0.2, 1.0, CLIFF.size.y), null, true, false)
-	for rp in [Vector3(cc.x, CLIFF_TOP + 0.35, CLIFF.position.y + 0.1), Vector3(cc.x, CLIFF_TOP + 0.35, CLIFF.end.y - 0.1)]:
-		_box(vis, "RailBar", rp, Vector3(CLIFF.size.x, 0.06, 0.06), mats.lever, false)
+	_box(vis, "RailBar", Vector3(cc.x, CLIFF_TOP + 0.35, CLIFF.end.y - 0.1), Vector3(CLIFF.size.x, 0.06, 0.06), mats.lever, false)
 	var ladder := _node(route, "Ladder", Vector3(CLIFF.end.x + 0.07, 0, LADDER_Z))
 	var lv := _node(ladder, "Visual")
 	for side in [-0.34, 0.34]:
@@ -1353,6 +1365,227 @@ func _forest_route(level: Node) -> void:
 	_store_river_chunks(route)
 	_store_lookout_chunk(route, "LookoutFoot", ["Ladder", "LadderFoot", "LadderSign"])
 	_store_lookout_chunk(route, "LookoutDeck", ["DeckRails", "LadderTop", "Camp"])
+
+
+# --- Lookout survey route --------------------------------------------------------
+
+func _lookout_survey(level: Node) -> void:
+	var decor := level.get_node_or_null("Decor")
+	var removed := 0
+	if decor:
+		for n in decor.get_children():
+			if n is Node3D:
+				var p := (n as Node3D).position
+				var q := Vector2(p.x, p.z)
+				if RIDGE.grow(0.6).has_point(q) or Rect2(-16.6, CORRIDOR_Z.x - 0.4, 9.2, CORRIDOR_Z.y - CORRIDOR_Z.x + 0.8).has_point(q):
+					decor.remove_child(n)
+					n.free()
+					removed += 1
+	print("lookout_survey: removed %d decor nodes from the ridge and corridor" % removed)
+	var route := level.get_node("ForestRoute")
+	var survey := _node(route, "Survey")
+	# The ridge floor stays in the level (checkpoint support on a cold boot);
+	# rails, parts, rest point, station and ramp stream as chunks.
+	var rc := RIDGE.get_center()
+	var ridge := _box(survey, "Ridge", Vector3(rc.x, CLIFF_TOP * 0.5, rc.y), Vector3(RIDGE.size.x, CLIFF_TOP, RIDGE.size.y), mats.rock)
+	var top := MeshInstance3D.new()
+	top.name = "Top"
+	var tpm := PlaneMesh.new()
+	tpm.size = RIDGE.size
+	tpm.material = mats.path
+	top.mesh = tpm
+	top.position = Vector3(0, CLIFF_TOP * 0.5 + 0.006, 0)
+	ridge.add_child(top)
+	var safe := _node(survey, "SafePoints")
+	for sp in [["RidgeSouth", Vector3(-18.2, CLIFF_TOP, 3.6)], ["RidgeMid", Vector3(-18.2, CLIFF_TOP, -2.0)],
+			["RidgeNorth", Vector3(-18.6, CLIFF_TOP, -7.0)], ["RampTop", Vector3(-17.3, CLIFF_TOP, 2.0)],
+			["RampBottom", Vector3(-8.9, 0.0, 2.0)]]:
+		_node(safe, sp[0], sp[1], Marker3D)
+	var zone := _node(survey, "ShortcutZone", Vector3(-9.0, 0, 2.0))
+	zone.set_meta("rect", Rect2(-10.4, CORRIDOR_Z.x, 2.4, CORRIDOR_Z.y - CORRIDOR_Z.x))
+	_survey_south()
+	_survey_north()
+	_survey_ramp()
+
+
+func _rail(parent: Node, n: String, from: Vector3, to: Vector3) -> void:
+	# Invisible collider 1 m above the ridge plus a thin visible bar.
+	var c := (from + to) * 0.5
+	var size := Vector3(maxf(absf(to.x - from.x), 0.2), 1.0, maxf(absf(to.z - from.z), 0.2))
+	_box(parent, n, Vector3(c.x, CLIFF_TOP + 0.5, c.z), size, null, true, false)
+	_box(parent, n + "Bar", Vector3(c.x, CLIFF_TOP + 0.35, c.z), Vector3(maxf(size.x, 0.06), 0.06, maxf(size.z, 0.06)), mats.lever, false)
+
+
+func _part(parent: Node, id: String, pos: Vector3) -> void:
+	var node := _node(parent, id.capitalize().replace(" ", ""), pos)
+	node.set_meta("part_id", id)
+	var v := _node(node, "Visual")
+	var crate := MeshInstance3D.new()
+	crate.name = "Crate"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.5, 0.35, 0.4)
+	bm.material = mats.hull
+	crate.mesh = bm
+	crate.position.y = 0.18
+	v.add_child(crate)
+	var core := MeshInstance3D.new()
+	core.name = "Core"
+	var sm := SphereMesh.new()
+	sm.radius = 0.12
+	sm.height = 0.24
+	sm.material = _std(Color(0.4, 0.9, 1.0), Color(0.3, 0.85, 1.0), 1.8)
+	core.mesh = sm
+	core.position.y = 0.45
+	v.add_child(core)
+	_omni(v, "Glow", Vector3(0, 0.7, 0.2), Color(0.35, 0.85, 1.0), 0.8, 3.0)
+	_interact(node, "Use", "survey_part", id, "Pick up survey part", Vector3.ZERO, 1.5)
+	_label(node, "Sign", "SURVEY PART", Vector3(0, 1.0, 0), Color(0.55, 0.9, 1.0))
+
+
+func _save_chunk(chunk: Node3D, file: String) -> void:
+	_own(chunk, chunk)
+	var packed := PackedScene.new()
+	var err := packed.pack(chunk)
+	if err == OK:
+		err = ResourceSaver.save(packed, "res://scenes/world/%s.tscn" % file)
+	chunk.free()
+	if err != OK:
+		push_error("Could not build %s: %s" % [file, error_string(err)])
+		quit(1)
+
+
+func _survey_south() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "SurveySouth"
+	var z0 := SURVEY_SOUTH.position.y
+	var z1 := SURVEY_SOUTH.end.y
+	_rail(chunk, "RailWest", Vector3(RIDGE.position.x + 0.1, 0, z0), Vector3(RIDGE.position.x + 0.1, 0, z1))
+	_rail(chunk, "RailEastNorth", Vector3(RIDGE.end.x - 0.1, 0, z0), Vector3(RIDGE.end.x - 0.1, 0, CORRIDOR_Z.x))
+	_rail(chunk, "RailEastSouth", Vector3(RIDGE.end.x - 0.1, 0, CORRIDOR_Z.y), Vector3(RIDGE.end.x - 0.1, 0, z1))
+	_part(chunk, "survey_part_a", Vector3(-19.3, CLIFF_TOP, 2.8))
+	var rest := _node(chunk, "RestPoint", Vector3(-19.2, CLIFF_TOP, -1.4))
+	_prop(rest, "Lantern", "set/route_lantern", Vector3(-0.2, 0, -0.4), 0.0026)
+	_omni(rest, "Glow", Vector3(0.3, 1.0, 0.3), Color(1.0, 0.75, 0.4), 0.9, 4.0)
+	var bench := MeshInstance3D.new()
+	bench.name = "Bench"
+	var bb := BoxMesh.new()
+	bb.size = Vector3(0.5, 0.3, 1.1)
+	bb.material = mats.lever
+	bench.mesh = bb
+	bench.position = Vector3(0.3, 0.15, 0.3)
+	rest.add_child(bench)
+	_interact(rest, "Use", "survey_rest", "survey_rest", "Rest point", Vector3(0.6, 0, 0.3), 1.4)
+	_label(rest, "Sign", "REST POINT", Vector3(0, 1.4, 0), Color(1.0, 0.85, 0.55))
+	_label(chunk, "TrailSign", "SURVEY TRAIL · parts · station", Vector3(-18.2, 3.6, 4.0), Color(0.55, 0.9, 1.0))
+	_omni(chunk, "TrailGlow", Vector3(-18.2, 3.4, 1.5), Color(0.45, 0.8, 1.0), 0.7, 6.0)
+	_save_chunk(chunk, "survey_south")
+
+
+func _survey_north() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "SurveyNorth"
+	var z0 := SURVEY_NORTH.position.y
+	var z1 := SURVEY_NORTH.end.y
+	_rail(chunk, "RailWest", Vector3(RIDGE.position.x + 0.1, 0, z0), Vector3(RIDGE.position.x + 0.1, 0, z1))
+	_rail(chunk, "RailEast", Vector3(RIDGE.end.x - 0.1, 0, z0), Vector3(RIDGE.end.x - 0.1, 0, z1))
+	_rail(chunk, "RailNorth", Vector3(RIDGE.position.x, 0, z0 + 0.1), Vector3(RIDGE.end.x, 0, z0 + 0.1))
+	_part(chunk, "survey_part_b", Vector3(-17.5, CLIFF_TOP, -4.0))
+	_part(chunk, "survey_part_c", Vector3(-19.3, CLIFF_TOP, -8.4))
+	var st := _node(chunk, "Station", Vector3(-17.6, CLIFF_TOP, -9.0))
+	var sv := _node(st, "Visual")
+	var base := MeshInstance3D.new()
+	base.name = "Base"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.0, 0.9, 0.7)
+	bm.material = mats.hull
+	base.mesh = bm
+	base.position.y = 0.45
+	sv.add_child(base)
+	var mast := MeshInstance3D.new()
+	mast.name = "Mast"
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.05
+	cm.bottom_radius = 0.07
+	cm.height = 1.2
+	cm.material = mats.lever
+	mast.mesh = cm
+	mast.position = Vector3(0.3, 1.5, 0)
+	sv.add_child(mast)
+	var dish := MeshInstance3D.new()
+	dish.name = "Dish"
+	var dm := CylinderMesh.new()
+	dm.top_radius = 0.28
+	dm.bottom_radius = 0.08
+	dm.height = 0.12
+	dm.material = mats.hull
+	dish.mesh = dm
+	dish.position = Vector3(0.3, 1.95, -0.1)
+	dish.rotation_degrees = Vector3(35, 0, 0)
+	sv.add_child(dish)
+	var lamp := MeshInstance3D.new()
+	lamp.name = "StatusLamp"
+	var lm := SphereMesh.new()
+	lm.radius = 0.1
+	lm.height = 0.2
+	lamp.mesh = lm
+	lamp.material_override = _std(Color(1.0, 0.25, 0.2), Color(1.0, 0.2, 0.15), 2.0)
+	lamp.position = Vector3(-0.3, 1.0, 0.36)
+	sv.add_child(lamp)
+	var sl := _omni(sv, "StatusLight", Vector3(0, 1.3, 0.6), Color(1.0, 0.3, 0.2), 1.0, 4.0)
+	sl.name = "StatusLight"
+	_box(st, "Body", Vector3(0, 0.5, 0), Vector3(1.0, 1.0, 0.7), null)
+	_interact(st, "Use", "survey_station", "survey_station", "Survey station", Vector3(0, 0, 0.95), 1.5)
+	_label(st, "Sign", "SURVEY STATION · OFFLINE", Vector3(0, 2.7, 0), Color(1.0, 0.55, 0.45))
+	_save_chunk(chunk, "survey_north")
+
+
+func _survey_ramp() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "SurveyRamp"
+	var x0 := RIDGE.end.x
+	var x1 := RAMP_BOTTOM_X
+	var za := CORRIDOR_Z.x
+	var zb := CORRIDOR_Z.y
+	var ramp := StaticBody3D.new()
+	ramp.name = "Ramp"
+	ramp.collision_layer = 1
+	ramp.collision_mask = 0
+	ramp.add_to_group("world", true)
+	chunk.add_child(ramp)
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var cps := ConvexPolygonShape3D.new()
+	cps.points = PackedVector3Array([Vector3(x0, CLIFF_TOP, za), Vector3(x0, CLIFF_TOP, zb), Vector3(x0, 0, za), Vector3(x0, 0, zb),
+		Vector3(x1, 0, za), Vector3(x1, 0, zb)])
+	cs.shape = cps
+	ramp.add_child(cs)
+	var length := Vector2(x1 - x0, CLIFF_TOP).length()
+	var deck := MeshInstance3D.new()
+	deck.name = "Surface"
+	var dm := BoxMesh.new()
+	dm.size = Vector3(length, 0.08, zb - za)
+	dm.material = mats.ramp
+	deck.mesh = dm
+	deck.position = Vector3((x0 + x1) * 0.5, CLIFF_TOP * 0.5 + 0.02, (za + zb) * 0.5)
+	deck.rotation = Vector3(0, 0, -atan2(CLIFF_TOP, x1 - x0))
+	ramp.add_child(deck)
+	for side in [["WallNorth", za - 0.1], ["WallSouth", zb + 0.1]]:
+		_box(chunk, side[0], Vector3((x0 + x1) * 0.5, 1.8, side[1]), Vector3(x1 - x0, 3.6, 0.2), null, true, false)
+		var bar := MeshInstance3D.new()
+		bar.name = side[0] + "Bar"
+		var bbm := BoxMesh.new()
+		bbm.size = Vector3(length, 0.06, 0.06)
+		bbm.material = mats.lever
+		bar.mesh = bbm
+		bar.position = Vector3((x0 + x1) * 0.5, CLIFF_TOP * 0.5 + 0.75, side[1])
+		bar.rotation = deck.rotation
+		chunk.add_child(bar)
+	# Rubble blocks the top of the ramp until the station is repaired.
+	var barrier := _box(chunk, "Barrier", Vector3(x0 + 0.3, CLIFF_TOP + 0.5, (za + zb) * 0.5), Vector3(0.5, 1.4, zb - za), _std(Color(0.55, 0.3, 0.2)))
+	_label(barrier, "Sign", "BLOCKED · repair the survey station", Vector3(-0.5, 1.2, 0), Color(1.0, 0.6, 0.45))
+	_label(chunk, "RampSign", "RETURN RAMP", Vector3(x1 + 0.2, 1.4, (za + zb) * 0.5), Color(0.7, 1.0, 0.7))
+	_omni(chunk, "RampGlow", Vector3(x1 + 0.4, 1.2, (za + zb) * 0.5), Color(0.6, 1.0, 0.6), 0.8, 5.0)
+	_save_chunk(chunk, "survey_ramp")
 
 
 func _store_lookout_chunk(route: Node3D, id: String, children: Array) -> void:

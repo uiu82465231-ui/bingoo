@@ -71,6 +71,12 @@
       "name": "Trail ration",
       "kind": "consumable",
       "max_stack": 3
+    },
+    {
+      "id": "survey_part",
+      "name": "Survey part",
+      "kind": "resource",
+      "max_stack": 3
     }
   ],
   "recipes": [
@@ -165,6 +171,12 @@
     {
       "id": "route_camp",
       "name": "Lookout camp",
+      "kind": "craft",
+      "power_per_cycle": 0
+    },
+    {
+      "id": "survey_station",
+      "name": "Survey station",
       "kind": "craft",
       "power_per_cycle": 0
     }

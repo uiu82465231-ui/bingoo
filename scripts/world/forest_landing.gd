@@ -67,6 +67,8 @@ var phase2a: Phase2AController
 var phase2b: Phase2BController
 ## Phase 3 forest route (river glade, swim/climb, supplies): ForestRouteController.
 var forest_route: ForestRouteController
+## Lookout survey route (ridge, parts, station, return ramp): LookoutSurveyController.
+var survey_route: LookoutSurveyController
 var _enemy_patrol: Array[Vector3] = []
 
 
@@ -125,6 +127,10 @@ func _ready() -> void:
 	forest_route.name = "ForestRouteCtl"
 	add_child(forest_route)
 	forest_route.setup(self)
+	survey_route = LookoutSurveyController.new()
+	survey_route.name = "LookoutSurveyCtl"
+	add_child(survey_route)
+	survey_route.setup(self)
 	if load_save_on_start and saver.has_save():
 		_boot_load_pending = true
 	else:
@@ -204,6 +210,9 @@ func load_game(at_boot := false) -> SaveService.Status:
 		var recovered := not _supported_checkpoint(fresh.checkpoint_position) \
 			or (fresh.planet_id == Phase2BState.HOME and forest_route.unsafe_checkpoint(fresh.checkpoint_position))
 		var route_safe = forest_route.safe_point_for(fresh.checkpoint_position) if recovered and fresh.planet_id == Phase2BState.HOME else null
+		if route_safe == null and recovered and fresh.planet_id == Phase2BState.HOME:
+			# On the survey ramp (streamed) or off the ridge: nearest survey safe point.
+			route_safe = survey_route.safe_point_for(fresh.checkpoint_position)
 		if route_safe != null:
 			# In the river or on the ladder: nearest safe point, items kept.
 			fresh.checkpoint_position = route_safe
@@ -250,7 +259,8 @@ func _supported_checkpoint(point: Vector3) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(Vector3(point.x, 6, point.z),
 		Vector3(point.x, -1, point.z), ShotResolver.LAYER_WORLD)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return not hit.is_empty() and hit.collider in [$Level/Ground, $Level/Ship/Deck, $Level/Ship/Ramp, $Level/ForestRoute/Cliff] \
+	return not hit.is_empty() and hit.collider in [$Level/Ground, $Level/Ship/Deck, $Level/Ship/Ramp, $Level/ForestRoute/Cliff,
+		$Level/ForestRoute/Survey/Ridge] \
 		and absf(hit.position.y - point.y) <= 0.15
 
 
@@ -296,6 +306,8 @@ func _apply_world() -> void:
 		phase2b.apply_world()
 	if forest_route:
 		forest_route.apply_world()
+	if survey_route:
+		survey_route.apply_world()
 
 
 # --- Per frame -----------------------------------------------------------
@@ -337,6 +349,7 @@ func _physics_process(delta: float) -> void:
 	phase2a.tick(delta, ev)
 	phase2b.tick(delta)
 	forest_route.tick(delta)
+	survey_route.tick(delta)
 	_track_safe_position()
 	if pet.status != state.pet_status:
 		pet.set_status(state.pet_status)
@@ -359,8 +372,12 @@ func _process(_delta: float) -> void:
 
 
 func _objective_text() -> String:
+	# Beacon and pet rescues outrank the survey and River Glade hints.
 	if state.planet_id == Phase2BState.HOME and state.beacon == null and state.pet_status != GameState1B.STATUS_IN_POD \
-			and state.p2.ember_status() != Phase2AState.STATUS_CRITICAL:
+			and state.p2.ember_status() != Phase2AState.STATUS_CRITICAL and state.p2.ember_status() != Phase2AState.STATUS_IN_POD:
+		var survey_hint := survey_route.objective_hint()
+		if not survey_hint.is_empty():
+			return survey_hint
 		var hint := forest_route.objective_hint()
 		if not hint.is_empty():
 			return hint
@@ -710,6 +727,7 @@ func _update_interaction() -> void:
 		if d < best_d:
 			best_d = d
 			interact_target = it
+	survey_route.clear_confirm_if_away(interact_target)
 
 
 func _prompt_text() -> String:
@@ -725,6 +743,9 @@ func _prompt_text() -> String:
 	var p2b_prompt := phase2b.prompt_for(interact_target)
 	if p2b_prompt != "":
 		return p2b_prompt
+	var survey_prompt := survey_route.prompt_for(interact_target)
+	if survey_prompt != "":
+		return survey_prompt
 	var route_prompt := forest_route.prompt_for(interact_target)
 	if route_prompt != "":
 		return route_prompt
@@ -800,6 +821,8 @@ func interact() -> void:
 	if phase2a.interact(it):
 		return
 	if phase2b.interact(it):
+		return
+	if survey_route.interact(it):
 		return
 	if forest_route.interact(it):
 		return
@@ -934,6 +957,7 @@ func debug_state() -> Dictionary:
 		"p2": phase2a.debug(),
 		"p2b": phase2b.debug(),
 		"route": forest_route.debug(),
+		"survey": survey_route.debug(),
 		"camp": {"standing": state.camp.standing(), "powered": state.camp.powered, "claimed": state.camp.claimed,
 			"looted": state.camp.looted, "gate_open": ($Level/ForestCamp/Gate/Solid as CollisionShape3D).disabled},
 		"game_time_s": snappedf(state.game_time_ms / 1000.0, 0.1),
