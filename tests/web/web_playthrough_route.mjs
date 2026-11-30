@@ -210,7 +210,7 @@ s = await useKey('route_camp', 'KeyC');
 check(count(s.bag, 'trail_ration') === 1 && count(s.bag, 'fruit_forest') === 0 && count(s.bag, 'water_clean') === 0, 'C crafts a trail ration (fruit + water used)', JSON.stringify(s.bag));
 s = await useKey('route_camp', 'KeyC');
 check(count(s.bag, 'trail_ration') === 1, 'C again: nothing (no inputs)');
-check((await S()).objective.includes('Eat the trail ration'), 'HUD: Eat the trail ration');
+check((await S()).objective.includes('Survey: Walk north'), 'HUD: supplied on the deck -> survey ridge (Lookout survey)', (await S()).objective);
 const food0 = s.route.hunger, water0 = s.route.thirst;
 await key('KeyR');
 await ticks(0.4);

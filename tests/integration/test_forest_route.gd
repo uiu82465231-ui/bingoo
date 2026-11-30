@@ -211,7 +211,10 @@ func _deck_craft_eat() -> void:
 	await _press(&"craft")
 	t.check(st().bag.count("trail_ration") == 1 and st().bag.count("fruit_forest") == 0 and st().bag.count("water_clean") == 0,
 		"C crafts one ration: inputs and output in one step")
-	t.check(scene._objective_text().contains("Eat the trail ration"), "a crafted ration points to eating")
+	# Lookout survey: supplied on the deck -> the objective points north;
+	# R (or the survey rest point) eats the ration.
+	t.check(scene._objective_text().contains("Survey: Walk north"), "a crafted ration on the deck points along the survey ridge",
+		scene._objective_text())
 	await _press(&"craft")
 	t.check(st().bag.count("trail_ration") == 1, "pressing C again crafts nothing")
 	st().route.hunger = 40.0

@@ -230,7 +230,9 @@ func objective_hint() -> String:
 		"complete":
 			return ""
 		"explore":
-			if host.state.route.progress != ForestRoute.OUTBOUND and p.y > RIDGE_Y - 0.3 and p.x < -16.0 and p.z < 8.5:
+			# Supplied for the trip: a ration crafted (carried) or already eaten.
+			var supplied: bool = host.state.route.progress != ForestRoute.OUTBOUND or host.state.bag.count(ForestRoute.RATION) > 0
+			if supplied and p.y > RIDGE_Y - 0.3 and p.x < -16.0 and p.z < 8.5:
 				return "Survey: Walk north from the lookout deck along the cliff ridge"
 			return ""
 		"find_parts":

@@ -71,6 +71,8 @@ func _to_deck() -> void:
 	t.check(absf(player.global_position.y - 2.4) < 0.08 and player.is_on_floor(), "climbed the original ladder to the deck")
 	t.check(S().resident.has("SurveySouth") and S().resident.has("SurveyNorth") and S().resident.has("SurveyRamp"), "survey chunks resident near the lookout")
 	t.check(not st().survey.started, "survey not started on the deck")
+	t.check(st().bag.count("trail_ration") == 1 and scene._objective_text().contains("Survey: Walk north"),
+		"a crafted ration in the bag already points north along the ridge", scene._objective_text())
 
 
 func _onto_ridge_and_parts() -> void:
