@@ -130,7 +130,15 @@ async function aim(name) {
     await ticks(0.4);
   }
 }
-async function shot(name) { await page.screenshot({ path: `${outDir}/${name}.png` }); log(`screenshot ${name}`); }
+// Screenshots are evidence, not checks: a timeout under CPU load is logged and skipped.
+async function shot(name) {
+  try {
+    await page.screenshot({ path: `${outDir}/${name}.png`, timeout: 90000 });
+    log(`screenshot ${name}`);
+  } catch (e) {
+    log(`screenshot ${name} skipped: ${String(e).split('\n')[0]}`);
+  }
+}
 const count = (list, id) => (list ?? []).filter((s) => s.item_id === id).reduce((a, s) => a + s.count, 0);
 
 async function saveAndReload(label) {
