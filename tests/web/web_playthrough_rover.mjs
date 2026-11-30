@@ -107,11 +107,15 @@ async function walk(points, label, timeoutMs = 900000) {
   if (!ok) log(`walk ${label} ended at ${s.pos}`);
   return ok;
 }
+// Two passes: at low frame rates the camera may still be settling after a
+// walk, so the first screen point can be stale.
 async function aim(name) {
-  const s = await S();
-  const p = s.points_screen[name];
-  if (p) await page.mouse.move(p[0], p[1]);
-  await ticks(0.4);
+  for (let pass = 0; pass < 2; pass++) {
+    const s = await S();
+    const p = s.points_screen[name];
+    if (p) await page.mouse.move(p[0], p[1]);
+    await ticks(0.4);
+  }
 }
 async function shot(name) { await page.screenshot({ path: `${outDir}/${name}.png` }); log(`screenshot ${name}`); }
 const count = (list, id) => (list ?? []).filter((s) => s.item_id === id).reduce((a, s) => a + s.count, 0);
@@ -190,11 +194,16 @@ async function useAt(pointName, k, pred, label) {
   for (let tries = 0; tries < 3; tries++) {
     await aim(pointName);
     const s0 = await S();
-    if (s0.prompt === '' ) { await standBy(pointName, 0.5); continue; }
+    if (s0.prompt === '') {
+      log(`${label}: no prompt at ${s0.pos} (point ${s0.points[pointName]})`);
+      await shot(`rover_web_debug_${label.replace(/\W/g, '_')}_${tries}`);
+      await standBy(pointName, 0.5);
+      continue;
+    }
     await key(k);
     const s = await waitFor(pred, 4000, label);
     if (s) return s;
-    log(`${label}: retry ${tries + 1} (prompt: ${s0.prompt})`);
+    log(`${label}: retry ${tries + 1} (prompt: ${s0.prompt}) pos ${s0.pos} point ${s0.points[pointName]} rover ${s0.rover.body} yaw ${s0.rover.body_yaw}`);
   }
   return null;
 }
