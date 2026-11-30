@@ -1749,27 +1749,6 @@ top_radius = 0.0
 bottom_radius = 0.07
 height = 0.9
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_x1jhc"]
-material = SubResource("ShaderMaterial_81o3r")
-size = Vector2(3, 7.6)
-
-[sub_resource type="PlaneMesh" id="PlaneMesh_ypd07"]
-material = SubResource("ShaderMaterial_81o3r")
-size = Vector2(3, 4.4)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c7o6g"]
-render_priority = -1
-transparency = 1
-albedo_color = Color(0.08, 0.42, 0.58, 0.82)
-roughness = 0.2
-emission_enabled = true
-emission = Color(0.12, 0.6, 0.7, 1)
-emission_energy_multiplier = 0.35
-
-[sub_resource type="PlaneMesh" id="PlaneMesh_3k5qe"]
-material = SubResource("StandardMaterial3D_c7o6g")
-size = Vector2(2.5, 8)
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_47vq0"]
 transparency = 1
 blend_mode = 1
@@ -1821,13 +1800,6 @@ size = Vector3(3.5, 0.06, 0.06)
 [sub_resource type="BoxMesh" id="BoxMesh_30dbp"]
 material = SubResource("StandardMaterial3D_mbu6x")
 size = Vector3(3.5, 0.06, 0.06)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_omnew"]
-size = Vector3(2.5, 0.5, 8)
-
-[sub_resource type="BoxMesh" id="BoxMesh_2m2ru"]
-material = SubResource("StandardMaterial3D_p3r2a")
-size = Vector3(2.5, 0.5, 8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_2dbqp"]
 size = Vector3(3.5, 2.4, 3.5)
@@ -1887,84 +1859,6 @@ size = Vector3(0.09, 0.075, 0.7)
 [sub_resource type="BoxMesh" id="BoxMesh_7qgd8"]
 material = SubResource("StandardMaterial3D_udqcc")
 size = Vector3(0.09, 0.075, 0.7)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gheuq"]
-albedo_color = Color(1, 0.55, 0.25, 1)
-roughness = 0.9
-emission_enabled = true
-emission = Color(1, 0.45, 0.15, 1)
-emission_energy_multiplier = 1.2
-
-[sub_resource type="SphereMesh" id="SphereMesh_m4p3c"]
-material = SubResource("StandardMaterial3D_gheuq")
-radius = 0.09
-height = 0.18
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dot2w"]
-albedo_color = Color(1, 0.55, 0.25, 1)
-roughness = 0.9
-emission_enabled = true
-emission = Color(1, 0.45, 0.15, 1)
-emission_energy_multiplier = 1.2
-
-[sub_resource type="SphereMesh" id="SphereMesh_mcq1u"]
-material = SubResource("StandardMaterial3D_dot2w")
-radius = 0.09
-height = 0.18
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vo0uq"]
-albedo_color = Color(1, 0.55, 0.25, 1)
-roughness = 0.9
-emission_enabled = true
-emission = Color(1, 0.45, 0.15, 1)
-emission_energy_multiplier = 1.2
-
-[sub_resource type="SphereMesh" id="SphereMesh_tyj4b"]
-material = SubResource("StandardMaterial3D_vo0uq")
-radius = 0.09
-height = 0.18
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v8ad2"]
-albedo_color = Color(1, 0.55, 0.25, 1)
-roughness = 0.9
-emission_enabled = true
-emission = Color(1, 0.45, 0.15, 1)
-emission_energy_multiplier = 1.2
-
-[sub_resource type="SphereMesh" id="SphereMesh_cp7by"]
-material = SubResource("StandardMaterial3D_v8ad2")
-radius = 0.09
-height = 0.18
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_26tcq"]
-albedo_color = Color(1, 0.55, 0.25, 1)
-roughness = 0.9
-emission_enabled = true
-emission = Color(1, 0.45, 0.15, 1)
-emission_energy_multiplier = 1.2
-
-[sub_resource type="SphereMesh" id="SphereMesh_jnqyt"]
-material = SubResource("StandardMaterial3D_26tcq")
-radius = 0.09
-height = 0.18
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_10v3s"]
-albedo_color = Color(1, 0.55, 0.25, 1)
-roughness = 0.9
-emission_enabled = true
-emission = Color(1, 0.45, 0.15, 1)
-emission_energy_multiplier = 1.2
-
-[sub_resource type="SphereMesh" id="SphereMesh_20x4t"]
-material = SubResource("StandardMaterial3D_10v3s")
-radius = 0.09
-height = 0.18
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_wm3hf"]
-material = SubResource("ShaderMaterial_fy78w")
-top_radius = 0.55
-bottom_radius = 0.55
-height = 0.04
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_84xtv"]
 render_priority = 0
@@ -6530,18 +6424,6 @@ metadata/size = Vector3(7, 4, 8)
 
 [node name="Visual" type="Node3D" parent="Level/ForestRoute" unique_id=43504214]
 
-[node name="TrailEast" type="MeshInstance3D" parent="Level/ForestRoute/Visual" unique_id=60753876]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0.007, 8.5)
-mesh = SubResource("PlaneMesh_x1jhc")
-
-[node name="TrailWest" type="MeshInstance3D" parent="Level/ForestRoute/Visual" unique_id=777724197]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0.007, 10.2)
-mesh = SubResource("PlaneMesh_ypd07")
-
-[node name="Water" type="MeshInstance3D" parent="Level/ForestRoute/Visual" unique_id=102065842]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.25, -0.19, 8.5)
-mesh = SubResource("PlaneMesh_3k5qe")
-
 [node name="Ripple0" type="MeshInstance3D" parent="Level/ForestRoute/Visual" unique_id=734860456]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.85, -0.17, 5.6)
 material_override = SubResource("StandardMaterial3D_47vq0")
@@ -6673,16 +6555,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.25, 2.75, 7.9)
 
 [node name="Mesh" type="MeshInstance3D" parent="Level/ForestRoute/Visual/@Node3D@87" unique_id=1047309082]
 mesh = SubResource("BoxMesh_30dbp")
-
-[node name="RiverBed" type="StaticBody3D" parent="Level/ForestRoute" unique_id=455728062 groups=["world"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.25, -1.45, 8.5)
-collision_mask = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Level/ForestRoute/RiverBed" unique_id=820238476]
-shape = SubResource("BoxShape3D_omnew")
-
-[node name="Mesh" type="MeshInstance3D" parent="Level/ForestRoute/RiverBed" unique_id=2021844205]
-mesh = SubResource("BoxMesh_2m2ru")
 
 [node name="WaterZone" type="Node3D" parent="Level/ForestRoute" unique_id=1344335412]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.25, 0, 8.5)
@@ -6872,94 +6744,6 @@ no_depth_test = true
 render_priority = 5
 modulate = Color(1, 0.75, 0.45, 1)
 text = "LOOKOUT CAMP"
-font_size = 44
-
-[node name="RouteFruitA" type="Node3D" parent="Level/ForestRoute" unique_id=1651982834]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 0, 10.7)
-
-[node name="Visual" type="Node3D" parent="Level/ForestRoute/RouteFruitA" unique_id=1074337905]
-
-[node name="Fern" type="Node3D" parent="Level/ForestRoute/RouteFruitA/Visual" unique_id=1190637322]
-script = ExtResource("5_r05xy")
-pixel_size = 0.0032
-
-[node name="Fruit0" type="MeshInstance3D" parent="Level/ForestRoute/RouteFruitA/Visual" unique_id=1651843456]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.45, 0.15)
-mesh = SubResource("SphereMesh_m4p3c")
-
-[node name="Fruit1" type="MeshInstance3D" parent="Level/ForestRoute/RouteFruitA/Visual" unique_id=1228999049]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.53, 0.15)
-mesh = SubResource("SphereMesh_mcq1u")
-
-[node name="Fruit2" type="MeshInstance3D" parent="Level/ForestRoute/RouteFruitA/Visual" unique_id=386453358]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.45, 0.15)
-mesh = SubResource("SphereMesh_tyj4b")
-
-[node name="Use" type="Node3D" parent="Level/ForestRoute/RouteFruitA" unique_id=815854498]
-script = ExtResource("18_tucth")
-kind = "route_fruit"
-target_id = "route_fruit_a"
-prompt = "Pick forest fruit"
-range_m = 1.5
-
-[node name="RouteFruitB" type="Node3D" parent="Level/ForestRoute" unique_id=1099060251]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 0, 6.3)
-
-[node name="Visual" type="Node3D" parent="Level/ForestRoute/RouteFruitB" unique_id=1122827585]
-
-[node name="Fern" type="Node3D" parent="Level/ForestRoute/RouteFruitB/Visual" unique_id=1766902081]
-script = ExtResource("5_r05xy")
-pixel_size = 0.0032
-
-[node name="Fruit0" type="MeshInstance3D" parent="Level/ForestRoute/RouteFruitB/Visual" unique_id=29312912]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.45, 0.15)
-mesh = SubResource("SphereMesh_cp7by")
-
-[node name="Fruit1" type="MeshInstance3D" parent="Level/ForestRoute/RouteFruitB/Visual" unique_id=1222019017]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.53, 0.15)
-mesh = SubResource("SphereMesh_jnqyt")
-
-[node name="Fruit2" type="MeshInstance3D" parent="Level/ForestRoute/RouteFruitB/Visual" unique_id=1017517739]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.45, 0.15)
-mesh = SubResource("SphereMesh_20x4t")
-
-[node name="Use" type="Node3D" parent="Level/ForestRoute/RouteFruitB" unique_id=658373134]
-script = ExtResource("18_tucth")
-kind = "route_fruit"
-target_id = "route_fruit_b"
-prompt = "Pick forest fruit"
-range_m = 1.5
-
-[node name="Spring" type="Node3D" parent="Level/ForestRoute" unique_id=262064095]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.9, 0, 11.3)
-
-[node name="Visual" type="Node3D" parent="Level/ForestRoute/Spring" unique_id=1495859045]
-
-[node name="Pool" type="MeshInstance3D" parent="Level/ForestRoute/Spring/Visual" unique_id=1854558072]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
-mesh = SubResource("CylinderMesh_wm3hf")
-
-[node name="Rocks" type="Node3D" parent="Level/ForestRoute/Spring/Visual" unique_id=15599410]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.35)
-script = ExtResource("5_r05xy")
-asset_key = "set/pond_edge"
-pixel_size = 0.0022
-
-[node name="Use" type="Node3D" parent="Level/ForestRoute/Spring" unique_id=1631445425]
-script = ExtResource("18_tucth")
-kind = "route_water"
-target_id = "route_spring"
-prompt = "Fill a flask"
-range_m = 1.5
-
-[node name="Sign" type="Label3D" parent="Level/ForestRoute/Spring" unique_id=175757031]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
-pixel_size = 0.0055
-billboard = 1
-no_depth_test = true
-render_priority = 5
-modulate = Color(0.55, 0.95, 1, 1)
-text = "SPRING"
 font_size = 44
 
 [node name="SafePoints" type="Node3D" parent="Level/ForestRoute" unique_id=1099842040]

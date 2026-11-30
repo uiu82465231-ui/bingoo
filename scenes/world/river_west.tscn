@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/pond_water.gdshader" id="1_17dp5"]
+[ext_resource type="Script" path="res://scripts/forest/forest_prop.gd" id="2_vilgr"]
+[ext_resource type="Script" path="res://scripts/forest/interactable.gd" id="3_rcx4w"]
+[ext_resource type="Shader" path="res://shaders/forest_path_blend.gdshader" id="4_5ftb3"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tgkcc"]
+size = Vector3(1.25, 0.5, 8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_inrlc"]
+albedo_color = Color(0.08, 0.09, 0.13, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1gykm"]
+material = SubResource("StandardMaterial3D_inrlc")
+size = Vector3(1.25, 0.5, 8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_80e2w"]
+render_priority = -1
+transparency = 1
+albedo_color = Color(0.08, 0.42, 0.58, 0.82)
+roughness = 0.2
+emission_enabled = true
+emission = Color(0.12, 0.6, 0.7, 1)
+emission_energy_multiplier = 0.35
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_b2m1w"]
+material = SubResource("StandardMaterial3D_80e2w")
+size = Vector2(1.25, 8)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_icamn"]
+render_priority = 0
+shader = ExtResource("1_17dp5")
+shader_parameter/deep_color = null
+shader_parameter/shallow_color = null
+shader_parameter/glow_rim_color = null
+shader_parameter/ripple_speed = null
+shader_parameter/shoreline_softness = null
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_eq15s"]
+material = SubResource("ShaderMaterial_icamn")
+top_radius = 0.55
+bottom_radius = 0.55
+height = 0.04
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wby3m"]
+render_priority = 0
+shader = ExtResource("4_5ftb3")
+shader_parameter/color_a = Color(0.27, 0.21, 0.15, 1)
+shader_parameter/color_b = Color(0.36, 0.28, 0.19, 1)
+shader_parameter/moss = Color(0.22, 0.27, 0.17, 1)
+shader_parameter/scale = 0.9
+shader_parameter/roughness_value = null
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_qa0ry"]
+material = SubResource("ShaderMaterial_wby3m")
+size = Vector2(3, 4.4)
+
+[node name="RiverWest" type="Node3D" unique_id=1650005281]
+
+[node name="RiverBed" type="StaticBody3D" parent="." unique_id=1783995735 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.875, -1.45, 8.5)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RiverBed" unique_id=1878286073]
+shape = SubResource("BoxShape3D_tgkcc")
+
+[node name="Mesh" type="MeshInstance3D" parent="RiverBed" unique_id=162341371]
+mesh = SubResource("BoxMesh_1gykm")
+
+[node name="Water" type="MeshInstance3D" parent="." unique_id=101471575]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.875, -0.19, 8.5)
+mesh = SubResource("PlaneMesh_b2m1w")
+
+[node name="Spring" type="Node3D" parent="." unique_id=734599220]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.9, 0, 11.3)
+
+[node name="Visual" type="Node3D" parent="Spring" unique_id=16693603]
+
+[node name="Pool" type="MeshInstance3D" parent="Spring/Visual" unique_id=852082253]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+mesh = SubResource("CylinderMesh_eq15s")
+
+[node name="Rocks" type="Node3D" parent="Spring/Visual" unique_id=1562981600]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.35)
+script = ExtResource("2_vilgr")
+asset_key = "set/pond_edge"
+pixel_size = 0.0022
+
+[node name="Use" type="Node3D" parent="Spring" unique_id=1584668081]
+script = ExtResource("3_rcx4w")
+kind = "route_water"
+target_id = "route_spring"
+prompt = "Fill a flask"
+range_m = 1.5
+
+[node name="Sign" type="Label3D" parent="Spring" unique_id=1439573867]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(0.55, 0.95, 1, 1)
+text = "SPRING"
+font_size = 44
+
+[node name="TrailWest" type="MeshInstance3D" parent="." unique_id=1352877178]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0.007, 10.2)
+mesh = SubResource("PlaneMesh_qa0ry")

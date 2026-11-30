@@ -163,3 +163,16 @@ godot --headless --fixed-fps 60 --script res://experiments/phase_3_traverse/test
 ```
 
 Web 39/39, zero console errors. Fruit → swim west → fill flask → climb → craft → eat → descend → ship. Reload immediately after Game saved restored the deck checkpoint (-17.85, 2.4, 6.3), bag, gathered sources, needs and descent objective. Boarding restored the main objective. A pre-route 2B SaveV3 fixture placed in the glade with a Beacon displayed the recovery objective. Headless 965/965 and Traverse Lab 21/21.
+
+## River chunk regression
+
+Open the main scene with F5 and walk west from the ship to River Glade.
+The river streams across one east–west seam. The ladder and deck stay in the main scene.
+The headless forest route suite walks away until both halves unload, returns,
+checks the bed at the seam, swims across in both directions and verifies that
+harvested fruit stays gone after re-instancing and reloading.
+
+On the chunk build, the main headless suite passed 977/977 and Traverse Lab
+passed 21/21. On the local Web release, River Glade passed 39/39, camp A
+18/18, camp B 13/13 and interplanetary travel 23/23, each with zero console
+errors. All four Web save QA groups reached their PASS markers.

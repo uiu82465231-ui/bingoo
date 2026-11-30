@@ -1350,6 +1350,51 @@ func _forest_route(level: Node) -> void:
 		_node(safe, sp[0], sp[1], Marker3D)
 	_label(route, "GladeSign", "RIVER GLADE · fruit · spring · lookout", Vector3(-8.6, 2.0, 12.0), Color(0.8, 1.0, 0.75))
 
+	_store_river_chunks(route)
+
+
+## Bake the same authored water, bed and sources into two independently
+## instanced scenes. The ladder, cliff and safe markers stay in the level.
+func _store_river_chunks(route: Node3D) -> void:
+	var bed := route.get_node("RiverBed") as StaticBody3D
+	var water := route.get_node("Visual/Water") as MeshInstance3D
+	for side in ["West", "East"]:
+		var chunk := Node3D.new()
+		chunk.name = "River" + side
+		var offset := -RIVER.size.x / 4.0 if side == "West" else RIVER.size.x / 4.0
+		var half_bed := bed.duplicate() as StaticBody3D
+		half_bed.position.x += offset
+		var solid := half_bed.get_node("CollisionShape3D") as CollisionShape3D
+		var shape := solid.shape.duplicate() as BoxShape3D
+		shape.size.x *= 0.5
+		solid.shape = shape
+		var mesh_node := half_bed.get_node("Mesh") as MeshInstance3D
+		var rock := mesh_node.mesh.duplicate() as BoxMesh
+		rock.size.x *= 0.5
+		mesh_node.mesh = rock
+		chunk.add_child(half_bed)
+		var surface := water.duplicate() as MeshInstance3D
+		surface.position.x += offset
+		var plane := surface.mesh.duplicate() as PlaneMesh
+		plane.size.x *= 0.5
+		surface.mesh = plane
+		chunk.add_child(surface)
+		var paths := ["Spring", "Visual/TrailWest"] if side == "West" else ["RouteFruitA", "RouteFruitB", "Visual/TrailEast"]
+		for path in paths:
+			route.get_node(path).reparent(chunk, false)
+		_own(chunk, chunk)
+		var packed := PackedScene.new()
+		var err := packed.pack(chunk)
+		if err == OK:
+			err = ResourceSaver.save(packed, "res://scenes/world/river_%s.tscn" % side.to_lower())
+		chunk.free()
+		if err != OK:
+			push_error("Could not build river chunk: " + error_string(err))
+			quit(1)
+			return
+	water.free()
+	bed.free()
+
 
 func _markers() -> void:
 	var m := _node(scene_root, "Markers")

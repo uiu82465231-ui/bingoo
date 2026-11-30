@@ -27,6 +27,7 @@ func run(runner) -> void:
 	await _deck_craft_eat()
 	await _down_and_swim_back()
 	await _save_reload_mid_route()
+	await _stream_round_trip()
 	await _unsafe_checkpoints()
 	await _older_saves()
 	await _moon_has_no_river()
@@ -97,7 +98,7 @@ func _ship_to_fruit() -> void:
 	await _place(Vector3(0, 0.45, 15.3), Vector3(0, 0.45, 12))
 	var ok := await _walk([Vector3(0.3, 0, 14.2), Vector3(0, 0, 12.6), Vector3(0, 0, 10.2), Vector3(-7.0, 0, 10.2), Vector3(-8.6, 0, 10.7)], 1600)
 	t.check(ok and player.is_on_floor() and st().location == "planet", "walked from the ship into the glade", str(player.global_position))
-	player.sim_aim_point = R("RouteFruitA")
+	player.sim_aim_point = R("RiverEast/RouteFruitA")
 	await _frames(3)
 	t.check(scene.hud.get_node("Root/Objective").text == "River Glade: Pick a forest fruit (E)", "the top HUD shows the glade's first objective")
 	st().beacon = {"loot": []}
@@ -145,7 +146,7 @@ func _swim_west() -> void:
 
 func _spring_and_ladder() -> void:
 	await _walk([Vector3(-14.9, 0, 10.3)])
-	player.sim_aim_point = R("Spring")
+	player.sim_aim_point = R("RiverWest/Spring")
 	await _frames(3)
 	t.check(scene.interact_target != null and scene.interact_target.target_id == "route_spring", "E works again after swimming: spring is the target")
 	await _press(&"interact")
@@ -233,8 +234,47 @@ func _save_reload_mid_route() -> void:
 	t.check(st().route.gathered.size() == 2 and absf(st().route.hunger - hunger) < 0.05 and st().bag.count("trail_ration") == 0,
 		"reload keeps gathered points and needs")
 	t.check(scene._objective_text() == "River Glade: Route complete", "reloading on the recovered bank remembers the completed route")
-	t.check(not (scene.get_node("Level/ForestRoute/RouteFruitA/Use") as Interactable).enabled
-		and (scene.get_node("Level/ForestRoute/RouteFruitB/Use") as Interactable).enabled, "gathered bush stays empty, the other still has fruit")
+	t.check(not (scene.get_node("Level/ForestRoute/RiverEast/RouteFruitA/Use") as Interactable).enabled
+		and (scene.get_node("Level/ForestRoute/RiverEast/RouteFruitB/Use") as Interactable).enabled, "gathered bush stays empty, the other still has fruit")
+
+
+func _stream_round_trip() -> void:
+	var route := scene.forest_route
+	var previous: WeakRef = weakref(route.resident["RiverEast"])
+	await _walk([Vector3(-7,0,10.2), Vector3(5.5,0,10.2)])
+	t.check(route.resident.has("RiverEast") and not route.resident.has("RiverWest"), "halves stream independently")
+	t.check(await _walk([Vector3(8,0,10.2)]), "walk far enough to evict both river chunks")
+	await _frames(3)
+	t.check(route.resident.is_empty() and previous.get_ref() == null and player.water_areas.is_empty(),
+		"river nodes freed and swim area unregistered")
+	t.check(await _walk([Vector3(-7,0,10.2), Vector3(-10.5,0,9)]), "return to east bank")
+	t.check(route.resident.size() == 2 and not route._source_node("route_fruit_a").get_node("Use").enabled
+			and not route._source_node("route_fruit_a").get_node("Visual/Fruit0").visible,
+		"reinstanced east bank restores harvested fruit state")
+	for x in [-12.6, -12.25, -11.8]:
+		t.near(get_world_3d_hit(Vector3(x, 3, 9)).y, -1.2, 0.03, "river bed restored at x=%.2f" % x)
+	for side in [-1, 1]:
+		var crossed := false
+		var surface := true
+		player.sim_move = Vector2(side, 0)
+		var last_x := player.global_position.x
+		for frame in 200:
+			await t.physics_frame
+			var pos := player.global_position
+			if absf(pos.x + 12.25) < 0.45:
+				surface = surface and player.traverse == "swim" and absf(pos.y - 0.035) < 0.06
+			if (pos.x + 12.25) * (last_x + 12.25) <= 0:
+				crossed = true
+			last_x = pos.x
+			if (side < 0 and pos.x < -14.4) or (side > 0 and pos.x > -10.5):
+				break
+		player.sim_move = Vector2.ZERO
+		await _frames(4)
+		t.check(crossed and surface and player.traverse == "walk" and player.is_on_floor(),
+			"cross reloaded water seam and land, direction %d" % side)
+	await _reload()
+	t.check(not route._source_node("route_fruit_a").get_node("Use").enabled and st().bag.count("fruit_forest") == 0,
+		"save/reload after streaming preserves consumed fruit")
 
 
 func _write_with_checkpoint(cp: Vector3) -> void:
@@ -275,7 +315,7 @@ func _older_saves() -> void:
 			"%s loads with a fresh route" % f.get_file(), scene.saver.last_error)
 	t.check(st().p2.ember_following() and st().p2b.ember_gear() == "spore_rebreather", "2B save: Emberling and its gear intact")
 	await _frames(2)
-	t.check((scene.get_node("Level/ForestRoute/RouteFruitA/Use") as Interactable).enabled, "fresh route: fruit back on the bush")
+	t.check((scene.get_node("Level/ForestRoute/RiverEast/RouteFruitA/Use") as Interactable).enabled, "fresh route: fruit back on the bush")
 
 
 func _moon_has_no_river() -> void:

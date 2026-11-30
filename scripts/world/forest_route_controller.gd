@@ -9,6 +9,12 @@ extends Node3D
 ## Called from ForestLanding: setup, apply_world, tick, handle_input,
 ## prompt_for, interact, craft_at_camp, safe_point_for, debug.
 
+const CHUNKS := {"RiverWest": preload("res://scenes/world/river_west.tscn"),
+	"RiverEast": preload("res://scenes/world/river_east.tscn")}
+const LOAD_DISTANCE := 15.0
+const UNLOAD_DISTANCE := 17.0
+var resident := {}
+
 var host   # ForestLanding
 var root_node: Node3D
 var hud_line: Label
@@ -47,7 +53,42 @@ func on_forest() -> bool:
 
 ## Make the scene match state (boot, load, new game, death, travel).
 func apply_world() -> void:
-	host.player.water_areas = [{"rect": water_rect, "float_y": float(host._db.tune("route.swim_float_y", 0.035))}] if on_forest() else []
+	_stream_river(true)
+
+
+## Keep a margin around the visible banks and hysteresis at the outer edge.
+## Rectangles meet exactly at the center line; use their union for swimming.
+func _stream_river(refresh_sources := false) -> void:
+	var p: Vector3 = host.player.global_position
+	var point := Vector2(p.x, p.z)
+	var bounds := Rect2()
+	var changed := false
+	for side: String in CHUNKS:
+		var half := Rect2(water_rect.position, Vector2(water_rect.size.x * 0.5, water_rect.size.y))
+		if side == "RiverEast":
+			half.position.x += half.size.x
+		var distance := point.distance_to(point.clamp(half.position, half.end))
+		if resident.has(side):
+			if not on_forest() or distance > UNLOAD_DISTANCE:
+				var old: Node3D = resident[side]
+				root_node.remove_child(old)
+				old.queue_free()
+				resident.erase(side)
+				changed = true
+		elif on_forest() and distance <= LOAD_DISTANCE:
+			var chunk: Node3D = CHUNKS[side].instantiate()
+			root_node.add_child(chunk)
+			resident[side] = chunk
+			changed = true
+		if resident.has(side):
+			bounds = bounds.merge(half) if bounds.has_area() else half
+	if changed:
+		host.player.water_areas = [{"rect": bounds, "float_y": float(host._db.tune("route.swim_float_y", 0.035))}] if bounds.has_area() else []
+	if changed or refresh_sources:
+		_refresh_sources()
+
+
+func _refresh_sources() -> void:
 	for src in route().sources():
 		var n := _source_node(src)
 		if n:
@@ -63,11 +104,11 @@ func apply_world() -> void:
 func _source_node(id: String) -> Node3D:
 	match id:
 		"route_fruit_a":
-			return root_node.get_node_or_null("RouteFruitA")
+			return root_node.get_node_or_null("RiverEast/RouteFruitA")
 		"route_fruit_b":
-			return root_node.get_node_or_null("RouteFruitB")
+			return root_node.get_node_or_null("RiverEast/RouteFruitB")
 		"route_spring":
-			return root_node.get_node_or_null("Spring")
+			return root_node.get_node_or_null("RiverWest/Spring")
 	return null
 
 
@@ -116,9 +157,7 @@ func objective_hint() -> String:
 # --- Per frame --------------------------------------------------------------------
 
 func tick(_delta: float) -> void:
-	var water_on: bool = not host.player.water_areas.is_empty()
-	if water_on != on_forest():
-		apply_world()
+	_stream_river()
 	if on_forest() and host.state.location == "ship":
 		route().arrive_at_ship()
 	host.player.speed_scale *= route().speed_factor()
