@@ -171,6 +171,7 @@ async function saveAndReloadRover(label) {
 const fps = [];
 async function drive(points, label, timeoutMs = 1800000) {
   const end = Date.now() + timeoutMs;
+  let lastBody = null, stuckPolls = 0;
   for (const [x, z] of points) {
     while (Date.now() < end) {
       const s = await S();
@@ -186,6 +187,19 @@ async function drive(points, label, timeoutMs = 1800000) {
       if (diff < -0.12) want.add('KeyD');
       if (Math.abs(diff) < 1.2 || s.rover.speed < 1.5) want.add('KeyW');
       fps.push(s.fps);
+      // Stuck on a corner (no progress while W is held): back up, then go on,
+      // as a player would.
+      if (lastBody && Math.hypot(bx - lastBody[0], bz - lastBody[1]) < 0.03 && want.has('KeyW')) stuckPolls++; else stuckPolls = 0;
+      lastBody = [bx, bz];
+      if (stuckPolls > 12) {
+        log(`drive ${label}: stuck at ${bx},${bz}, reversing`);
+        await setKeys(new Set(['KeyS', diff > 0 ? 'KeyD' : 'KeyA']));
+        await ticks(1.2);
+        await setKeys(new Set());
+        await ticks(0.3);
+        stuckPolls = 0;
+        continue;
+      }
       await setKeys(want);
       await sleep(120);
     }
