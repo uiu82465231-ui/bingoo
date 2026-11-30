@@ -40,6 +40,12 @@ const QUARRY_ROAD := Rect2(19.5, 3.4, 8.5, 3.2)       # chunk bounds, x 19.5..28
 const QUARRY_PIT := Rect2(28.0, -1.0, 8.0, 12.0)      # chunk bounds, x 28..36
 const QUARRY_SEAM_X := 28.0
 const QUARRY_ORE := Vector3(33.0, 0.0, 6.6)
+# Phase 4B: the hollow north of the pit (gap in the pit north wall at
+# x 32.5..35.5, east of boulder A), streamed as its own chunk; the hidden cyan vein the drone scans.
+const HOLLOW := Rect2(28.0, -11.0, 8.0, 9.0)            # x 28..36, z -11..-2
+const PIT_GAP_X := Vector2(32.5, 35.5)
+const HOLLOW_VEIN := Vector3(32.0, 0.0, -7.0)
+const DRONE_CRADLE := Vector3(-0.4, 0.0, 6.3)
 const ShipVisual := preload("res://scripts/forest/ship_visual_builder.gd")
 const SpriteMotionScript := preload("res://scripts/forest/sprite_motion.gd")
 const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
@@ -1442,6 +1448,22 @@ func _rover_quarry(level: Node) -> void:
 	# One floor body for road and pit: the chunk seam has no physics edge.
 	var fc := QUARRY_FLOOR.get_center()
 	var floor_body := _box(quarry, "Floor", Vector3(fc.x, -0.5, fc.y), Vector3(QUARRY_FLOOR.size.x, 1.0, QUARRY_FLOOR.size.y), null, true, false)
+	# Phase 4B: second shape under the hollow (overlaps the pit floor by 0.5 m).
+	var hcs := CollisionShape3D.new()
+	hcs.name = "HollowShape"
+	var hbs := BoxShape3D.new()
+	hbs.size = Vector3(HOLLOW.size.x, 1.0, HOLLOW.size.y + 1.5)
+	hcs.shape = hbs
+	hcs.position = Vector3(HOLLOW.get_center().x - fc.x, 0.0, HOLLOW.get_center().y + 0.75 - fc.y)
+	floor_body.add_child(hcs)
+	var hollow_top := MeshInstance3D.new()
+	hollow_top.name = "HollowTop"
+	var hpm := PlaneMesh.new()
+	hpm.size = Vector2(HOLLOW.size.x, HOLLOW.size.y + 1.0)
+	hpm.material = mats.ground
+	hollow_top.mesh = hpm
+	hollow_top.position = Vector3(HOLLOW.get_center().x - fc.x, 0.5, HOLLOW.get_center().y + 0.5 - fc.y)
+	floor_body.add_child(hollow_top)
 	var pit_top := MeshInstance3D.new()
 	pit_top.name = "PitTop"
 	var ppm := PlaneMesh.new()
@@ -1468,10 +1490,20 @@ func _rover_quarry(level: Node) -> void:
 	_label(quarry, "GapSign", "QUARRY ->", Vector3(18.6, 1.9, 5.0), Color(1.0, 0.8, 0.4))
 	var safe := _node(quarry, "SafePoints")
 	for sp in [["Bay", ROVER_BAY + Vector3(-2.2, 0, 0)], ["Gap", Vector3(18.0, 0, 5.0)], ["Road", Vector3(24.0, 0, 5.0)],
-			["Pit", Vector3(30.0, 0, 8.5)]]:
+			["Pit", Vector3(30.0, 0, 8.5)], ["Hollow", Vector3(30.0, 0, -4.0)]]:
 		_node(safe, sp[0], sp[1], Marker3D)
 	_quarry_road()
 	_quarry_pit()
+	_quarry_hollow()
+	# Drone cradle by the bay (Phase 4B): shown once the rover runs.
+	var cradle := _node(quarry, "DroneCradle", DRONE_CRADLE)
+	var cv := _node(cradle, "Visual")
+	_box(cv, "Pad", Vector3(0, 0.05, 0), Vector3(1.0, 0.1, 1.0), _std(Color(0.2, 0.24, 0.3)), false)
+	_box(cv, "Ring", Vector3(0, 0.11, 0), Vector3(0.8, 0.02, 0.8), _std(Color(0.3, 0.9, 1.0), Color(0.3, 0.85, 1.0), 1.2), false)
+	_box(cv, "Post", Vector3(0.55, 0.45, 0), Vector3(0.1, 0.9, 0.1), mats.lever, false)
+	_omni(cv, "Glow", Vector3(0, 0.8, 0), Color(0.35, 0.85, 1.0), 0.6, 3.0)
+	_interact(cradle, "Use", "drone_cradle", "drone_cradle", "Drone cradle", Vector3.ZERO, 1.6)
+	_label(cradle, "Sign", "DRONE CRADLE", Vector3(0, 1.5, 0), Color(0.55, 0.9, 1.0))
 
 
 func _quarry_road() -> void:
@@ -1495,7 +1527,12 @@ func _quarry_pit() -> void:
 	var r := QUARRY_PIT
 	var cx := r.get_center().x
 	var cz := r.get_center().y
-	_box(chunk, "WallNorth", Vector3(cx, 0.7, r.position.y - 0.5), Vector3(r.size.x + 1.0, 1.4, 1.0), mats.rock)
+	# Phase 4B: gap at x 30..33 into the hollow.
+	var wa := PIT_GAP_X.x - (r.position.x - 0.5)
+	var wb := (r.end.x + 0.5) - PIT_GAP_X.y
+	_box(chunk, "WallNorthWest", Vector3(r.position.x - 0.5 + wa * 0.5, 0.7, r.position.y - 0.5), Vector3(wa, 1.4, 1.0), mats.rock)
+	_box(chunk, "WallNorthEast", Vector3(PIT_GAP_X.y + wb * 0.5, 0.7, r.position.y - 0.5), Vector3(wb, 1.4, 1.0), mats.rock)
+	_label(chunk, "HollowSign", "HOLLOW ^", Vector3((PIT_GAP_X.x + PIT_GAP_X.y) * 0.5, 1.9, r.position.y + 0.3), Color(1.0, 0.8, 0.4))
 	_box(chunk, "WallSouth", Vector3(cx, 0.7, r.end.y + 0.5), Vector3(r.size.x + 1.0, 1.4, 1.0), mats.rock)
 	_box(chunk, "WallEast", Vector3(r.end.x + 0.5, 0.7, cz), Vector3(1.0, 1.4, r.size.y), mats.rock)
 	var wn := EAST_GAP_Z.x - r.position.y
@@ -1522,6 +1559,41 @@ func _quarry_pit() -> void:
 	_label(chunk, "Sign", "CYAN QUARRY", Vector3(QUARRY_ORE.x, 2.2, QUARRY_ORE.z - 0.4), Color(0.5, 1.0, 0.95))
 	_omni(chunk, "PitLight", Vector3(cx, 3.0, cz), Color(0.75, 0.85, 1.0), 0.7, 9.0)
 	_save_chunk(chunk, "quarry_pit")
+
+
+func _quarry_hollow() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "QuarryHollow"
+	var r := HOLLOW
+	var cx := r.get_center().x
+	var cz := r.get_center().y
+	_box(chunk, "WallNorth", Vector3(cx, 0.7, r.position.y - 0.5), Vector3(r.size.x + 2.0, 1.4, 1.0), mats.rock)
+	_box(chunk, "WallWest", Vector3(r.position.x - 0.5, 0.7, cz), Vector3(1.0, 1.4, r.size.y), mats.rock)
+	_box(chunk, "WallEast", Vector3(r.end.x + 0.5, 0.7, cz), Vector3(1.0, 1.4, r.size.y), mats.rock)
+	_box(chunk, "BoulderA", Vector3(29.6, 0.5, -9.4), Vector3(1.2, 1.0, 1.2), mats.rock)
+	_box(chunk, "BoulderB", Vector3(35.0, 0.6, -9.6), Vector3(1.2, 1.2, 1.4), mats.rock)
+	# The vein: buried rubble until a drone scan reveals it (DroneController).
+	var ore := OreNode.new()
+	ore.name = "HollowCyanVein"
+	ore.target_id = "hollow_cyan_vein"
+	ore.item_id = "ore_cyan"
+	ore.kind = "ore"
+	ore.needs_facing = true
+	ore.range_m = 1.8
+	ore.position = HOLLOW_VEIN
+	ore.set_meta("scan_site", "hollow_cyan_vein")
+	ore.add_to_group("ore_nodes", true)
+	chunk.add_child(ore)
+	_sprite_prop(ore, "Prop", "res://assets/sprites/starlit_1b/ore_cyan.png", Vector3(0, 0, -0.1), 0.0032)
+	_shadow(ore, Vector3(0, 0, -0.1), 0.85, 0.6)
+	_omni(ore, "Glow", Vector3(0, 0.8, 0.2), Color(0.3, 1.0, 0.9), 1.1, 4.0)
+	_cylinder_body(ore, "Body", Vector3(0, 0, -0.2), 0.55, 1.0)
+	var rubble := _node(ore, "Rubble")
+	for i in 4:
+		_box(rubble, "Stone%d" % i, Vector3(-0.5 + i * 0.35, 0.12 + (i % 2) * 0.08, 0.2 - (i % 3) * 0.2), Vector3(0.45, 0.3, 0.4), mats.rock, false)
+	_label(ore, "Sign", "??", Vector3(0, 2.0, -0.4), Color(0.6, 0.7, 0.8))
+	_omni(chunk, "HollowLight", Vector3(cx, 3.0, cz), Color(0.7, 0.8, 1.0), 0.6, 8.0)
+	_save_chunk(chunk, "quarry_hollow")
 
 
 func _rail(parent: Node, n: String, from: Vector3, to: Vector3) -> void:

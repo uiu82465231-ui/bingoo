@@ -71,6 +71,8 @@ var forest_route: ForestRouteController
 var survey_route: LookoutSurveyController
 ## Phase 4A rover and quarry haul.
 var rover_ctl: RoverController
+## Phase 4B survey drone, scan site and pin.
+var drone_ctl: DroneController
 var _enemy_patrol: Array[Vector3] = []
 
 
@@ -137,6 +139,10 @@ func _ready() -> void:
 	rover_ctl.name = "RoverCtl"
 	add_child(rover_ctl)
 	rover_ctl.setup(self)
+	drone_ctl = DroneController.new()
+	drone_ctl.name = "DroneCtl"
+	add_child(drone_ctl)
+	drone_ctl.setup(self)
 	if load_save_on_start and saver.has_save():
 		_boot_load_pending = true
 	else:
@@ -264,6 +270,19 @@ func new_game(confirm := false, difficulty := "standard") -> void:
 	hud.show_toast("New game" if difficulty == "standard" else "New HARDCORE game: pets left down are lost", 2.5)
 
 
+## Chunk streaming distance to `area`: the nearest of the explorer (who
+## carries the rover position while driving) and a flying drone.
+func stream_distance(area: Rect2) -> float:
+	var p := player.global_position
+	var q := Vector2(p.x, p.z)
+	var d := q.distance_to(q.clamp(area.position, area.end))
+	var dp = drone_ctl.stream_point() if drone_ctl else null
+	if dp != null:
+		var r := Vector2(dp.x, dp.z)
+		d = minf(d, r.distance_to(r.clamp(area.position, area.end)))
+	return d
+
+
 func _supported_checkpoint(point: Vector3) -> bool:
 	# ZERO is the original SaveV1 start-of-game sentinel.
 	if point == Vector3.ZERO:
@@ -325,6 +344,8 @@ func _apply_world() -> void:
 		survey_route.apply_world()
 	if rover_ctl:
 		rover_ctl.apply_world()
+	if drone_ctl:
+		drone_ctl.apply_world()
 
 
 # --- Per frame -----------------------------------------------------------
@@ -350,6 +371,7 @@ func _physics_process(delta: float) -> void:
 	# The rover moves first: while driving it carries the explorer, so the
 	# location, chunk streamers and checks below all see the vehicle position.
 	rover_ctl.tick(delta)
+	drone_ctl.tick(delta)
 	var ppos := player.global_position
 	var trip_was_active: bool = state.trip.active
 	state.set_location("ship" if interior.on_ship(ppos) else "planet")
@@ -399,6 +421,13 @@ func _objective_text() -> String:
 		if not survey_hint.is_empty():
 			return survey_hint
 		var rover_hint := rover_ctl.objective_hint()
+		# Phase 4B: once the rover runs, the drone survey leads unless the
+		# rover has cargo aboard or a delivered haul still waits for its craft.
+		var rv := state.rover
+		if rv.unlocked and rv.cargo.is_empty() and not (rv.delivered and not rv.crafted):
+			var drone_hint := drone_ctl.objective_hint()
+			if not drone_hint.is_empty():
+				return drone_hint
 		if not rover_hint.is_empty():
 			return rover_hint
 		var hint := forest_route.objective_hint()
@@ -506,6 +535,8 @@ func _tick_mining(delta: float) -> void:
 		else:
 			hud.show_toast(res, 1.5)
 		mining_node.show_charges(int(state.ore_charges.get(mining.node_id, 0)))
+		if mining_node.has_meta("scan_site"):
+			drone_ctl.style_site(mining_node)
 	if mining.finished:
 		_end_mining()
 
@@ -551,6 +582,7 @@ func _tick_recover(delta: float) -> void:
 
 func _on_player_downed() -> void:
 	rover_ctl.force_exit()
+	drone_ctl.stow_now()
 	player.click_orders.cancel()
 	if dying:
 		return
@@ -702,7 +734,8 @@ func _handle_input() -> void:
 		hud.toggle_debug()
 	if _pressed(&"craft"):
 		craft_at_station()
-	if _pressed(&"interact") and not rover_ctl.handle_interact_key():
+	drone_ctl.handle_input(_pressed)
+	if _pressed(&"interact") and not rover_ctl.handle_interact_key() and not drone_ctl.handle_interact_key():
 		interact()
 	phase2a.handle_input(_pressed)
 	forest_route.handle_input(_pressed)
@@ -710,7 +743,7 @@ func _handle_input() -> void:
 
 
 func craft_at_station() -> void:
-	if rover_ctl.driving or rover_ctl.craft_at_cargo():
+	if rover_ctl.driving or drone_ctl.flying() or rover_ctl.craft_at_cargo():
 		return
 	if phase2a.craft_at_incubator():
 		return
@@ -731,6 +764,7 @@ func craft_at_station() -> void:
 		hud.show_toast("Crafted 1 battery cell from 2 cyan ore", 2.0)
 		if state.locker.count("ore_cyan") < locker_cyan:
 			rover_ctl.note_craft()
+			drone_ctl.note_craft()
 		_autosave("craft")
 	else:
 		hud.show_toast(err, 1.5)
@@ -740,7 +774,7 @@ func _update_interaction() -> void:
 	interact_target = null
 	# Swimming and climbing: no E targets (the ladder is used from either end).
 	# Driving: E means "get out".
-	if mining != null or player.movement_locked or player.traverse != "walk" or player.in_vehicle:
+	if mining != null or player.movement_locked or player.traverse != "walk" or player.in_vehicle or player.remote_control:
 		return
 	var best_d := INF
 	for n in get_tree().get_nodes_in_group("interactables"):
@@ -764,6 +798,8 @@ func _update_interaction() -> void:
 func _prompt_text() -> String:
 	if rover_ctl.driving:
 		return rover_ctl.drive_prompt()
+	if drone_ctl.flying():
+		return drone_ctl.drive_prompt()
 	if mining != null:
 		return "Mining..."
 	if interact_target == null:
@@ -776,6 +812,9 @@ func _prompt_text() -> String:
 	var p2b_prompt := phase2b.prompt_for(interact_target)
 	if p2b_prompt != "":
 		return p2b_prompt
+	var drone_prompt := drone_ctl.prompt_for(interact_target)
+	if drone_prompt != "":
+		return drone_prompt
 	var rover_prompt := rover_ctl.prompt_for(interact_target)
 	if rover_prompt != "":
 		return rover_prompt
@@ -858,6 +897,8 @@ func interact() -> void:
 		return
 	if phase2b.interact(it):
 		return
+	if drone_ctl.interact(it):
+		return
 	if rover_ctl.interact(it):
 		return
 	if survey_route.interact(it):
@@ -878,6 +919,7 @@ func interact() -> void:
 				hud.show_toast("No cells yet. Lumen on Work makes them; C crafts one from 2 cyan.", 2.5)
 		"locker":
 			var r := state.deposit()
+			drone_ctl.note_unload(r.moved)
 			if r.moved.is_empty():
 				hud.show_toast("Nothing to deposit (bring ore)", 1.5)
 			elif r.trip_completed:
@@ -997,6 +1039,7 @@ func debug_state() -> Dictionary:
 		"route": forest_route.debug(),
 		"survey": survey_route.debug(),
 		"rover": rover_ctl.debug(),
+		"drone": drone_ctl.debug(),
 		"camp": {"standing": state.camp.standing(), "powered": state.camp.powered, "claimed": state.camp.claimed,
 			"looted": state.camp.looted, "gate_open": ($Level/ForestCamp/Gate/Solid as CollisionShape3D).disabled},
 		"game_time_s": snappedf(state.game_time_ms / 1000.0, 0.1),

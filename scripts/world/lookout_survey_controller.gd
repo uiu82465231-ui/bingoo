@@ -61,12 +61,10 @@ func apply_world() -> void:
 
 
 func _stream(refresh := false) -> void:
-	var p: Vector3 = host.player.global_position
-	var point := Vector2(p.x, p.z)
 	var changed := false
 	for id: String in CHUNKS:
 		var area: Rect2 = BOUNDS[id]
-		var distance := point.distance_to(point.clamp(area.position, area.end))
+		var distance: float = host.stream_distance(area)
 		if resident.has(id):
 			if on_forest() and distance <= UNLOAD_DISTANCE:
 				continue

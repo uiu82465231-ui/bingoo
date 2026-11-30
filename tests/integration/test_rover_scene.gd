@@ -333,7 +333,7 @@ func _chunk_unload_and_return() -> void:
 	t.check(V().resident.is_empty() and V().unloads >= 2, "walked away: quarry chunks freed")
 	await _place(Vector3(24.0, 0, 5.0), Vector3(30, 0, 5))
 	await _frames(4)
-	t.check(V().resident.size() == 2 and body().global_position.distance_to(at) < 0.02 and st().rover.cargo.count("ore_cyan") == 3,
+	t.check(V().resident.has("QuarryRoad") and V().resident.has("QuarryPit") and body().global_position.distance_to(at) < 0.02 and st().rover.cargo.count("ore_cyan") == 3,
 		"back: chunks streamed in, rover and cargo where they were")
 
 
@@ -505,7 +505,7 @@ func _quarry_fixture() -> void:
 	await _frames(3)
 	t.check(scene.load_status == SaveService.Status.OK and scene.hud.toast_text() == "Save loaded", "Phase 4A fixture loads as is", scene.hud.toast_text())
 	t.check(body().global_position.distance_to(Vector3(30.0, -0.05, 5.0)) < 0.05 and st().rover.cargo.count("ore_cyan") == 3
-		and V().resident.size() == 2 and player.global_position.distance_to(Vector3(30.2, 0, 6.55)) < 0.1,
+		and V().resident.has("QuarryRoad") and V().resident.has("QuarryPit") and player.global_position.distance_to(Vector3(30.2, 0, 6.55)) < 0.1,
 		"fixture: rover in the pit with its cargo, explorer beside it, quarry streamed")
 	t.check(scene._objective_text().begins_with("Rover: Drive the cargo back"), "fixture objective: drive the cargo home", scene._objective_text())
 	await _board()

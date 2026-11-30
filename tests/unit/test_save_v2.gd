@@ -57,7 +57,7 @@ func _migrate_v1(t) -> void:
 			for nid in round_trip.ore_nodes:
 				if not v1.ore_nodes.has(nid):
 					# Phase 2B Spore moon nodes and the Phase 4A quarry start full.
-					ok = ok and (String(nid).begins_with("spore_") or String(nid).begins_with("quarry_")) \
+					ok = ok and (String(nid).begins_with("spore_") or String(nid).begins_with("quarry_") or String(nid).begins_with("hollow_")) \
 						and int(round_trip.ore_nodes[nid]) == int(s.db.ore_node(nid).charges)
 			same = same and ok
 			t.check(ok, "V1 ore nodes kept, new Spore moon and quarry nodes start full", str(round_trip.ore_nodes))

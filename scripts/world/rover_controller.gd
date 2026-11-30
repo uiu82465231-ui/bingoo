@@ -21,10 +21,12 @@ extends Node3D
 const CHUNKS := {
 	"QuarryRoad": preload("res://scenes/world/quarry_road.tscn"),
 	"QuarryPit": preload("res://scenes/world/quarry_pit.tscn"),
+	"QuarryHollow": preload("res://scenes/world/quarry_hollow.tscn"),
 }
 const BOUNDS := {
 	"QuarryRoad": Rect2(19.5, 3.4, 8.5, 3.2),
 	"QuarryPit": Rect2(28.0, -1.0, 8.0, 12.0),
+	"QuarryHollow": Rect2(28.0, -11.0, 8.0, 9.0),
 }
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 const SEAM_X := 28.0
@@ -35,6 +37,8 @@ const UNLOAD_DISTANCE := 17.0
 ## trench) and the quarry floor.
 const GROUND := Rect2(-20.0, -14.5, 39.5, 32.5)
 const QUARRY_FLOOR := Rect2(21.0, -0.5, 14.5, 11.0)
+## Phase 4B hollow north of the pit (through the x 30..33 gap).
+const HOLLOW_FLOOR := Rect2(28.5, -10.5, 7.0, 10.0)
 const RIVER := Rect2(-13.6, 4.4, 2.7, 8.2)
 const HALF := Vector3(0.8, 0.5, 1.3)     # chassis half extents (x, y, z)
 ## Exit spots in the rover frame (+Z = nose): sides first, then rear, front.
@@ -235,7 +239,7 @@ func parking_ok(p: Vector3) -> bool:
 	if not (is_finite(p.x) and is_finite(p.y) and is_finite(p.z)):
 		return false
 	var q := Vector2(p.x, p.z)
-	if not (GROUND.has_point(q) or QUARRY_FLOOR.has_point(q)) or RIVER.grow(0.8).has_point(q):
+	if not (GROUND.has_point(q) or QUARRY_FLOOR.has_point(q) or HOLLOW_FLOOR.has_point(q)) or RIVER.grow(0.8).has_point(q):
 		return false
 	if absf(p.y) > 0.3:
 		return false
@@ -262,12 +266,10 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 
 
 func _stream(refresh := false) -> void:
-	var p: Vector3 = host.player.global_position
-	var point := Vector2(p.x, p.z)
 	var changed := false
 	for id: String in CHUNKS:
 		var area: Rect2 = BOUNDS[id]
-		var distance := point.distance_to(point.clamp(area.position, area.end))
+		var distance: float = host.stream_distance(area)
 		if resident.has(id):
 			if on_forest() and distance <= UNLOAD_DISTANCE:
 				continue
@@ -292,6 +294,8 @@ func _refresh() -> void:
 		for n in (resident[id] as Node).find_children("*", "OreNode", true, false):
 			var ore := n as OreNode
 			ore.show_charges(int(host.state.ore_charges.get(ore.target_id, 0)))
+			if ore.has_meta("scan_site") and host.drone_ctl:
+				host.drone_ctl.style_site(ore)
 	var rv := rover()
 	seat.enabled = not driving
 	cargo_point.enabled = not driving and rv.unlocked
@@ -591,6 +595,8 @@ func _unload_to_ship() -> void:
 		host.hud.show_toast("Rover cargo is empty" if rover().cargo.is_empty() else "Locker cannot take this cargo", 2.0)
 		return
 	rover().note_unloaded_to_ship(r.moved)
+	if host.drone_ctl:
+		host.drone_ctl.note_unload(r.moved)
 	_refresh()
 	SfxSynthScript.play_tone(self, &"deposit")
 	host.hud.show_toast("Unloaded %s into the ship locker" % RoverState.describe(r.moved, host._db), 2.5)
@@ -658,7 +664,7 @@ func objective_hint() -> String:
 func safe_point_for(p: Vector3) -> Variant:
 	var near_bay := Vector2(p.x - RoverState.BAY.x, p.z - RoverState.BAY.z).length() < 3.0
 	var q := Vector2(p.x, p.z)
-	if not (QUARRY_FLOOR.grow(1.0).has_point(q) or Rect2(17.0, 3.0, 4.5, 4.0).has_point(q) or near_bay):
+	if not (QUARRY_FLOOR.grow(1.0).has_point(q) or HOLLOW_FLOOR.grow(1.0).has_point(q) or Rect2(17.0, 3.0, 4.5, 4.0).has_point(q) or near_bay):
 		return null
 	var best = null
 	var best_d := INF

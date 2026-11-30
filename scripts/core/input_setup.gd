@@ -34,6 +34,8 @@ const KEY_ACTIONS := {
 	"new_game_hardcore": [KEY_F10],
 	"star_map_close": [KEY_ESCAPE],
 	"eat_ration": [KEY_R],
+	# Phase 4B
+	"drone": [KEY_G],
 }
 
 const MOUSE_ACTIONS := {

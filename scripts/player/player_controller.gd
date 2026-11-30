@@ -81,6 +81,11 @@ var _climb_t := 0.0
 var in_vehicle := false
 ## After leaving the rover a held shoot button must be released first.
 var _shoot_needs_release := false
+## Phase 4B: flying the survey drone. The explorer stands still at the launch
+## point (visible, physics on) and takes no input; the drone reads WASD.
+var remote_control := false
+## After the drone returns, held movement keys must be released first.
+var _move_needs_release := false
 var use_sim_input := false
 var sim_move := Vector2.ZERO
 var sim_shoot := false
@@ -148,7 +153,7 @@ func _physics_process(delta: float) -> void:
 	_shoot_anim_left = maxf(0.0, _shoot_anim_left - delta)
 
 	if _pending_click != null:
-		if traverse != "climb" and click_orders and camera and not is_down and not movement_locked and not use_sim_input:
+		if traverse != "climb" and click_orders and camera and not is_down and not movement_locked and not remote_control and not use_sim_input:
 			var exclude: Array[RID] = [get_rid()]
 			var hit := AimResolver.from_camera(camera, _pending_click, get_world_3d().direct_space_state,
 				exclude, aim_height, global_position.y)
@@ -174,7 +179,7 @@ func _physics_process(delta: float) -> void:
 	var move_input := Vector2.ZERO
 	var want_dash := false
 	var want_shoot := false
-	if not is_down and not movement_locked:
+	if not is_down and not movement_locked and not remote_control:
 		if use_sim_input:
 			move_input = sim_move
 			want_dash = _sim_dash_request
@@ -184,12 +189,20 @@ func _physics_process(delta: float) -> void:
 			want_dash = Input.is_action_just_pressed(&"dash")
 			want_shoot = Input.is_action_pressed(&"shoot")
 	_sim_dash_request = false
+	if remote_control:
+		_sim_dash_request = false
+	if _move_needs_release:
+		if move_input != Vector2.ZERO:
+			move_input = Vector2.ZERO
+			want_dash = false
+		else:
+			_move_needs_release = false
 	if swimming:
 		want_dash = false
 		want_shoot = false
 
 	_wish = MovementMath.camera_relative(move_input, _camera_basis())
-	if click_orders and not use_sim_input and not is_down and not movement_locked and not swimming:
+	if click_orders and not use_sim_input and not is_down and not movement_locked and not remote_control and not swimming:
 		if move_input != Vector2.ZERO or want_dash:
 			click_orders.cancel()
 		else:
@@ -428,6 +441,8 @@ func reset_to(position_: Vector3) -> void:
 	if click_orders:
 		click_orders.cancel()
 	_set_in_vehicle(false)
+	remote_control = false
+	_move_needs_release = false
 	global_position = position_
 	velocity = Vector3.ZERO
 	traverse = "walk"
@@ -529,3 +544,20 @@ func _set_in_vehicle(on: bool) -> void:
 	visible = not on
 	set_physics_process(not on)
 	($CollisionShape3D as CollisionShape3D).disabled = on
+
+
+# --- Survey drone (Phase 4B) -----------------------------------------------------
+
+## Hand control to the drone: queued orders are dropped and the explorer stops.
+func begin_remote() -> void:
+	_drop_orders()
+	remote_control = true
+
+
+## Control comes back: nothing queued fires, and held movement or shoot keys
+## do nothing until released.
+func end_remote() -> void:
+	_drop_orders()
+	remote_control = false
+	_move_needs_release = true
+	_shoot_needs_release = true

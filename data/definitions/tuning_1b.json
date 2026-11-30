@@ -75,6 +75,10 @@
     "quarry_cyan_a": {
       "item_id": "ore_cyan",
       "charges": 6
+    },
+    "hollow_cyan_vein": {
+      "item_id": "ore_cyan",
+      "charges": 4
     }
   },
   "phase2a": {
@@ -193,5 +197,33 @@
     "turn_rate": 2.2,
     "max_slope_deg": 15.0,
     "bay_radius": 4.5
+  },
+  "drone": {
+    "_note": "Phase 4B survey drone (one drone) and its one scan site. Experimental values: tune here.",
+    "unlock_cost": [
+      {
+        "item_id": "battery",
+        "count": 2
+      }
+    ],
+    "flight_s": 70.0,
+    "low_energy_s": 10.0,
+    "radius_m": 45.0,
+    "speed": 7.0,
+    "accel": 14.0,
+    "return_speed": 11.0,
+    "altitude": 3.5,
+    "scan_radius_m": 7.0,
+    "sites": {
+      "hollow_cyan_vein": {
+        "name": "Hollow cyan vein",
+        "position": [
+          32.0,
+          0.0,
+          -7.0
+        ],
+        "ore_node": "hollow_cyan_vein"
+      }
+    }
   }
 }

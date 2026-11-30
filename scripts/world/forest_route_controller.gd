@@ -87,8 +87,9 @@ func _stream_glade(refresh_sources := false) -> void:
 		_refresh_sources()
 
 
-func _stream_chunk(id: String, packed: PackedScene, area: Rect2, point: Vector2, pinned := false) -> bool:
-	var distance := point.distance_to(point.clamp(area.position, area.end))
+func _stream_chunk(id: String, packed: PackedScene, area: Rect2, _point: Vector2, pinned := false) -> bool:
+	# Nearest of the explorer (or rover) and a flying drone (Phase 4B).
+	var distance: float = host.stream_distance(area)
 	if resident.has(id):
 		if on_forest() and (pinned or distance <= UNLOAD_DISTANCE):
 			return false

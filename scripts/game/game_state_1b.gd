@@ -58,6 +58,8 @@ var route: ForestRoute
 var survey: LookoutSurvey
 ## Phase 4A rover (unlock, parking, cargo): SaveV3 "rover".
 var rover: RoverState
+## Phase 4B survey drone (unlock, found sites, pin): SaveV3 "drone".
+var drone: DroneState
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -71,6 +73,7 @@ func reset_new_game() -> void:
 	route = ForestRoute.new(db)
 	survey = LookoutSurvey.new(db)
 	rover = RoverState.new(db)
+	drone = DroneState.new(db)
 	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
 	locker = Inventory.new(db, 0)
@@ -681,6 +684,10 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("invalid rover record")
 	elif s.rover.unlocked and not s.survey.repaired:
 		errs.append("rover repaired before the survey station")
+	if d.has("drone") and (save_version != 3 or not s.drone.restore(d.drone)):
+		errs.append("invalid drone record")
+	elif s.drone.unlocked and not s.rover.unlocked:
+		errs.append("drone set up before the rover runs")
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -695,7 +702,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
