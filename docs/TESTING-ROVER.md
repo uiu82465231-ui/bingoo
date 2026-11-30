@@ -7,6 +7,8 @@
 | ฐาน | `b0fac2274a006b0c0bdedc539f3e21293b45fce0` (`feature/starlit-lookout-survey-route`, gameplay Web ก่อนหน้า `7c1a73b`) |
 | branch | `feature/starlit-phase-4a-rover` |
 | ขับรถ + chunk | `fb6d2d3` |
+| Cargo/SaveV3 fixture + docs | `85235d5` |
+| **gameplay ที่ใช้ QA ชุดสุดท้าย (Web export)** | **`4c404dd`** (`build/rover/BUILD_SHA.txt`) |
 | Engine | Godot 4.7.2-stable official, Compatibility renderer, Jolt |
 
 ## เล่น (F5)
@@ -60,6 +62,46 @@
 
 ปฏิเสธทั้งไฟล์และไม่แก้ state ในกรณีเหล่านี้: field แปลก, ชนิดผิด, ตำแหน่งหรือ yaw ผิดรูป, cargo ไม่ใช่ array หรือมี item แปลก, ของที่ไม่ใช่แร่, เกิน stack, เกิน 2 ช่อง, มี cargo ตอนยังซ่อมไม่เสร็จ, `crafted` โดยไม่ `delivered`, รถซ่อมแล้วแต่สถานีสำรวจยังไม่ซ่อม, หรือ SaveV2 ที่มีบล็อกนี้
 
-## Web
+### ชุดสุดท้าย บน commit และ build เดียวกัน `4c404dd`
 
-ผลชุด Web (Rover run และ regression) จะบันทึกใน commit QA
+| ชุด | ผล | หมายเหตุ |
+|---|---|---|
+| A. headless | **1207/1207** | Jolt warning หนึ่งครั้ง (เคยเจอแล้ว ไม่ทำให้ fail) |
+| A. Traverse Lab | **21/21** | |
+| B. Web Rover (`web_playthrough_rover.mjs`) | **32/32** | console error 0 · ซ่อม → ขับ → ข้ามรอยต่อ → ขุด → ขึ้นรถ → K ขณะขับ + reload → ขับกลับ bay → K ตอนจอดพร้อม cargo + reload → เทลงตู้ → C คราฟต์ → reload |
+| C. Survey (`web_playthrough_survey.mjs`) | **40/40** | เกมใหม่ → เส้นทางสำรวจครบ |
+| C. River Glade (`web_playthrough_route.mjs`) | **41/41** | |
+| C. แคมป์ 2C เส้น A | **18/18** | |
+| C. แคมป์ 2C เส้น B | **13/13** | |
+| C. 2B ข้ามดาว (`web_playthrough_2b.mjs`) | **23/23** | |
+| C. Save QA (`save_qa_1b.mjs`) | **4/4 กลุ่ม PASS** | |
+| D. ข้ามรอยต่อ (`tests/visual/seam_drive_rover.gd`) | ผ่าน | ดูด้านล่าง |
+
+ทุกชุด Web ใช้ Playwright Chromium + SwiftShader (ซอฟต์แวร์ GL) โปรไฟล์ใหม่ทุกรอบ และแยก origin (พอร์ต 8461–8467) ต่อรอบ โดยเปิดพร้อมกันไม่เกิน 3 browser
+
+### D. ขับข้ามรอยต่อหลายรอบ (Xvfb, `--rendering-driver opengl3`)
+
+Renderer: **Mesa llvmpipe (LLVM 20.1.2) ซอฟต์แวร์ ไม่ใช่ GPU** · gl_compatibility · ขับไปกลับ x 9 ↔ 33 จำนวน 4 รอบ (203 m) ข้ามรอยต่อ x 28 และขอบโหลด/ถอด chunk
+
+| รอบ | เฟรม | median | p95 | max | loads/unloads สะสม |
+|---|---|---|---|---|---|
+| 1 | 81 | 124.6 ms | 144.1 ms | 146.4 ms | 2 / 1 |
+| 2 | 139 | 128.6 ms | 143.9 ms | 148.0 ms | 3 / 2 |
+| 3 | 140 | 128.5 ms | 144.5 ms | 146.8 ms | 4 / 3 |
+| 4 | 141 | 128.5 ms | 142.2 ms | 148.1 ms | 5 / 4 |
+
+เฟรมที่อยู่ภายใน 0.5 วินาทีหลังโหลดหรือถอด chunk มี 28 เฟรม ช้าสุด 146.8 ms ซึ่งไม่ช้ากว่า p95 ของทั้งรอบ จึงไม่เห็นกระตุกจาก streaming · ความสูงพื้น −0.050..−0.047 · ไม่ติดกำแพงหรือหลุดพื้น · ใน Web (SwiftShader) วัด FPS ขณะขับได้ 1–2 ตลอดทาง รวมช่วงรอยต่อ ค่า FPS ทั้งหมดนี้เป็นค่าของการเรนเดอร์ด้วยซอฟต์แวร์ ใช้เทียบกันเองได้ แต่ไม่ใช่ประสิทธิภาพบนเครื่องจริง
+
+## บั๊กที่เจอและแก้
+
+- **E ข้างแร่ไปขึ้นรถ:** รถจอดชิดแร่ quarry แล้วกด E เพื่อขุดกลับขึ้นรถแทน (เจอใน Web run แรก) · แก้ให้ที่นั่งและ cargo ต้องหันหน้าเข้าหา (`needs_facing` แบบเดียวกับแร่) และเพิ่มเช็กใน `test_rover_scene` ทั้งสองทิศ (`4c404dd`)
+- **คีย์เบรกมือใน HUD:** ข้อความเดิมเขียน Space แต่ปุ่ม dash คือ Shift จึงแก้ข้อความเป็น Shift (`85235d5`)
+- สคริปต์ Web (ไม่ใช่เกม): ที่ 1 FPS กล้องอาจยังเลื่อนไม่เสร็จหลังเดิน เมาส์จึงชี้ตำแหน่งจอที่เก่า (prompt ที่ bay ไม่ขึ้นใน run ที่สอง) จึงแก้ `aim` ให้ทำสองรอบ (`4d5f448`) · run ที่ล้มก่อนหน้านั้นเกิดจากคำสั่ง background ของเชลล์ถูกตัดที่ 30 นาที ไม่ใช่เกม
+
+## ข้อจำกัด
+
+- Web Rover run เริ่มจากเซฟที่ build 4A เขียนไว้ที่ปลาย return ramp (`save_v3_rover_start.json`: สำรวจเสร็จ ได้รางวัลแล้ว) ช่วงเกมใหม่ไปถึงการสำรวจทดสอบด้วย Survey run ส่วนลูปตั้งแต่เกมใหม่จนได้ผลคราฟต์ทดสอบใน headless (`test_rover_scene`)
+- ไม่มี GPU จริง ค่าเฟรมทั้งหมดมาจากซอฟต์แวร์เรนเดอร์ (SwiftShader, llvmpipe)
+- `ERROR: Condition "status < 0" ... ERR_CANT_OPEN` ขึ้นหนึ่งครั้งตอนรันสคริปต์ visual ใต้ Xvfb (เจอเหมือนกันใน `capture_rover.gd`) ไม่กระทบผล
+- Jolt warning "exceeded the maximum number of jobs" ใน headless เป็นของเดิม บันทึกไว้แต่ยังไม่แก้
+- ยังไม่ merge และยังไม่ deploy (รอคำสั่ง)
