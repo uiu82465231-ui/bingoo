@@ -62,7 +62,7 @@ var _exit_spot: Variant = null
 var _exit_pose := {}
 var _exit_check_left := 0.0
 var _block_toast_left := 0.0
-## Test hook: handbrake as if Space were held.
+## Test hook: handbrake as if Shift were held.
 var sim_handbrake := false
 ## Set by apply_world when the saved position was not usable (load message).
 var recovered := false
@@ -417,14 +417,14 @@ func board() -> void:
 	_exit_pose = {"position": body.global_position, "yaw": body.rotation.y}
 	_exit_check_left = 0.2
 	_refresh()
-	host.hud.show_toast("Driving: W gas · S brake/reverse · A/D steer · Space handbrake · E get out", 4.0)
+	host.hud.show_toast("Driving: W gas · S brake/reverse · A/D steer · Shift handbrake · E get out", 4.0)
 
 
 ## E while driving. Stays aboard (with the reason) when no spot beside the
 ## rover is walkable.
 func try_exit() -> bool:
 	if absf(speed) > 1.0:
-		host.hud.show_toast("Stop the rover first (S or Space), then E", 2.0)
+		host.hud.show_toast("Stop the rover first (S or Shift), then E", 2.0)
 		return false
 	var spot = find_exit_spot()
 	if spot == null:
@@ -618,7 +618,7 @@ func handle_interact_key() -> bool:
 
 
 func drive_prompt() -> String:
-	return "DRIVING %.1f m/s · W gas · S brake/reverse · A/D steer · Space handbrake · E get out" % absf(speed)
+	return "DRIVING %.1f m/s · W gas · S brake/reverse · A/D steer · Shift handbrake · E get out" % absf(speed)
 
 
 ## A craft just used locker ore: the haul loop is done once.

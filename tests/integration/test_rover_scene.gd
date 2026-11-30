@@ -10,6 +10,7 @@ extends "res://tests/integration/test_lookout_survey.gd"
 ## positions, Spore moon round trip, going down at the wheel, and old saves.
 
 const ROVER_SAVE := "user://test_saves/rover_it.json"
+const QUARRY_FIXTURE := "res://tests/fixtures/saves/save_v3_rover_quarry.json"
 
 var heights: Array[float] = []
 
@@ -37,6 +38,7 @@ func run(runner) -> void:
 	await _moon_round_trip()
 	await _down_at_the_wheel()
 	await _old_save()
+	await _quarry_fixture()
 	scene.saver.delete_save()
 	scene.queue_free()
 	await t.process_frame
@@ -481,3 +483,21 @@ func _old_save() -> void:
 	await _frames(3)
 	t.check(scene.load_status == SaveService.Status.OK and not st().rover.unlocked and body().global_position.distance_to(RoverState.BAY) < 0.05,
 		"pre-rover save: broken rover at the bay")
+
+
+func _quarry_fixture() -> void:
+	# Written by the Phase 4A build: rover parked in the pit with 3 cyan aboard.
+	var w := FileAccess.open(ROVER_SAVE, FileAccess.WRITE)
+	w.store_string(FileAccess.get_file_as_string(QUARRY_FIXTURE))
+	w.close()
+	scene.load_game()
+	await _frames(3)
+	t.check(scene.load_status == SaveService.Status.OK and scene.hud.toast_text() == "Save loaded", "Phase 4A fixture loads as is", scene.hud.toast_text())
+	t.check(body().global_position.distance_to(Vector3(30.0, -0.05, 5.0)) < 0.05 and st().rover.cargo.count("ore_cyan") == 3
+		and V().resident.size() == 2 and player.global_position.distance_to(Vector3(30.2, 0, 6.55)) < 0.1,
+		"fixture: rover in the pit with its cargo, explorer beside it, quarry streamed")
+	t.check(scene._objective_text().begins_with("Rover: Drive the cargo back"), "fixture objective: drive the cargo home", scene._objective_text())
+	await _board()
+	t.check(V().driving and await _drive([Vector3(26.0, 0, 5.0)], 0.6), "fixture: drives off")
+	await _stop()
+	await _exit()
