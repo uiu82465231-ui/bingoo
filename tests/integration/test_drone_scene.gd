@@ -296,7 +296,8 @@ func _haul_and_craft() -> void:
 
 
 func _old_saves() -> void:
-	for fx in ["res://tests/fixtures/saves/save_v3_rover_quarry.json", "res://tests/fixtures/saves/save_v3_lookout_presurvey.json"]:
+	for fx in ["res://tests/fixtures/saves/save_v3_rover_quarry.json", "res://tests/fixtures/saves/save_v3_lookout_presurvey.json",
+			"res://tests/fixtures/saves/save_v3_drone_start.json"]:
 		var w := FileAccess.open(DRONE_SAVE, FileAccess.WRITE)
 		w.store_string(FileAccess.get_file_as_string(fx))
 		w.close()
@@ -304,4 +305,4 @@ func _old_saves() -> void:
 		await _frames(3)
 		t.check(scene.load_status == SaveService.Status.OK and not st().drone.unlocked and st().drone.pin == "" and not D().pin_marker.visible
 			and _drone_bodies() == 1, "%s (no drone block): drone locked, no pin" % fx.get_file())
-	t.check(st().rover.unlocked == false or true, "rover state from the fixture kept")
+	t.check(st().rover.unlocked and st().bag.count("battery") == 2 and D().cradle_use.enabled, "Web 4B start save: rover repaired, 2 cells, cradle shown")
