@@ -239,7 +239,11 @@ async function arrive(points, label, zone) {
   if (!ok || !precise) log(`arrive ${label}: ${detail}`);
   return { ok, detail };
 }
+// Fixed standing spots for points that are not on the rover (stepping away
+// from the rover would put the station user next to the Star Map).
+const STANDS = { battery_station: [-2.1, 14.7], star_map: [-1.85, 15.6], drone_cradle: [1.6, 8.7] };
 async function standBy(pointName, away = 0.7) {
+  if (STANDS[pointName]) return walkAroundTo(STANDS[pointName], `to ${pointName}`);
   const s = await S();
   // The seat is the rover centre: walk to the rover's checked exit spot.
   if (pointName === 'rover_01' && s.rover.exit_spot) {
