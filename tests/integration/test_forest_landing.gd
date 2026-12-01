@@ -412,7 +412,7 @@ func _test_two_trips() -> void:
 	t.check(player.global_position.z > -0.9, "Work: sealed gate blocks the shortcut", str(player.global_position))
 	ok = await _walk([Vector3(-6.5, 0, 3.0), Vector3(-3, 0, 4.8), Vector3(4.0, 0, 4.8), Vector3(15.5, 0, 4.8),
 		Vector3(17.7, 0, 3.4), Vector3(17.7, 0, -6.2), Vector3(13.0, 0, -7.5), Vector3(4.0, 0, -8.4), Vector3(1.8, 0, -9.4)], 2400)
-	t.check(ok, "walked the detour around the pond to the clearing")
+	t.check(ok, "walked the detour around the pond to the clearing", str(player.global_position))
 	t.check(player.hp == hp_before, "lit thorns did no damage", "%d -> %d" % [hp_before, player.hp])
 	await _aim(_point("Level/Ores/violet_field_b"))
 	await _press(&"interact")

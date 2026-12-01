@@ -40,6 +40,7 @@ func run(runner) -> void:
 	await _old_save()
 	await _quarry_fixture()
 	await _wall_side_board()
+	await _pond_passage()
 	scene.saver.delete_save()
 	scene.queue_free()
 	await t.process_frame
@@ -537,3 +538,92 @@ func _wall_side_board() -> void:
 	t.check(V().driving, "boarded from the open side")
 	await _stop()
 	await _exit()
+
+
+## Drive with the normal steering helper; fail on a stall (no progress for
+## 60 frames with the throttle on). Returns {ok, end, stalled_at, frames}.
+func _pass(points: Array, throttle := 0.8, max_frames := 1500) -> Dictionary:
+	var n := 0
+	var still := 0
+	var last := body().global_position
+	var stalled = null
+	for p: Vector3 in points:
+		while n < max_frames:
+			var d := Vector2(p.x - body().global_position.x, p.z - body().global_position.z)
+			if d.length() < 0.8:
+				break
+			var diff := _heading_to(p)
+			player.sim_move = Vector2(-clampf(diff * 2.5, -1.0, 1.0), -(throttle if absf(diff) < 1.0 else 0.45))
+			await t.physics_frame
+			n += 1
+			var now := body().global_position
+			still = still + 1 if now.distance_to(last) < 0.004 else 0
+			last = now
+			if still >= 60 and stalled == null:
+				stalled = now
+		if stalled != null:
+			break
+	player.sim_move = Vector2.ZERO
+	await _stop()
+	var end: Vector3 = points[-1]
+	var e := body().global_position
+	return {"ok": stalled == null and Vector2(end.x - e.x, end.z - e.z).length() < 1.2, "end": e, "stalled_at": stalled, "frames": n}
+
+
+func _start_at(p: Vector3, yaw: float) -> void:
+	if V().driving:
+		await _stop()
+		await _exit()
+	V()._place(p, yaw)
+	st().rover.park(p, yaw)
+	await _frames(2)
+	V().board()
+	await _frames(2)
+
+
+## Found in the 4B Web QA: the rover stalled on the pond bank's corners at the
+## ends of the fork-band passage (2.45 m free between the bank and the camp).
+## Guides chamfer the corners; drive it both ways, centred and off-centre.
+func _pond_passage() -> void:
+	var guides := scene.get_node_or_null("Level/Pond/PassageGuides")
+	t.check(guides != null and guides.get_child_count() == 5, "passage guides in the level")
+	var cases := [
+		["east, centred", Vector3(6, -0.05, 5.3), PI * 0.5, [Vector3(19.5, 0, 5.3)]],
+		["east, hugging the pond", Vector3(6, -0.05, 4.6), PI * 0.5, [Vector3(19.5, 0, 4.6)]],
+		["east, hugging the camp", Vector3(6, -0.05, 6.0), PI * 0.5, [Vector3(16.5, 0, 6.0), Vector3(20.0, 0, 5.2)]],
+		["east, from the bay", Vector3(-1.5, -0.05, 5.2), PI * 0.5, [Vector3(8, 0, 5.0), Vector3(19.5, 0, 5.0)]],
+		["west, centred", Vector3(22, -0.05, 5.0), -PI * 0.5, [Vector3(19.5, 0, 5.3), Vector3(6, 0, 5.3)]],
+		["west, hugging the pond", Vector3(22, -0.05, 4.6), -PI * 0.5, [Vector3(6, 0, 4.6)]],
+		["west, hugging the camp", Vector3(22, -0.05, 6.0), -PI * 0.5, [Vector3(6, 0, 6.0)]],
+		["west, the Web route (26,5) -> (19.5,5) -> (8,5)", Vector3(26, -0.05, 5.0), -PI * 0.5, [Vector3(19.5, 0, 5.0), Vector3(8, 0, 5.0)]],
+		["west, drifting into the detour-trail mouth", Vector3(24, -0.05, 5.0), -PI * 0.5, [Vector3(19.0, 0, 3.8), Vector3(8, 0, 5.0)]],
+		["south down the detour trail, then west", Vector3(17.75, -0.05, -2.0), 0.0, [Vector3(17.75, 0, 2.6), Vector3(8, 0, 5.0)]],
+	]
+	for c in cases:
+		await _start_at(c[1], c[2])
+		var r: Dictionary = await _pass(c[3])
+		t.check(r.ok, "pond passage %s: through without a stall" % c[0],
+			"end %s stalled at %s after %d frames" % [r.end, r.stalled_at, r.frames])
+	# Into the pond's east side on purpose: blocked (water), then reverse out.
+	await _start_at(Vector3(18.4, -0.05, 3.0), -PI * 0.5)
+	player.sim_move = Vector2(0, -0.8)
+	await _frames(90)
+	player.sim_move = Vector2.ZERO
+	var p := body().global_position
+	t.check(p.x > 16.5 and absf(p.y) < 0.1, "straight into the pond side: the bank stops the rover on land", str(p))
+	player.sim_move = Vector2(-1.0, 1.0)
+	await _frames(70)
+	player.sim_move = Vector2.ZERO
+	await _stop()
+	var r2: Dictionary = await _pass([Vector3(8, 0, 5.0)])
+	t.check(r2.ok, "reverse and steer: then through the passage", "end %s stalled at %s" % [r2.end, r2.stalled_at])
+	await _stop()
+	await _exit()
+	V()._place(RoverState.BAY, RoverState.BAY_YAW)
+	st().rover.recall()
+	await _frames(2)
+	# On foot: the band and the detour trail are still walkable.
+	await _place(Vector3(6, 0, 5.3), Vector3(10, 0, 5.3))
+	t.check(await _walk([Vector3(19.0, 0, 5.3)], 900), "walk east through the passage")
+	t.check(await _walk([Vector3(17.75, 0, 3.0), Vector3(17.75, 0, -4.5)], 1200), "walk up the detour trail past the guides")
+	t.check(await _walk([Vector3(17.75, 0, 4.8), Vector3(6, 0, 4.8)], 1400), "walk back west through the passage")
