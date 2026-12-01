@@ -261,7 +261,15 @@ async function walkAroundTo(target, label) {
 }
 // What the prompt must show before E/C is pressed at each point (the player
 // reads the prompt; pressing at the wrong target mines or loads by mistake).
-const EXPECT = { rover_01: 'over', rover_01_cargo: 'Rover cargo', drone_cradle: 'rone', battery_station: 'ell', star_map: '' };
+const EXPECT = { rover_01: 'over', rover_01_cargo: 'Rover cargo', drone_cradle: 'rone', battery_station: 'ell', star_map: 'Star Map' };
+// A multi-point walk where each leg may detour (the parked rover can stand
+// on the straight line between the bay and the ship ramp).
+async function walkPath(points, label) {
+  for (const pt of points) {
+    if (!(await walkAroundTo(pt, label))) return false;
+  }
+  return true;
+}
 async function useAt(pointName, k, pred, label) {
   for (let tries = 0; tries < 3; tries++) {
     await aim(pointName);
@@ -396,7 +404,7 @@ s = await useAt('rover_01_cargo', 'KeyE', (s) => count(s.locker, 'ore_cyan') ===
 check(!!s && s.rover.cargo.length === 0 && s.rover.delivered && s.toast.includes('Unloaded 3 Cyan ore'), 'E: 3 cyan into the ship locker', s?.toast);
 check(s.objective.includes('Craft a battery cell') || s.objective.includes('Return to the ship'), 'objective after the unload', s.objective);
 
-check(await walk([[-1.0, 9.6], [0, 10.6], [0, 12.6], [0.3, 14.2], STATION], 'to the station'), 'walked aboard to the battery station');
+check(await walkPath([[-1.0, 9.6], [0, 10.6], [0, 12.6], [0.3, 14.2], STATION], 'to the station'), 'walked aboard to the battery station');
 const cells = count((await S()).bag, 'battery');
 s = await useAt('battery_station', 'KeyC', (s) => count(s.bag, 'battery') === cells + 1, 'craft');
 check(!!s && count(s.locker, 'ore_cyan') === lockerBefore + 1 && s.rover.crafted, 'C: a cell crafted from the hauled cyan (locker -2), haul complete', JSON.stringify(s?.locker));

@@ -264,7 +264,15 @@ async function walkAroundTo(target, label) {
 }
 // What the prompt must show before E/C is pressed at each point (the player
 // reads the prompt; pressing at the wrong target mines or loads by mistake).
-const EXPECT = { rover_01: 'over', rover_01_cargo: 'Rover cargo', drone_cradle: 'rone', battery_station: 'ell', star_map: '' };
+const EXPECT = { rover_01: 'over', rover_01_cargo: 'Rover cargo', drone_cradle: 'rone', battery_station: 'ell', star_map: 'Star Map' };
+// A multi-point walk where each leg may detour (the parked rover can stand
+// on the straight line between the bay and the ship ramp).
+async function walkPath(points, label) {
+  for (const pt of points) {
+    if (!(await walkAroundTo(pt, label))) return false;
+  }
+  return true;
+}
 async function useAt(pointName, k, pred, label) {
   for (let tries = 0; tries < 3; tries++) {
     await aim(pointName);
@@ -470,7 +478,7 @@ await waitFor((s) => !s.rover.driving, 5000, 'exit 2');
 
 // Cross-planet with cargo aboard: rover, cargo and the drone pin as saved.
 const beforeTrip = await S();
-check(await walk([[-1.0, 9.6], [0, 10.6], [0, 12.6], [0.3, 14.2], COCKPIT], 'to the cockpit'), 'walked aboard to the cockpit');
+check(await walkPath([[-1.0, 9.6], [0, 10.6], [0, 12.6], [0.3, 14.2], COCKPIT], 'to the cockpit'), 'walked aboard to the cockpit');
 s = await useAt('star_map', 'KeyE', (s) => s.p2b.map_open, 'map');
 check(!!s && s.p2b.map_selected === 'spore_moon', 'Star Map open, Spore moon selected', s?.p2b?.map_selected);
 await key('KeyE');
@@ -483,12 +491,12 @@ s = await waitFor((s) => s.p2b.planet === 'forest_planet' && !s.p2b.map_open, 20
 check(!!s && Math.hypot(s.rover.body[0] - beforeTrip.rover.body[0], s.rover.body[2] - beforeTrip.rover.body[2]) < 0.05
   && count(s.rover.cargo, 'ore_cyan') === 4 && s.drone.pin === 'hollow_cyan_vein' && s.drone.pin_visible && s.drone.hud.includes('mined out'),
   'home again: rover where parked, 4 cyan aboard, pin back (mined out)', `${s?.rover?.body} ${JSON.stringify(s?.rover?.cargo)} ${s?.drone?.hud}`);
-check(await walk([[0.3, 14.2], [0, 12.6], [0, 10.6]], 'out of the ship'), 'walked back out of the ship');
+check(await walkPath([[0.3, 14.2], [0, 12.6], [0, 10.6]], 'out of the ship'), 'walked back out of the ship');
 check(await standBy('rover_01_cargo'), 'at the cargo hold in the bay');
 const lockerBefore = count((await S()).locker, 'ore_cyan');
 s = await useAt('rover_01_cargo', 'KeyE', (s) => count(s.locker, 'ore_cyan') === lockerBefore + 4, 'unload');
 check(!!s && s.drone.hauled, 'E: 4 scanned cyan into the ship locker', s?.toast);
-check(await walk([[-1.0, 9.6], [0, 10.6], [0, 12.6], [0.3, 14.2], STATION], 'to the station'), 'walked aboard to the battery station');
+check(await walkPath([[-1.0, 9.6], [0, 10.6], [0, 12.6], [0.3, 14.2], STATION], 'to the station'), 'walked aboard to the battery station');
 const cells = count((await S()).bag, 'battery');
 s = await useAt('battery_station', 'KeyC', (s) => count(s.bag, 'battery') === cells + 1, 'craft');
 check(!!s && s.drone.crafted && count(s.locker, 'ore_cyan') === lockerBefore + 2, 'C: a cell crafted from the scanned ore, loop complete', s?.toast);
