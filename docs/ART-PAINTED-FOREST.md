@@ -103,7 +103,21 @@ branch `art/starlit-painted-forest` · Godot 4.7.2-stable, Compatibility rendere
 
 ## ผลทดสอบ
 
-ดูตารางในข้อความส่งงานล่าสุดของ branch และส่วนท้ายไฟล์นี้
+| ชุด | build/SHA | ผล | หมายเหตุ |
+|---|---|---|---|
+| Headless (`tests/run_tests.gd`, `--fixed-fps 60`) | ฐาน `290e52c` | **1327/1327** | รันก่อนแก้ |
+| Headless | `a1952a2` | **1327/1327** | |
+| Traverse Lab | `a1952a2` | **21/21** | |
+| Playthrough แบบเรนเดอร์ (`tests/visual/playthrough_painted.gd`) | `a1952a2` | **17/17** | ยาน → ตลิ่ง → ว่าย → ขึ้นฝั่ง → E ปีนขึ้น/ลง → ว่ายกลับ → ขับ Rover ผ่านบึงไปตะวันออกและกลับตะวันตก |
+| Web River Glade (`web_playthrough_route.mjs`) | `f47ca54` (ก่อนรื้อ) | **41/41** | console error 0 |
+| Web Rover | `f47ca54` (ก่อนรื้อ) | ไม่ครบ: ผ่าน 15 ข้อและไม่มี FAIL | ถูกหยุดเพราะครบเวลารันพื้นหลัง |
+| Web River Glade | `a1952a2` | **41/41** | console error 0 |
+| Web Rover | `a1952a2` | **32/33** | console error 0 · ข้อที่ตกคือ "no rover stall in the pond passage" รถติดหนึ่งครั้งที่ (18.06, 3.64) ระหว่างขับกลับตะวันตก ตรงกับจุดยกเว้นใน TESTING-DRONE (รถไหลเข้า detour แล้วหัวชี้เข้าตลิ่งบึง) สคริปต์ถอยออกแล้วเข้า bay ได้ ฐานเคยได้ 33/33 diff ไม่ได้แก้ collider บึง guide หรือฟิสิกส์รถ (เปลี่ยนแค่สีและเพิ่ม mesh แถบสี) |
+| Web Rover รอบสอง | `a1952a2` | ผ่าน 28 ข้อ ไม่มี FAIL และไม่ครบชุด | ขับผ่านบึงทั้งไปและกลับโดยไม่ติด (ไม่มี stall) ขนแร่ลงคลังได้ แล้วสคริปต์ถูก `timeout 2400` หยุดระหว่างเดินกลับขึ้นยาน ช่วงนั้นใช้ 900 วินาทีและไปจบที่ (−0.53, 8.89) ใกล้เชิงทางลาด ซึ่งตรงกับปัญหา Rover จอดขวางทางลาดยานที่แยกเป็นงานต่างหาก |
+
+Web export: `godot --headless --path . --export-release "Web" build/web/index.html` (export templates 4.7.2 ดาวน์โหลดเองในเครื่องทดสอบ) เบราว์เซอร์คือ Chromium ของ Playwright ที่เรนเดอร์ด้วย SwiftShader ซอฟต์แวร์ (~1 FPS)
+ชุด Web ที่ยังไม่ได้รันบน build ใหม่ ได้แก่ Lookout Survey, Drone, ค่าย 2C เส้น A/B, 2B ข้ามดาว และ Save QA แต่ละชุดใช้เวลา 15–30 นาทีที่ ~1 FPS
+ส่วน `web_smoke.mjs` ใช้ไม่ได้กับเกมปัจจุบัน (สคริปต์อ่าน `viewport` ของ state 1A) ซึ่งเป็นปัญหาเดิม เกมบูตและส่ง state ได้ปกติ
 
 ## ยังไม่ได้ทำหรือยังตรวจไม่ได้
 
