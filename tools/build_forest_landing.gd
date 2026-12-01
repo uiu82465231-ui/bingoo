@@ -50,8 +50,18 @@ const ShipVisual := preload("res://scripts/forest/ship_visual_builder.gd")
 const SpriteMotionScript := preload("res://scripts/forest/sprite_motion.gd")
 const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
 
+## Painted-forest pass: scale for every authored point light (night glows).
+const DAY_GLOW := 0.45
+const PAINTED := "res://assets/sprites/painted_forest/"
+## Draw order of the flat transparent layers (sprites and the explorer are 0):
+## trails/banks, then water, then decals (ripples, stepping stones) on top.
+const FLOOR_PRIORITY := -3
+const WATER_PRIORITY := -2
+const DECAL_PRIORITY := -1
+
 var scene_root: Node3D
 var mats := {}
+var _pivots := {}
 
 
 func _initialize() -> void:
@@ -74,6 +84,7 @@ func _initialize() -> void:
 	_forest_route(level)
 	_lookout_survey(level)
 	_rover_quarry(level)
+	_paint_zone(level)
 	_markers()
 	_actors()
 	_own(scene_root, scene_root)
@@ -119,27 +130,95 @@ func _std(color: Color, emission := Color(0, 0, 0), energy := 0.0, rough := 0.9)
 
 
 func _materials() -> void:
+	# Painted-forest pass: olive/mustard meadow, warm dirt trails, sandstone
+	# rock and jade water. All patterns are world-space (seamless across tiles
+	# and streamed chunks). Shapes and colliders are unchanged.
 	var g := ShaderMaterial.new()
-	g.shader = load("res://shaders/forest_ground.gdshader")
+	g.shader = load("res://shaders/painted_ground.gdshader")
 	mats.ground = g
 	var path := ShaderMaterial.new()
 	path.shader = load("res://shaders/forest_path_blend.gdshader")
-	path.set_shader_parameter("color_a", Color(0.27, 0.21, 0.15))
-	path.set_shader_parameter("color_b", Color(0.36, 0.28, 0.19))
-	path.set_shader_parameter("moss", Color(0.22, 0.27, 0.17))
+	path.set_shader_parameter("color_a", Color(0.47, 0.34, 0.25))
+	path.set_shader_parameter("color_b", Color(0.57, 0.43, 0.31))
+	path.set_shader_parameter("moss", Color(0.45, 0.45, 0.26))
 	path.set_shader_parameter("scale", 0.9)
+	path.set_shader_parameter("edge_wobble", 1.9)
+	path.set_shader_parameter("bite", 0.06)
+	path.set_shader_parameter("edge_tint", Color(0.55, 0.52, 0.28))
+	path.set_shader_parameter("edge_tint_amount", 0.6)
+	# Flat see-through ground layers draw before every upright sprite: they
+	# write no depth, so at priority 0 a trail sorted after the explorer
+	# painted over them (the explorer vanished on trails in the night build).
+	path.render_priority = FLOOR_PRIORITY
 	mats.path = path
-	mats.rock = _std(Color(0.08, 0.09, 0.13), Color(0, 0, 0), 0.0, 1.0)
-	mats.moss = _std(Color(0.055, 0.105, 0.12), Color(0, 0, 0), 0.0, 1.0)
+	mats.rock = _sandstone(1.4)
+	mats.moss = _std(Color(0.25, 0.32, 0.19), Color(0, 0, 0), 0.0, 1.0)
 	mats.hull = ShipVisual.make_hull_material(true)
 	mats.deck = ShipVisual.make_deck_material()
 	mats.amber = _std(Color(1.0, 0.6, 0.15), Color(1.0, 0.55, 0.12), 2.0)
 	mats.ramp = ShipVisual.make_ramp_material()
 	mats.mint = _std(Color(0.4, 1.0, 0.8), Color(0.35, 1.0, 0.75), 2.5)
 	mats.lever = _std(Color(0.3, 0.22, 0.14))
+	mats.wood = _std(Color(0.62, 0.34, 0.17), Color(0, 0, 0), 0.0, 0.85)
+	mats.wood_light = _std(Color(0.86, 0.5, 0.22), Color(0.9, 0.5, 0.2), 0.25, 0.8)
+	mats.river_bed = _std(Color(0.24, 0.33, 0.28), Color(0, 0, 0), 0.0, 1.0)
 	var w := ShaderMaterial.new()
 	w.shader = load("res://shaders/pond_water.gdshader")
+	w.set_shader_parameter("deep_color", Color(0.17, 0.42, 0.40, 0.94))
+	w.set_shader_parameter("shallow_color", Color(0.43, 0.68, 0.59, 0.9))
+	w.set_shader_parameter("glow_rim_color", Color(0.36, 0.38, 0.30, 1.0))
+	w.render_priority = WATER_PRIORITY
 	mats.water = w
+	var rw := ShaderMaterial.new()
+	rw.shader = load("res://shaders/river_water.gdshader")
+	rw.set_shader_parameter("bank_x", Vector2(RIVER.position.x, RIVER.end.x))
+	rw.render_priority = WATER_PRIORITY
+	mats.river = rw
+
+
+## Sandstone for one top height (cliff 2.4, ridge 1.6, walls 1.4); cached.
+## Sandy shore (river and pond banks); shared, world-space.
+func _bank_material() -> ShaderMaterial:
+	if mats.has("bank"):
+		return mats.bank
+	var bank := ShaderMaterial.new()
+	bank.shader = load("res://shaders/forest_path_blend.gdshader")
+	bank.set_shader_parameter("color_a", Color(0.58, 0.49, 0.36))
+	bank.set_shader_parameter("color_b", Color(0.67, 0.58, 0.43))
+	bank.set_shader_parameter("moss", Color(0.50, 0.50, 0.27))
+	bank.set_shader_parameter("scale", 1.3)
+	bank.set_shader_parameter("edge_wobble", 1.6)
+	bank.set_shader_parameter("bite", 0.05)
+	bank.set_shader_parameter("edge_tint", Color(0.55, 0.53, 0.29))
+	bank.set_shader_parameter("edge_tint_amount", 0.5)
+	bank.render_priority = FLOOR_PRIORITY
+	mats.bank = bank
+	return bank
+
+
+## Wooden boardwalk planks (survey return ramp). Box UV: the planks run
+## across the ramp so it reads as a walkway, not a ship ramp.
+func _planks() -> StandardMaterial3D:
+	if mats.has("planks"):
+		return mats.planks
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(PAINTED + "planks.png")
+	m.uv1_scale = Vector3(6.0, 1.0, 1.0)
+	m.roughness = 0.9
+	mats.planks = m
+	return m
+
+
+func _sandstone(top_y: float) -> ShaderMaterial:
+	var key := "sandstone_%.2f" % top_y
+	if mats.has(key):
+		return mats[key]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/sandstone.gdshader")
+	m.set_shader_parameter("top_y", top_y)
+	m.set_shader_parameter("moss_band", clampf(top_y * 0.16, 0.22, 0.42))
+	mats[key] = m
+	return m
 
 
 func _environment() -> void:
@@ -147,19 +226,24 @@ func _environment() -> void:
 	we.name = "WorldEnvironment"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.04, 0.06, 0.1)
+	env.background_color = Color(0.33, 0.38, 0.25)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.42, 0.48, 0.68)
-	env.ambient_light_energy = 0.38
+	# Painted-forest pass: soft warm daylight. Ambient is a muted green so
+	# shadows read green-grey rather than black.
+	env.ambient_light_color = Color(0.60, 0.66, 0.54)
+	env.ambient_light_energy = 0.48
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	scene_root.add_child(we)
+	# Node name kept ("Moon"): Phase2BController swaps its colour per planet.
 	var moon := DirectionalLight3D.new()
 	moon.name = "Moon"
-	moon.rotation = Vector3(deg_to_rad(-58), deg_to_rad(28), 0)
-	moon.light_color = Color(0.6, 0.7, 1.0)
-	moon.light_energy = 0.32
+	moon.rotation = Vector3(deg_to_rad(-52), deg_to_rad(-38), 0)
+	moon.light_color = Color(1.0, 0.9, 0.76)
+	moon.light_energy = 0.66
 	moon.shadow_enabled = true
+	moon.shadow_opacity = 0.55
+	moon.shadow_blur = 1.6
 	moon.directional_shadow_max_distance = 60.0
 	moon.position = Vector3(0, 12, 0)
 	scene_root.add_child(moon)
@@ -221,6 +305,31 @@ func _sprite_prop(parent: Node, n: String, tex_path: String, pos: Vector3, ps: f
 	return p
 
 
+## Painted-forest prop (assets/sprites/painted_forest, sliced by
+## tools/art/slice_painted_atlas.py). `height_m` is the on-screen height in
+## metres; the pivot is the measured ground contact. Visual only, like every
+## ForestProp: colliders stay authored separately.
+func _painted(parent: Node, n: String, key: String, pos: Vector3, height_m: float, flip := false, sway := 0.0, phase := 0.0) -> ForestProp:
+	var info := _pivots_for(key)
+	var ps := height_m / (float(info.size[1]) * (1.0 / cos(deg_to_rad(45.0))))
+	var holder := parent
+	var at := pos
+	if sway > 0.0:
+		holder = _motion_wrap(parent, n, pos, SpriteMotionScript.MotionMode.WIND_SWAY, sway, 1.5, phase)
+		at = Vector3.ZERO
+	var p := _sprite_prop(holder, "Prop" if sway > 0.0 else n, PAINTED + key + ".png", at, ps, flip, true,
+		Vector2(info.pivot[0], info.pivot[1]))
+	return p
+
+
+## Cyan ore points use the painted crystal outcrop (same on-screen width as
+## the old ore_cyan.png at `old_ps`). The node stays named "Prop" (OreNode tints it).
+func _cyan_ore_sprite(ore: Node, old_ps: float) -> ForestProp:
+	var info := _pivots_for("crystal_outcrop")
+	return _sprite_prop(ore, "Prop", PAINTED + "crystal_outcrop.png", Vector3(0, 0, -0.1), old_ps * 392.0 / float(info.size[0]),
+		false, true, Vector2(info.pivot[0], info.pivot[1]))
+
+
 func _motion_wrap(parent: Node, n: String, pos: Vector3, mode: int, amplitude: float, speed: float, phase := 0.0) -> Node3D:
 	var m := _node(parent, n, pos)
 	m.set_script(SpriteMotionScript)
@@ -236,7 +345,8 @@ func _omni(parent: Node, n: String, pos: Vector3, color: Color, energy: float, r
 	l.name = n
 	l.position = pos
 	l.light_color = color
-	l.light_energy = energy
+	# Painted-forest pass: daylight scene, so authored night glows are halved.
+	l.light_energy = energy * DAY_GLOW
 	l.omni_range = rng
 	l.shadow_enabled = shadow
 	parent.add_child(l)
@@ -264,6 +374,7 @@ func _decal(parent: Node, n: String, tex_path: String, pos: Vector3, size: Vecto
 	mat.albedo_texture = load(tex_path)
 	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.roughness = 0.95
+	mat.render_priority = DECAL_PRIORITY
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = pos
@@ -419,7 +530,7 @@ func _blockers(level: Node) -> void:
 	_box(b, "NorthEastRocks", Vector3(13.75, 0.7, -11.0), Vector3(11.5, 1.4, 3.0), mats.rock)
 	_box(b, "SouthEastForest", Vector3(14.25, 0.7, 15.75), Vector3(10.5, 1.4, 5.5), mats.moss)
 	_box(b, "SouthEdge", Vector3(0.5, 0.7, 18.75), Vector3(17, 1.4, 0.5), null, true, false)
-	_box(b, "Ridge", Vector3(3.0, 0.8, -1.0), Vector3(16, 1.6, 9), mats.rock)
+	_box(b, "Ridge", Vector3(3.0, 0.8, -1.0), Vector3(16, 1.6, 9), _sandstone(1.6))
 	var top := _box(b, "RidgeMoss", Vector3(3.0, 1.61, -1.0), Vector3(16.0, 0.02, 9.0), mats.ground, false)
 	top.name = "RidgeMoss"
 	# Seamless mossy ground caps atop perimeter forest walls to soften box silhouettes.
@@ -486,33 +597,25 @@ func _pond(level: Node) -> void:
 	for i in 4:
 		_prop(pond, "EdgeW%d" % i, "set/pond_edge", Vector3(-2.3, 0, -3.8 + i * 2.5), 0.006, i % 2 == 0)
 		_prop(pond, "EdgeE%d" % i, "set/pond_edge", Vector3(2.4, 0, -3.6 + i * 2.5), 0.006, i % 2 == 1)
-	# Painted 2.5D shore bank & corner blend pieces erasing straight water/ground edges.
+	# Painted pass: sandy banks (world-space path shader) replace the glowing
+	# night shore strips; ripples stay, faint.
+	var bank := _bank_material()
+	for bs in [["BankNorth", Vector3(0, 0.05, -4.75), Vector2(5.6, 1.0)], ["BankSouth", Vector3(0, 0.05, 4.75), Vector2(5.6, 1.0)],
+			["BankWest", Vector3(-2.45, 0.05, 0), Vector2(1.0, 9.8)], ["BankEast", Vector3(2.45, 0.05, 0), Vector2(1.0, 9.8)]]:
+		var bmi := MeshInstance3D.new()
+		bmi.name = bs[0]
+		var bpm := PlaneMesh.new()
+		bpm.size = bs[2]
+		bpm.material = bank
+		bmi.mesh = bpm
+		bmi.position = bs[1]
+		pond.add_child(bmi)
 	var shore_idx := 0
-	for sc in [
-		[Vector3(-2.05, 0.056, -4.45), 0.0],
-		[Vector3(2.05, 0.056, -4.45), -90.0],
-		[Vector3(2.05, 0.056, 4.45), 180.0],
-		[Vector3(-2.05, 0.056, 4.45), 90.0],
-	]:
-		_decal(pond, "ShoreCorner%d" % shore_idx, "res://assets/sprites/polish_1b/forest/shore_corner_in.png", sc[0], Vector2(2.6, 2.6), sc[1])
-		shore_idx += 1
-	for ss in [
-		[Vector3(0.0, 0.055, -4.65), Vector2(2.6, 2.2), 0.0],
-		[Vector3(0.0, 0.055, 4.65), Vector2(2.6, 2.2), 180.0],
-		[Vector3(-2.22, 0.055, -2.1), Vector2(2.4, 2.1), 90.0],
-		[Vector3(-2.22, 0.055, 0.1), Vector2(2.4, 2.1), 90.0],
-		[Vector3(-2.22, 0.055, 2.3), Vector2(2.4, 2.1), 90.0],
-		[Vector3(2.22, 0.055, -2.1), Vector2(2.4, 2.1), -90.0],
-		[Vector3(2.22, 0.055, 0.1), Vector2(2.4, 2.1), -90.0],
-		[Vector3(2.22, 0.055, 2.3), Vector2(2.4, 2.1), -90.0],
-	]:
-		_decal(pond, "ShoreStrip%d" % shore_idx, "res://assets/sprites/polish_1b/forest/shore_straight.png", ss[0], ss[1], ss[2])
-		shore_idx += 1
 	for wr in [
 		[Vector3(-0.7, 0.058, -1.8), 1.4],
 		[Vector3(0.6, 0.058, 1.3), 1.6],
 	]:
-		_decal(pond, "WaterRipple%d" % shore_idx, "res://assets/sprites/polish_1b/ship-fx/water_ripple.png", wr[0], Vector2(wr[1], wr[1]), 0.0, true, 0.45)
+		_decal(pond, "WaterRipple%d" % shore_idx, "res://assets/sprites/polish_1b/ship-fx/water_ripple.png", wr[0], Vector2(wr[1], wr[1]), 0.0, true, 0.2)
 		shore_idx += 1
 	var lily_idx := 0
 	for lp in [
@@ -523,6 +626,7 @@ func _pond(level: Node) -> void:
 	]:
 		var lm := _motion_wrap(pond, "PondLilies%d" % lily_idx, lp[0], SpriteMotionScript.MotionMode.BOB_FLOAT, 0.02, 1.6, lp[2])
 		var lprop := _sprite_prop(lm, "Prop", "res://assets/sprites/starlit_1b/prop_pond_lilies.png", Vector3.ZERO, 0.0028, lp[1], false)
+		lprop.tint = Color(0.5, 0.64, 0.38)
 		lprop.cast_shadow = false
 		lily_idx += 1
 	# Natural shoreline blending (half-submerged mossy rocks, crystal boulders, swaying cattail reeds).
@@ -774,9 +878,10 @@ func _ores(level: Node) -> void:
 		n.add_to_group("ore_nodes", true)
 		ores.add_child(n)
 		var violet: bool = o[1] == "ore_violet"
-		_sprite_prop(n, "Prop",
-			"res://assets/sprites/starlit_1b/ore_violet.png" if violet else "res://assets/sprites/starlit_1b/ore_cyan.png",
-			Vector3(0, 0, -0.1), 0.0026 if violet else 0.0025)
+		if violet:
+			_sprite_prop(n, "Prop", "res://assets/sprites/starlit_1b/ore_violet.png", Vector3(0, 0, -0.1), 0.0026)
+		else:
+			_cyan_ore_sprite(n, 0.0025)
 		_shadow(n, Vector3(0, 0, -0.1), 0.65, 0.45)
 		_omni(n, "Glow", Vector3(0, 0.7, 0.2), Color(0.75, 0.4, 1.0) if violet else Color(0.3, 1.0, 0.9), 1.3 if violet else 0.9, 3.5)
 		_cylinder_body(n, "Body", Vector3(0, 0, -0.2), 0.45, 0.9)
@@ -1294,13 +1399,12 @@ func _forest_route(level: Node) -> void:
 		vis.add_child(tr)
 	# River: bed collider below the surface, water visual (pond shader).
 	var c := RIVER.get_center()
-	_box(route, "RiverBed", Vector3(c.x, RIVER_BED_TOP - 0.25, c.y), Vector3(RIVER.size.x, 0.5, RIVER.size.y), mats.rock)
+	_box(route, "RiverBed", Vector3(c.x, RIVER_BED_TOP - 0.25, c.y), Vector3(RIVER.size.x, 0.5, RIVER.size.y), mats.river_bed)
 	# Straight-banked river surface. Drawn before other transparents so the
 	# swimming explorer's sprite stays on top (the pond shader writes no depth).
-	var wmat := _std(Color(0.08, 0.42, 0.58), Color(0.12, 0.6, 0.7), 0.35, 0.2)
-	wmat.albedo_color.a = 0.82
-	wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wmat.render_priority = -1
+	# Painted pass: jade river shader in world space (seamless over the
+	# West/East chunk split), same priority -1 as before.
+	var wmat: Material = mats.river
 	var water := MeshInstance3D.new()
 	water.name = "Water"
 	var wm := PlaneMesh.new()
@@ -1311,32 +1415,23 @@ func _forest_route(level: Node) -> void:
 	vis.add_child(water)
 	var ri := 0
 	for z in [5.6, 7.4, 9.3, 11.2]:
-		_decal(vis, "Ripple%d" % ri, "res://assets/sprites/polish_1b/ship-fx/water_ripple.png", Vector3(c.x + (0.4 if ri % 2 == 0 else -0.4), WATER_Y + 0.02, z), Vector2(1.6, 1.6), 0.0, true, 0.4)
+		_decal(vis, "Ripple%d" % ri, "res://assets/sprites/polish_1b/ship-fx/water_ripple.png", Vector3(c.x + (0.4 if ri % 2 == 0 else -0.4), WATER_Y + 0.02, z), Vector2(1.6, 1.6), 0.0, true, 0.18)
 		ri += 1
-	# Glade dressing (existing props) and light: tall trees only on the north
-	# side so they never stand between the camera and the route.
-	var dress := _node(vis, "Dressing")
-	var di := 0
-	# Kept off the survey ridge (x -20..-16.5) and the ramp corridor (z 1..3).
-	# (north of the corridor, so they stand behind the ramp from the camera).
-	for tp in [Vector3(-11.0, 1.4, -1.5), Vector3(-13.8, 1.4, -2.2), Vector3(-9.4, 1.4, -3.0)]:
-		_prop(dress, "Tree%d" % di, "set/canopy_tree", tp, 0.011, di % 2 == 0)
-		di += 1
-	for fx in [-19.2, -15.6, -12.8, -9.2]:
-		_prop(dress, "FernN%d" % di, "forest/fern", Vector3(fx, 0, 4.75), 0.0028, di % 2 == 1)
-		_prop(dress, "FernS%d" % di, "forest/fern", Vector3(fx + 0.6, 0, 12.25), 0.0028, di % 2 == 0)
-		di += 1
-	_prop(dress, "Lantern0", "set/route_lantern", Vector3(-8.4, 0, 8.4), 0.0026)
-	_prop(dress, "Lantern1", "set/route_lantern", Vector3(-16.2, 0, 9.0), 0.0026)
-	_omni(dress, "FruitGlow", Vector3(-9.4, 1.4, 8.5), Color(1.0, 0.7, 0.4), 1.2, 6.0)
-	_omni(dress, "SpringGlow", Vector3(-14.9, 1.2, 10.8), Color(0.45, 0.9, 1.0), 1.1, 5.5)
-	_omni(dress, "RiverGlow", Vector3(c.x, 1.0, c.y), Color(0.35, 0.75, 1.0), 0.8, 6.0)
+	# Painted glade dressing. Camera pitch is 45 deg, so anything h metres
+	# tall at depth z covers the view of the ground up to z - h behind it.
+	# Tall trees stand only where that shadow lands on blockers: north of the
+	# ramp corridor (behind the route) and deep on the south block (z - base
+	# - h >= 11.1, the line the 1.4 m wall already hides). Banks, ladder,
+	# deck, spring, fruit and signs keep a clear view.
+	_painted_glade(vis, c)
+	_omni(vis, "FruitGlow", Vector3(-9.4, 1.4, 8.5), Color(1.0, 0.7, 0.4), 1.2, 6.0)
+	_omni(vis, "SpringGlow", Vector3(-14.9, 1.2, 10.8), Color(0.45, 0.9, 1.0), 1.1, 5.5)
 	var zone := _node(route, "WaterZone", Vector3(c.x, 0, c.y))
 	zone.set_meta("rect", RIVER)
 	_label(route, "RiverSign", "RIVER · swim across", Vector3(c.x, 1.2, RIVER.end.y - 0.6), Color(0.6, 0.9, 1.0))
 	# Lookout cliff with a ladder on its east face and the craft camp on top.
 	var cc := CLIFF.get_center()
-	var cliff := _box(route, "Cliff", Vector3(cc.x, CLIFF_TOP * 0.5, cc.y), Vector3(CLIFF.size.x, CLIFF_TOP, CLIFF.size.y), mats.rock)
+	var cliff := _box(route, "Cliff", Vector3(cc.x, CLIFF_TOP * 0.5, cc.y), Vector3(CLIFF.size.x, CLIFF_TOP, CLIFF.size.y), _sandstone(CLIFF_TOP))
 	var top := MeshInstance3D.new()
 	top.name = "DeckTop"
 	var tpm := PlaneMesh.new()
@@ -1354,13 +1449,27 @@ func _forest_route(level: Node) -> void:
 	# The east rail is closed too: the climb moves the explorer along a fixed
 	# path (no collision), so the ladder needs no opening to walk off through.
 	_box(rails, "East", Vector3(CLIFF.end.x - 0.1, ry, cc.y), Vector3(0.2, 1.0, CLIFF.size.y), null, true, false)
-	_box(vis, "RailBar", Vector3(cc.x, CLIFF_TOP + 0.35, CLIFF.end.y - 0.1), Vector3(CLIFF.size.x, 0.06, 0.06), mats.lever, false)
+	_box(vis, "RailBar", Vector3(cc.x, CLIFF_TOP + 0.45, CLIFF.end.y - 0.1), Vector3(CLIFF.size.x, 0.07, 0.07), mats.wood, false)
+	# Wooden fence posts on the deck (visual; the invisible rails collide).
+	var fence := _node(route, "DeckFence")
+	var fi := 0
+	for fp in [Vector3(-19.85, 0, 7.9), Vector3(-18.95, 0, 7.9), Vector3(-18.05, 0, 7.9), Vector3(-17.15, 0, 7.9),
+			Vector3(-16.62, 0, 7.9), Vector3(-19.88, 0, 6.9), Vector3(-19.88, 0, 5.8), Vector3(-16.62, 0, 5.75), Vector3(-16.62, 0, 6.85)]:
+		_box(fence, "Post%d" % fi, Vector3(fp.x, CLIFF_TOP + 0.3, fp.z), Vector3(0.12, 0.6, 0.12), mats.wood, false)
+		fi += 1
+	_box(fence, "RailWest", Vector3(-19.88, CLIFF_TOP + 0.45, 6.4), Vector3(0.07, 0.07, 3.0), mats.wood, false)
+	_box(fence, "RailEastSouth", Vector3(-16.62, CLIFF_TOP + 0.45, 7.38), Vector3(0.07, 0.07, 1.05), mats.wood, false)
+	_painted(fence, "GrassBackL", "grass_tuft", Vector3(-19.6, CLIFF_TOP, 4.75), 0.35)
+	_painted(fence, "GrassBackR", "grass_tall", Vector3(-17.0, CLIFF_TOP, 4.75), 0.4, true)
 	var ladder := _node(route, "Ladder", Vector3(CLIFF.end.x + 0.07, 0, LADDER_Z))
 	var lv := _node(ladder, "Visual")
 	for side in [-0.34, 0.34]:
-		_box(lv, "Rail", Vector3(0, CLIFF_TOP * 0.5 + 0.1, side), Vector3(0.12, CLIFF_TOP + 0.2, 0.09), mats.lever, false)
+		_box(lv, "Rail", Vector3(0, CLIFF_TOP * 0.5 + 0.1, side), Vector3(0.12, CLIFF_TOP + 0.2, 0.09), mats.wood, false)
 	for rung in range(1, 8):
-		_box(lv, "Rung%d" % rung, Vector3(0, rung * 0.3, 0), Vector3(0.09, 0.075, 0.7), mats.amber, false)
+		_box(lv, "Rung%d" % rung, Vector3(0, rung * 0.3, 0), Vector3(0.09, 0.075, 0.7), mats.wood_light, false)
+	# Metal cleats where the rails hook over the lip (reads as the climb point).
+	for side in [-0.34, 0.34]:
+		_box(lv, "Cleat", Vector3(-0.12, CLIFF_TOP + 0.05, side), Vector3(0.3, 0.1, 0.13), mats.hull, false)
 	var foot := Vector3(CLIFF.end.x + 0.55, 0.0, LADDER_Z)
 	var top_pt := Vector3(CLIFF.end.x - 0.75, CLIFF_TOP, LADDER_Z)
 	_interact(route, "LadderFoot", "route_ladder", "route_ladder_foot", "Climb up", foot, 1.0)
@@ -1379,7 +1488,7 @@ func _forest_route(level: Node) -> void:
 	for f in [["route_fruit_a", Vector3(-9.6, 0, 10.7)], ["route_fruit_b", Vector3(-9.6, 0, 6.3)]]:
 		var bush := _node(route, f[0].capitalize().replace(" ", ""), f[1])
 		var bv := _node(bush, "Visual")
-		_prop(bv, "Fern", "forest/fern", Vector3.ZERO, 0.0032)
+		_painted(bv, "Fern", "bush_round", Vector3(0, 0, -0.05), 0.7, f[0].ends_with("b"))
 		for k in 3:
 			var fruit := MeshInstance3D.new()
 			fruit.name = "Fruit%d" % k
@@ -1403,7 +1512,7 @@ func _forest_route(level: Node) -> void:
 	pool.mesh = pcm
 	pool.position.y = 0.03
 	sv.add_child(pool)
-	_prop(sv, "Rocks", "set/pond_edge", Vector3(0, 0, -0.35), 0.0022)
+	_painted(sv, "Rocks", "boulder_pair", Vector3(0, 0, -0.45), 0.45)
 	_interact(spring, "Use", "route_water", "route_spring", "Fill a flask", Vector3.ZERO, 1.5)
 	_label(spring, "Sign", "SPRING", Vector3(0, 1.1, 0), Color(0.55, 0.95, 1.0))
 	# Safe reload points (nearest one is used for an unsafe checkpoint).
@@ -1415,7 +1524,160 @@ func _forest_route(level: Node) -> void:
 
 	_store_river_chunks(route)
 	_store_lookout_chunk(route, "LookoutFoot", ["Ladder", "LadderFoot", "LadderSign"])
-	_store_lookout_chunk(route, "LookoutDeck", ["DeckRails", "LadderTop", "Camp"])
+	_store_lookout_chunk(route, "LookoutDeck", ["DeckRails", "LadderTop", "Camp", "DeckFence"])
+
+
+## River Glade + Lookout painted dressing (visual only, no colliders).
+## Every entry is [key, position, height m, flip]. See the 45 deg rule in
+## _forest_route: tall things only where what they hide is already hidden.
+func _painted_glade(vis: Node3D, river_c: Vector2) -> void:
+	var dress := _node(vis, "Dressing")
+	# Sandy banks along both shores (world-space path shader: no seams).
+	var bank := _bank_material()
+	for b in [["BankWest", RIVER.position.x - 0.5], ["BankEast", RIVER.end.x + 0.5]]:
+		var bm := MeshInstance3D.new()
+		bm.name = b[0]
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(1.3, RIVER.size.y - 0.2)
+		pm.material = bank
+		bm.mesh = pm
+		bm.position = Vector3(b[1], 0.004, river_c.y)
+		dress.add_child(bm)
+	var di := 0
+	for e in [
+		# North backdrop on WestForestSouth (behind the ramp corridor).
+		["pine_tall", Vector3(-14.4, 1.4, -0.7), 4.6, false],
+		["oak_amber", Vector3(-11.6, 1.4, -1.0), 3.8, false],
+		["pine_small", Vector3(-9.2, 1.4, -0.3), 3.1, true],
+		["pine_tall", Vector3(-13.0, 1.4, -3.4), 5.0, true],
+		["oak_amber", Vector3(-9.9, 1.4, -3.6), 4.0, true],
+		["bush_round", Vector3(-12.6, 1.4, 0.55), 0.85, false],
+		["bush_round", Vector3(-10.3, 1.4, 0.6), 0.75, true],
+		# Low strip between the corridor and the glade (no height to hide the ramp).
+		["grass_tuft", Vector3(-14.3, 1.4, 4.25), 0.35, false],
+		["fern_clump", Vector3(-12.2, 1.4, 4.2), 0.5, true],
+		["grass_tall", Vector3(-9.0, 1.4, 4.2), 0.42, false],
+		# Glade north edge (ground level, behind the route from the camera).
+		["lantern_plant", Vector3(-14.7, 0, 4.85), 1.0, false],
+		["fern_clump", Vector3(-9.0, 0, 4.95), 0.6, false],
+		["boulder_mossy", Vector3(-12.65, -0.05, 4.9), 0.75, true],
+		["grass_tall", Vector3(-10.7, 0, 5.0), 0.4, true],
+		# Cliff foot and the west floor (off the trail, clear of the ladder).
+		["boulder_pair", Vector3(-19.3, 0, 8.55), 0.9, false],
+		["fern_clump", Vector3(-17.5, 0, 8.45), 0.55, true],
+		["bush_round", Vector3(-19.4, 0, 10.9), 0.85, true],
+		["lantern_plant", Vector3(-18.1, 0, 11.7), 0.95, true],
+		["grass_tall", Vector3(-17.1, 0, 10.2), 0.42, false],
+		["clover_patch", Vector3(-19.5, 0, 9.7), 0.3, false],
+		# East bank floor (low cover only: fruit bushes stay readable).
+		["clover_patch", Vector3(-8.5, 0, 7.7), 0.3, true],
+		["grass_tuft", Vector3(-10.6, 0, 12.0), 0.32, false],
+		["grass_tuft", Vector3(-8.4, 0, 9.6), 0.3, true],
+		# West glade wall top: bushes only (a tree here would hide the camp).
+		["bush_round", Vector3(-20.6, 1.4, 11.6), 0.8, false],
+		# South block: tall trees deep enough to hide nothing new.
+		["pine_tall", Vector3(-19.0, 1.4, 17.7), 4.4, false],
+		["pine_small", Vector3(-16.3, 1.4, 16.6), 3.0, true],
+		["oak_amber", Vector3(-13.0, 1.4, 17.6), 4.0, false],
+		["pine_small", Vector3(-10.1, 1.4, 16.4), 2.9, false],
+		["bush_round", Vector3(-14.8, 1.4, 14.3), 0.85, true],
+		["bush_round", Vector3(-19.8, 1.4, 14.2), 0.8, false],
+		["fern_clump", Vector3(-17.2, 1.4, 13.8), 0.55, false],
+		["grass_tall", Vector3(-11.5, 1.4, 13.5), 0.42, true],
+		["lantern_plant", Vector3(-8.9, 1.4, 14.0), 0.9, false],
+	]:
+		var key: String = e[0]
+		var tall: bool = key.begins_with("pine") or key.begins_with("oak")
+		var sway := 0.02 if tall else (0.035 if key.begins_with("grass") or key.begins_with("fern") else 0.0)
+		_painted(dress, "%s%d" % [key.to_pascal_case(), di], key, e[1], e[2], e[3], sway, float(di) * 0.6)
+		if tall or key.begins_with("boulder") or key == "bush_round":
+			_shadow(dress, e[1], 0.5 * e[2] if not tall else 1.0, 0.35 * e[2] if not tall else 0.7)
+		di += 1
+
+
+## Landing, Rover Bay and the glade edges: the night-forest decor sprites
+## (alien trees, ferns, roots, mushrooms, rocks) inside PAINT_ZONE are
+## repainted in place with the painted-forest set. Node names, motion
+## wrappers and contact shadows stay; only the sprite changes. Trees that
+## stand on open ground are capped so they hide at most MAX_OPEN_TREE_M of
+## the floor behind them (45 deg camera).
+const PAINT_ZONE := Rect2(-21.0, -6.0, 42.5, 25.0)   # x -21..21.5, z -6..19 (south half)
+const MAX_OPEN_TREE_M := 3.0
+const REPAINT := {
+	"set/canopy_tree": ["pine_tall", 4.6],
+	"forest/fern": ["fern_clump", 0.6],
+	"forest/rock": ["boulder_mossy", 0.75],
+	"forest/fungal_stump": ["lantern_plant", 0.9],
+	"prop_gnarled_tree.png": ["oak_amber", 4.0],
+	"prop_alien_ferns.png": ["bush_round", 0.85],
+	"prop_glow_mushrooms.png": ["lantern_plant", 0.85],
+	"tree_blue.png": ["pine_tall", 4.4],
+	"tree_hanging.png": ["oak_amber", 3.8],
+	"forest_edge_roots.png": ["bush_round", 1.0],
+	"rock_tall.png": ["boulder_mossy", 0.95],
+	"rock_flat.png": ["boulder_pair", 0.75],
+	"fern.png": ["fern_clump", 0.6],
+	"grass.png": ["grass_tall", 0.45],
+	"mushrooms.png": ["lantern_plant", 0.8],
+	# Pond shore (the rover passage runs past it).
+	"set/pond_edge": ["grass_tuft", 0.4],
+	"shore_rock_cluster.png": ["boulder_pair", 0.55],
+	"shore_crystal_boulder.png": ["boulder_mossy", 0.8],
+	"shore_reeds.png": ["grass_tall", 0.6],
+}
+
+
+func _paint_zone(level: Node) -> void:
+	var count := 0
+	for spec in [["Decor", true], ["Pond", false], ["Detour", false]]:
+		count += _repaint(level.get_node(spec[0]), spec[1])
+	print("paint_zone: repainted %d decor sprites" % count)
+
+
+## Repaints REPAINT sources under `decor` (inside PAINT_ZONE when `zoned`).
+func _repaint(decor: Node3D, zoned: bool) -> int:
+	var count := 0
+	var i := 0
+	for prop: ForestProp in decor.find_children("*", "ForestProp", true, false):
+		var src := prop.asset_key if prop.custom_texture == null else prop.custom_texture.resource_path.get_file()
+		if not REPAINT.has(src):
+			continue
+		var at := decor.position
+		var n: Node = prop
+		while n != decor:
+			at += (n as Node3D).position
+			n = n.get_parent()
+		if zoned and not PAINT_ZONE.has_point(Vector2(at.x, at.z)):
+			continue
+		var key: String = REPAINT[src][0]
+		var h: float = REPAINT[src][1]
+		var tall := key.begins_with("pine") or key.begins_with("oak")
+		if tall:
+			# Alternate the two conifers / oak so rows do not repeat.
+			if key == "pine_tall" and i % 3 == 2:
+				key = "pine_small"
+				h *= 0.75
+			if at.y < 0.5:
+				h = minf(h, MAX_OPEN_TREE_M)
+		elif key == "bush_round" and i % 2 == 1:
+			key = "fern_clump"
+			h *= 0.7
+		var info: Dictionary = _pivots_for(key)
+		prop.custom_texture = load(PAINTED + key + ".png")
+		prop.custom_pivot_px = Vector2(info.pivot[0], info.pivot[1])
+		prop.smooth_alpha = true
+		prop.pixel_size = h / (float(info.size[1]) / cos(deg_to_rad(45.0)))
+		prop.tint = Color.WHITE
+		i += 1
+		count += 1
+	return count
+
+
+func _pivots_for(key: String) -> Dictionary:
+	if _pivots.is_empty():
+		var f := FileAccess.open(PAINTED + "pivots.json", FileAccess.READ)
+		_pivots = JSON.parse_string(f.get_as_text())
+	return _pivots[key]
 
 
 # --- Lookout survey route --------------------------------------------------------
@@ -1438,7 +1700,7 @@ func _lookout_survey(level: Node) -> void:
 	# The ridge floor stays in the level (checkpoint support on a cold boot);
 	# rails, parts, rest point, station and ramp stream as chunks.
 	var rc := RIDGE.get_center()
-	var ridge := _box(survey, "Ridge", Vector3(rc.x, CLIFF_TOP * 0.5, rc.y), Vector3(RIDGE.size.x, CLIFF_TOP, RIDGE.size.y), mats.rock)
+	var ridge := _box(survey, "Ridge", Vector3(rc.x, CLIFF_TOP * 0.5, rc.y), Vector3(RIDGE.size.x, CLIFF_TOP, RIDGE.size.y), _sandstone(CLIFF_TOP))
 	var top := MeshInstance3D.new()
 	top.name = "Top"
 	var tpm := PlaneMesh.new()
@@ -1582,7 +1844,7 @@ func _quarry_pit() -> void:
 	ore.position = QUARRY_ORE
 	ore.add_to_group("ore_nodes", true)
 	chunk.add_child(ore)
-	_sprite_prop(ore, "Prop", "res://assets/sprites/starlit_1b/ore_cyan.png", Vector3(0, 0, -0.1), 0.0034)
+	_cyan_ore_sprite(ore, 0.0034)
 	_shadow(ore, Vector3(0, 0, -0.1), 0.85, 0.6)
 	_omni(ore, "Glow", Vector3(0, 0.8, 0.2), Color(0.3, 1.0, 0.9), 1.1, 4.0)
 	_cylinder_body(ore, "Body", Vector3(0, 0, -0.2), 0.55, 1.0)
@@ -1614,7 +1876,7 @@ func _quarry_hollow() -> void:
 	ore.set_meta("scan_site", "hollow_cyan_vein")
 	ore.add_to_group("ore_nodes", true)
 	chunk.add_child(ore)
-	_sprite_prop(ore, "Prop", "res://assets/sprites/starlit_1b/ore_cyan.png", Vector3(0, 0, -0.1), 0.0032)
+	_cyan_ore_sprite(ore, 0.0032)
 	_shadow(ore, Vector3(0, 0, -0.1), 0.85, 0.6)
 	_omni(ore, "Glow", Vector3(0, 0.8, 0.2), Color(0.3, 1.0, 0.9), 1.1, 4.0)
 	_cylinder_body(ore, "Body", Vector3(0, 0, -0.2), 0.55, 1.0)
@@ -1782,7 +2044,7 @@ func _survey_ramp() -> void:
 	deck.name = "Surface"
 	var dm := BoxMesh.new()
 	dm.size = Vector3(length, 0.08, zb - za)
-	dm.material = mats.ramp
+	dm.material = _planks()
 	deck.mesh = dm
 	deck.position = Vector3((x0 + x1) * 0.5, CLIFF_TOP * 0.5 + 0.02, (za + zb) * 0.5)
 	deck.rotation = Vector3(0, 0, -atan2(CLIFF_TOP, x1 - x0))
@@ -1792,8 +2054,8 @@ func _survey_ramp() -> void:
 		var bar := MeshInstance3D.new()
 		bar.name = side[0] + "Bar"
 		var bbm := BoxMesh.new()
-		bbm.size = Vector3(length, 0.06, 0.06)
-		bbm.material = mats.lever
+		bbm.size = Vector3(length, 0.07, 0.07)
+		bbm.material = mats.wood
 		bar.mesh = bbm
 		bar.position = Vector3((x0 + x1) * 0.5, CLIFF_TOP * 0.5 + 0.75, side[1])
 		bar.rotation = deck.rotation

@@ -1,116 +1,148 @@
 [gd_scene format=3]
 
+[ext_resource type="Shader" path="res://shaders/ship_hull.gdshader" id="1_x7aj1"]
 [ext_resource type="Script" path="res://scripts/forest/interactable.gd" id="18_tucth"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0lb5u"]
-albedo_color = Color(0.3, 0.22, 0.14, 1)
-roughness = 0.9
-
-[sub_resource type="BoxMesh" id="BoxMesh_x7aj1"]
-material = SubResource("StandardMaterial3D_0lb5u")
-size = Vector3(0.12, 2.6, 0.09)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x7aj1"]
+albedo_color = Color(0.62, 0.34, 0.17, 1)
+roughness = 0.85
 
 [sub_resource type="BoxMesh" id="BoxMesh_2luqv"]
-material = SubResource("StandardMaterial3D_0lb5u")
+material = SubResource("StandardMaterial3D_x7aj1")
 size = Vector3(0.12, 2.6, 0.09)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a38bn"]
-albedo_color = Color(1, 0.6, 0.15, 1)
-roughness = 0.9
-emission_enabled = true
-emission = Color(1, 0.55, 0.12, 1)
-emission_energy_multiplier = 2.0
+[sub_resource type="BoxMesh" id="BoxMesh_a38bn"]
+material = SubResource("StandardMaterial3D_x7aj1")
+size = Vector3(0.12, 2.6, 0.09)
 
-[sub_resource type="BoxMesh" id="BoxMesh_xw82b"]
-material = SubResource("StandardMaterial3D_a38bn")
-size = Vector3(0.09, 0.075, 0.7)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xw82b"]
+albedo_color = Color(0.86, 0.5, 0.22, 1)
+roughness = 0.8
+emission_enabled = true
+emission = Color(0.9, 0.5, 0.2, 1)
+emission_energy_multiplier = 0.25
 
 [sub_resource type="BoxMesh" id="BoxMesh_m3tpf"]
-material = SubResource("StandardMaterial3D_a38bn")
+material = SubResource("StandardMaterial3D_xw82b")
 size = Vector3(0.09, 0.075, 0.7)
 
 [sub_resource type="BoxMesh" id="BoxMesh_bhdq3"]
-material = SubResource("StandardMaterial3D_a38bn")
+material = SubResource("StandardMaterial3D_xw82b")
 size = Vector3(0.09, 0.075, 0.7)
 
 [sub_resource type="BoxMesh" id="BoxMesh_46cxg"]
-material = SubResource("StandardMaterial3D_a38bn")
+material = SubResource("StandardMaterial3D_xw82b")
 size = Vector3(0.09, 0.075, 0.7)
 
 [sub_resource type="BoxMesh" id="BoxMesh_wfvn5"]
-material = SubResource("StandardMaterial3D_a38bn")
+material = SubResource("StandardMaterial3D_xw82b")
 size = Vector3(0.09, 0.075, 0.7)
 
 [sub_resource type="BoxMesh" id="BoxMesh_nrbqe"]
-material = SubResource("StandardMaterial3D_a38bn")
+material = SubResource("StandardMaterial3D_xw82b")
 size = Vector3(0.09, 0.075, 0.7)
 
 [sub_resource type="BoxMesh" id="BoxMesh_q3eor"]
-material = SubResource("StandardMaterial3D_a38bn")
+material = SubResource("StandardMaterial3D_xw82b")
 size = Vector3(0.09, 0.075, 0.7)
 
-[node name="LookoutFoot" type="Node3D" unique_id=744492535]
+[sub_resource type="BoxMesh" id="BoxMesh_rm484"]
+material = SubResource("StandardMaterial3D_xw82b")
+size = Vector3(0.09, 0.075, 0.7)
 
-[node name="Ladder" type="Node3D" parent="." unique_id=413079805]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8u1t0"]
+render_priority = 0
+shader = ExtResource("1_x7aj1")
+shader_parameter/hull_base = Color(0.62, 0.65, 0.7, 1)
+shader_parameter/hull_seam = null
+shader_parameter/accent_amber = null
+shader_parameter/panel_grid = null
+shader_parameter/metallic_val = null
+shader_parameter/roughness_val = null
+shader_parameter/show_amber_stripe = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_jk838"]
+material = SubResource("ShaderMaterial_8u1t0")
+size = Vector3(0.3, 0.1, 0.13)
+
+[sub_resource type="BoxMesh" id="BoxMesh_y3lpx"]
+material = SubResource("ShaderMaterial_8u1t0")
+size = Vector3(0.3, 0.1, 0.13)
+
+[node name="LookoutFoot" type="Node3D" unique_id=1375407496]
+
+[node name="Ladder" type="Node3D" parent="." unique_id=2035213080]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.43, 0, 6.3)
 
-[node name="Visual" type="Node3D" parent="Ladder" unique_id=590190617]
+[node name="Visual" type="Node3D" parent="Ladder" unique_id=1195458486]
 
-[node name="Rail" type="Node3D" parent="Ladder/Visual" unique_id=903688794]
+[node name="Rail" type="Node3D" parent="Ladder/Visual" unique_id=1232316944]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -0.34)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rail" unique_id=426962342]
-mesh = SubResource("BoxMesh_x7aj1")
-
-[node name="@Node3D@88" type="Node3D" parent="Ladder/Visual" unique_id=1693524788]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0.34)
-
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/@Node3D@88" unique_id=602392859]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rail" unique_id=556016898]
 mesh = SubResource("BoxMesh_2luqv")
 
-[node name="Rung1" type="Node3D" parent="Ladder/Visual" unique_id=1451322746]
+[node name="@Node3D@103" type="Node3D" parent="Ladder/Visual" unique_id=592626831]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0.34)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/@Node3D@103" unique_id=1069990897]
+mesh = SubResource("BoxMesh_a38bn")
+
+[node name="Rung1" type="Node3D" parent="Ladder/Visual" unique_id=665793380]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung1" unique_id=702485797]
-mesh = SubResource("BoxMesh_xw82b")
-
-[node name="Rung2" type="Node3D" parent="Ladder/Visual" unique_id=227411106]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung2" unique_id=1168891353]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung1" unique_id=220012895]
 mesh = SubResource("BoxMesh_m3tpf")
 
-[node name="Rung3" type="Node3D" parent="Ladder/Visual" unique_id=936193318]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+[node name="Rung2" type="Node3D" parent="Ladder/Visual" unique_id=1317826023]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung3" unique_id=1572116904]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung2" unique_id=971501095]
 mesh = SubResource("BoxMesh_bhdq3")
 
-[node name="Rung4" type="Node3D" parent="Ladder/Visual" unique_id=1575516276]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+[node name="Rung3" type="Node3D" parent="Ladder/Visual" unique_id=1284511112]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung4" unique_id=448192137]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung3" unique_id=1671018919]
 mesh = SubResource("BoxMesh_46cxg")
 
-[node name="Rung5" type="Node3D" parent="Ladder/Visual" unique_id=1117032546]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+[node name="Rung4" type="Node3D" parent="Ladder/Visual" unique_id=1355667352]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung5" unique_id=1655566556]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung4" unique_id=1101067475]
 mesh = SubResource("BoxMesh_wfvn5")
 
-[node name="Rung6" type="Node3D" parent="Ladder/Visual" unique_id=52494475]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+[node name="Rung5" type="Node3D" parent="Ladder/Visual" unique_id=1730767447]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung6" unique_id=1760053623]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung5" unique_id=1561302033]
 mesh = SubResource("BoxMesh_nrbqe")
 
-[node name="Rung7" type="Node3D" parent="Ladder/Visual" unique_id=1440562108]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+[node name="Rung6" type="Node3D" parent="Ladder/Visual" unique_id=196406381]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung7" unique_id=1238183410]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung6" unique_id=309448637]
 mesh = SubResource("BoxMesh_q3eor")
 
-[node name="LadderFoot" type="Node3D" parent="." unique_id=1701558694]
+[node name="Rung7" type="Node3D" parent="Ladder/Visual" unique_id=70339823]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung7" unique_id=362375420]
+mesh = SubResource("BoxMesh_rm484")
+
+[node name="Cleat" type="Node3D" parent="Ladder/Visual" unique_id=1747443546]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 2.45, -0.34)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Cleat" unique_id=2108318859]
+mesh = SubResource("BoxMesh_jk838")
+
+[node name="@Node3D@104" type="Node3D" parent="Ladder/Visual" unique_id=1637156639]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 2.45, 0.34)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/@Node3D@104" unique_id=821411333]
+mesh = SubResource("BoxMesh_y3lpx")
+
+[node name="LadderFoot" type="Node3D" parent="." unique_id=300380752]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.95, 0, 6.3)
 script = ExtResource("18_tucth")
 kind = "route_ladder"
@@ -118,7 +150,7 @@ target_id = "route_ladder_foot"
 prompt = "Climb up"
 range_m = 1.0
 
-[node name="LadderSign" type="Label3D" parent="." unique_id=1723670007]
+[node name="LadderSign" type="Label3D" parent="." unique_id=1265197559]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.65, 3, 6.3)
 pixel_size = 0.0055
 billboard = 1

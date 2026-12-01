@@ -1,189 +1,207 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/forest/forest_prop.gd" id="1_2gt62"]
+[ext_resource type="Shader" path="res://shaders/river_water.gdshader" id="1_6cjgt"]
 [ext_resource type="Script" path="res://scripts/forest/interactable.gd" id="2_6cjgt"]
 [ext_resource type="Shader" path="res://shaders/forest_path_blend.gdshader" id="3_5qi2e"]
+[ext_resource type="Texture2D" path="res://assets/sprites/painted_forest/bush_round.png" id="3_lhpap"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_lhpap"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_5qi2e"]
 size = Vector3(1.25, 0.5, 8)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_inrlc"]
-albedo_color = Color(0.08, 0.09, 0.13, 1)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5ftb3"]
+albedo_color = Color(0.24, 0.33, 0.28, 1)
 
-[sub_resource type="BoxMesh" id="BoxMesh_35qk3"]
-material = SubResource("StandardMaterial3D_inrlc")
+[sub_resource type="BoxMesh" id="BoxMesh_lhpap"]
+material = SubResource("StandardMaterial3D_5ftb3")
 size = Vector3(1.25, 0.5, 8)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_80e2w"]
-render_priority = -1
-transparency = 1
-albedo_color = Color(0.08, 0.42, 0.58, 0.82)
-roughness = 0.2
-emission_enabled = true
-emission = Color(0.12, 0.6, 0.7, 1)
-emission_energy_multiplier = 0.35
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_inrlc"]
+render_priority = -2
+shader = ExtResource("1_6cjgt")
+shader_parameter/deep = null
+shader_parameter/shallow = null
+shader_parameter/foam = null
+shader_parameter/pebble = null
+shader_parameter/bank_x = Vector2(-13.5, -11)
+shader_parameter/flow_speed = null
+shader_parameter/alpha_deep = null
+shader_parameter/alpha_shallow = null
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_e06kf"]
-material = SubResource("StandardMaterial3D_80e2w")
+[sub_resource type="PlaneMesh" id="PlaneMesh_35qk3"]
+material = SubResource("ShaderMaterial_inrlc")
 size = Vector2(1.25, 8)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b3ixy"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e06kf"]
 albedo_color = Color(1, 0.55, 0.25, 1)
 roughness = 0.9
 emission_enabled = true
 emission = Color(1, 0.45, 0.15, 1)
 emission_energy_multiplier = 1.2
 
-[sub_resource type="SphereMesh" id="SphereMesh_b72ux"]
-material = SubResource("StandardMaterial3D_b3ixy")
+[sub_resource type="SphereMesh" id="SphereMesh_b3ixy"]
+material = SubResource("StandardMaterial3D_e06kf")
 radius = 0.09
 height = 0.18
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_61048"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b72ux"]
 albedo_color = Color(1, 0.55, 0.25, 1)
 roughness = 0.9
 emission_enabled = true
 emission = Color(1, 0.45, 0.15, 1)
 emission_energy_multiplier = 1.2
 
-[sub_resource type="SphereMesh" id="SphereMesh_byj4d"]
-material = SubResource("StandardMaterial3D_61048")
+[sub_resource type="SphereMesh" id="SphereMesh_61048"]
+material = SubResource("StandardMaterial3D_b72ux")
 radius = 0.09
 height = 0.18
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_monoy"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_byj4d"]
 albedo_color = Color(1, 0.55, 0.25, 1)
 roughness = 0.9
 emission_enabled = true
 emission = Color(1, 0.45, 0.15, 1)
 emission_energy_multiplier = 1.2
 
-[sub_resource type="SphereMesh" id="SphereMesh_itevg"]
-material = SubResource("StandardMaterial3D_monoy")
+[sub_resource type="SphereMesh" id="SphereMesh_monoy"]
+material = SubResource("StandardMaterial3D_byj4d")
 radius = 0.09
 height = 0.18
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7omvi"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_itevg"]
 albedo_color = Color(1, 0.55, 0.25, 1)
 roughness = 0.9
 emission_enabled = true
 emission = Color(1, 0.45, 0.15, 1)
 emission_energy_multiplier = 1.2
 
-[sub_resource type="SphereMesh" id="SphereMesh_xn44i"]
-material = SubResource("StandardMaterial3D_7omvi")
+[sub_resource type="SphereMesh" id="SphereMesh_7omvi"]
+material = SubResource("StandardMaterial3D_itevg")
 radius = 0.09
 height = 0.18
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pbdlq"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xn44i"]
 albedo_color = Color(1, 0.55, 0.25, 1)
 roughness = 0.9
 emission_enabled = true
 emission = Color(1, 0.45, 0.15, 1)
 emission_energy_multiplier = 1.2
 
-[sub_resource type="SphereMesh" id="SphereMesh_q2jle"]
-material = SubResource("StandardMaterial3D_pbdlq")
+[sub_resource type="SphereMesh" id="SphereMesh_pbdlq"]
+material = SubResource("StandardMaterial3D_xn44i")
 radius = 0.09
 height = 0.18
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wr7kt"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q2jle"]
 albedo_color = Color(1, 0.55, 0.25, 1)
 roughness = 0.9
 emission_enabled = true
 emission = Color(1, 0.45, 0.15, 1)
 emission_energy_multiplier = 1.2
 
-[sub_resource type="SphereMesh" id="SphereMesh_ds4lx"]
-material = SubResource("StandardMaterial3D_wr7kt")
+[sub_resource type="SphereMesh" id="SphereMesh_wr7kt"]
+material = SubResource("StandardMaterial3D_q2jle")
 radius = 0.09
 height = 0.18
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_wby3m"]
-render_priority = 0
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_icamn"]
+render_priority = -3
 shader = ExtResource("3_5qi2e")
-shader_parameter/color_a = Color(0.27, 0.21, 0.15, 1)
-shader_parameter/color_b = Color(0.36, 0.28, 0.19, 1)
-shader_parameter/moss = Color(0.22, 0.27, 0.17, 1)
+shader_parameter/color_a = Color(0.47, 0.34, 0.25, 1)
+shader_parameter/color_b = Color(0.57, 0.43, 0.31, 1)
+shader_parameter/moss = Color(0.45, 0.45, 0.26, 1)
 shader_parameter/scale = 0.9
 shader_parameter/roughness_value = null
+shader_parameter/edge_wobble = 1.9
+shader_parameter/bite = 0.06
+shader_parameter/edge_tint = Color(0.55, 0.52, 0.28, 1)
+shader_parameter/edge_tint_amount = 0.6
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_infj4"]
-material = SubResource("ShaderMaterial_wby3m")
+[sub_resource type="PlaneMesh" id="PlaneMesh_ds4lx"]
+material = SubResource("ShaderMaterial_icamn")
 size = Vector2(3, 7.6)
 
-[node name="RiverEast" type="Node3D" unique_id=1292263159]
+[node name="RiverEast" type="Node3D" unique_id=1519744331]
 
-[node name="RiverBed" type="StaticBody3D" parent="." unique_id=257888892 groups=["world"]]
+[node name="RiverBed" type="StaticBody3D" parent="." unique_id=138759735 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.625, -1.45, 8.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="RiverBed" unique_id=1700913025]
-shape = SubResource("BoxShape3D_lhpap")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RiverBed" unique_id=2067353978]
+shape = SubResource("BoxShape3D_5qi2e")
 
-[node name="Mesh" type="MeshInstance3D" parent="RiverBed" unique_id=1370943045]
-mesh = SubResource("BoxMesh_35qk3")
+[node name="Mesh" type="MeshInstance3D" parent="RiverBed" unique_id=2049149604]
+mesh = SubResource("BoxMesh_lhpap")
 
-[node name="Water" type="MeshInstance3D" parent="." unique_id=1266384240]
+[node name="Water" type="MeshInstance3D" parent="." unique_id=840159669]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.625, -0.19, 8.5)
-mesh = SubResource("PlaneMesh_e06kf")
+mesh = SubResource("PlaneMesh_35qk3")
 
-[node name="RouteFruitA" type="Node3D" parent="." unique_id=1656312586]
+[node name="RouteFruitA" type="Node3D" parent="." unique_id=463382798]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 0, 10.7)
 
-[node name="Visual" type="Node3D" parent="RouteFruitA" unique_id=781810392]
+[node name="Visual" type="Node3D" parent="RouteFruitA" unique_id=94311106]
 
-[node name="Fern" type="Node3D" parent="RouteFruitA/Visual" unique_id=105983252]
+[node name="Fern" type="Node3D" parent="RouteFruitA/Visual" unique_id=2052357575]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.05)
 script = ExtResource("1_2gt62")
-pixel_size = 0.0032
+pixel_size = 0.002190153747037979
+custom_texture = ExtResource("3_lhpap")
+smooth_alpha = true
+custom_pivot_px = Vector2(200.5, 216)
 
-[node name="Fruit0" type="MeshInstance3D" parent="RouteFruitA/Visual" unique_id=396946739]
+[node name="Fruit0" type="MeshInstance3D" parent="RouteFruitA/Visual" unique_id=728327095]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.45, 0.15)
-mesh = SubResource("SphereMesh_b72ux")
+mesh = SubResource("SphereMesh_b3ixy")
 
-[node name="Fruit1" type="MeshInstance3D" parent="RouteFruitA/Visual" unique_id=414588890]
+[node name="Fruit1" type="MeshInstance3D" parent="RouteFruitA/Visual" unique_id=710534058]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.53, 0.15)
-mesh = SubResource("SphereMesh_byj4d")
+mesh = SubResource("SphereMesh_61048")
 
-[node name="Fruit2" type="MeshInstance3D" parent="RouteFruitA/Visual" unique_id=692945298]
+[node name="Fruit2" type="MeshInstance3D" parent="RouteFruitA/Visual" unique_id=1696508869]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.45, 0.15)
-mesh = SubResource("SphereMesh_itevg")
+mesh = SubResource("SphereMesh_monoy")
 
-[node name="Use" type="Node3D" parent="RouteFruitA" unique_id=786501017]
+[node name="Use" type="Node3D" parent="RouteFruitA" unique_id=808335593]
 script = ExtResource("2_6cjgt")
 kind = "route_fruit"
 target_id = "route_fruit_a"
 prompt = "Pick forest fruit"
 range_m = 1.5
 
-[node name="RouteFruitB" type="Node3D" parent="." unique_id=119507438]
+[node name="RouteFruitB" type="Node3D" parent="." unique_id=1118147390]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 0, 6.3)
 
-[node name="Visual" type="Node3D" parent="RouteFruitB" unique_id=57433758]
+[node name="Visual" type="Node3D" parent="RouteFruitB" unique_id=392723166]
 
-[node name="Fern" type="Node3D" parent="RouteFruitB/Visual" unique_id=146006938]
+[node name="Fern" type="Node3D" parent="RouteFruitB/Visual" unique_id=53625705]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.05)
 script = ExtResource("1_2gt62")
-pixel_size = 0.0032
+pixel_size = 0.002190153747037979
+flip = true
+custom_texture = ExtResource("3_lhpap")
+smooth_alpha = true
+custom_pivot_px = Vector2(200.5, 216)
 
-[node name="Fruit0" type="MeshInstance3D" parent="RouteFruitB/Visual" unique_id=1886256918]
+[node name="Fruit0" type="MeshInstance3D" parent="RouteFruitB/Visual" unique_id=1531319911]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.45, 0.15)
-mesh = SubResource("SphereMesh_xn44i")
+mesh = SubResource("SphereMesh_7omvi")
 
-[node name="Fruit1" type="MeshInstance3D" parent="RouteFruitB/Visual" unique_id=1876484085]
+[node name="Fruit1" type="MeshInstance3D" parent="RouteFruitB/Visual" unique_id=1969893525]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.53, 0.15)
-mesh = SubResource("SphereMesh_q2jle")
+mesh = SubResource("SphereMesh_pbdlq")
 
-[node name="Fruit2" type="MeshInstance3D" parent="RouteFruitB/Visual" unique_id=1639929512]
+[node name="Fruit2" type="MeshInstance3D" parent="RouteFruitB/Visual" unique_id=401030956]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.45, 0.15)
-mesh = SubResource("SphereMesh_ds4lx")
+mesh = SubResource("SphereMesh_wr7kt")
 
-[node name="Use" type="Node3D" parent="RouteFruitB" unique_id=512345050]
+[node name="Use" type="Node3D" parent="RouteFruitB" unique_id=1542528523]
 script = ExtResource("2_6cjgt")
 kind = "route_fruit"
 target_id = "route_fruit_b"
 prompt = "Pick forest fruit"
 range_m = 1.5
 
-[node name="TrailEast" type="MeshInstance3D" parent="." unique_id=764364496]
+[node name="TrailEast" type="MeshInstance3D" parent="." unique_id=2129715126]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0.007, 8.5)
-mesh = SubResource("PlaneMesh_infj4")
+mesh = SubResource("PlaneMesh_ds4lx")

@@ -6,29 +6,29 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_urovv"]
 size = Vector3(0.2, 1, 7.5)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0lb5u"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a1kxt"]
 albedo_color = Color(0.3, 0.22, 0.14, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_q2jeu"]
-material = SubResource("StandardMaterial3D_0lb5u")
+material = SubResource("StandardMaterial3D_a1kxt")
 size = Vector3(0.2, 0.06, 7.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_15bed"]
 size = Vector3(0.2, 1, 7.5)
 
 [sub_resource type="BoxMesh" id="BoxMesh_u3h4i"]
-material = SubResource("StandardMaterial3D_0lb5u")
+material = SubResource("StandardMaterial3D_a1kxt")
 size = Vector3(0.2, 0.06, 7.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_mwsje"]
 size = Vector3(3.5, 1, 0.2)
 
 [sub_resource type="BoxMesh" id="BoxMesh_ialqn"]
-material = SubResource("StandardMaterial3D_0lb5u")
+material = SubResource("StandardMaterial3D_a1kxt")
 size = Vector3(3.5, 0.06, 0.2)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_pwcro"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8u1t0"]
 render_priority = 0
 shader = ExtResource("1_urovv")
 shader_parameter/hull_base = Color(0.62, 0.65, 0.7, 1)
@@ -40,7 +40,7 @@ shader_parameter/roughness_val = null
 shader_parameter/show_amber_stripe = true
 
 [sub_resource type="BoxMesh" id="BoxMesh_ep5wf"]
-material = SubResource("ShaderMaterial_pwcro")
+material = SubResource("ShaderMaterial_8u1t0")
 size = Vector3(0.5, 0.35, 0.4)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dckjl"]
@@ -56,7 +56,7 @@ radius = 0.12
 height = 0.24
 
 [sub_resource type="BoxMesh" id="BoxMesh_msff7"]
-material = SubResource("ShaderMaterial_pwcro")
+material = SubResource("ShaderMaterial_8u1t0")
 size = Vector3(0.5, 0.35, 0.4)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xpr3b"]
@@ -72,17 +72,17 @@ radius = 0.12
 height = 0.24
 
 [sub_resource type="BoxMesh" id="BoxMesh_fjhoq"]
-material = SubResource("ShaderMaterial_pwcro")
+material = SubResource("ShaderMaterial_8u1t0")
 size = Vector3(1, 0.9, 0.7)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_cq75e"]
-material = SubResource("StandardMaterial3D_0lb5u")
+material = SubResource("StandardMaterial3D_a1kxt")
 top_radius = 0.05
 bottom_radius = 0.07
 height = 1.2
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_ysig6"]
-material = SubResource("ShaderMaterial_pwcro")
+material = SubResource("ShaderMaterial_8u1t0")
 top_radius = 0.28
 bottom_radius = 0.08
 height = 0.12
@@ -101,75 +101,75 @@ height = 0.2
 [sub_resource type="BoxShape3D" id="BoxShape3D_i1wsf"]
 size = Vector3(1, 1, 0.7)
 
-[node name="SurveyNorth" type="Node3D" unique_id=1602466768]
+[node name="SurveyNorth" type="Node3D" unique_id=1658766923]
 
-[node name="RailWest" type="StaticBody3D" parent="." unique_id=369729933 groups=["world"]]
+[node name="RailWest" type="StaticBody3D" parent="." unique_id=1317736781 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.9, 2.9, -6.25)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="RailWest" unique_id=1470739662]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RailWest" unique_id=701541496]
 shape = SubResource("BoxShape3D_urovv")
 
-[node name="RailWestBar" type="Node3D" parent="." unique_id=1455186757]
+[node name="RailWestBar" type="Node3D" parent="." unique_id=2088689991]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.9, 2.75, -6.25)
 
-[node name="Mesh" type="MeshInstance3D" parent="RailWestBar" unique_id=1859284142]
+[node name="Mesh" type="MeshInstance3D" parent="RailWestBar" unique_id=531723099]
 mesh = SubResource("BoxMesh_q2jeu")
 
-[node name="RailEast" type="StaticBody3D" parent="." unique_id=307831704 groups=["world"]]
+[node name="RailEast" type="StaticBody3D" parent="." unique_id=1814740505 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 2.9, -6.25)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="RailEast" unique_id=1997201732]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RailEast" unique_id=1322337804]
 shape = SubResource("BoxShape3D_15bed")
 
-[node name="RailEastBar" type="Node3D" parent="." unique_id=635903640]
+[node name="RailEastBar" type="Node3D" parent="." unique_id=11890639]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 2.75, -6.25)
 
-[node name="Mesh" type="MeshInstance3D" parent="RailEastBar" unique_id=117927449]
+[node name="Mesh" type="MeshInstance3D" parent="RailEastBar" unique_id=727579278]
 mesh = SubResource("BoxMesh_u3h4i")
 
-[node name="RailNorth" type="StaticBody3D" parent="." unique_id=1850498246 groups=["world"]]
+[node name="RailNorth" type="StaticBody3D" parent="." unique_id=561942386 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.25, 2.9, -9.9)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="RailNorth" unique_id=1701107116]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RailNorth" unique_id=1098346496]
 shape = SubResource("BoxShape3D_mwsje")
 
-[node name="RailNorthBar" type="Node3D" parent="." unique_id=1795486280]
+[node name="RailNorthBar" type="Node3D" parent="." unique_id=505905919]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.25, 2.75, -9.9)
 
-[node name="Mesh" type="MeshInstance3D" parent="RailNorthBar" unique_id=1957689035]
+[node name="Mesh" type="MeshInstance3D" parent="RailNorthBar" unique_id=163479153]
 mesh = SubResource("BoxMesh_ialqn")
 
-[node name="SurveyPartB" type="Node3D" parent="." unique_id=85537459]
+[node name="SurveyPartB" type="Node3D" parent="." unique_id=1974881896]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 2.4, -4)
 metadata/part_id = "survey_part_b"
 
-[node name="Visual" type="Node3D" parent="SurveyPartB" unique_id=658874537]
+[node name="Visual" type="Node3D" parent="SurveyPartB" unique_id=1142147814]
 
-[node name="Crate" type="MeshInstance3D" parent="SurveyPartB/Visual" unique_id=897290533]
+[node name="Crate" type="MeshInstance3D" parent="SurveyPartB/Visual" unique_id=1090921860]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
 mesh = SubResource("BoxMesh_ep5wf")
 
-[node name="Core" type="MeshInstance3D" parent="SurveyPartB/Visual" unique_id=39433124]
+[node name="Core" type="MeshInstance3D" parent="SurveyPartB/Visual" unique_id=382427720]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 mesh = SubResource("SphereMesh_8xofl")
 
-[node name="Glow" type="OmniLight3D" parent="SurveyPartB/Visual" unique_id=1833468747]
+[node name="Glow" type="OmniLight3D" parent="SurveyPartB/Visual" unique_id=303514818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.2)
 light_color = Color(0.35, 0.85, 1, 1)
-light_energy = 0.8
+light_energy = 0.36
 omni_range = 3.0
 
-[node name="Use" type="Node3D" parent="SurveyPartB" unique_id=1793388567]
+[node name="Use" type="Node3D" parent="SurveyPartB" unique_id=183245066]
 script = ExtResource("2_q2jeu")
 kind = "survey_part"
 target_id = "survey_part_b"
 prompt = "Pick up survey part"
 range_m = 1.5
 
-[node name="Sign" type="Label3D" parent="SurveyPartB" unique_id=1815940983]
+[node name="Sign" type="Label3D" parent="SurveyPartB" unique_id=681338351]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 pixel_size = 0.0055
 billboard = 1
@@ -179,34 +179,34 @@ modulate = Color(0.55, 0.9, 1, 1)
 text = "SURVEY PART"
 font_size = 44
 
-[node name="SurveyPartC" type="Node3D" parent="." unique_id=198849376]
+[node name="SurveyPartC" type="Node3D" parent="." unique_id=819325951]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.3, 2.4, -8.4)
 metadata/part_id = "survey_part_c"
 
-[node name="Visual" type="Node3D" parent="SurveyPartC" unique_id=1453156347]
+[node name="Visual" type="Node3D" parent="SurveyPartC" unique_id=754801337]
 
-[node name="Crate" type="MeshInstance3D" parent="SurveyPartC/Visual" unique_id=891575411]
+[node name="Crate" type="MeshInstance3D" parent="SurveyPartC/Visual" unique_id=1267187512]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
 mesh = SubResource("BoxMesh_msff7")
 
-[node name="Core" type="MeshInstance3D" parent="SurveyPartC/Visual" unique_id=495182714]
+[node name="Core" type="MeshInstance3D" parent="SurveyPartC/Visual" unique_id=288378192]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 mesh = SubResource("SphereMesh_34dxi")
 
-[node name="Glow" type="OmniLight3D" parent="SurveyPartC/Visual" unique_id=754862637]
+[node name="Glow" type="OmniLight3D" parent="SurveyPartC/Visual" unique_id=1485394634]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.2)
 light_color = Color(0.35, 0.85, 1, 1)
-light_energy = 0.8
+light_energy = 0.36
 omni_range = 3.0
 
-[node name="Use" type="Node3D" parent="SurveyPartC" unique_id=1796547717]
+[node name="Use" type="Node3D" parent="SurveyPartC" unique_id=90882209]
 script = ExtResource("2_q2jeu")
 kind = "survey_part"
 target_id = "survey_part_c"
 prompt = "Pick up survey part"
 range_m = 1.5
 
-[node name="Sign" type="Label3D" parent="SurveyPartC" unique_id=1108879412]
+[node name="Sign" type="Label3D" parent="SurveyPartC" unique_id=582921233]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 pixel_size = 0.0055
 billboard = 1
@@ -216,41 +216,42 @@ modulate = Color(0.55, 0.9, 1, 1)
 text = "SURVEY PART"
 font_size = 44
 
-[node name="Station" type="Node3D" parent="." unique_id=302352547]
+[node name="Station" type="Node3D" parent="." unique_id=965390304]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.6, 2.4, -9)
 
-[node name="Visual" type="Node3D" parent="Station" unique_id=727333909]
+[node name="Visual" type="Node3D" parent="Station" unique_id=377035536]
 
-[node name="Base" type="MeshInstance3D" parent="Station/Visual" unique_id=1077275906]
+[node name="Base" type="MeshInstance3D" parent="Station/Visual" unique_id=68456213]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 mesh = SubResource("BoxMesh_fjhoq")
 
-[node name="Mast" type="MeshInstance3D" parent="Station/Visual" unique_id=67832931]
+[node name="Mast" type="MeshInstance3D" parent="Station/Visual" unique_id=1134793561]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.5, 0)
 mesh = SubResource("CylinderMesh_cq75e")
 
-[node name="Dish" type="MeshInstance3D" parent="Station/Visual" unique_id=1614481356]
+[node name="Dish" type="MeshInstance3D" parent="Station/Visual" unique_id=1167977827]
 transform = Transform3D(1, 0, 0, 0, 0.81915206, -0.57357645, 0, 0.57357645, 0.81915206, 0.3, 1.95, -0.1)
 mesh = SubResource("CylinderMesh_ysig6")
 
-[node name="StatusLamp" type="MeshInstance3D" parent="Station/Visual" unique_id=69295230]
+[node name="StatusLamp" type="MeshInstance3D" parent="Station/Visual" unique_id=271086448]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1, 0.36)
 material_override = SubResource("StandardMaterial3D_4pl4r")
 mesh = SubResource("SphereMesh_pb0io")
 
-[node name="StatusLight" type="OmniLight3D" parent="Station/Visual" unique_id=196082503]
+[node name="StatusLight" type="OmniLight3D" parent="Station/Visual" unique_id=682656338]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0.6)
 light_color = Color(1, 0.3, 0.2, 1)
+light_energy = 0.45
 omni_range = 4.0
 
-[node name="Body" type="StaticBody3D" parent="Station" unique_id=1768351939 groups=["world"]]
+[node name="Body" type="StaticBody3D" parent="Station" unique_id=1308161986 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Station/Body" unique_id=837276741]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Station/Body" unique_id=1886905203]
 shape = SubResource("BoxShape3D_i1wsf")
 
-[node name="Use" type="Node3D" parent="Station" unique_id=1858202235]
+[node name="Use" type="Node3D" parent="Station" unique_id=330935559]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.95)
 script = ExtResource("2_q2jeu")
 kind = "survey_station"
@@ -258,7 +259,7 @@ target_id = "survey_station"
 prompt = "Survey station"
 range_m = 1.5
 
-[node name="Sign" type="Label3D" parent="Station" unique_id=542091047]
+[node name="Sign" type="Label3D" parent="Station" unique_id=132293724]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
 pixel_size = 0.0055
 billboard = 1
