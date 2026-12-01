@@ -680,6 +680,23 @@ func safe_point_for(p: Vector3) -> Variant:
 	return best
 
 
+## Named area for QA and debug: bay, passage (fork band past the pond),
+## road, pit, hollow, or forest elsewhere.
+func zone_of(p: Vector3) -> String:
+	var q := Vector2(p.x, p.z)
+	if Vector2(p.x - RoverState.BAY.x, p.z - RoverState.BAY.z).length() <= float(cfg("bay_radius", 4.5)):
+		return "bay"
+	if HOLLOW_FLOOR.has_point(q):
+		return "hollow"
+	if BOUNDS["QuarryPit"].has_point(q):
+		return "pit"
+	if BOUNDS["QuarryRoad"].has_point(q):
+		return "road"
+	if Rect2(9.0, 3.5, 10.0, 3.1).has_point(q):
+		return "passage"
+	return "forest"
+
+
 func debug() -> Dictionary:
 	var d := rover().to_dict()
 	var p := body.global_position
@@ -692,6 +709,7 @@ func debug() -> Dictionary:
 	d["loads"] = loads
 	d["unloads"] = unloads
 	d["last_block"] = last_block
+	d["zone"] = zone_of(p)
 	var es = find_exit_spot() if not driving else null
 	d["exit_spot"] = [snappedf(es.x, 0.01), snappedf(es.y, 0.01), snappedf(es.z, 0.01)] if es != null else null
 	d["distance"] = snappedf(distance_driven, 0.1)
