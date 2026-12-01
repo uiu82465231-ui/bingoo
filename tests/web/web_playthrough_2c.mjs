@@ -183,6 +183,15 @@ async function mine(id, stand, times) {
     const before = (await S()).bag.reduce((a, s) => a + s.count, 0);
     for (let tries = 0; tries < 3; tries++) {
       await aim(id);
+      let at = await S();
+      // At ~1 FPS the explorer can coast past the 0.45 m walk stop and end
+      // just outside the 1.8 m mining range (no prompt): step back in first.
+      if (!at.prompt.includes('Mine')) {
+        await walk([stand], `back to ${id}`);
+        await aim(id);
+        at = await S();
+      }
+      log(`mine ${id}: at ${at.pos.map((v) => v.toFixed(2))} prompt "${at.prompt}"`);
       await key('KeyE');
       await ticks(1.0);
       const now = (await S()).bag.reduce((a, s) => a + s.count, 0);
