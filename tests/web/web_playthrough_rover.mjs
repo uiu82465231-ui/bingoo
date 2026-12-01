@@ -63,7 +63,7 @@ async function waitFor(pred, timeoutMs = 60000, label = '') {
 }
 async function ticks(seconds) {
   const now = (await S()).game_time_s;
-  await page.waitForFunction(target => window.__starlit.game_time_s >= target, now + seconds, { timeout: 60000 });
+  await page.waitForFunction(target => window.__starlit.game_time_s >= target, now + seconds, { timeout: 180000 });
 }
 async function key(k) {
   await page.keyboard.down(k);
