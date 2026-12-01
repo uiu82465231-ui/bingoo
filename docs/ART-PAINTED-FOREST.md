@@ -65,16 +65,67 @@ branch `art/starlit-painted-forest` · Godot 4.7.2-stable, Compatibility rendere
 | เสาโคมฝังฐาน (`marker_lamp`) และเสาอากาศจุดตรวจ (`survey_antenna`) | ใหม่ |
 | ค่ายเอเลี่ยน (`alien_generator/trader/cache/wall`) | ใหม่ |
 | Spore moon (`spore_vent`, `spore_veil`) | ใหม่ |
-| นักบิน 8 ท่าที่ฉากหลักใช้ (idle, run×2, dash, hit, mine, shoot, interact) | recolor (ชุดงาช้างหม่น กระบังดำ กระเป๋าอำพัน) |
-| Lumen (float/follow/work ×4) | recolor เป็นตัวโปร่งแสง แกนสว่างทึบ ทรงยังเหมือนเดิม |
-| Emberling | ใหม่จาก silhouette เดิม ผิวแร่ดำ รอยแตกและตาอำพัน |
+| นักบิน 10 ช่อง (idle, run×2, dash, hit, mine, shoot, interact, down, revive) | **วาดใหม่** (`09fb1ad`) ดูหัวข้อ "ตัวละครวาดใหม่" |
+| Lumen (float/follow/work ×4) | **วาดใหม่** เป็นทรงกลมโปร่ง มีแกนแสงลอยอยู่ในตัว |
+| Emberling | **วาดใหม่** ทรงเตี้ยหนัก เดินบนพื้น ผิวแร่ดำ รอยแตกอำพัน |
 | แมลง / Brood Mother (idle, attack, hit, down) | recolor เป็นเกราะม่วงดำ ตาและข้อต่ออำพัน ท่า wind-up เดิมยังเด่น |
 | ท่าว่าย/ปีน | ใช้เฟรมนักบินชุดเดียวกัน (เกมไม่มีเฟรมเฉพาะ) |
-| ท่า down/recover/revive จาก manifest 1B (`assets/phase_1b/.../player`) | **ภาพชั่วคราว** (ยังเป็นชุดเดิม) |
+| ท่า recover (ใช้ภาพ interact) | วาดใหม่ เพราะใช้ช่อง interact ร่วมกัน |
 | HUD (แผง แถบ prompt) | ปรับสไตล์เป็นจอภาคสนาม: กระจกเข้ม ขอบไซแอนบาง แถบอำพันด้านซ้าย prompt สีอำพัน ข้อมูลและคีย์ลัดเหมือนเดิม |
 | Star Map, reticle, ไอคอนในกระเป๋า | **ยังไม่ได้เปลี่ยน** |
 | เอฟเฟกต์ (muzzle, ประกายขุด, ฝุ่น Rover, สกิลสัตว์) | **ยังไม่ได้เปลี่ยน** ยกเว้นแสง omni ที่ใช้ร่วมกัน |
 | Drone, Pod, ไข่, ตู้ฟัก, สถานีในยาน | **ภาพชั่วคราว** |
+
+## ตัวละครวาดใหม่ (explorer, Lumen, Emberling)
+
+### สิ่งที่ F5 เรียกใช้จริง (อ่านจากโค้ด)
+
+| ตัว | node / script | ช่องภาพ (state) | ทิศ | เฟรม / จังหวะ | canvas · pivot · ขนาด |
+|---|---|---|---|---|---|
+| นักบิน (ท่าทั่วไป) | `PlayerVisual` → `CombatSprite` (Sprite3D, shaded) | idle, run, run_2, dash, hit, shoot, mine, interact | ภาพหันขวา `flip_h` ตามทิศเล็ง (dead zone 0.12) | ภาพนิ่ง 1 ภาพต่อ state; run กับ run_2 สลับทุก 0.16 s (loop) และมีฝุ่นเท้าทุก 0.28 s; shoot ค้าง 0.14 s ต่อนัด; hit มีกะพริบ 0.20 s; โมชันเด้ง ยืด หดเป็นโค้ด | ทุกช่อง 390×470, pivot = กึ่งกลางขอบล่าง (offset (0, h/2)), pixel 0.004, ยืดแนวตั้ง 1/cos 45° |
+| นักบิน (ล้ม/ฟื้น) | `PlayerVisual` → `Body` (AnimatedSprite3D) คลิป `down`, `revive` จาก manifest 1B | down, revive | flip_h เหมือนกัน | คลิปละ 1 เฟรม ไม่ loop (320 ms / 270 ms) แทนที่เฟรม 0 โดยคงเวลาไว้ | 256×256, pivot (128, 232), pixel 0.009 |
+| นักบิน ว่าย/ปีน | ไม่มีเฟรมเฉพาะ | ใช้ idle/run ตาม `moving` | – | – | – |
+| Lumen | `PetController` (Sprite3D, unshaded) | float_01–04 (rest/hover), follow_01–04 (ตาม และท่าแสงสกิล shortcut), work_01–04 (ทำงานที่ station) | หันขวา `flip_h` ตามทิศเคลื่อนที่ | float 0.16 s, follow 0.135 s (สกิลแสง 0.14 s × 0.6 s), work 0.18 s ต่อเฟรม loop | 352×352 จัดกึ่งกลาง (ภาพใหม่ offset 0) pixel 0.0031 ลอยสูง 0.9 m |
+| Emberling | `EmberPet` (Sprite3D, unshaded) | idle (ใช้ทุกสถานะ: บนยาน ตาม critical) | ไม่กลับด้าน | ภาพเดียว; ตามเดิน = squash หายใจ 3.2 rad/s; critical = ล้มเอียง 1.3 rad; Ember burn = แสงวาบ | 352×352, pivot = ขอบล่าง (เท้าแตะพื้น) pixel 0.0034 พร้อมเงาสัมผัสพื้น ภาพเดิมใช้ 0.0024 และลอยสูง 0.75 m |
+
+เฟรมที่ต้องคุมท่า: run/run_2 ต้องมีเท้าแตะพื้นอยู่ที่แถว pivot (สคริปต์วาดยึดแถวทึบล่างสุดไว้ที่ pivot) ปลายลำกล้อง shoot อยู่ด้านขวาระดับมือ (จุดปล่อย muzzle มาจาก `MuzzleSocket` ในฉาก ไม่ได้มาจากภาพ) ปลายหัวตัด mine ชี้ลงหน้า แกนแสงของ Lumen อยู่ในตัวทุกเฟรม และ work มีสายพลังงานลงด้านล่าง
+
+### จุดสลับภาพ
+
+- `data/definitions/character_art.json` มีทั้งหมด 23 ช่อง แต่ละช่องระบุ `art` (ไฟล์ใหม่), `placeholder` (ภาพเดิม), pivot และ canvas
+- `CharacterArt.texture(char, slot)` (`scripts/visuals/character_art.gd`) โหลดไฟล์ใหม่ถ้ามีอยู่ ถ้าไม่มีจะใช้ภาพเดิม จึงทยอยวางไฟล์ทีละตัวได้
+- `CharacterArt.report()` บอกว่าช่องไหนยังเป็น placeholder และ `force_placeholder = true` จะกลับไปใช้ภาพเดิมทั้งหมด (ใช้ตอนถ่ายภาพก่อน–หลัง)
+- ถ้าฝ่ายสร้างภาพส่งไฟล์มา ให้วางทับ `assets/sprites/characters/<ตัว>/<ช่อง>.png` โดยใช้ canvas และ pivot เดิม แล้วรัน `tests/unit/test_character_art.gd` ซึ่งตรวจขนาด canvas, เท้าอยู่บนแถว pivot และ Lumen จัดกึ่งกลาง
+
+### ไฟล์ที่นำเข้าแล้ว (`09fb1ad`)
+
+| ไฟล์ | สถานะ |
+|---|---|
+| `assets/sprites/characters/explorer/{idle,run,run_2,dash,shoot,hit,mine,interact}.png` (390×470) | ใช้ในเกมแล้ว |
+| `assets/sprites/characters/explorer/{down,revive}.png` (256×256) | ใช้ในเกมแล้ว (แทนเฟรมคลิป 1B) |
+| `assets/sprites/characters/lumen/{float,follow,work}_0{1..4}.png` (352×352) | ใช้ในเกมแล้ว |
+| `assets/sprites/characters/emberling/idle.png` (352×352) | ใช้ในเกมแล้ว |
+| `assets/sprites/characters/art_pack.json` | canvas/pivot ที่วัดจากไฟล์จริง |
+
+วิธีทำ: `python3 -I tools/art/paint_characters.py .` วาดจากโค้ด เพราะสภาพแวดล้อมนี้ไม่มีเครื่องมือสร้างภาพ
+- นักบินทุกท่าใช้ rig 2D ตัวเดียวกัน (รัศมีหมวก 92 px ความยาวและความหนาแขนขาคงที่) ขนาดหมวกและสัดส่วนจึงไม่เปลี่ยนระหว่างเฟรม
+- หลังจัดท่า สคริปต์ยึดแถวทึบล่างสุดไว้ที่ pivot เท้าจึงแตะพื้นทุกท่า
+- ทุกชิ้นใช้ไล่แสงจันทร์จากซ้ายบน แต้ม dab นุ่มสลับคม ขอบเข้มรอบตัว และขอบสว่างด้านรับแสง
+- Lumen เป็นแก้วโปร่ง (ขอบทึบกว่ากลาง) มีแกนแสงลอยในตัว หนวดปลายเรืองแสงสองเส้น และตาด้านที่หัน
+- Emberling เตี้ยและกว้างบนขาสี่ขา มีแผ่นผลึกบนหลัง รอยแตกและตาอำพัน เงารูปทรงจึงต่างจาก Lumen ที่กลมสูง
+
+### หลักฐานจาก F5 (กล้องเกมจริง, `tests/visual/capture_characters.gd`)
+
+เริ่มจาก fixture `save_v3_lookout_presurvey.json` (Emberling ตาม) แล้วสั่ง Lumen Follow
+- ภาพก่อนใช้ `STARLIT_CHAR_PLACEHOLDER=1` ส่วนภาพหลังใช้ภาพใหม่
+- คลิปและแถบเฟรม: `docs/screenshots/chars_run_ship_exit.gif`, `chars_run_glade.gif`, `chars_swim.gif` (มี `_strip.jpg` ทุกไฟล์)
+- ภาพก่อน–หลัง: `docs/screenshots/chars_c01_ship_exit_idle.jpg`, `chars_c03_glade_idle.jpg`, `chars_c05_glade_shoot.jpg`, `chars_c06_glade_dash.jpg`, `chars_c08_climb.jpg`, `chars_c09_lookout_deck_trio.jpg`, `chars_c10_bank_lamp_off.jpg`, `chars_c11_bank_lamp_on.jpg`
+
+ข้อสังเกต
+- เฟรมวิ่งสองภาพสลับกันโดยเท้าอยู่บนแถว pivot ทั้งสองภาพ จึงไม่เห็นเท้าลอยหรือจม
+- การกลับด้านเป็นไปตามทิศเล็งเหมือนเดิม
+- ตอนปิดไฟฉาย ขอบเข้มและหมวกสีงาช้างยังแยกตัวออกจากพื้นได้ ตอนเปิด ตัวที่ shaded สว่างขึ้นตามลำแสง
+- Lumen บน Pet Pad มองไม่เห็นทั้งในภาพเดิมและภาพใหม่ น่าจะถูกภาพ Pet Pad ทับ ปัญหานี้มีอยู่ก่อนรอบนี้และยังไม่ได้แก้
 
 ## กฎวางของ (กล้องก้ม 45°)
 
