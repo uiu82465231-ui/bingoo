@@ -38,9 +38,17 @@ func _run() -> void:
 	p.use_sim_input = true
 	p.use_sim_aim = true
 	# Same spots and aim for every run, so shots line up before/after.
-	await _at(Vector3(-10.4, 0, 8.6), Vector3(-12.5, 0, 8.6))
+	# Flashlight off unless the name says "_lamp" (the scene mirrors state).
+	scene.state.flashlight_on = false
+	p.set_flashlight(false)
 	await _at(Vector3(-10.4, 0, 8.6), Vector3(-12.5, 0, 8.6))
 	await _shot("01_river_east_bank")
+	scene.state.flashlight_on = true
+	p.set_flashlight(true)
+	await _at(Vector3(-10.4, 0, 8.6), Vector3(-12.5, 0, 8.6))
+	await _shot("01b_river_east_bank_lamp")
+	scene.state.flashlight_on = false
+	p.set_flashlight(false)
 	await _at(Vector3(-12.2, 0, 9.0), Vector3(-14, 0, 9.0))
 	await _shot("02_river_swimming")
 	await _at(Vector3(-15.4, 0, 6.3), Vector3(-16.4, 0, 6.3))
@@ -55,6 +63,23 @@ func _run() -> void:
 	await _shot("07_return_ramp_bottom")
 	await _at(Vector3(-4.2, 0.0, 8.6), Vector3(-5.6, 0.0, 8.6))
 	await _shot("08_cyan_ore_landing")
+	await _at(Vector3(14.0, 0.0, 8.2), Vector3(14.0, 0.0, 10.0))
+	await _shot("09_alien_camp")
+	await _at(Vector3(-8.6, 0.0, -8.6), Vector3(-11.5, 0.0, -9.6))
+	await _shot("10_brood_nest")
+	await _at(Vector3(0.0, 0.0, -8.4), Vector3(0.0, 0.0, -10.4))
+	await _shot("11_violet_clearing")
+	await _at(Vector3(0.0, 0.45, 15.3), Vector3(0.0, 0.45, 14.0))
+	await _shot("12_ship_interior")
+	if scene.phase2b.travel_to("spore_moon"):
+		for i in 60:
+			await physics_frame
+		await _at(Vector3(0.0, 0.0, 9.0), Vector3(-2.0, 0.0, 6.0))
+		await _shot("13_spore_moon")
+		await _at(Vector3(-6.0, 0.0, -1.0), Vector3(-7.5, 0.0, -2.1))
+		await _shot("14_spore_moon_ore")
+	else:
+		print("spore moon travel refused: ", scene.hud.toast_text())
 	scene.free()
 	quit(0)
 

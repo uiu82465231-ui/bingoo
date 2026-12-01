@@ -1,0 +1,244 @@
+{
+ "alien_cache": {
+  "glow": true,
+  "pivot": [
+   128.0,
+   131.0
+  ],
+  "size": [
+   257,
+   133
+  ]
+ },
+ "alien_generator": {
+  "glow": true,
+  "pivot": [
+   113.0,
+   230.0
+  ],
+  "size": [
+   229,
+   234
+  ]
+ },
+ "alien_trader": {
+  "glow": true,
+  "pivot": [
+   133.5,
+   347.0
+  ],
+  "size": [
+   267,
+   354
+  ]
+ },
+ "alien_wall": {
+  "glow": true,
+  "pivot": [
+   183.0,
+   130.0
+  ],
+  "size": [
+   403,
+   132
+  ]
+ },
+ "food_spore_sac": {
+  "glow": true,
+  "pivot": [
+   115.0,
+   173.0
+  ],
+  "size": [
+   228,
+   176
+  ]
+ },
+ "food_stalk": {
+  "glow": false,
+  "pivot": [
+   72.0,
+   171.0
+  ],
+  "size": [
+   145,
+   174
+  ]
+ },
+ "marker_lamp": {
+  "glow": true,
+  "pivot": [
+   37.0,
+   133.0
+  ],
+  "size": [
+   75,
+   137
+  ]
+ },
+ "ore_cyan_crystal": {
+  "glow": true,
+  "pivot": [
+   123.0,
+   210.0
+  ],
+  "size": [
+   247,
+   214
+  ]
+ },
+ "ore_violet_spikes": {
+  "glow": true,
+  "pivot": [
+   125.0,
+   164.0
+  ],
+  "size": [
+   272,
+   168
+  ]
+ },
+ "plant_cups": {
+  "glow": true,
+  "pivot": [
+   146.0,
+   161.0
+  ],
+  "size": [
+   261,
+   167
+  ]
+ },
+ "plant_fibers": {
+  "glow": true,
+  "pivot": [
+   132.0,
+   115.0
+  ],
+  "size": [
+   300,
+   119
+  ]
+ },
+ "plant_fins": {
+  "glow": false,
+  "pivot": [
+   146.0,
+   196.0
+  ],
+  "size": [
+   293,
+   200
+  ]
+ },
+ "rock_basalt_low": {
+  "glow": true,
+  "pivot": [
+   160.0,
+   99.0
+  ],
+  "size": [
+   287,
+   105
+  ]
+ },
+ "rock_basalt_tall": {
+  "glow": true,
+  "pivot": [
+   168.0,
+   183.0
+  ],
+  "size": [
+   242,
+   189
+  ]
+ },
+ "spore_crystal": {
+  "glow": true,
+  "pivot": [
+   123.0,
+   119.0
+  ],
+  "size": [
+   247,
+   123
+  ]
+ },
+ "spore_veil": {
+  "glow": true,
+  "pivot": [
+   133.0,
+   314.0
+  ],
+  "size": [
+   236,
+   316
+  ]
+ },
+ "spore_vent": {
+  "glow": true,
+  "pivot": [
+   95.0,
+   358.0
+  ],
+  "size": [
+   195,
+   360
+  ]
+ },
+ "spring_stones": {
+  "glow": true,
+  "pivot": [
+   143.5,
+   75.0
+  ],
+  "size": [
+   295,
+   101
+  ]
+ },
+ "survey_antenna": {
+  "glow": true,
+  "pivot": [
+   37.0,
+   226.0
+  ],
+  "size": [
+   75,
+   230
+  ]
+ },
+ "tree_crescent_a": {
+  "glow": true,
+  "pivot": [
+   223.0,
+   573.0
+  ],
+  "size": [
+   427,
+   579
+  ]
+ },
+ "tree_crescent_b": {
+  "glow": true,
+  "pivot": [
+   193.0,
+   628.0
+  ],
+  "size": [
+   397,
+   634
+  ]
+ },
+ "tree_crescent_c": {
+  "glow": true,
+  "pivot": [
+   188.0,
+   538.0
+  ],
+  "size": [
+   357,
+   544
+  ]
+ }
+}

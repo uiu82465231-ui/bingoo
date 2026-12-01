@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back;
 
 // Translucent cutaway pass for Ship Roof canopy (Compatibility / WebGL 2 safe).
-uniform vec4 hull_base : source_color = vec4(0.62, 0.65, 0.70, 1.0);
-uniform vec4 hull_seam : source_color = vec4(0.24, 0.27, 0.33, 1.0);
+uniform vec4 hull_base : source_color = vec4(0.43, 0.44, 0.49, 1.0);
+uniform vec4 hull_seam : source_color = vec4(0.16, 0.17, 0.22, 1.0);
 uniform vec4 accent_amber : source_color = vec4(0.98, 0.64, 0.16, 1.0);
 uniform vec2 panel_grid = vec2(4.0, 3.0);
 uniform float metallic_val : hint_range(0.0, 1.0) = 0.28;

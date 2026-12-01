@@ -16,8 +16,9 @@ const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 ## tiles swap. The ship, markers and actors stay.
 const FOREST_NODES := ["Level/Paths", "Level/Blockers", "Level/Pond", "Level/Shortcut", "Level/Detour",
 	"Level/ForestCamp", "Level/ForestRoute", "Level/Ores", "Level/Decor", "Level/Nest", "Level/Ground/Tiles"]
-const MOON_ENV := {"background": Color(0.07, 0.06, 0.08), "ambient": Color(0.62, 0.56, 0.42),
-	"ambient_energy": 0.34, "light": Color(0.95, 0.82, 0.55), "light_energy": 0.3}
+## Spore moon: grey-violet dust under a pale green-gold haze (night-world pass).
+const MOON_ENV := {"background": Color(0.08, 0.07, 0.1), "ambient": Color(0.6, 0.56, 0.66),
+	"ambient_energy": 0.4, "light": Color(0.85, 0.92, 0.6), "light_energy": 0.35}
 
 var host   # ForestLanding
 var moon: Node3D

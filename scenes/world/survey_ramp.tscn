@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/painted_forest/planks.png" id="1_c51fb"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/grating.png" id="1_c51fb"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_c51fb"]
 points = PackedVector3Array(-16.5, 2.4, 1, -16.5, 2.4, 3, -16.5, 0, 1, -16.5, 0, 3, -9.6, 0, 1, -9.6, 0, 3)
@@ -18,8 +18,8 @@ size = Vector3(7.3054776, 0.08, 2)
 size = Vector3(6.9, 3.6, 0.2)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x7aj1"]
-albedo_color = Color(0.62, 0.34, 0.17, 1)
-roughness = 0.85
+albedo_color = Color(0.42, 0.44, 0.52, 1)
+roughness = 0.55
 
 [sub_resource type="BoxMesh" id="BoxMesh_u3t0i"]
 material = SubResource("StandardMaterial3D_x7aj1")
@@ -43,51 +43,51 @@ roughness = 0.9
 material = SubResource("StandardMaterial3D_v8wsn")
 size = Vector3(0.5, 1.4, 2)
 
-[node name="SurveyRamp" type="Node3D" unique_id=1933788540]
+[node name="SurveyRamp" type="Node3D" unique_id=568393240]
 
-[node name="Ramp" type="StaticBody3D" parent="." unique_id=1882714596 groups=["world"]]
+[node name="Ramp" type="StaticBody3D" parent="." unique_id=919012846 groups=["world"]]
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ramp" unique_id=1050971154]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ramp" unique_id=1891877433]
 shape = SubResource("ConvexPolygonShape3D_c51fb")
 
-[node name="Surface" type="MeshInstance3D" parent="Ramp" unique_id=1778382075]
+[node name="Surface" type="MeshInstance3D" parent="Ramp" unique_id=170755964]
 transform = Transform3D(0.9444968, 0.32852063, 0, -0.32852063, 0.9444968, 0, 0, 0, 1, -13.05, 1.22, 2)
 mesh = SubResource("BoxMesh_oo2ik")
 
-[node name="WallNorth" type="StaticBody3D" parent="." unique_id=964173141 groups=["world"]]
+[node name="WallNorth" type="StaticBody3D" parent="." unique_id=971344583 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.05, 1.8, 0.9)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=1577940153]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=967349004]
 shape = SubResource("BoxShape3D_eqex7")
 
-[node name="WallNorthBar" type="MeshInstance3D" parent="." unique_id=1963625952]
+[node name="WallNorthBar" type="MeshInstance3D" parent="." unique_id=1029077722]
 transform = Transform3D(0.9444968, 0.32852063, 0, -0.32852063, 0.9444968, 0, 0, 0, 1, -13.05, 1.95, 0.9)
 mesh = SubResource("BoxMesh_u3t0i")
 
-[node name="WallSouth" type="StaticBody3D" parent="." unique_id=1996781292 groups=["world"]]
+[node name="WallSouth" type="StaticBody3D" parent="." unique_id=453303654 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.05, 1.8, 3.1)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallSouth" unique_id=1750178819]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallSouth" unique_id=712166303]
 shape = SubResource("BoxShape3D_gw86a")
 
-[node name="WallSouthBar" type="MeshInstance3D" parent="." unique_id=129607953]
+[node name="WallSouthBar" type="MeshInstance3D" parent="." unique_id=1684907884]
 transform = Transform3D(0.9444968, 0.32852063, 0, -0.32852063, 0.9444968, 0, 0, 0, 1, -13.05, 1.95, 3.1)
 mesh = SubResource("BoxMesh_6dvbt")
 
-[node name="Barrier" type="StaticBody3D" parent="." unique_id=1955441290 groups=["world"]]
+[node name="Barrier" type="StaticBody3D" parent="." unique_id=1216071942 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.2, 2.9, 2)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Barrier" unique_id=687908327]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Barrier" unique_id=889213927]
 shape = SubResource("BoxShape3D_xn5xv")
 
-[node name="Mesh" type="MeshInstance3D" parent="Barrier" unique_id=688727308]
+[node name="Mesh" type="MeshInstance3D" parent="Barrier" unique_id=1442906664]
 mesh = SubResource("BoxMesh_ih870")
 
-[node name="Sign" type="Label3D" parent="Barrier" unique_id=648221298]
+[node name="Sign" type="Label3D" parent="Barrier" unique_id=1844845416]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.2, 0)
 pixel_size = 0.0055
 billboard = 1
@@ -97,7 +97,7 @@ modulate = Color(1, 0.6, 0.45, 1)
 text = "BLOCKED · repair the survey station"
 font_size = 44
 
-[node name="RampSign" type="Label3D" parent="." unique_id=1685897125]
+[node name="RampSign" type="Label3D" parent="." unique_id=90013411]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.4, 1.4, 2)
 pixel_size = 0.0055
 billboard = 1
@@ -107,7 +107,7 @@ modulate = Color(0.7, 1, 0.7, 1)
 text = "RETURN RAMP"
 font_size = 44
 
-[node name="RampGlow" type="OmniLight3D" parent="." unique_id=538799844]
+[node name="RampGlow" type="OmniLight3D" parent="." unique_id=1645739927]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, 1.2, 2)
 light_color = Color(0.6, 1, 0.6, 1)
-light_energy = 0.36
+light_energy = 0.8

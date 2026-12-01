@@ -6,14 +6,14 @@ extends Node3D
 
 const PLAYER_ANIMS := ["player_idle", "player_walk", "player_dash", "player_shoot", "player_hit"]
 const LOOPING := [&"idle", &"walk"]
-const TEX_PLAYER_IDLE := preload("res://assets/sprites/starlit_1b/player_idle.png")
-const TEX_PLAYER_RUN := preload("res://assets/sprites/starlit_1b/player_run.png")
-const TEX_PLAYER_RUN_2 := preload("res://assets/sprites/starlit_1b/player_run_2.png")
-const TEX_PLAYER_DASH := preload("res://assets/sprites/starlit_1b/player_dash.png")
-const TEX_PLAYER_HIT := preload("res://assets/sprites/starlit_1b/player_hit.png")
-const TEX_PLAYER_MINE := preload("res://assets/sprites/starlit_1b/player_mine.png")
-const TEX_PLAYER_SHOOT := preload("res://assets/sprites/starlit_1b/player_shoot.png")
-const TEX_PLAYER_INTERACT := preload("res://assets/sprites/starlit_1b/player_interact.png")
+const TEX_PLAYER_IDLE := preload("res://assets/sprites/starlit_night/actors/player_idle.png")
+const TEX_PLAYER_RUN := preload("res://assets/sprites/starlit_night/actors/player_run.png")
+const TEX_PLAYER_RUN_2 := preload("res://assets/sprites/starlit_night/actors/player_run_2.png")
+const TEX_PLAYER_DASH := preload("res://assets/sprites/starlit_night/actors/player_dash.png")
+const TEX_PLAYER_HIT := preload("res://assets/sprites/starlit_night/actors/player_hit.png")
+const TEX_PLAYER_MINE := preload("res://assets/sprites/starlit_night/actors/player_mine.png")
+const TEX_PLAYER_SHOOT := preload("res://assets/sprites/starlit_night/actors/player_shoot.png")
+const TEX_PLAYER_INTERACT := preload("res://assets/sprites/starlit_night/actors/player_interact.png")
 const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
 

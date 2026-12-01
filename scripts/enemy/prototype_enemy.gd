@@ -13,10 +13,10 @@ signal downed
 enum State { IDLE, WALK, WINDUP, LUNGE, HIT, DOWN }
 const STATE_NAMES := ["idle", "walk", "windup", "lunge", "hit", "down"]
 const ENEMY_ANIMS := ["enemy_idle", "enemy_walk", "enemy_windup", "enemy_lunge", "enemy_hit", "enemy_down"]
-const TEX_BUG_IDLE := preload("res://assets/sprites/starlit_1b/bug_idle.png")
-const TEX_BUG_ATTACK := preload("res://assets/sprites/starlit_1b/bug_attack.png")
-const TEX_BUG_HIT := preload("res://assets/sprites/starlit_1b/bug_hit.png")
-const TEX_BUG_DOWN := preload("res://assets/sprites/starlit_1b/bug_down.png")
+const TEX_BUG_IDLE := preload("res://assets/sprites/starlit_night/actors/bug_idle.png")
+const TEX_BUG_ATTACK := preload("res://assets/sprites/starlit_night/actors/bug_attack.png")
+const TEX_BUG_HIT := preload("res://assets/sprites/starlit_night/actors/bug_hit.png")
+const TEX_BUG_DOWN := preload("res://assets/sprites/starlit_night/actors/bug_down.png")
 const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
 
 @export var max_hp := 5

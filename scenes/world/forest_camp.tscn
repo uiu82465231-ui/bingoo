@@ -3,7 +3,10 @@
 [ext_resource type="Script" path="res://scripts/forest/interactable.gd" id="1"]
 
 [sub_resource type="StandardMaterial3D" id="GateMat"]
-albedo_color = Color(0.9,0.48,0.11, 1)
+albedo_color = Color(0.24,0.16,0.2, 1)
+emission_enabled = true
+emission = Color(1,0.55,0.18, 1)
+emission_energy_multiplier = 0.18
 
 [sub_resource type="BoxMesh" id="GateMesh"]
 size = Vector3(4,1.9,0.6)
@@ -13,7 +16,7 @@ material = SubResource("GateMat")
 size = Vector3(4,1.9,0.6)
 
 [sub_resource type="StandardMaterial3D" id="LeftWallMat"]
-albedo_color = Color(0.3,0.37,0.48, 1)
+albedo_color = Color(0.17,0.14,0.24, 1)
 
 [sub_resource type="BoxMesh" id="LeftWallMesh"]
 size = Vector3(3,1.8,0.8)
@@ -23,7 +26,7 @@ material = SubResource("LeftWallMat")
 size = Vector3(3,1.8,0.8)
 
 [sub_resource type="StandardMaterial3D" id="RightWallMat"]
-albedo_color = Color(0.3,0.37,0.48, 1)
+albedo_color = Color(0.17,0.14,0.24, 1)
 
 [sub_resource type="BoxMesh" id="RightWallMesh"]
 size = Vector3(3,1.8,0.8)
@@ -33,7 +36,7 @@ material = SubResource("RightWallMat")
 size = Vector3(3,1.8,0.8)
 
 [sub_resource type="StandardMaterial3D" id="GeneratorMat"]
-albedo_color = Color(0.92,0.6,0.17, 1)
+albedo_color = Color(0.16,0.14,0.22, 1)
 
 [sub_resource type="BoxMesh" id="GeneratorMesh"]
 size = Vector3(0.9,1,0.9)
@@ -43,7 +46,7 @@ material = SubResource("GeneratorMat")
 size = Vector3(0.9,1,0.9)
 
 [sub_resource type="StandardMaterial3D" id="TraderMat"]
-albedo_color = Color(0.23,0.76,0.64, 1)
+albedo_color = Color(0.16,0.14,0.22, 1)
 
 [sub_resource type="BoxMesh" id="TraderMesh"]
 size = Vector3(0.9,1,0.9)
@@ -53,7 +56,7 @@ material = SubResource("TraderMat")
 size = Vector3(0.9,1,0.9)
 
 [sub_resource type="StandardMaterial3D" id="CacheMat"]
-albedo_color = Color(0.81,0.27,0.33, 1)
+albedo_color = Color(0.16,0.14,0.22, 1)
 
 [sub_resource type="BoxMesh" id="CacheMesh"]
 size = Vector3(0.9,1,0.9)

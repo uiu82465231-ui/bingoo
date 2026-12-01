@@ -9,10 +9,10 @@ extends Node3D
 ## Visual bobbing uses SpriteMotion (BOB_FLOAT) on the visual child node.
 
 const FLOAT_FRAMES := [
-	preload("res://assets/sprites/polish_1b/lumen-pod/float_01.png"),
-	preload("res://assets/sprites/polish_1b/lumen-pod/float_02.png"),
-	preload("res://assets/sprites/polish_1b/lumen-pod/float_03.png"),
-	preload("res://assets/sprites/polish_1b/lumen-pod/float_04.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/float_01.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/float_02.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/float_03.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/float_04.png"),
 ]
 const FLOAT_OFFSETS := [
 	Vector2(-17.0, 22.0),
@@ -21,10 +21,10 @@ const FLOAT_OFFSETS := [
 	Vector2(8.0, 21.0),
 ]
 const FOLLOW_FRAMES := [
-	preload("res://assets/sprites/polish_1b/lumen-pod/follow_01.png"),
-	preload("res://assets/sprites/polish_1b/lumen-pod/follow_02.png"),
-	preload("res://assets/sprites/polish_1b/lumen-pod/follow_03.png"),
-	preload("res://assets/sprites/polish_1b/lumen-pod/follow_04.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/follow_01.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/follow_02.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/follow_03.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/follow_04.png"),
 ]
 const FOLLOW_OFFSETS := [
 	Vector2(-18.0, -6.0),
@@ -33,10 +33,10 @@ const FOLLOW_OFFSETS := [
 	Vector2(-4.0, 9.0),
 ]
 const WORK_FRAMES := [
-	preload("res://assets/sprites/polish_1b/lumen-pod/work_01.png"),
-	preload("res://assets/sprites/polish_1b/lumen-pod/work_02.png"),
-	preload("res://assets/sprites/polish_1b/lumen-pod/work_03.png"),
-	preload("res://assets/sprites/polish_1b/lumen-pod/work_04.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/work_01.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/work_02.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/work_03.png"),
+	preload("res://assets/sprites/starlit_night/actors/lumen-pod/work_04.png"),
 ]
 const WORK_OFFSETS := [
 	Vector2(-15.0, 3.0),

@@ -34,6 +34,16 @@ extends Node3D
 @export var shaded := true
 @export var cast_shadow := true
 @export var custom_pivot_px := Vector2(-1.0, -1.0)
+## Night art: bright parts of the prop (same size/pivot as the texture),
+## drawn unshaded on top, so glows stay lit while the body takes scene and
+## flashlight light.
+@export var glow_texture: Texture2D:
+	set(v):
+		glow_texture = v
+		_rebuild()
+@export var glow_strength := 1.0
+
+var glow: Sprite3D
 
 var sprite: Sprite3D
 
@@ -77,3 +87,32 @@ func _rebuild() -> void:
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Same 45° compensation as the characters (camera pitch is fixed in 1B).
 	sprite.scale = Vector3(1.0, 1.0 / cos(deg_to_rad(45.0)), 1.0) if upright else Vector3.ONE
+	_rebuild_glow()
+
+
+func _rebuild_glow() -> void:
+	if glow == null:
+		glow = get_node_or_null("Glow") as Sprite3D
+	if glow_texture == null:
+		if glow:
+			glow.visible = false
+		return
+	if glow == null:
+		glow = Sprite3D.new()
+		glow.name = "Glow"
+		add_child(glow)   # not owned: rebuilt at runtime, never saved
+	glow.visible = true
+	glow.texture = glow_texture
+	glow.offset = sprite.offset
+	glow.pixel_size = sprite.pixel_size
+	glow.billboard = sprite.billboard
+	glow.texture_filter = sprite.texture_filter
+	glow.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	glow.shaded = false
+	glow.double_sided = true
+	glow.flip_h = flip
+	glow.modulate = Color(glow_strength, glow_strength, glow_strength, 1.0)
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.render_priority = 1
+	glow.scale = sprite.scale
+	glow.position = Vector3(0, 0, 0.002)

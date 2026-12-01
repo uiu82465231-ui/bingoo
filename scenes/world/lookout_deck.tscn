@@ -1,30 +1,24 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/painted_forest/grass_tuft.png" id="3_0blds"]
-[ext_resource type="Texture2D" path="res://assets/sprites/painted_forest/grass_tall.png" id="4_n6a8y"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/plant_fibers.png" id="3_naioe"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/plant_fibers_glow.png" id="4_drslx"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/survey_antenna.png" id="5_h0kvf"]
 [ext_resource type="Script" path="res://scripts/forest/forest_prop.gd" id="5_r05xy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/survey_antenna_glow.png" id="6_83gxj"]
 [ext_resource type="Script" path="res://scripts/forest/interactable.gd" id="18_tucth"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_0blds"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_naioe"]
 size = Vector3(3.5, 1, 0.2)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_n6a8y"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_drslx"]
 size = Vector3(0.2, 1, 3.5)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_naioe"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_h0kvf"]
 size = Vector3(0.2, 1, 3.5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x7aj1"]
-albedo_color = Color(0.62, 0.34, 0.17, 1)
-roughness = 0.85
-
-[sub_resource type="BoxMesh" id="BoxMesh_drslx"]
-material = SubResource("StandardMaterial3D_x7aj1")
-size = Vector3(0.12, 0.6, 0.12)
-
-[sub_resource type="BoxMesh" id="BoxMesh_h0kvf"]
-material = SubResource("StandardMaterial3D_x7aj1")
-size = Vector3(0.12, 0.6, 0.12)
+albedo_color = Color(0.42, 0.44, 0.52, 1)
+roughness = 0.55
 
 [sub_resource type="BoxMesh" id="BoxMesh_83gxj"]
 material = SubResource("StandardMaterial3D_x7aj1")
@@ -56,38 +50,61 @@ size = Vector3(0.12, 0.6, 0.12)
 
 [sub_resource type="BoxMesh" id="BoxMesh_7tudp"]
 material = SubResource("StandardMaterial3D_x7aj1")
-size = Vector3(0.07, 0.07, 3)
+size = Vector3(0.12, 0.6, 0.12)
 
 [sub_resource type="BoxMesh" id="BoxMesh_xdm75"]
 material = SubResource("StandardMaterial3D_x7aj1")
+size = Vector3(0.12, 0.6, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rk2ym"]
+material = SubResource("StandardMaterial3D_x7aj1")
+size = Vector3(0.07, 0.07, 3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4mq7i"]
+material = SubResource("StandardMaterial3D_x7aj1")
 size = Vector3(0.07, 0.07, 1.05)
 
-[node name="LookoutDeck" type="Node3D" unique_id=1453753247]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xw82b"]
+albedo_color = Color(1, 0.66, 0.25, 1)
+roughness = 0.5
+emission_enabled = true
+emission = Color(1, 0.6, 0.2, 1)
+emission_energy_multiplier = 1.2
 
-[node name="DeckRails" type="Node3D" parent="." unique_id=2094865057]
+[sub_resource type="BoxMesh" id="BoxMesh_4muxf"]
+material = SubResource("StandardMaterial3D_xw82b")
+size = Vector3(0.16, 0.08, 0.16)
 
-[node name="South" type="StaticBody3D" parent="DeckRails" unique_id=1368754133 groups=["world"]]
+[sub_resource type="BoxMesh" id="BoxMesh_molkn"]
+material = SubResource("StandardMaterial3D_xw82b")
+size = Vector3(0.16, 0.08, 0.16)
+
+[node name="LookoutDeck" type="Node3D" unique_id=29896830]
+
+[node name="DeckRails" type="Node3D" parent="." unique_id=743019746]
+
+[node name="South" type="StaticBody3D" parent="DeckRails" unique_id=295604846 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.25, 2.9, 7.9)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="DeckRails/South" unique_id=923188351]
-shape = SubResource("BoxShape3D_0blds")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DeckRails/South" unique_id=1718146125]
+shape = SubResource("BoxShape3D_naioe")
 
-[node name="West" type="StaticBody3D" parent="DeckRails" unique_id=907055326 groups=["world"]]
+[node name="West" type="StaticBody3D" parent="DeckRails" unique_id=2124910814 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.9, 2.9, 6.25)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="DeckRails/West" unique_id=1425164655]
-shape = SubResource("BoxShape3D_n6a8y")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DeckRails/West" unique_id=2132702589]
+shape = SubResource("BoxShape3D_drslx")
 
-[node name="East" type="StaticBody3D" parent="DeckRails" unique_id=1637611413 groups=["world"]]
+[node name="East" type="StaticBody3D" parent="DeckRails" unique_id=923826961 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 2.9, 6.25)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="DeckRails/East" unique_id=1406524911]
-shape = SubResource("BoxShape3D_naioe")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DeckRails/East" unique_id=1834230490]
+shape = SubResource("BoxShape3D_h0kvf")
 
-[node name="LadderTop" type="Node3D" parent="." unique_id=80130989]
+[node name="LadderTop" type="Node3D" parent="." unique_id=1806115293]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.25, 2.4, 6.3)
 script = ExtResource("18_tucth")
 kind = "route_ladder"
@@ -95,27 +112,27 @@ target_id = "route_ladder_top"
 prompt = "Climb down"
 range_m = 1.0
 
-[node name="Camp" type="Node3D" parent="." unique_id=1915512722]
+[node name="Camp" type="Node3D" parent="." unique_id=42719748]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.7, 2.4, 5.7)
 
-[node name="Crate" type="Node3D" parent="Camp" unique_id=1242404659]
+[node name="Crate" type="Node3D" parent="Camp" unique_id=1401923382]
 script = ExtResource("5_r05xy")
 asset_key = "forest/drop_crate"
 pixel_size = 0.0026
 
-[node name="Lantern" type="Node3D" parent="Camp" unique_id=1195933622]
+[node name="Lantern" type="Node3D" parent="Camp" unique_id=265867071]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0, 1.4)
 script = ExtResource("5_r05xy")
 asset_key = "set/route_lantern"
 pixel_size = 0.0026
 
-[node name="Glow" type="OmniLight3D" parent="Camp" unique_id=471330095]
+[node name="Glow" type="OmniLight3D" parent="Camp" unique_id=1204203208]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 1, 0.6)
 light_color = Color(1, 0.7, 0.35, 1)
-light_energy = 0.405
+light_energy = 0.9
 omni_range = 4.0
 
-[node name="Use" type="Node3D" parent="Camp" unique_id=2029433985]
+[node name="Use" type="Node3D" parent="Camp" unique_id=1472135767]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 0.75)
 script = ExtResource("18_tucth")
 kind = "route_camp"
@@ -123,7 +140,7 @@ target_id = "route_camp"
 prompt = "Lookout camp"
 range_m = 1.5
 
-[node name="Sign" type="Label3D" parent="Camp" unique_id=234505348]
+[node name="Sign" type="Label3D" parent="Camp" unique_id=2004140260]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 pixel_size = 0.0055
 billboard = 1
@@ -133,87 +150,100 @@ modulate = Color(1, 0.75, 0.45, 1)
 text = "LOOKOUT CAMP"
 font_size = 44
 
-[node name="DeckFence" type="Node3D" parent="." unique_id=155990022]
+[node name="DeckFence" type="Node3D" parent="." unique_id=486352793]
 
-[node name="Post0" type="Node3D" parent="DeckFence" unique_id=1311084981]
+[node name="Post0" type="Node3D" parent="DeckFence" unique_id=1159313883]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.85, 2.7, 7.9)
 
-[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post0" unique_id=280913736]
-mesh = SubResource("BoxMesh_drslx")
-
-[node name="Post1" type="Node3D" parent="DeckFence" unique_id=1117473148]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.95, 2.7, 7.9)
-
-[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post1" unique_id=1916452825]
-mesh = SubResource("BoxMesh_h0kvf")
-
-[node name="Post2" type="Node3D" parent="DeckFence" unique_id=376310451]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.05, 2.7, 7.9)
-
-[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post2" unique_id=668029858]
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post0" unique_id=1437000065]
 mesh = SubResource("BoxMesh_83gxj")
 
-[node name="Post3" type="Node3D" parent="DeckFence" unique_id=2016467936]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.15, 2.7, 7.9)
+[node name="Post1" type="Node3D" parent="DeckFence" unique_id=2070199257]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.95, 2.7, 7.9)
 
-[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post3" unique_id=564026815]
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post1" unique_id=1115151927]
 mesh = SubResource("BoxMesh_cbqqg")
 
-[node name="Post4" type="Node3D" parent="DeckFence" unique_id=855337515]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.62, 2.7, 7.9)
+[node name="Post2" type="Node3D" parent="DeckFence" unique_id=1571691255]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.05, 2.7, 7.9)
 
-[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post4" unique_id=226526251]
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post2" unique_id=797343753]
 mesh = SubResource("BoxMesh_nuyg4")
 
-[node name="Post5" type="Node3D" parent="DeckFence" unique_id=870836261]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.88, 2.7, 6.9)
+[node name="Post3" type="Node3D" parent="DeckFence" unique_id=1220837033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.15, 2.7, 7.9)
 
-[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post5" unique_id=1267405665]
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post3" unique_id=565937111]
 mesh = SubResource("BoxMesh_2a8im")
 
-[node name="Post6" type="Node3D" parent="DeckFence" unique_id=268577662]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.88, 2.7, 5.8)
+[node name="Post4" type="Node3D" parent="DeckFence" unique_id=921225335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.62, 2.7, 7.9)
 
-[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post6" unique_id=1346019137]
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post4" unique_id=634538423]
 mesh = SubResource("BoxMesh_5kssu")
 
-[node name="Post7" type="Node3D" parent="DeckFence" unique_id=1773424854]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.62, 2.7, 5.75)
+[node name="Post5" type="Node3D" parent="DeckFence" unique_id=1368609946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.88, 2.7, 6.9)
 
-[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post7" unique_id=931470376]
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post5" unique_id=1179154091]
 mesh = SubResource("BoxMesh_ktpa5")
 
-[node name="Post8" type="Node3D" parent="DeckFence" unique_id=992847148]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.62, 2.7, 6.85)
+[node name="Post6" type="Node3D" parent="DeckFence" unique_id=2009302878]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.88, 2.7, 5.8)
 
-[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post8" unique_id=743383553]
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post6" unique_id=1614244138]
 mesh = SubResource("BoxMesh_0jfon")
 
-[node name="RailWest" type="Node3D" parent="DeckFence" unique_id=1000553889]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.88, 2.85, 6.4)
+[node name="Post7" type="Node3D" parent="DeckFence" unique_id=87470162]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.62, 2.7, 5.75)
 
-[node name="Mesh" type="MeshInstance3D" parent="DeckFence/RailWest" unique_id=1069413449]
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post7" unique_id=1827474163]
 mesh = SubResource("BoxMesh_7tudp")
 
-[node name="RailEastSouth" type="Node3D" parent="DeckFence" unique_id=1071227447]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.62, 2.85, 7.38)
+[node name="Post8" type="Node3D" parent="DeckFence" unique_id=1102225443]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.62, 2.7, 6.85)
 
-[node name="Mesh" type="MeshInstance3D" parent="DeckFence/RailEastSouth" unique_id=326391950]
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/Post8" unique_id=1203851173]
 mesh = SubResource("BoxMesh_xdm75")
 
-[node name="GrassBackL" type="Node3D" parent="DeckFence" unique_id=667487357]
+[node name="RailWest" type="Node3D" parent="DeckFence" unique_id=1219023232]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.88, 2.85, 6.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/RailWest" unique_id=1286063688]
+mesh = SubResource("BoxMesh_rk2ym")
+
+[node name="RailEastSouth" type="Node3D" parent="DeckFence" unique_id=662396178]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.62, 2.85, 7.38)
+
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/RailEastSouth" unique_id=599002132]
+mesh = SubResource("BoxMesh_4mq7i")
+
+[node name="GrassBackL" type="Node3D" parent="DeckFence" unique_id=1036569580]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 2.4, 4.75)
 script = ExtResource("5_r05xy")
-pixel_size = 0.0015467960838455727
-custom_texture = ExtResource("3_0blds")
+pixel_size = 0.0020797258270192575
+custom_texture = ExtResource("3_naioe")
 smooth_alpha = true
-custom_pivot_px = Vector2(230.5, 150)
+custom_pivot_px = Vector2(132, 115)
+glow_texture = ExtResource("4_drslx")
 
-[node name="GrassBackR" type="Node3D" parent="DeckFence" unique_id=736151010]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 2.4, 4.75)
+[node name="Antenna" type="Node3D" parent="DeckFence" unique_id=1867965859]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.7, 2.4, 5)
 script = ExtResource("5_r05xy")
-pixel_size = 0.00145795212615783
-flip = true
-custom_texture = ExtResource("4_n6a8y")
+pixel_size = 0.005841316888062785
+custom_texture = ExtResource("5_h0kvf")
 smooth_alpha = true
-custom_pivot_px = Vector2(220.5, 184)
+custom_pivot_px = Vector2(37, 226)
+glow_texture = ExtResource("6_83gxj")
+
+[node name="LadderCap" type="Node3D" parent="DeckFence" unique_id=1461137813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.62, 3.04, 5.75)
+
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/LadderCap" unique_id=1068300078]
+mesh = SubResource("BoxMesh_4muxf")
+
+[node name="@Node3D@87" type="Node3D" parent="DeckFence" unique_id=1473821423]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.62, 3.04, 6.85)
+
+[node name="Mesh" type="MeshInstance3D" parent="DeckFence/@Node3D@87" unique_id=1875006547]
+mesh = SubResource("BoxMesh_molkn")

@@ -50,9 +50,17 @@ const ShipVisual := preload("res://scripts/forest/ship_visual_builder.gd")
 const SpriteMotionScript := preload("res://scripts/forest/sprite_motion.gd")
 const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
 
-## Painted-forest pass: scale for every authored point light (night glows).
-const DAY_GLOW := 0.45
-const PAINTED := "res://assets/sprites/painted_forest/"
+## Night-world art pass: scale for every authored point light.
+const GLOW_SCALE := 1.0
+## Night props painted by tools/art/paint_kit.py (+ *_glow.png overlays).
+const PAINTED := "res://assets/sprites/starlit_night/"
+## Layout keys used by the glade list / repaint table -> night prop.
+const NIGHT_KEY := {
+	"pine_tall": "tree_crescent_a", "oak_amber": "tree_crescent_b", "pine_small": "tree_crescent_c",
+	"bush_round": "plant_fins", "fern_clump": "plant_cups", "grass_tuft": "plant_fibers",
+	"grass_tall": "plant_fibers", "clover_patch": "plant_fibers", "boulder_mossy": "rock_basalt_tall",
+	"boulder_pair": "rock_basalt_low", "lantern_plant": "plant_cups",
+}
 ## Draw order of the flat transparent layers (sprites and the explorer are 0):
 ## trails/banks, then water, then decals (ripples, stepping stones) on top.
 const FLOOR_PRIORITY := -3
@@ -85,6 +93,7 @@ func _initialize() -> void:
 	_lookout_survey(level)
 	_rover_quarry(level)
 	_paint_zone(level)
+	_camp_art(level)
 	_markers()
 	_actors()
 	_own(scene_root, scene_root)
@@ -135,16 +144,21 @@ func _materials() -> void:
 	# and streamed chunks). Shapes and colliders are unchanged.
 	var g := ShaderMaterial.new()
 	g.shader = load("res://shaders/painted_ground.gdshader")
+	# Night world: blue-black basalt grit with dusk-violet washes.
+	g.set_shader_parameter("olive", Color(0.15, 0.16, 0.22))
+	g.set_shader_parameter("mustard", Color(0.2, 0.18, 0.26))
+	g.set_shader_parameter("shade", Color(0.09, 0.1, 0.15))
+	g.set_shader_parameter("stroke_light", Color(0.27, 0.3, 0.36))
 	mats.ground = g
 	var path := ShaderMaterial.new()
 	path.shader = load("res://shaders/forest_path_blend.gdshader")
-	path.set_shader_parameter("color_a", Color(0.47, 0.34, 0.25))
-	path.set_shader_parameter("color_b", Color(0.57, 0.43, 0.31))
-	path.set_shader_parameter("moss", Color(0.45, 0.45, 0.26))
+	path.set_shader_parameter("color_a", Color(0.34, 0.31, 0.39))
+	path.set_shader_parameter("color_b", Color(0.43, 0.39, 0.48))
+	path.set_shader_parameter("moss", Color(0.24, 0.3, 0.34))
 	path.set_shader_parameter("scale", 0.9)
 	path.set_shader_parameter("edge_wobble", 1.9)
 	path.set_shader_parameter("bite", 0.06)
-	path.set_shader_parameter("edge_tint", Color(0.55, 0.52, 0.28))
+	path.set_shader_parameter("edge_tint", Color(0.2, 0.2, 0.32))
 	path.set_shader_parameter("edge_tint_amount", 0.6)
 	# Flat see-through ground layers draw before every upright sprite: they
 	# write no depth, so at priority 0 a trail sorted after the explorer
@@ -152,26 +166,31 @@ func _materials() -> void:
 	path.render_priority = FLOOR_PRIORITY
 	mats.path = path
 	mats.rock = _sandstone(1.4)
-	mats.moss = _std(Color(0.25, 0.32, 0.19), Color(0, 0, 0), 0.0, 1.0)
+	mats.moss = _std(Color(0.12, 0.11, 0.19), Color(0, 0, 0), 0.0, 1.0)
 	mats.hull = ShipVisual.make_hull_material(true)
 	mats.deck = ShipVisual.make_deck_material()
 	mats.amber = _std(Color(1.0, 0.6, 0.15), Color(1.0, 0.55, 0.12), 2.0)
 	mats.ramp = ShipVisual.make_ramp_material()
 	mats.mint = _std(Color(0.4, 1.0, 0.8), Color(0.35, 1.0, 0.75), 2.5)
 	mats.lever = _std(Color(0.3, 0.22, 0.14))
-	mats.wood = _std(Color(0.62, 0.34, 0.17), Color(0, 0, 0), 0.0, 0.85)
-	mats.wood_light = _std(Color(0.86, 0.5, 0.22), Color(0.9, 0.5, 0.2), 0.25, 0.8)
-	mats.river_bed = _std(Color(0.24, 0.33, 0.28), Color(0, 0, 0), 0.0, 1.0)
+	# Survey kit metal (ladder, rails, posts) with amber-lit rungs/caps.
+	mats.wood = _std(Color(0.42, 0.44, 0.52), Color(0, 0, 0), 0.0, 0.55)
+	mats.wood_light = _std(Color(1.0, 0.66, 0.25), Color(1.0, 0.6, 0.2), 1.2, 0.5)
+	mats.river_bed = _std(Color(0.08, 0.16, 0.17), Color(0, 0, 0), 0.0, 1.0)
 	var w := ShaderMaterial.new()
 	w.shader = load("res://shaders/pond_water.gdshader")
-	w.set_shader_parameter("deep_color", Color(0.17, 0.42, 0.40, 0.94))
-	w.set_shader_parameter("shallow_color", Color(0.43, 0.68, 0.59, 0.9))
-	w.set_shader_parameter("glow_rim_color", Color(0.36, 0.38, 0.30, 1.0))
+	w.set_shader_parameter("deep_color", Color(0.02, 0.11, 0.13, 0.94))
+	w.set_shader_parameter("shallow_color", Color(0.06, 0.24, 0.23, 0.9))
+	w.set_shader_parameter("glow_rim_color", Color(0.12, 0.38, 0.34, 1.0))
 	w.render_priority = WATER_PRIORITY
 	mats.water = w
 	var rw := ShaderMaterial.new()
 	rw.shader = load("res://shaders/river_water.gdshader")
 	rw.set_shader_parameter("bank_x", Vector2(RIVER.position.x, RIVER.end.x))
+	rw.set_shader_parameter("deep", Color(0.03, 0.18, 0.19))
+	rw.set_shader_parameter("shallow", Color(0.1, 0.38, 0.34))
+	rw.set_shader_parameter("foam", Color(0.55, 0.92, 0.82))
+	rw.set_shader_parameter("pebble", Color(0.12, 0.16, 0.26))
 	rw.render_priority = WATER_PRIORITY
 	mats.river = rw
 
@@ -183,26 +202,26 @@ func _bank_material() -> ShaderMaterial:
 		return mats.bank
 	var bank := ShaderMaterial.new()
 	bank.shader = load("res://shaders/forest_path_blend.gdshader")
-	bank.set_shader_parameter("color_a", Color(0.58, 0.49, 0.36))
-	bank.set_shader_parameter("color_b", Color(0.67, 0.58, 0.43))
-	bank.set_shader_parameter("moss", Color(0.50, 0.50, 0.27))
+	bank.set_shader_parameter("color_a", Color(0.25, 0.27, 0.38))
+	bank.set_shader_parameter("color_b", Color(0.33, 0.35, 0.47))
+	bank.set_shader_parameter("moss", Color(0.18, 0.33, 0.36))
 	bank.set_shader_parameter("scale", 1.3)
 	bank.set_shader_parameter("edge_wobble", 1.6)
 	bank.set_shader_parameter("bite", 0.05)
-	bank.set_shader_parameter("edge_tint", Color(0.55, 0.53, 0.29))
+	bank.set_shader_parameter("edge_tint", Color(0.17, 0.18, 0.29))
 	bank.set_shader_parameter("edge_tint_amount", 0.5)
 	bank.render_priority = FLOOR_PRIORITY
 	mats.bank = bank
 	return bank
 
 
-## Wooden boardwalk planks (survey return ramp). Box UV: the planks run
-## across the ramp so it reads as a walkway, not a ship ramp.
+## Survey-kit metal grating (return ramp), slats across the ramp with an
+## amber edge strip (grating.png from tools/art/paint_kit.py).
 func _planks() -> StandardMaterial3D:
 	if mats.has("planks"):
 		return mats.planks
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(PAINTED + "planks.png")
+	m.albedo_texture = load(PAINTED + "grating.png")
 	m.uv1_scale = Vector3(6.0, 1.0, 1.0)
 	m.roughness = 0.9
 	mats.planks = m
@@ -216,6 +235,11 @@ func _sandstone(top_y: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/sandstone.gdshader")
 	m.set_shader_parameter("top_y", top_y)
+	# Night: stacked blue-black slabs, a glowing lichen band under the lip.
+	m.set_shader_parameter("sand", Color(0.27, 0.27, 0.42))
+	m.set_shader_parameter("sand_dark", Color(0.12, 0.12, 0.22))
+	m.set_shader_parameter("moss", Color(0.18, 0.42, 0.42))
+	m.set_shader_parameter("top_color", Color(0.22, 0.2, 0.34))
 	m.set_shader_parameter("moss_band", clampf(top_y * 0.16, 0.22, 0.42))
 	mats[key] = m
 	return m
@@ -226,24 +250,24 @@ func _environment() -> void:
 	we.name = "WorldEnvironment"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.33, 0.38, 0.25)
+	env.background_color = Color(0.05, 0.05, 0.11)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	# Painted-forest pass: soft warm daylight. Ambient is a muted green so
-	# shadows read green-grey rather than black.
-	env.ambient_light_color = Color(0.60, 0.66, 0.54)
-	env.ambient_light_energy = 0.48
+	# Night-world pass: deep indigo ambient, violet-blue moonlight. Values are
+	# set so the path, water and banks still read with the flashlight off.
+	env.ambient_light_color = Color(0.46, 0.47, 0.70)
+	env.ambient_light_energy = 0.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	scene_root.add_child(we)
 	# Node name kept ("Moon"): Phase2BController swaps its colour per planet.
 	var moon := DirectionalLight3D.new()
 	moon.name = "Moon"
-	moon.rotation = Vector3(deg_to_rad(-52), deg_to_rad(-38), 0)
-	moon.light_color = Color(1.0, 0.9, 0.76)
-	moon.light_energy = 0.66
+	moon.rotation = Vector3(deg_to_rad(-55), deg_to_rad(-30), 0)
+	moon.light_color = Color(0.66, 0.66, 1.0)
+	moon.light_energy = 0.55
 	moon.shadow_enabled = true
-	moon.shadow_opacity = 0.55
-	moon.shadow_blur = 1.6
+	moon.shadow_opacity = 0.75
+	moon.shadow_blur = 1.4
 	moon.directional_shadow_max_distance = 60.0
 	moon.position = Vector3(0, 12, 0)
 	scene_root.add_child(moon)
@@ -305,11 +329,12 @@ func _sprite_prop(parent: Node, n: String, tex_path: String, pos: Vector3, ps: f
 	return p
 
 
-## Painted-forest prop (assets/sprites/painted_forest, sliced by
-## tools/art/slice_painted_atlas.py). `height_m` is the on-screen height in
+## Night-world prop (assets/sprites/starlit_night, painted by
+## tools/art/paint_kit.py; old layout keys map through NIGHT_KEY). `height_m` is the on-screen height in
 ## metres; the pivot is the measured ground contact. Visual only, like every
 ## ForestProp: colliders stay authored separately.
 func _painted(parent: Node, n: String, key: String, pos: Vector3, height_m: float, flip := false, sway := 0.0, phase := 0.0) -> ForestProp:
+	key = NIGHT_KEY.get(key, key)
 	var info := _pivots_for(key)
 	var ps := height_m / (float(info.size[1]) * (1.0 / cos(deg_to_rad(45.0))))
 	var holder := parent
@@ -319,15 +344,28 @@ func _painted(parent: Node, n: String, key: String, pos: Vector3, height_m: floa
 		at = Vector3.ZERO
 	var p := _sprite_prop(holder, "Prop" if sway > 0.0 else n, PAINTED + key + ".png", at, ps, flip, true,
 		Vector2(info.pivot[0], info.pivot[1]))
+	_night_glow(p, key)
 	return p
+
+
+func _night_glow(p: ForestProp, key: String) -> void:
+	if _pivots_for(key).get("glow", false):
+		p.glow_texture = load(PAINTED + key + "_glow.png")
 
 
 ## Cyan ore points use the painted crystal outcrop (same on-screen width as
 ## the old ore_cyan.png at `old_ps`). The node stays named "Prop" (OreNode tints it).
 func _cyan_ore_sprite(ore: Node, old_ps: float) -> ForestProp:
-	var info := _pivots_for("crystal_outcrop")
-	return _sprite_prop(ore, "Prop", PAINTED + "crystal_outcrop.png", Vector3(0, 0, -0.1), old_ps * 392.0 / float(info.size[0]),
+	return _ore_sprite(ore, "ore_cyan_crystal", old_ps * 392.0 * 0.9)
+
+
+## Ore/crystal sprite of a given on-screen width (m); node stays "Prop".
+func _ore_sprite(ore: Node, key: String, width_m: float) -> ForestProp:
+	var info := _pivots_for(key)
+	var p := _sprite_prop(ore, "Prop", PAINTED + key + ".png", Vector3(0, 0, -0.1), width_m / float(info.size[0]),
 		false, true, Vector2(info.pivot[0], info.pivot[1]))
+	_night_glow(p, key)
+	return p
 
 
 func _motion_wrap(parent: Node, n: String, pos: Vector3, mode: int, amplitude: float, speed: float, phase := 0.0) -> Node3D:
@@ -346,7 +384,7 @@ func _omni(parent: Node, n: String, pos: Vector3, color: Color, energy: float, r
 	l.position = pos
 	l.light_color = color
 	# Painted-forest pass: daylight scene, so authored night glows are halved.
-	l.light_energy = energy * DAY_GLOW
+	l.light_energy = energy * GLOW_SCALE
 	l.omni_range = rng
 	l.shadow_enabled = shadow
 	parent.add_child(l)
@@ -879,7 +917,7 @@ func _ores(level: Node) -> void:
 		ores.add_child(n)
 		var violet: bool = o[1] == "ore_violet"
 		if violet:
-			_sprite_prop(n, "Prop", "res://assets/sprites/starlit_1b/ore_violet.png", Vector3(0, 0, -0.1), 0.0026)
+			_ore_sprite(n, "ore_violet_spikes", 1.05)
 		else:
 			_cyan_ore_sprite(n, 0.0025)
 		_shadow(n, Vector3(0, 0, -0.1), 0.65, 0.45)
@@ -1167,7 +1205,8 @@ func _phase2a(level: Node) -> void:
 	var tm := TorusMesh.new()
 	tm.inner_radius = 1.0
 	tm.outer_radius = 1.6
-	tm.material = _std(Color(0.28, 0.18, 0.12))
+	# Night pass: chitin rim (violet-black) and spines instead of twigs.
+	tm.material = _std(Color(0.2, 0.13, 0.26), Color(0.55, 0.15, 0.3), 0.25)
 	ring.mesh = tm
 	ring.scale = Vector3(1, 0.45, 1)
 	ring.position = Vector3(0, 0.12, 0)
@@ -1179,7 +1218,7 @@ func _phase2a(level: Node) -> void:
 		cm.top_radius = 0.0
 		cm.bottom_radius = 0.07
 		cm.height = 0.9
-		cm.material = _std(Color(0.36, 0.22, 0.14))
+		cm.material = _std(Color(0.33, 0.22, 0.42))
 		twig.mesh = cm
 		var a := TAU * i / 10.0
 		twig.position = Vector3(cos(a) * 1.35, 0.35, sin(a) * 1.35)
@@ -1278,9 +1317,10 @@ func _spore_moon() -> void:
 	moon.process_mode = Node.PROCESS_MODE_DISABLED
 	var g := ShaderMaterial.new()
 	g.shader = load("res://shaders/forest_ground.gdshader")
-	g.set_shader_parameter("soil_color", Color(0.16, 0.12, 0.17))
-	g.set_shader_parameter("moss_color", Color(0.17, 0.16, 0.08))
-	g.set_shader_parameter("accent_glow", Color(0.24, 0.21, 0.06))
+	# Night pass: grey-violet dust, faint spore-green veins.
+	g.set_shader_parameter("soil_color", Color(0.3, 0.27, 0.33))
+	g.set_shader_parameter("moss_color", Color(0.22, 0.2, 0.26))
+	g.set_shader_parameter("accent_glow", Color(0.35, 0.45, 0.12))
 	var vis := _node(moon, "Visual")
 	for p in [["Skirt", Vector3(0, -0.52, 1.5), Vector2(140, 120)], ["Floor", Vector3(0, 0.004, 2.0), Vector2(28, 33)]]:
 		var mi := MeshInstance3D.new()
@@ -1308,37 +1348,22 @@ func _spore_moon() -> void:
 	spores.set("spore_color_b", Color(0.75, 1.0, 0.45, 0.7))
 	spores.position = Vector3(0, 1.0, 1.0)
 	vis.add_child(spores)
-	# Glowing fungus: visual only (no colliders), kept off the trail.
-	var cap_mat := _std(Color(0.7, 0.65, 0.3), Color(0.9, 0.8, 0.25), 0.8)
-	var stem_mat := _std(Color(0.5, 0.45, 0.4))
+	# Spore vents and spore veils: visual only (no colliders), off the trail.
 	var fi := 0
 	for fp in [Vector3(-9.5, 0, 8.5), Vector3(9.0, 0, 9.5), Vector3(-10.0, 0, -5.5), Vector3(10.2, 0, -6.0),
 			Vector3(-4.5, 0, -7.2), Vector3(4.8, 0, 6.8), Vector3(-7.5, 0, 2.5), Vector3(9.5, 0, 2.0)]:
 		var f := _node(vis, "Fungus%d" % fi, fp)
-		var stem := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.12
-		cm.bottom_radius = 0.18
-		cm.height = 1.0 + 0.25 * (fi % 3)
-		cm.material = stem_mat
-		stem.mesh = cm
-		stem.position.y = cm.height * 0.5
-		f.add_child(stem)
-		var cap := MeshInstance3D.new()
-		var capm := SphereMesh.new()
-		capm.radius = 0.55
-		capm.height = 0.5
-		capm.material = cap_mat
-		cap.mesh = capm
-		cap.position.y = cm.height
-		f.add_child(cap)
+		if fi % 2 == 0:
+			_painted(f, "Vent", "spore_vent", Vector3.ZERO, 2.0 + 0.4 * (fi % 3))
+		else:
+			_painted(f, "Veil", "spore_veil", Vector3.ZERO, 2.4, fi % 3 == 0, 0.03, float(fi))
 		fi += 1
 	_omni(vis, "HazeGlowN", Vector3(0, 2.5, -4.0), Color(0.95, 0.85, 0.35), 0.45, 10.0)
 	_omni(vis, "HazeGlowS", Vector3(0, 2.5, 7.0), Color(0.75, 0.95, 0.45), 0.35, 9.0)
 	_label(moon, "Sign", "SPORE MOON · SPORE HAZE", Vector3(3.2, 2.2, 9.5), Color(0.95, 0.9, 0.45))
 	# Zone edges (x -12..12, z -8.5..18.75) and a few rocks to walk around.
 	var b := _node(moon, "Blockers")
-	var rock := _std(Color(0.2, 0.16, 0.22), Color(0, 0, 0), 0.0, 1.0)
+	var rock := _std(Color(0.34, 0.31, 0.38), Color(0, 0, 0), 0.0, 1.0)
 	_box(b, "West", Vector3(-13.5, 0.7, 5.0), Vector3(3, 1.4, 28), rock)
 	_box(b, "East", Vector3(13.5, 0.7, 5.0), Vector3(3, 1.4, 28), rock)
 	_box(b, "North", Vector3(0, 0.7, -10.0), Vector3(30, 1.4, 3), rock)
@@ -1356,16 +1381,16 @@ func _spore_moon() -> void:
 		n.target_id = o[0]
 		n.item_id = "ore_spore"
 		n.ore_label = "spore crystal"
-		n.tint = Color(1.0, 0.95, 0.4)
+		n.tint = Color.WHITE
 		n.kind = "ore"
 		n.needs_facing = true
 		n.range_m = 1.8
 		n.position = o[1]
 		n.add_to_group("ore_nodes", true)
 		ores.add_child(n)
-		_sprite_prop(n, "Prop", "res://assets/sprites/starlit_1b/ore_cyan.png", Vector3(0, 0, -0.1), 0.0025)
+		_ore_sprite(n, "spore_crystal", 1.0)
 		_shadow(n, Vector3(0, 0, -0.1), 0.65, 0.45)
-		_omni(n, "Glow", Vector3(0, 0.7, 0.2), Color(0.95, 0.9, 0.35), 1.0, 3.5)
+		_omni(n, "Glow", Vector3(0, 0.7, 0.2), Color(0.85, 1.0, 0.45), 1.0, 3.5)
 		_cylinder_body(n, "Body", Vector3(0, 0, -0.2), 0.45, 0.9)
 
 
@@ -1460,7 +1485,10 @@ func _forest_route(level: Node) -> void:
 	_box(fence, "RailWest", Vector3(-19.88, CLIFF_TOP + 0.45, 6.4), Vector3(0.07, 0.07, 3.0), mats.wood, false)
 	_box(fence, "RailEastSouth", Vector3(-16.62, CLIFF_TOP + 0.45, 7.38), Vector3(0.07, 0.07, 1.05), mats.wood, false)
 	_painted(fence, "GrassBackL", "grass_tuft", Vector3(-19.6, CLIFF_TOP, 4.75), 0.35)
-	_painted(fence, "GrassBackR", "grass_tall", Vector3(-17.0, CLIFF_TOP, 4.75), 0.4, true)
+	# Survey checkpoint antenna at the back corner of the deck (behind the camp).
+	_painted(fence, "Antenna", "survey_antenna", Vector3(-19.7, CLIFF_TOP, 5.0), 1.9)
+	for cap_at in [Vector3(-16.62, 0, 5.75), Vector3(-16.62, 0, 6.85)]:
+		_box(fence, "LadderCap", Vector3(cap_at.x, CLIFF_TOP + 0.64, cap_at.z), Vector3(0.16, 0.08, 0.16), mats.wood_light, false)
 	var ladder := _node(route, "Ladder", Vector3(CLIFF.end.x + 0.07, 0, LADDER_Z))
 	var lv := _node(ladder, "Visual")
 	for side in [-0.34, 0.34]:
@@ -1488,14 +1516,17 @@ func _forest_route(level: Node) -> void:
 	for f in [["route_fruit_a", Vector3(-9.6, 0, 10.7)], ["route_fruit_b", Vector3(-9.6, 0, 6.3)]]:
 		var bush := _node(route, f[0].capitalize().replace(" ", ""), f[1])
 		var bv := _node(bush, "Visual")
-		_painted(bv, "Fern", "bush_round", Vector3(0, 0, -0.05), 0.7, f[0].ends_with("b"))
+		_painted(bv, "Fern", "food_stalk", Vector3(0, 0, -0.05), 0.75, f[0].ends_with("b"))
 		for k in 3:
 			var fruit := MeshInstance3D.new()
 			fruit.name = "Fruit%d" % k
 			var sm := SphereMesh.new()
-			sm.radius = 0.09
-			sm.height = 0.18
-			sm.material = _std(Color(1.0, 0.55, 0.25), Color(1.0, 0.45, 0.15), 1.2)
+			sm.radius = 0.12
+			sm.height = 0.26
+			# Membrane spore sac: translucent amber, lit from inside.
+			var sac := _std(Color(1.0, 0.62, 0.35, 0.82), Color(1.0, 0.55, 0.22), 0.9, 0.35)
+			sac.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			sm.material = sac
 			fruit.mesh = sm
 			fruit.position = Vector3(-0.2 + k * 0.2, 0.45 + 0.08 * (k % 2), 0.15)
 			bv.add_child(fruit)
@@ -1512,7 +1543,7 @@ func _forest_route(level: Node) -> void:
 	pool.mesh = pcm
 	pool.position.y = 0.03
 	sv.add_child(pool)
-	_painted(sv, "Rocks", "boulder_pair", Vector3(0, 0, -0.45), 0.45)
+	_painted(sv, "Rocks", "spring_stones", Vector3(0, 0, -0.5), 0.5)
 	_interact(spring, "Use", "route_water", "route_spring", "Fill a flask", Vector3.ZERO, 1.5)
 	_label(spring, "Sign", "SPRING", Vector3(0, 1.1, 0), Color(0.55, 0.95, 1.0))
 	# Safe reload points (nearest one is used for an unsafe checkpoint).
@@ -1546,11 +1577,12 @@ func _painted_glade(vis: Node3D, river_c: Vector2) -> void:
 	var di := 0
 	for e in [
 		# North backdrop on WestForestSouth (behind the ramp corridor).
-		["pine_tall", Vector3(-14.4, 1.4, -0.7), 4.6, false],
-		["oak_amber", Vector3(-11.6, 1.4, -1.0), 3.8, false],
-		["pine_small", Vector3(-9.2, 1.4, -0.3), 3.1, true],
-		["pine_tall", Vector3(-13.0, 1.4, -3.4), 5.0, true],
-		["oak_amber", Vector3(-9.9, 1.4, -3.6), 4.0, true],
+		# Capped at z + 3.6: the nest clearing starts at z -5 behind this block.
+		["pine_tall", Vector3(-14.4, 1.4, -0.7), 2.9, false],
+		["oak_amber", Vector3(-11.6, 1.4, -1.0), 2.6, false],
+		["pine_small", Vector3(-9.2, 1.4, -0.3), 3.0, true],
+		["bush_round", Vector3(-13.0, 1.4, -3.4), 0.7, true],
+		["bush_round", Vector3(-9.9, 1.4, -3.6), 0.7, false],
 		["bush_round", Vector3(-12.6, 1.4, 0.55), 0.85, false],
 		["bush_round", Vector3(-10.3, 1.4, 0.6), 0.75, true],
 		# Low strip between the corridor and the glade (no height to hide the ramp).
@@ -1595,41 +1627,64 @@ func _painted_glade(vis: Node3D, river_c: Vector2) -> void:
 		di += 1
 
 
+## Alien relay camp (scenes/world/forest_camp.tscn at (14, 0, 9) is kept as
+## the gameplay scene: colliders, Use points, signs). Painted shell art goes
+## in Decor so it hides with the forest on travel; positions follow the
+## camp scene's nodes (Generator -3,0,1 / Trader 0,0,2 / Cache 3,0,1 / walls
+## and gate at z -2).
+func _camp_art(level: Node) -> void:
+	var camp := _node(level.get_node("Decor"), "CampArt", Vector3(14.0, 0.0, 9.0))
+	_painted(camp, "Generator", "alien_generator", Vector3(-3.0, 0, 1.15), 1.9)
+	_painted(camp, "Trader", "alien_trader", Vector3(0.0, 0, 2.15), 2.4)
+	_painted(camp, "Cache", "alien_cache", Vector3(3.0, 0, 1.15), 1.1)
+	_painted(camp, "WallWest", "alien_wall", Vector3(-3.5, 0, -1.55), 1.1)
+	_painted(camp, "WallEast", "alien_wall", Vector3(3.5, 0, -1.55), 1.1, true)
+	_omni(camp, "GeneratorGlow", Vector3(-3.0, 1.4, 1.6), Color(0.35, 0.95, 1.0), 1.0, 4.0)
+	_omni(camp, "TraderGlow", Vector3(0.0, 1.5, 2.6), Color(0.8, 0.55, 1.0), 0.9, 4.0)
+	_omni(camp, "CacheGlow", Vector3(3.0, 0.6, 1.6), Color(1.0, 0.65, 0.25), 0.9, 3.5)
+
+
 ## Landing, Rover Bay and the glade edges: the night-forest decor sprites
 ## (alien trees, ferns, roots, mushrooms, rocks) inside PAINT_ZONE are
 ## repainted in place with the painted-forest set. Node names, motion
 ## wrappers and contact shadows stay; only the sprite changes. Trees that
 ## stand on open ground are capped so they hide at most MAX_OPEN_TREE_M of
 ## the floor behind them (45 deg camera).
-const PAINT_ZONE := Rect2(-21.0, -6.0, 42.5, 25.0)   # x -21..21.5, z -6..19 (south half)
+const PAINT_ZONE := Rect2(-22.0, -17.0, 44.0, 37.0)   # whole forest map
 const MAX_OPEN_TREE_M := 3.0
+## Trees on blockers hide the floor behind the block too; keep them short
+## enough not to cover the clearings north of the walls.
+const MAX_BLOCK_TREE_M := 3.2
 const REPAINT := {
-	"set/canopy_tree": ["pine_tall", 4.6],
-	"forest/fern": ["fern_clump", 0.6],
-	"forest/rock": ["boulder_mossy", 0.75],
-	"forest/fungal_stump": ["lantern_plant", 0.9],
-	"prop_gnarled_tree.png": ["oak_amber", 4.0],
-	"prop_alien_ferns.png": ["bush_round", 0.85],
-	"prop_glow_mushrooms.png": ["lantern_plant", 0.85],
-	"tree_blue.png": ["pine_tall", 4.4],
-	"tree_hanging.png": ["oak_amber", 3.8],
-	"forest_edge_roots.png": ["bush_round", 1.0],
-	"rock_tall.png": ["boulder_mossy", 0.95],
-	"rock_flat.png": ["boulder_pair", 0.75],
-	"fern.png": ["fern_clump", 0.6],
-	"grass.png": ["grass_tall", 0.45],
-	"mushrooms.png": ["lantern_plant", 0.8],
-	# Pond shore (the rover passage runs past it).
-	"set/pond_edge": ["grass_tuft", 0.4],
-	"shore_rock_cluster.png": ["boulder_pair", 0.55],
-	"shore_crystal_boulder.png": ["boulder_mossy", 0.8],
-	"shore_reeds.png": ["grass_tall", 0.6],
+	"set/canopy_tree": ["tree_crescent_a", 4.6],
+	"forest/fern": ["plant_cups", 0.6],
+	"forest/rock": ["rock_basalt_tall", 0.75],
+	"forest/fungal_stump": ["plant_fins", 0.8],
+	"prop_gnarled_tree.png": ["tree_crescent_b", 4.2],
+	"prop_alien_ferns.png": ["plant_fins", 0.8],
+	"prop_glow_mushrooms.png": ["plant_cups", 0.7],
+	"tree_blue.png": ["tree_crescent_a", 4.4],
+	"tree_hanging.png": ["tree_crescent_b", 4.0],
+	"forest_edge_roots.png": ["plant_fins", 0.9],
+	"rock_tall.png": ["rock_basalt_tall", 0.95],
+	"rock_flat.png": ["rock_basalt_low", 0.6],
+	"fern.png": ["plant_cups", 0.6],
+	"grass.png": ["plant_fibers", 0.45],
+	"mushrooms.png": ["plant_cups", 0.6],
+	"set/pond_edge": ["plant_fibers", 0.4],
+	"shore_rock_cluster.png": ["rock_basalt_low", 0.5],
+	"shore_crystal_boulder.png": ["rock_basalt_tall", 0.8],
+	"shore_reeds.png": ["plant_cups", 0.7],
+	"prop_hanging_vines.png": ["plant_fibers", 0.6],
+	# Amber guide lights (ship, ladder, camps, ramps).
+	"set/route_lantern": ["marker_lamp", 1.3],
+	"prop_camp_lantern.png": ["marker_lamp", 1.2],
 }
 
 
 func _paint_zone(level: Node) -> void:
 	var count := 0
-	for spec in [["Decor", true], ["Pond", false], ["Detour", false]]:
+	for spec in [["Decor", true], ["Pond", false], ["Detour", false], ["ForestRoute", false]]:
 		count += _repaint(level.get_node(spec[0]), spec[1])
 	print("paint_zone: repainted %d decor sprites" % count)
 
@@ -1651,23 +1706,20 @@ func _repaint(decor: Node3D, zoned: bool) -> int:
 			continue
 		var key: String = REPAINT[src][0]
 		var h: float = REPAINT[src][1]
-		var tall := key.begins_with("pine") or key.begins_with("oak")
-		if tall:
-			# Alternate the two conifers / oak so rows do not repeat.
-			if key == "pine_tall" and i % 3 == 2:
-				key = "pine_small"
-				h *= 0.75
-			if at.y < 0.5:
-				h = minf(h, MAX_OPEN_TREE_M)
-		elif key == "bush_round" and i % 2 == 1:
-			key = "fern_clump"
-			h *= 0.7
+		if key.begins_with("tree_"):
+			# Rotate the three crescent silhouettes so rows do not repeat.
+			key = ["tree_crescent_a", "tree_crescent_b", "tree_crescent_c"][i % 3]
+			h = minf(h, MAX_OPEN_TREE_M if at.y < 0.5 else MAX_BLOCK_TREE_M)
+		elif key == "plant_fins" and i % 3 == 1:
+			key = "plant_fibers"
+			h *= 0.6
 		var info: Dictionary = _pivots_for(key)
 		prop.custom_texture = load(PAINTED + key + ".png")
 		prop.custom_pivot_px = Vector2(info.pivot[0], info.pivot[1])
 		prop.smooth_alpha = true
 		prop.pixel_size = h / (float(info.size[1]) / cos(deg_to_rad(45.0)))
 		prop.tint = Color.WHITE
+		_night_glow(prop, key)
 		i += 1
 		count += 1
 	return count

@@ -123,10 +123,12 @@ func _build_body() -> void:
 	var vis := Node3D.new()
 	vis.name = "Visual"
 	body.add_child(vis)
-	paint_mat = _mat(Color(0.95, 0.62, 0.16))
+	paint_mat = _mat(Color(0.56, 0.56, 0.6))
 	var dark := _mat(Color(0.08, 0.09, 0.11))
 	_mesh(vis, "Chassis", BoxMesh.new(), Vector3(1.6, 0.45, 2.6), Vector3(0, 0.6, 0), paint_mat)
-	_mesh(vis, "Cabin", BoxMesh.new(), Vector3(1.3, 0.5, 1.0), Vector3(0, 1.05, 0.35), _mat(Color(0.2, 0.35, 0.45), Color(0.15, 0.4, 0.55), 0.6))
+	# Night-world kit: amber side stripe shared with the ship and drone.
+	_mesh(vis, "Stripe", BoxMesh.new(), Vector3(1.62, 0.08, 1.8), Vector3(0, 0.72, -0.2), _mat(Color(1.0, 0.66, 0.25), Color(1.0, 0.6, 0.2), 0.8))
+	_mesh(vis, "Cabin", BoxMesh.new(), Vector3(1.3, 0.5, 1.0), Vector3(0, 1.05, 0.35), _mat(Color(0.07, 0.09, 0.13), Color(0.2, 0.75, 0.9), 0.35))
 	_mesh(vis, "CargoBed", BoxMesh.new(), Vector3(1.4, 0.12, 0.9), Vector3(0, 0.88, -0.8), dark)
 	for side in [-1.0, 1.0]:
 		_mesh(vis, "Rail%s" % ("L" if side < 0 else "R"), BoxMesh.new(), Vector3(0.08, 0.25, 0.9), Vector3(0.66 * side, 1.0, -0.8), dark)
@@ -303,7 +305,7 @@ func _refresh() -> void:
 	seat.enabled = not driving
 	cargo_point.enabled = not driving and rv.unlocked
 	if rv.unlocked:
-		paint_mat.albedo_color = Color(0.95, 0.62, 0.16)
+		paint_mat.albedo_color = Color(0.56, 0.56, 0.6)
 		beacon_mat.albedo_color = Color(0.4, 1.0, 0.5)
 		beacon_mat.emission_enabled = true
 		beacon_mat.emission = Color(0.4, 1.0, 0.5)
@@ -314,7 +316,7 @@ func _refresh() -> void:
 		sign_label.text = "ROVER · cargo %d" % n if n > 0 else "ROVER"
 		sign_label.modulate = Color(1.0, 0.85, 0.5)
 	else:
-		paint_mat.albedo_color = Color(0.45, 0.42, 0.4)
+		paint_mat.albedo_color = Color(0.3, 0.29, 0.34)
 		beacon_mat.albedo_color = Color(0.5, 0.25, 0.2)
 		beacon_mat.emission_enabled = false
 		sign_label.text = "ROVER · OFFLINE"

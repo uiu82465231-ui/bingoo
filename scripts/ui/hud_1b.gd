@@ -108,7 +108,7 @@ func _ready() -> void:
 	_prompt.offset_top = -92
 	_prompt.offset_bottom = -60
 	_prompt.add_theme_font_size_override("font_size", 18)
-	_prompt.add_theme_color_override("font_color", Color(1, 1, 1))
+	_prompt.add_theme_color_override("font_color", Color(1.0, 0.88, 0.64))
 	_prompt.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	_prompt.add_theme_constant_override("outline_size", 7)
 	root.add_child(_prompt)
@@ -153,9 +153,17 @@ func _panel(parent: Control, n: String) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.name = n
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Suit field display: dark glass, hairline cyan frame, amber edge tab.
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.06, 0.11, 0.72)
-	sb.set_corner_radius_all(8)
+	sb.bg_color = Color(0.025, 0.035, 0.07, 0.8)
+	sb.set_corner_radius_all(2)
+	sb.corner_radius_top_right = 10
+	sb.corner_radius_bottom_left = 10
+	sb.set_border_width_all(1)
+	sb.border_width_left = 3
+	sb.border_color = Color(0.36, 0.88, 1.0, 0.5)
+	sb.shadow_color = Color(0.2, 0.7, 1.0, 0.12)
+	sb.shadow_size = 4
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
 	sb.content_margin_top = 8
@@ -183,8 +191,14 @@ func _bar(parent: Control, color: Color) -> ProgressBar:
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = color
-	fill.set_corner_radius_all(3)
+	fill.set_corner_radius_all(1)
 	b.add_theme_stylebox_override("fill", fill)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.05, 0.07, 0.12, 0.9)
+	back.set_border_width_all(1)
+	back.border_color = Color(color.r, color.g, color.b, 0.45)
+	back.set_corner_radius_all(1)
+	b.add_theme_stylebox_override("background", back)
 	parent.add_child(b)
 	return b
 

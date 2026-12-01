@@ -9,9 +9,9 @@ extends Node3D
 ## Visual reuses Lumen's existing sprite with an ember tint (no new art);
 ## the revive interaction point is a separate child node.
 
-const FLOAT_TEX := preload("res://assets/sprites/polish_1b/lumen-pod/float_01.png")
-const EMBER_TINT := Color(1.0, 0.55, 0.3)
-const GOLD_TINT := Color(1.0, 0.85, 0.35)
+const FLOAT_TEX := preload("res://assets/sprites/starlit_night/actors/emberling.png")
+const EMBER_TINT := Color(1.0, 1.0, 1.0)
+const GOLD_TINT := Color(1.0, 0.92, 0.6)
 
 @export var follow_distance := 1.3
 @export var follow_side := -0.8
