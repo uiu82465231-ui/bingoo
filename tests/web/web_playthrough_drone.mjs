@@ -243,20 +243,35 @@ async function standBy(pointName, away = 0.7) {
   const s = await S();
   // The seat is the rover centre: walk to the rover's checked exit spot.
   if (pointName === 'rover_01' && s.rover.exit_spot) {
-    return walk([[s.rover.exit_spot[0], s.rover.exit_spot[2]]], 'to the rover side');
+    return walkAroundTo([s.rover.exit_spot[0], s.rover.exit_spot[2]], 'to the rover side');
   }
   const p = s.points[pointName];
   const b = s.rover.body;
   const dx = p[0] - b[0], dz = p[2] - b[2];
   const d = Math.hypot(dx, dz) || 1;
-  return walk([[p[0] + dx / d * away, p[2] + dz / d * away]], `to ${pointName}`);
+  return walkAroundTo([p[0] + dx / d * away, p[2] + dz / d * away], `to ${pointName}`);
 }
+// Straight-line walker plus sideways detours when a walk stalls (a rock or
+// the rover in the way), as a player would walk around.
+async function walkAroundTo(target, label) {
+  if (await walk([target], label)) return true;
+  for (const [ox, oz] of [[-2.2, 0], [2.2, 0], [0, 2.2], [0, -2.2]]) {
+    const p = (await S()).pos;
+    await walk([[p[0] + ox, p[2] + oz]], `${label} detour`);
+    if (await walk([target], label)) return true;
+  }
+  return false;
+}
+// What the prompt must show before E/C is pressed at each point (the player
+// reads the prompt; pressing at the wrong target mines or loads by mistake).
+const EXPECT = { rover_01: 'over', rover_01_cargo: 'Rover cargo', drone_cradle: 'rone', battery_station: 'ell', star_map: '' };
 async function useAt(pointName, k, pred, label) {
   for (let tries = 0; tries < 3; tries++) {
     await aim(pointName);
     const s0 = await S();
-    if (s0.prompt === '') {
-      log(`${label}: no prompt at ${s0.pos} (point ${s0.points[pointName]})`);
+    const want = EXPECT[pointName] ?? '';
+    if (s0.prompt === '' || (want !== '' && !s0.prompt.includes(want))) {
+      log(`${label}: prompt '${s0.prompt}' is not the ${pointName} prompt at ${s0.pos} (point ${s0.points[pointName]}), walking closer`);
       await shot(`rover_web_debug_${label.replace(/\W/g, '_')}_${tries}`);
       await standBy(pointName, 0.5);
       continue;
