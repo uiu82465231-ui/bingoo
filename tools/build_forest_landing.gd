@@ -440,10 +440,40 @@ func _blockers(level: Node) -> void:
 		_box(b, cap[0], cap[1], cap[2], mats.ground, false)
 
 
+## Invisible guide wall (0.1 m thick, 1.2 m high) whose outer face runs
+## exactly from a to b (world XZ); `free` points to the open side. The body
+## sits behind the face, so it meets the faces it chamfers without a notch.
+func _guide(parent: Node3D, n: String, a: Vector2, b: Vector2, free: Vector2) -> void:
+	var back := -free.normalized() * 0.05
+	var mid := (a + b) * 0.5 + back
+	var d := b - a
+	var body := _box(parent, n, Vector3(mid.x, 0.6, mid.y), Vector3(d.length(), 1.2, 0.1), null, true, false)
+	body.rotation.y = atan2(-d.y, d.x)
+
+
 func _pond(level: Node) -> void:
 	var pond := _node(level, "Pond", Vector3(13.5, 0, -1.0))
 	# Invisible edge collider: the water is scenery, the bank is the boundary.
 	_box(pond, "Bank", Vector3(0, 0.6, 0), Vector3(5, 1.2, 10), null)
+	# Rover pond passage (fix after the 4B Web QA): the fork band runs 2.45 m
+	# wide between the bank (z <= 4.0, x 11..16) and the camp walls (z >= 6.6).
+	# Flat faces at the passage mouths stopped a rover arriving off-centre
+	# head-on (westbound from the detour-trail mouth into the bank's east face,
+	# eastbound hugging the pond into its west face, eastbound hugging the camp
+	# into the camp wall's west face). Invisible angled guides chamfer those
+	# corners so the rover slides into the passage; the passage itself is not
+	# narrowed (guides stay outside z 4.05..6.55 inside x 11..16).
+	var guides := _node(pond, "PassageGuides", -pond.position)
+	# Faces: bank z 4.0 (x 11..16), camp walls z 6.6 (west face x 9.0), gate z 6.7.
+	_guide(guides, "BankNorthEast", Vector2(16.0, 4.0), Vector2(16.9, 3.05), Vector2(1, 1))
+	_guide(guides, "BankNorthWest", Vector2(11.0, 4.0), Vector2(10.1, 3.5), Vector2(-0.5, 1))
+	_guide(guides, "CampWallSouthWest", Vector2(9.0, 6.6), Vector2(8.2, 7.3), Vector2(-1, -1))
+	# The camp gate face (z 6.70) sits 0.1 m behind the camp walls (z 6.60):
+	# a rover scraping along the camp caught on those lips at x 12 and x 16.
+	# Short ramps over the lips; the gate opening (x 12..16) stays clear except
+	# 0.45 m at each end, in front of the gate face.
+	_guide(guides, "CampGateLipWest", Vector2(12.0, 6.6), Vector2(12.5, 6.7), Vector2(0.2, -1))
+	_guide(guides, "CampGateLipEast", Vector2(16.0, 6.6), Vector2(15.5, 6.7), Vector2(-0.2, -1))
 	var water := MeshInstance3D.new()
 	water.name = "Water"
 	var pm := PlaneMesh.new()
