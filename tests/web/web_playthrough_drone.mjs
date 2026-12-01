@@ -8,7 +8,8 @@
 //   chunks -> E scan (pin) -> K + reload after "Game saved" (on foot, drone
 //   stowed, pin kept) -> G, fly west to the range limit holding A (auto
 //   return; A still held after docking must not walk) -> drive the rover to
-//   the pin -> mine the vein out -> load -> drive back -> unload -> C craft.
+//   the pin -> mine the vein out -> load -> drive back -> Spore moon and back
+//   (rover, cargo and pin kept) -> unload -> C craft.
 //
 //   godot --headless --path . --export-release "Web" build/web/index.html
 //   python3 -m http.server --directory build/web 8000 &
@@ -171,6 +172,9 @@ async function saveAndReloadRover(label) {
 
 // Steer the rover with W/A/D pulses toward each point (A turns left).
 const fps = [];
+// Every stall the drive helper had to back out of (logged even though it recovers).
+const stalls = [];
+const inPassage = (st) => st.zone === 'passage' || (st.x > 8.5 && st.x < 19.5 && st.z > 2.0 && st.z < 7.0);
 async function drive(points, label, timeoutMs = 1800000) {
   const end = Date.now() + timeoutMs;
   let lastBody = null, stuckPolls = 0;
@@ -194,7 +198,8 @@ async function drive(points, label, timeoutMs = 1800000) {
       if (lastBody && Math.hypot(bx - lastBody[0], bz - lastBody[1]) < 0.03 && want.has('KeyW')) stuckPolls++; else stuckPolls = 0;
       lastBody = [bx, bz];
       if (stuckPolls > 12) {
-        log(`drive ${label}: stuck at ${bx},${bz}, reversing`);
+        log(`drive ${label}: stuck at ${bx},${bz} zone ${s.rover.zone} yaw ${s.rover.body_yaw}, reversing`);
+        stalls.push({ label, x: bx, z: bz, zone: s.rover.zone, yaw: s.rover.body_yaw });
         await setKeys(new Set(['KeyS', diff > 0 ? 'KeyD' : 'KeyA']));
         await ticks(1.2);
         await setKeys(new Set());
@@ -218,6 +223,21 @@ async function stopRover() {
   await waitFor((s) => s.rover.speed === 0, 20000, 'rover stopped');
   await page.keyboard.up('ShiftLeft');
   await ticks(0.3);
+}
+// Arrival by the game's own rule: the rover is in `zone` (rover debug zone:
+// bay, road, pit, hollow...) and has stopped; the camera gets time to settle
+// before anything is aimed. The exact final waypoint is only logged.
+async function arrive(points, label, zone) {
+  const precise = await drive(points, label);
+  await stopRover();
+  await ticks(0.6);
+  const s = await S();
+  const [x, z] = points[points.length - 1];
+  const dist = Math.hypot(x - s.rover.body[0], z - s.rover.body[2]);
+  const ok = s.rover.zone === zone && s.rover.speed === 0 && s.rover.driving;
+  const detail = `zone ${s.rover.zone} speed ${s.rover.speed} at ${s.rover.body} (${dist.toFixed(2)} m from the last waypoint, waypoint check ${precise ? 'met' : 'missed'})`;
+  if (!ok || !precise) log(`arrive ${label}: ${detail}`);
+  return { ok, detail };
 }
 async function standBy(pointName, away = 0.7) {
   const s = await S();
@@ -312,6 +332,7 @@ const TO_PIN = [[-3.0, 5.0], [8.0, 5.0], [19.5, 5.0], [27.0, 5.0], [34.0, 3.5], 
 const BACK = [[34.0, -1.5], [34.0, 3.5], [26.0, 5.0], [19.5, 5.0], [8.0, 5.0], [0.0, 5.0], [-2.6, 5.6], [-3.0, 7.4]];
 const VEIN_STAND = [31.4, -5.9];
 const STATION = [-2.1, 14.7];
+const COCKPIT = [-1.85, 15.6];
 
 await page.goto(url);
 await boot();
@@ -393,8 +414,8 @@ check(await standBy('rover_01'), 'at the rover seat');
 s = await useAt('rover_01', 'KeyE', (s) => s.rover.driving, 'board');
 check(!!s && s.drone.hud.includes('PIN') && s.prompt.startsWith('DRIVING'), 'driving: pin on its own HUD line, prompt unchanged', s?.drone?.hud);
 check(s.objective.includes('Drive the rover to the pin'), 'objective: drive to the pin', s.objective);
-check(await drive(TO_PIN, 'to the pin'), 'drove through the pit gap into the hollow');
-await stopRover();
+let arr = await arrive(TO_PIN, 'to the pin', 'hollow');
+check(arr.ok, 'drove east through the pond passage and the pit gap into the Hollow (zone hollow, stopped)', arr.detail);
 await key('KeyE');
 s = await waitFor((s) => !s.rover.driving, 5000, 'exit');
 check(!!s, 'E: out in the hollow');
@@ -425,12 +446,29 @@ s = await useAt('rover_01_cargo', 'KeyE', (s) => count(s.rover.cargo, 'ore_cyan'
 check(!!s && s.toast.includes('Loaded 4 Cyan ore'), 'E: 4 cyan into the rover', s?.toast);
 check(await standBy('rover_01'), 'back at the seat');
 s = await useAt('rover_01', 'KeyE', (s) => s.rover.driving, 'board 2');
-check(await drive(BACK, 'back to the bay'), 'drove back to the bay');
-await stopRover();
+arr = await arrive(BACK, 'back to the bay', 'bay');
+check(arr.ok, 'drove back west through the pond passage into the Rover Bay (zone bay, stopped)', arr.detail);
 s = await S();
 check(s.rover.in_bay, 'parked in the bay', `${s.rover.body}`);
 await key('KeyE');
 await waitFor((s) => !s.rover.driving, 5000, 'exit 2');
+
+// Cross-planet with cargo aboard: rover, cargo and the drone pin as saved.
+const beforeTrip = await S();
+check(await walk([[-1.0, 9.6], [0, 10.6], [0, 12.6], [0.3, 14.2], COCKPIT], 'to the cockpit'), 'walked aboard to the cockpit');
+s = await useAt('star_map', 'KeyE', (s) => s.p2b.map_open, 'map');
+check(!!s && s.p2b.map_selected === 'spore_moon', 'Star Map open, Spore moon selected', s?.p2b?.map_selected);
+await key('KeyE');
+s = await waitFor((s) => s.p2b.planet === 'spore_moon' && !s.p2b.map_open, 20000, 'travel');
+check(!!s && !s.drone.pin_visible && !s.drone.hud.includes('PIN') && !s.drone.hud.includes('[G]'), 'on the Spore moon: no pin, no drone', s?.drone?.hud);
+s = await useAt('star_map', 'KeyE', (s) => s.p2b.map_open, 'map home');
+check(!!s && s.p2b.map_selected === 'forest_planet', 'Star Map: home selected', s?.p2b?.map_selected);
+await key('KeyE');
+s = await waitFor((s) => s.p2b.planet === 'forest_planet' && !s.p2b.map_open, 20000, 'home');
+check(!!s && Math.hypot(s.rover.body[0] - beforeTrip.rover.body[0], s.rover.body[2] - beforeTrip.rover.body[2]) < 0.05
+  && count(s.rover.cargo, 'ore_cyan') === 4 && s.drone.pin === 'hollow_cyan_vein' && s.drone.pin_visible && s.drone.hud.includes('mined out'),
+  'home again: rover where parked, 4 cyan aboard, pin back (mined out)', `${s?.rover?.body} ${JSON.stringify(s?.rover?.cargo)} ${s?.drone?.hud}`);
+check(await walk([[0.3, 14.2], [0, 12.6], [0, 10.6]], 'out of the ship'), 'walked back out of the ship');
 check(await standBy('rover_01_cargo'), 'at the cargo hold in the bay');
 const lockerBefore = count((await S()).locker, 'ore_cyan');
 s = await useAt('rover_01_cargo', 'KeyE', (s) => count(s.locker, 'ore_cyan') === lockerBefore + 4, 'unload');
@@ -444,6 +482,8 @@ r = await saveAndReloadRover('after the craft');
 check(r.after.drone.crafted && r.after.drone.pin === 'hollow_cyan_vein', 'reload keeps the finished survey loop');
 
 log(`drive FPS min ${Math.min(...fps)} (SwiftShader software GL)`);
+check(!stalls.some(inPassage), 'no rover stall in the pond passage, east or west', JSON.stringify(stalls.filter(inPassage)));
+log(`drive stalls backed out of (all areas): ${JSON.stringify(stalls)}`);
 check(errors.length === 0, 'no console errors', errors.slice(0, 5).join(' | '));
 await browser.close();
 const failed = results.filter((x) => !x.ok).length;

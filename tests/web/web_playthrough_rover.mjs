@@ -169,6 +169,9 @@ async function saveAndReloadRover(label) {
 
 // Steer the rover with W/A/D pulses toward each point (A turns left).
 const fps = [];
+// Every stall the drive helper had to back out of (logged even though it recovers).
+const stalls = [];
+const inPassage = (st) => st.zone === 'passage' || (st.x > 8.5 && st.x < 19.5 && st.z > 2.0 && st.z < 7.0);
 async function drive(points, label, timeoutMs = 1800000) {
   const end = Date.now() + timeoutMs;
   let lastBody = null, stuckPolls = 0;
@@ -192,7 +195,8 @@ async function drive(points, label, timeoutMs = 1800000) {
       if (lastBody && Math.hypot(bx - lastBody[0], bz - lastBody[1]) < 0.03 && want.has('KeyW')) stuckPolls++; else stuckPolls = 0;
       lastBody = [bx, bz];
       if (stuckPolls > 12) {
-        log(`drive ${label}: stuck at ${bx},${bz}, reversing`);
+        log(`drive ${label}: stuck at ${bx},${bz} zone ${s.rover.zone} yaw ${s.rover.body_yaw}, reversing`);
+        stalls.push({ label, x: bx, z: bz, zone: s.rover.zone, yaw: s.rover.body_yaw });
         await setKeys(new Set(['KeyS', diff > 0 ? 'KeyD' : 'KeyA']));
         await ticks(1.2);
         await setKeys(new Set());
@@ -216,6 +220,21 @@ async function stopRover() {
   await waitFor((s) => s.rover.speed === 0, 20000, 'rover stopped');
   await page.keyboard.up('ShiftLeft');
   await ticks(0.3);
+}
+// Arrival by the game's own rule: the rover is in `zone` (rover debug zone:
+// bay, road, pit, hollow...) and has stopped; the camera gets time to settle
+// before anything is aimed. The exact final waypoint is only logged.
+async function arrive(points, label, zone) {
+  const precise = await drive(points, label);
+  await stopRover();
+  await ticks(0.6);
+  const s = await S();
+  const [x, z] = points[points.length - 1];
+  const dist = Math.hypot(x - s.rover.body[0], z - s.rover.body[2]);
+  const ok = s.rover.zone === zone && s.rover.speed === 0 && s.rover.driving;
+  const detail = `zone ${s.rover.zone} speed ${s.rover.speed} at ${s.rover.body} (${dist.toFixed(2)} m from the last waypoint, waypoint check ${precise ? 'met' : 'missed'})`;
+  if (!ok || !precise) log(`arrive ${label}: ${detail}`);
+  return { ok, detail };
 }
 async function standBy(pointName, away = 0.7) {
   const s = await S();
@@ -273,7 +292,8 @@ s = await useAt('rover_01', 'KeyE', (s) => s.rover.driving, 'board');
 check(!!s && s.rover.player_hidden && s.rover.camera_on_rover && s.prompt.startsWith('DRIVING'), 'E: driving, camera on the rover, HUD keys', s?.prompt);
 await shot('rover_web_02_driving_bay');
 
-check(await drive(OUT, 'out east'), 'drove the fork band east through the forest gap');
+let arr = await arrive(OUT, 'out east', 'road');
+check(arr.ok, 'drove the fork band east through the pond passage to the quarry road (zone road, stopped)', arr.detail);
 s = await S();
 check(s.rover.resident.includes('QuarryRoad'), 'quarry road chunk streamed around the rover', JSON.stringify(s.rover.resident));
 const ys = [];
@@ -341,8 +361,8 @@ check(!r.after.rover.driving && Math.hypot(r.after.pos[0] - r.after.rover.body[0
 
 check(await standBy('rover_01'), 'at the seat after the reload');
 s = await useAt('rover_01', 'KeyE', (s) => s.rover.driving, 'board 3');
-check(await drive(BACK, 'back to the bay'), 'drove back to the rover bay');
-await stopRover();
+arr = await arrive(BACK, 'back to the bay', 'bay');
+check(arr.ok, 'drove back west through the pond passage into the Rover Bay (zone bay, stopped)', arr.detail);
 s = await S();
 check(s.rover.in_bay, 'parked in the bay', `${s.rover.body}`);
 await key('KeyE');
@@ -370,6 +390,8 @@ r = await saveAndReloadRover('after the craft');
 check(r.after.rover.crafted && count(r.after.bag, 'battery') === cells + 1, 'reload keeps the finished haul');
 
 log(`drive FPS min ${Math.min(...fps)} median ${fps.sort((a, b) => a - b)[Math.floor(fps.length / 2)]} (SwiftShader software GL)`);
+check(!stalls.some(inPassage), 'no rover stall in the pond passage, east or west', JSON.stringify(stalls.filter(inPassage)));
+log(`drive stalls backed out of (all areas): ${JSON.stringify(stalls)}`);
 check(errors.length === 0, 'no console errors', errors.slice(0, 5).join(' | '));
 await browser.close();
 const failed = results.filter((x) => !x.ok).length;
