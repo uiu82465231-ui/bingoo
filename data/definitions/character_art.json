@@ -1,0 +1,215 @@
+{
+ "_doc": "Character art swap table. CharacterArt.texture(char, slot) loads `art` when that file exists, else `placeholder` (the night recolour / 1B manifest frame). Drop new PNGs at the `art` paths with the same canvas/pivot to swap; CharacterArt.report() lists which slots are still placeholders.",
+ "characters": {
+  "explorer": {
+   "idle": {
+    "art": "res://assets/sprites/characters/explorer/idle.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/player_idle.png",
+    "pivot": "bottom_center",
+    "used_by": "PlayerVisual combat sprite (Sprite3D, pixel 0.004, offset = (0, h/2))"
+   },
+   "run": {
+    "art": "res://assets/sprites/characters/explorer/run.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/player_run.png",
+    "pivot": "bottom_center",
+    "used_by": "PlayerVisual combat sprite (Sprite3D, pixel 0.004, offset = (0, h/2))"
+   },
+   "run_2": {
+    "art": "res://assets/sprites/characters/explorer/run_2.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/player_run_2.png",
+    "pivot": "bottom_center",
+    "used_by": "PlayerVisual combat sprite (Sprite3D, pixel 0.004, offset = (0, h/2))"
+   },
+   "dash": {
+    "art": "res://assets/sprites/characters/explorer/dash.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/player_dash.png",
+    "pivot": "bottom_center",
+    "used_by": "PlayerVisual combat sprite (Sprite3D, pixel 0.004, offset = (0, h/2))"
+   },
+   "hit": {
+    "art": "res://assets/sprites/characters/explorer/hit.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/player_hit.png",
+    "pivot": "bottom_center",
+    "used_by": "PlayerVisual combat sprite (Sprite3D, pixel 0.004, offset = (0, h/2))"
+   },
+   "mine": {
+    "art": "res://assets/sprites/characters/explorer/mine.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/player_mine.png",
+    "pivot": "bottom_center",
+    "used_by": "PlayerVisual combat sprite (Sprite3D, pixel 0.004, offset = (0, h/2))"
+   },
+   "shoot": {
+    "art": "res://assets/sprites/characters/explorer/shoot.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/player_shoot.png",
+    "pivot": "bottom_center",
+    "used_by": "PlayerVisual combat sprite (Sprite3D, pixel 0.004, offset = (0, h/2))"
+   },
+   "interact": {
+    "art": "res://assets/sprites/characters/explorer/interact.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/player_interact.png",
+    "pivot": "bottom_center",
+    "used_by": "PlayerVisual combat sprite (Sprite3D, pixel 0.004, offset = (0, h/2))"
+   },
+   "down": {
+    "art": "res://assets/sprites/characters/explorer/down.png",
+    "placeholder": "manifest 1B player/down_01",
+    "pivot": [
+     128,
+     232
+    ],
+    "canvas": [
+     256,
+     256
+    ],
+    "used_by": "PlayerVisual Body AnimatedSprite3D clip player_down (frame 0 replaced)"
+   },
+   "revive": {
+    "art": "res://assets/sprites/characters/explorer/revive.png",
+    "placeholder": "manifest 1B player/revive_01",
+    "pivot": [
+     128,
+     232
+    ],
+    "canvas": [
+     256,
+     256
+    ],
+    "used_by": "PlayerVisual Body AnimatedSprite3D clip player_revive (frame 0 replaced)"
+   }
+  },
+  "lumen": {
+   "float_01": {
+    "art": "res://assets/sprites/characters/lumen/float_01.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/float_01.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   },
+   "float_02": {
+    "art": "res://assets/sprites/characters/lumen/float_02.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/float_02.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   },
+   "float_03": {
+    "art": "res://assets/sprites/characters/lumen/float_03.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/float_03.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   },
+   "float_04": {
+    "art": "res://assets/sprites/characters/lumen/float_04.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/float_04.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   },
+   "follow_01": {
+    "art": "res://assets/sprites/characters/lumen/follow_01.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/follow_01.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   },
+   "follow_02": {
+    "art": "res://assets/sprites/characters/lumen/follow_02.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/follow_02.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   },
+   "follow_03": {
+    "art": "res://assets/sprites/characters/lumen/follow_03.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/follow_03.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   },
+   "follow_04": {
+    "art": "res://assets/sprites/characters/lumen/follow_04.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/follow_04.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   },
+   "work_01": {
+    "art": "res://assets/sprites/characters/lumen/work_01.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/work_01.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   },
+   "work_02": {
+    "art": "res://assets/sprites/characters/lumen/work_02.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/work_02.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   },
+   "work_03": {
+    "art": "res://assets/sprites/characters/lumen/work_03.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/work_03.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   },
+   "work_04": {
+    "art": "res://assets/sprites/characters/lumen/work_04.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/lumen-pod/work_04.png",
+    "pivot": "center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "PetController (Sprite3D, pixel 0.0031, unshaded)"
+   }
+  },
+  "emberling": {
+   "idle": {
+    "art": "res://assets/sprites/characters/emberling/idle.png",
+    "placeholder": "res://assets/sprites/starlit_night/actors/emberling.png",
+    "pivot": "bottom_center",
+    "canvas": [
+     352,
+     352
+    ],
+    "used_by": "EmberPet (Sprite3D, pixel 0.0024, unshaded); critical = same frame tipped over"
+   }
+  }
+ }
+}

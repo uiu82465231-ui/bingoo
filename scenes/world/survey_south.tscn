@@ -60,75 +60,75 @@ height = 0.24
 material = SubResource("StandardMaterial3D_a1kxt")
 size = Vector3(0.5, 0.3, 1.1)
 
-[node name="SurveySouth" type="Node3D" unique_id=771920556]
+[node name="SurveySouth" type="Node3D" unique_id=286899534]
 
-[node name="RailWest" type="StaticBody3D" parent="." unique_id=752349388 groups=["world"]]
+[node name="RailWest" type="StaticBody3D" parent="." unique_id=2137402691 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.9, 2.9, 1)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="RailWest" unique_id=762425772]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RailWest" unique_id=341030573]
 shape = SubResource("BoxShape3D_hdtiy")
 
-[node name="RailWestBar" type="Node3D" parent="." unique_id=1789797699]
+[node name="RailWestBar" type="Node3D" parent="." unique_id=1557963761]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.9, 2.75, 1)
 
-[node name="Mesh" type="MeshInstance3D" parent="RailWestBar" unique_id=955713206]
+[node name="Mesh" type="MeshInstance3D" parent="RailWestBar" unique_id=933765802]
 mesh = SubResource("BoxMesh_iv2h2")
 
-[node name="RailEastNorth" type="StaticBody3D" parent="." unique_id=97652798 groups=["world"]]
+[node name="RailEastNorth" type="StaticBody3D" parent="." unique_id=592572729 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 2.9, -0.75)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="RailEastNorth" unique_id=305034885]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RailEastNorth" unique_id=9343701]
 shape = SubResource("BoxShape3D_8aect")
 
-[node name="RailEastNorthBar" type="Node3D" parent="." unique_id=1112340875]
+[node name="RailEastNorthBar" type="Node3D" parent="." unique_id=2113485916]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 2.75, -0.75)
 
-[node name="Mesh" type="MeshInstance3D" parent="RailEastNorthBar" unique_id=750580986]
+[node name="Mesh" type="MeshInstance3D" parent="RailEastNorthBar" unique_id=1082463651]
 mesh = SubResource("BoxMesh_c0i13")
 
-[node name="RailEastSouth" type="StaticBody3D" parent="." unique_id=761395611 groups=["world"]]
+[node name="RailEastSouth" type="StaticBody3D" parent="." unique_id=161358105 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 2.9, 3.75)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="RailEastSouth" unique_id=392310259]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RailEastSouth" unique_id=1751446652]
 shape = SubResource("BoxShape3D_p74vs")
 
-[node name="RailEastSouthBar" type="Node3D" parent="." unique_id=1276028577]
+[node name="RailEastSouthBar" type="Node3D" parent="." unique_id=746870152]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 2.75, 3.75)
 
-[node name="Mesh" type="MeshInstance3D" parent="RailEastSouthBar" unique_id=1849182730]
+[node name="Mesh" type="MeshInstance3D" parent="RailEastSouthBar" unique_id=1698828212]
 mesh = SubResource("BoxMesh_pwcro")
 
-[node name="SurveyPartA" type="Node3D" parent="." unique_id=849881221]
+[node name="SurveyPartA" type="Node3D" parent="." unique_id=798885405]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.3, 2.4, 2.8)
 metadata/part_id = "survey_part_a"
 
-[node name="Visual" type="Node3D" parent="SurveyPartA" unique_id=830194562]
+[node name="Visual" type="Node3D" parent="SurveyPartA" unique_id=390576845]
 
-[node name="Crate" type="MeshInstance3D" parent="SurveyPartA/Visual" unique_id=1354211503]
+[node name="Crate" type="MeshInstance3D" parent="SurveyPartA/Visual" unique_id=685394007]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
 mesh = SubResource("BoxMesh_twy1c")
 
-[node name="Core" type="MeshInstance3D" parent="SurveyPartA/Visual" unique_id=1880330465]
+[node name="Core" type="MeshInstance3D" parent="SurveyPartA/Visual" unique_id=1395401266]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 mesh = SubResource("SphereMesh_5cmg2")
 
-[node name="Glow" type="OmniLight3D" parent="SurveyPartA/Visual" unique_id=217848140]
+[node name="Glow" type="OmniLight3D" parent="SurveyPartA/Visual" unique_id=380099106]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.2)
 light_color = Color(0.35, 0.85, 1, 1)
 light_energy = 0.8
 omni_range = 3.0
 
-[node name="Use" type="Node3D" parent="SurveyPartA" unique_id=1086808739]
+[node name="Use" type="Node3D" parent="SurveyPartA" unique_id=1460428511]
 script = ExtResource("2_a1kxt")
 kind = "survey_part"
 target_id = "survey_part_a"
 prompt = "Pick up survey part"
 range_m = 1.5
 
-[node name="Sign" type="Label3D" parent="SurveyPartA" unique_id=1562769572]
+[node name="Sign" type="Label3D" parent="SurveyPartA" unique_id=1815152057]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 pixel_size = 0.0055
 billboard = 1
@@ -138,26 +138,26 @@ modulate = Color(0.55, 0.9, 1, 1)
 text = "SURVEY PART"
 font_size = 44
 
-[node name="RestPoint" type="Node3D" parent="." unique_id=1345690155]
+[node name="RestPoint" type="Node3D" parent="." unique_id=932537383]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.2, 2.4, -1.4)
 
-[node name="Lantern" type="Node3D" parent="RestPoint" unique_id=634998113]
+[node name="Lantern" type="Node3D" parent="RestPoint" unique_id=1377694982]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0, -0.4)
 script = ExtResource("3_iv2h2")
 asset_key = "set/route_lantern"
 pixel_size = 0.0026
 
-[node name="Glow" type="OmniLight3D" parent="RestPoint" unique_id=17043609]
+[node name="Glow" type="OmniLight3D" parent="RestPoint" unique_id=545509855]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1, 0.3)
 light_color = Color(1, 0.75, 0.4, 1)
 light_energy = 0.9
 omni_range = 4.0
 
-[node name="Bench" type="MeshInstance3D" parent="RestPoint" unique_id=743885962]
+[node name="Bench" type="MeshInstance3D" parent="RestPoint" unique_id=800424578]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.15, 0.3)
 mesh = SubResource("BoxMesh_q3s0s")
 
-[node name="Use" type="Node3D" parent="RestPoint" unique_id=874599467]
+[node name="Use" type="Node3D" parent="RestPoint" unique_id=260535095]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, 0.3)
 script = ExtResource("2_a1kxt")
 kind = "survey_rest"
@@ -165,7 +165,7 @@ target_id = "survey_rest"
 prompt = "Rest point"
 range_m = 1.4
 
-[node name="Sign" type="Label3D" parent="RestPoint" unique_id=973047574]
+[node name="Sign" type="Label3D" parent="RestPoint" unique_id=443438751]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 pixel_size = 0.0055
 billboard = 1
@@ -175,7 +175,7 @@ modulate = Color(1, 0.85, 0.55, 1)
 text = "REST POINT"
 font_size = 44
 
-[node name="TrailSign" type="Label3D" parent="." unique_id=674200272]
+[node name="TrailSign" type="Label3D" parent="." unique_id=146827611]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.2, 3.6, 4)
 pixel_size = 0.0055
 billboard = 1
@@ -185,7 +185,7 @@ modulate = Color(0.55, 0.9, 1, 1)
 text = "SURVEY TRAIL · parts · station"
 font_size = 44
 
-[node name="TrailGlow" type="OmniLight3D" parent="." unique_id=1770674247]
+[node name="TrailGlow" type="OmniLight3D" parent="." unique_id=1231976736]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.2, 3.4, 1.5)
 light_color = Color(0.45, 0.8, 1, 1)
 light_energy = 0.7

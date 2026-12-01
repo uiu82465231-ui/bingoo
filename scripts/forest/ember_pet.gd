@@ -6,10 +6,15 @@ extends Node3D
 ##   following  -> trails the explorer on the opposite side from Lumen
 ##   critical   -> lies where it fell, red pulse + countdown; E revives it
 ##   in_pod / dead / none -> hidden (a field Pod shows in_pod)
-## Visual reuses Lumen's existing sprite with an ember tint (no new art);
+## Visual: CharacterArt "emberling/idle" (painted, grounded) or the old
+## Lumen-silhouette placeholder;
 ## the revive interaction point is a separate child node.
 
-const FLOAT_TEX := preload("res://assets/sprites/starlit_night/actors/emberling.png")
+const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
+var FLOAT_TEX: Texture2D = CharacterArt.texture("emberling", "idle")
+## Painted Emberling walks: feet on the floor (canvas bottom at the node) with
+## a contact shadow; the placeholder floats like Lumen.
+var grounded_art := CharacterArt.has_art("emberling", "idle")
 const EMBER_TINT := Color(1.0, 1.0, 1.0)
 const GOLD_TINT := Color(1.0, 0.92, 0.6)
 
@@ -47,6 +52,11 @@ func _ready() -> void:
 	_sprite.double_sided = true
 	_sprite.modulate = EMBER_TINT
 	_visual.add_child(_sprite)
+	if grounded_art:
+		hover_height = 0.0
+		_sprite.pixel_size = 0.0034
+		_sprite.offset = Vector2(0.0, float(FLOAT_TEX.get_height()) * 0.5)
+		_visual.add_child(ClickFeedbackScript.make_contact_shadow(0.42, 0.24))
 	_glow = OmniLight3D.new()
 	_glow.name = "Glow"
 	_glow.light_color = Color(1.0, 0.5, 0.2)
@@ -135,7 +145,12 @@ func _process(delta: float) -> void:
 			_visual.rotation.z = lerpf(_visual.rotation.z, 0.0, 1.0 - exp(-8.0 * delta))
 			_glow.light_color = Color(1.0, 0.5, 0.2)
 			_glow.light_energy = 1.0 if status == "following" else 0.4
-			_visual.position.y = sin(_t * 2.8) * (0.06 if status == "following" else 0.02)
+			if grounded_art:
+				# Heavy walker: no hover, a slow breathing squash instead.
+				_visual.position.y = 0.0
+				_visual.scale = Vector3(1.0 + 0.025 * sin(_t * 3.2), 1.0 - 0.03 * sin(_t * 3.2), 1.0)
+			else:
+				_visual.position.y = sin(_t * 2.8) * (0.06 if status == "following" else 0.02)
 			if _label and status != "critical":
 				_label.text = ""
 

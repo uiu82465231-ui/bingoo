@@ -6,14 +6,15 @@ extends Node3D
 
 const PLAYER_ANIMS := ["player_idle", "player_walk", "player_dash", "player_shoot", "player_hit"]
 const LOOPING := [&"idle", &"walk"]
-const TEX_PLAYER_IDLE := preload("res://assets/sprites/starlit_night/actors/player_idle.png")
-const TEX_PLAYER_RUN := preload("res://assets/sprites/starlit_night/actors/player_run.png")
-const TEX_PLAYER_RUN_2 := preload("res://assets/sprites/starlit_night/actors/player_run_2.png")
-const TEX_PLAYER_DASH := preload("res://assets/sprites/starlit_night/actors/player_dash.png")
-const TEX_PLAYER_HIT := preload("res://assets/sprites/starlit_night/actors/player_hit.png")
-const TEX_PLAYER_MINE := preload("res://assets/sprites/starlit_night/actors/player_mine.png")
-const TEX_PLAYER_SHOOT := preload("res://assets/sprites/starlit_night/actors/player_shoot.png")
-const TEX_PLAYER_INTERACT := preload("res://assets/sprites/starlit_night/actors/player_interact.png")
+# Combat poses come from CharacterArt (new painted art, else the placeholder).
+var TEX_PLAYER_IDLE: Texture2D = CharacterArt.texture("explorer", "idle")
+var TEX_PLAYER_RUN: Texture2D = CharacterArt.texture("explorer", "run")
+var TEX_PLAYER_RUN_2: Texture2D = CharacterArt.texture("explorer", "run_2")
+var TEX_PLAYER_DASH: Texture2D = CharacterArt.texture("explorer", "dash")
+var TEX_PLAYER_HIT: Texture2D = CharacterArt.texture("explorer", "hit")
+var TEX_PLAYER_MINE: Texture2D = CharacterArt.texture("explorer", "mine")
+var TEX_PLAYER_SHOOT: Texture2D = CharacterArt.texture("explorer", "shoot")
+var TEX_PLAYER_INTERACT: Texture2D = CharacterArt.texture("explorer", "interact")
 const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
 
@@ -136,6 +137,17 @@ func add_animations(extra: SpriteManifest, anims: Array, strip_prefix := "player
 		body.sprite_frames.set_animation_speed(anim, extra_frames.get_animation_speed(anim))
 		for i in extra_frames.get_frame_count(anim):
 			body.sprite_frames.add_frame(anim, extra_frames.get_frame_texture(anim, i), extra_frames.get_frame_duration(anim, i))
+	_apply_body_art()
+
+
+## Down/revive poses play on the Body clips; new painted frames (same 256
+## canvas and feet pivot as the manifest frames) replace frame 0 in place,
+## keeping the clip's duration and loop flag.
+func _apply_body_art() -> void:
+	for anim: StringName in [&"down", &"revive"]:
+		if body.sprite_frames.has_animation(anim) and CharacterArt.has_art("explorer", String(anim)):
+			var dur := body.sprite_frames.get_frame_duration(anim, 0)
+			body.sprite_frames.set_frame(anim, 0, CharacterArt.texture("explorer", String(anim)), dur)
 
 
 ## Show an activity pose (restarts it). Pass &"" to return to normal rules.

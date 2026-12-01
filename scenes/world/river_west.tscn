@@ -66,32 +66,32 @@ shader_parameter/edge_tint_amount = 0.6
 material = SubResource("ShaderMaterial_eq15s")
 size = Vector2(3, 4.4)
 
-[node name="RiverWest" type="Node3D" unique_id=1293412497]
+[node name="RiverWest" type="Node3D" unique_id=955319939]
 
-[node name="RiverBed" type="StaticBody3D" parent="." unique_id=1186484154 groups=["world"]]
+[node name="RiverBed" type="StaticBody3D" parent="." unique_id=1253386134 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.875, -1.45, 8.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="RiverBed" unique_id=1450399709]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RiverBed" unique_id=974480619]
 shape = SubResource("BoxShape3D_5ftb3")
 
-[node name="Mesh" type="MeshInstance3D" parent="RiverBed" unique_id=2005246321]
+[node name="Mesh" type="MeshInstance3D" parent="RiverBed" unique_id=1103290303]
 mesh = SubResource("BoxMesh_inrlc")
 
-[node name="Water" type="MeshInstance3D" parent="." unique_id=1333824398]
+[node name="Water" type="MeshInstance3D" parent="." unique_id=1159678346]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.875, -0.19, 8.5)
 mesh = SubResource("PlaneMesh_80e2w")
 
-[node name="Spring" type="Node3D" parent="." unique_id=1636333689]
+[node name="Spring" type="Node3D" parent="." unique_id=1796561418]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.9, 0, 11.3)
 
-[node name="Visual" type="Node3D" parent="Spring" unique_id=1142296900]
+[node name="Visual" type="Node3D" parent="Spring" unique_id=2114181971]
 
-[node name="Pool" type="MeshInstance3D" parent="Spring/Visual" unique_id=1481369459]
+[node name="Pool" type="MeshInstance3D" parent="Spring/Visual" unique_id=855966753]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
 mesh = SubResource("CylinderMesh_icamn")
 
-[node name="Rocks" type="Node3D" parent="Spring/Visual" unique_id=1779048720]
+[node name="Rocks" type="Node3D" parent="Spring/Visual" unique_id=295684061]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
 script = ExtResource("2_vilgr")
 pixel_size = 0.0035005286197353843
@@ -100,14 +100,14 @@ smooth_alpha = true
 custom_pivot_px = Vector2(143.5, 75)
 glow_texture = ExtResource("5_inrlc")
 
-[node name="Use" type="Node3D" parent="Spring" unique_id=1690370279]
+[node name="Use" type="Node3D" parent="Spring" unique_id=995129171]
 script = ExtResource("3_rcx4w")
 kind = "route_water"
 target_id = "route_spring"
 prompt = "Fill a flask"
 range_m = 1.5
 
-[node name="Sign" type="Label3D" parent="Spring" unique_id=1595223800]
+[node name="Sign" type="Label3D" parent="Spring" unique_id=2012627668]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 pixel_size = 0.0055
 billboard = 1
@@ -117,6 +117,6 @@ modulate = Color(0.55, 0.95, 1, 1)
 text = "SPRING"
 font_size = 44
 
-[node name="TrailWest" type="MeshInstance3D" parent="." unique_id=1211483720]
+[node name="TrailWest" type="MeshInstance3D" parent="." unique_id=1123286325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0.007, 10.2)
 mesh = SubResource("PlaneMesh_wby3m")

@@ -9,6 +9,7 @@ const SUITES := [
 	"res://tests/unit/test_movement_math.gd",
 	"res://tests/unit/test_dash_controller.gd",
 	"res://tests/unit/test_sprite_manifest.gd",
+	"res://tests/unit/test_character_art.gd",
 	"res://tests/unit/test_visual_state.gd",
 	"res://tests/integration/test_greybox_scene.gd",
 	"res://tests/unit/test_1b_rules.gd",

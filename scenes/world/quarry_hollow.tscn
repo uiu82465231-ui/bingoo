@@ -94,59 +94,59 @@ size = Vector3(0.45, 0.3, 0.4)
 material = SubResource("ShaderMaterial_rqncf")
 size = Vector3(0.45, 0.3, 0.4)
 
-[node name="QuarryHollow" type="Node3D" unique_id=631567319]
+[node name="QuarryHollow" type="Node3D" unique_id=191032910]
 
-[node name="WallNorth" type="StaticBody3D" parent="." unique_id=172047210 groups=["world"]]
+[node name="WallNorth" type="StaticBody3D" parent="." unique_id=903489205 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0.7, -11.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=9773724]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=339591601]
 shape = SubResource("BoxShape3D_m0l7l")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallNorth" unique_id=2139218272]
+[node name="Mesh" type="MeshInstance3D" parent="WallNorth" unique_id=174002059]
 mesh = SubResource("BoxMesh_anyyb")
 
-[node name="WallWest" type="StaticBody3D" parent="." unique_id=1662043218 groups=["world"]]
+[node name="WallWest" type="StaticBody3D" parent="." unique_id=149818872 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 0.7, -6.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWest" unique_id=420747958]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWest" unique_id=951203030]
 shape = SubResource("BoxShape3D_67se6")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallWest" unique_id=1543690479]
+[node name="Mesh" type="MeshInstance3D" parent="WallWest" unique_id=448906732]
 mesh = SubResource("BoxMesh_vsp4m")
 
-[node name="WallEast" type="StaticBody3D" parent="." unique_id=1557357931 groups=["world"]]
+[node name="WallEast" type="StaticBody3D" parent="." unique_id=990460933 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.7, -6.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEast" unique_id=1602385167]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEast" unique_id=295312600]
 shape = SubResource("BoxShape3D_0eiea")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallEast" unique_id=1299524091]
+[node name="Mesh" type="MeshInstance3D" parent="WallEast" unique_id=1195615843]
 mesh = SubResource("BoxMesh_oru2a")
 
-[node name="BoulderA" type="StaticBody3D" parent="." unique_id=509926590 groups=["world"]]
+[node name="BoulderA" type="StaticBody3D" parent="." unique_id=949782040 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.6, 0.5, -9.4)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderA" unique_id=642284948]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderA" unique_id=379968214]
 shape = SubResource("BoxShape3D_a1tnd")
 
-[node name="Mesh" type="MeshInstance3D" parent="BoulderA" unique_id=723771142]
+[node name="Mesh" type="MeshInstance3D" parent="BoulderA" unique_id=903978269]
 mesh = SubResource("BoxMesh_jtbpe")
 
-[node name="BoulderB" type="StaticBody3D" parent="." unique_id=437820830 groups=["world"]]
+[node name="BoulderB" type="StaticBody3D" parent="." unique_id=1242486365 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0.6, -9.6)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderB" unique_id=783500332]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderB" unique_id=1048877504]
 shape = SubResource("BoxShape3D_35dy3")
 
-[node name="Mesh" type="MeshInstance3D" parent="BoulderB" unique_id=175399043]
+[node name="Mesh" type="MeshInstance3D" parent="BoulderB" unique_id=386069684]
 mesh = SubResource("BoxMesh_nr066")
 
-[node name="HollowCyanVein" type="Node3D" parent="." unique_id=1620113305 groups=["ore_nodes"]]
+[node name="HollowCyanVein" type="Node3D" parent="." unique_id=1203211036 groups=["ore_nodes"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -7)
 script = ExtResource("1_2box8")
 kind = "ore"
@@ -154,7 +154,7 @@ target_id = "hollow_cyan_vein"
 needs_facing = true
 metadata/scan_site = "hollow_cyan_vein"
 
-[node name="Prop" type="Node3D" parent="HollowCyanVein" unique_id=1805329860]
+[node name="Prop" type="Node3D" parent="HollowCyanVein" unique_id=1224276692]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
 script = ExtResource("2_1ko07")
 pixel_size = 0.004570688259109312
@@ -163,53 +163,53 @@ smooth_alpha = true
 custom_pivot_px = Vector2(123, 210)
 glow_texture = ExtResource("5_anyyb")
 
-[node name="ContactShadow" type="MeshInstance3D" parent="HollowCyanVein" unique_id=1992019657]
+[node name="ContactShadow" type="MeshInstance3D" parent="HollowCyanVein" unique_id=1917178312]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, -0.1)
 material_override = SubResource("StandardMaterial3D_bj4s8")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_v7rn3")
 
-[node name="Glow" type="OmniLight3D" parent="HollowCyanVein" unique_id=596914302]
+[node name="Glow" type="OmniLight3D" parent="HollowCyanVein" unique_id=1417141727]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0.2)
 light_color = Color(0.3, 1, 0.9, 1)
 light_energy = 1.1
 omni_range = 4.0
 
-[node name="Body" type="StaticBody3D" parent="HollowCyanVein" unique_id=1115167018 groups=["world"]]
+[node name="Body" type="StaticBody3D" parent="HollowCyanVein" unique_id=1749932305 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="HollowCyanVein/Body" unique_id=326688785]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HollowCyanVein/Body" unique_id=1883405294]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("CylinderShape3D_helxa")
 
-[node name="Rubble" type="Node3D" parent="HollowCyanVein" unique_id=353707834]
+[node name="Rubble" type="Node3D" parent="HollowCyanVein" unique_id=1307897037]
 
-[node name="Stone0" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=694528606]
+[node name="Stone0" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=1874772235]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.12, 0.2)
 
-[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone0" unique_id=289300202]
+[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone0" unique_id=1878838501]
 mesh = SubResource("BoxMesh_tqun0")
 
-[node name="Stone1" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=1491456951]
+[node name="Stone1" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=1878592637]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.2, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone1" unique_id=882570085]
+[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone1" unique_id=1067948354]
 mesh = SubResource("BoxMesh_qlqv3")
 
-[node name="Stone2" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=1182945527]
+[node name="Stone2" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=2135968131]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.12, -0.2)
 
-[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone2" unique_id=1249980815]
+[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone2" unique_id=337933101]
 mesh = SubResource("BoxMesh_m85uc")
 
-[node name="Stone3" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=1509363800]
+[node name="Stone3" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=1493823054]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0.2, 0.2)
 
-[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone3" unique_id=1175042058]
+[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone3" unique_id=1730212680]
 mesh = SubResource("BoxMesh_sefut")
 
-[node name="Sign" type="Label3D" parent="HollowCyanVein" unique_id=207252739]
+[node name="Sign" type="Label3D" parent="HollowCyanVein" unique_id=412880870]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -0.4)
 pixel_size = 0.0055
 billboard = 1
@@ -219,7 +219,7 @@ modulate = Color(0.6, 0.7, 0.8, 1)
 text = "??"
 font_size = 44
 
-[node name="HollowLight" type="OmniLight3D" parent="." unique_id=617415778]
+[node name="HollowLight" type="OmniLight3D" parent="." unique_id=2066456586]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 3, -6.5)
 light_color = Color(0.7, 0.8, 1, 1)
 light_energy = 0.6

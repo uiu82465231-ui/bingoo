@@ -8,42 +8,30 @@ extends Node3D
 ##   in_pod    -> hidden; the field Pod shows it instead
 ## Visual bobbing uses SpriteMotion (BOB_FLOAT) on the visual child node.
 
-const FLOAT_FRAMES := [
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/float_01.png"),
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/float_02.png"),
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/float_03.png"),
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/float_04.png"),
-]
-const FLOAT_OFFSETS := [
+var FLOAT_FRAMES: Array = _frames("float")
+const FLOAT_PLACEHOLDER_OFFSETS := [
 	Vector2(-17.0, 22.0),
 	Vector2(-14.0, 2.0),
 	Vector2(-5.0, -8.0),
 	Vector2(8.0, 21.0),
 ]
-const FOLLOW_FRAMES := [
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/follow_01.png"),
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/follow_02.png"),
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/follow_03.png"),
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/follow_04.png"),
-]
-const FOLLOW_OFFSETS := [
+var FLOAT_OFFSETS: Array = _offsets("float", FLOAT_PLACEHOLDER_OFFSETS)
+var FOLLOW_FRAMES: Array = _frames("follow")
+const FOLLOW_PLACEHOLDER_OFFSETS := [
 	Vector2(-18.0, -6.0),
 	Vector2(-12.0, 5.0),
 	Vector2(-10.0, 0.0),
 	Vector2(-4.0, 9.0),
 ]
-const WORK_FRAMES := [
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/work_01.png"),
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/work_02.png"),
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/work_03.png"),
-	preload("res://assets/sprites/starlit_night/actors/lumen-pod/work_04.png"),
-]
-const WORK_OFFSETS := [
+var FOLLOW_OFFSETS: Array = _offsets("follow", FOLLOW_PLACEHOLDER_OFFSETS)
+var WORK_FRAMES: Array = _frames("work")
+const WORK_PLACEHOLDER_OFFSETS := [
 	Vector2(-15.0, 3.0),
 	Vector2(-7.0, 3.0),
 	Vector2(-13.0, 9.0),
 	Vector2(-2.0, -5.0),
 ]
+var WORK_OFFSETS: Array = _offsets("work", WORK_PLACEHOLDER_OFFSETS)
 
 @export var follow_distance := 1.4
 @export var follow_side := 0.7
@@ -80,6 +68,22 @@ func _ready() -> void:
 		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		sprite.scale = Vector3(1.0, 1.0 / cos(deg_to_rad(45.0)), 1.0)
 		_apply_texture(FLOAT_FRAMES[0], FLOAT_OFFSETS[0])
+
+
+## Lumen poses from CharacterArt: new painted frames are centred on their
+## 352 px canvas (offset zero); the placeholder frames keep their offsets.
+static func _frames(mode: String) -> Array:
+	var out: Array = []
+	for i in 4:
+		out.append(CharacterArt.texture("lumen", "%s_%02d" % [mode, i + 1]))
+	return out
+
+
+static func _offsets(mode: String, placeholder: Array) -> Array:
+	var out: Array = []
+	for i in 4:
+		out.append(Vector2.ZERO if CharacterArt.has_art("lumen", "%s_%02d" % [mode, i + 1]) else placeholder[i])
+	return out
 
 
 func setup(p_player: Node3D, pad: Node3D, work: Node3D, p_camera: Camera3D) -> void:
