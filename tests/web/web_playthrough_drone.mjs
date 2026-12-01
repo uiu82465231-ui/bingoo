@@ -473,6 +473,14 @@ arr = await arrive(BACK, 'back to the bay', 'bay');
 check(arr.ok, 'drove back west through the pond passage into the Rover Bay (zone bay, stopped)', arr.detail);
 s = await S();
 check(s.rover.in_bay, 'parked in the bay', `${s.rover.body}`);
+// The bay radius reaches the ship ramp: parked across the ramp foot, the
+// rover blocks the walk-in, so move it aside first as a player would.
+s = await S();
+if (Math.hypot(s.rover.body[0] - 0.0, s.rover.body[2] - 11.2) < 3.2) {
+  log(`rover parked at the ship ramp foot (${s.rover.body}): moving it aside`);
+  arr = await arrive([[-1.5, 8.0], [-3.6, 6.6]], 'clear the ramp', 'bay');
+  check(arr.ok, 'moved the rover aside, still in the bay', arr.detail);
+}
 await key('KeyE');
 await waitFor((s) => !s.rover.driving, 5000, 'exit 2');
 
