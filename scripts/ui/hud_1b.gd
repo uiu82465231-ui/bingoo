@@ -8,6 +8,7 @@ extends CanvasLayer
 const MINT := Color(0.5, 1.0, 0.82)
 const AMBER := Color(1.0, 0.74, 0.36)
 const VIOLET := Color(0.8, 0.6, 1.0)
+const MinimapWidgetScript := preload("res://scripts/ui/minimap_widget.gd")
 
 var reticle: TextureRect
 var _toast: Label
@@ -18,12 +19,25 @@ var _status: Label
 var _hp: ProgressBar
 var _light: ProgressBar
 var _light_label: Label
+var _needs_row: HBoxContainer
+var _hunger: ProgressBar
+var _thirst: ProgressBar
 var _pet: Label
 var _station: Label
 var _bag_row: HBoxContainer
 var _locker_label: Label
 var _recovery: Label
 var debug_label: Label
+var minimap
+var _dive_panel: PanelContainer
+var _o2_label: Label
+var _o2_bar: ProgressBar
+var _depth_label: Label
+var _gear_label: Label
+var _boss_panel: PanelContainer
+var _boss_title: Label
+var _boss_hp: ProgressBar
+var _boss_status: Label
 var _icons := {}
 var _tex_clear: Texture2D
 var _tex_blocked: Texture2D
@@ -42,10 +56,20 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	panel.add_child(v)
-	_label(v, "STARLiT · Phase 2B", 15, MINT)
+	_label(v, "STARLiT · Explorer Suit", 15, MINT)
 	_hp = _bar(v, Color(0.94, 0.42, 0.36))
 	_light_label = _label(v, "Flashlight", 14)
 	_light = _bar(v, AMBER)
+	_needs_row = HBoxContainer.new()
+	_needs_row.name = "NeedsRow"
+	_needs_row.add_theme_constant_override("separation", 6)
+	v.add_child(_needs_row)
+	_label(_needs_row, "Food", 11, Color(0.75, 0.96, 0.70))
+	_hunger = _bar(_needs_row, Color(0.55, 0.92, 0.50))
+	_hunger.custom_minimum_size = Vector2(72, 8)
+	_label(_needs_row, "H2O", 11, Color(0.55, 0.88, 1.0))
+	_thirst = _bar(_needs_row, Color(0.32, 0.84, 1.0))
+	_thirst.custom_minimum_size = Vector2(72, 8)
 	_pet = _label(v, "Lumen", 14, MINT)
 	_station = _label(v, "Station", 13)
 	_recovery = _label(v, "", 13, Color(1.0, 0.85, 0.5))
@@ -54,11 +78,11 @@ func _ready() -> void:
 	_objective.name = "Objective"
 	_objective.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_objective.offset_left = -330
-	_objective.offset_right = 330
+	_objective.offset_left = -240
+	_objective.offset_right = 240
 	_objective.offset_top = 12
 	_objective.offset_bottom = 44
-	_objective.add_theme_font_size_override("font_size", 18)
+	_objective.add_theme_font_size_override("font_size", 17)
 	_objective.add_theme_color_override("font_color", Color(1, 0.95, 0.8))
 	_objective.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	_objective.add_theme_constant_override("outline_size", 6)
@@ -69,8 +93,8 @@ func _ready() -> void:
 	_toast.name = "Toast"
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast.offset_left = -330
-	_toast.offset_right = 330
+	_toast.offset_left = -240
+	_toast.offset_right = 240
 	_toast.offset_top = 48
 	_toast.offset_bottom = 100
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -99,14 +123,51 @@ func _ready() -> void:
 	debug_label.name = "DebugLabel"
 	debug_label.visible = false
 
+	var map_panel := _panel(root, "MinimapPanel")
+	map_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	map_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	map_panel.offset_left = -196
+	map_panel.offset_right = -12
+	map_panel.offset_top = 104
+	minimap = MinimapWidgetScript.new()
+	minimap.name = "Minimap"
+	map_panel.add_child(minimap)
+
+	_dive_panel = _panel(root, "DivePanel")
+	_dive_panel.position = Vector2(12, 166)
+	var dv := VBoxContainer.new()
+	dv.add_theme_constant_override("separation", 3)
+	_dive_panel.add_child(dv)
+	_o2_label = _label(dv, "O2 100 / 100", 13, Color(0.45, 0.96, 1.0))
+	_o2_bar = _bar(dv, Color(0.32, 0.92, 1.0))
+	_depth_label = _label(dv, "Depth 4.0m / Safe 12m", 12, Color(0.75, 0.90, 1.0))
+	_gear_label = _label(dv, "Gear: Basic", 11, Color(0.65, 0.85, 0.92))
+	_dive_panel.visible = false
+
+	_boss_panel = _panel(root, "BossPanel")
+	_boss_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_boss_panel.offset_left = -210
+	_boss_panel.offset_right = 210
+	_boss_panel.offset_top = 46
+	var bv := VBoxContainer.new()
+	bv.add_theme_constant_override("separation", 3)
+	_boss_panel.add_child(bv)
+	_boss_title = _label(bv, "GUARDIAN", 14, Color(1.0, 0.72, 0.88))
+	_boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_hp = _bar(bv, Color(0.95, 0.28, 0.48))
+	_boss_hp.custom_minimum_size = Vector2(360, 12)
+	_boss_status = _label(bv, "", 12, Color(1.0, 0.88, 0.45))
+	_boss_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_panel.visible = false
+
 	_prompt = Label.new()
 	_prompt.name = "Prompt"
 	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt.offset_left = -320
-	_prompt.offset_right = 320
-	_prompt.offset_top = -92
-	_prompt.offset_bottom = -60
+	_prompt.offset_left = -280
+	_prompt.offset_right = 280
+	_prompt.offset_top = -104
+	_prompt.offset_bottom = -70
 	_prompt.add_theme_font_size_override("font_size", 18)
 	_prompt.add_theme_color_override("font_color", Color(1.0, 0.88, 0.64))
 	_prompt.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
@@ -116,16 +177,16 @@ func _ready() -> void:
 	var help := Label.new()
 	help.name = "Help"
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	help.offset_left = 12
-	help.offset_right = -12
-	help.offset_top = -42
-	help.offset_bottom = -6
+	help.offset_left = 14
+	help.offset_right = -14
+	help.offset_top = -44
+	help.offset_bottom = -8
 	help.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	help.add_theme_font_size_override("font_size", 13)
+	help.add_theme_font_size_override("font_size", 12)
 	help.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 0.92))
 	help.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	help.add_theme_constant_override("outline_size", 5)
-	help.text = "RMB move/attack · WASD override · Shift dash · LMB shoot · E use · C craft · Q insert cell · F flashlight · G drone · K save · L load · F9 new game"
+	help.text = "RMB move/attack · WASD override · Space dash/sprint · LMB shoot · E use · C craft · B build · Q cell · F light · V dive · G drone · K save · L load · F9 new"
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.clip_text = false
 	root.add_child(help)
@@ -147,6 +208,12 @@ func _ready() -> void:
 	var m := SpriteManifest.load_phase_1b()
 	for id in ["ore_cyan", "ore_violet", "battery", "beacon"]:
 		_icons[id] = m.icon_texture(id)
+	if ResourceLoader.exists("res://assets/sprites/starlit_night/icon_wetland_pollen.png"):
+		_icons["wetland_pollen"] = load("res://assets/sprites/starlit_night/icon_wetland_pollen.png")
+	for uw_id in ["aqua_crystal", "deepwater_fiber", "luminescent_pearl", "pressure_shell", "ancient_alloy"]:
+		var ip := "res://assets/sprites/starlit_night/icon_%s.png" % uw_id
+		if ResourceLoader.exists(ip):
+			_icons[uw_id] = load(ip)
 
 
 func _panel(parent: Control, n: String) -> PanelContainer:
@@ -234,6 +301,30 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 	_light.value = state.flashlight_charge
 	_light_label.text = "Flashlight [F] %s · %ds · cells %d [Q]" % [
 		"ON" if state.flashlight_on else "off", int(ceil(state.flashlight_charge)), state.bag.count("battery")]
+	if _needs_row and state.route != null:
+		_hunger.max_value = 100.0
+		_hunger.value = state.route.hunger
+		_thirst.max_value = 100.0
+		_thirst.value = state.route.thirst
+		_needs_row.visible = state.planet_id == Phase2BState.HOME
+	if _dive_panel and state.uw != null:
+		var show_dive := state.uw.diving and state.planet_id == Phase2BState.HOME
+		_dive_panel.visible = show_dive
+		if show_dive:
+			var o2_max := state.uw.max_oxygen()
+			_o2_bar.max_value = o2_max
+			_o2_bar.value = state.uw.oxygen
+			var low := state.uw.is_low_oxygen()
+			_o2_label.text = "O2 %d / %d%s" % [int(ceil(state.uw.oxygen)), int(o2_max), "  LOW O2!" if low else ""]
+			_o2_label.add_theme_color_override("font_color", Color(1.0, 0.34, 0.34) if low else Color(0.45, 0.96, 1.0))
+			var over := state.uw.is_over_pressure()
+			_depth_label.text = "Depth %.1fm / Safe %.0fm%s" % [state.uw.depth_m, state.uw.safe_depth_m(), "  PRESSURE!" if over else ""]
+			_depth_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.55) if over else Color(0.75, 0.90, 1.0))
+			var eq := PackedStringArray()
+			for gid in UnderwaterState.GEAR_IDS:
+				if state.uw.has_gear(gid):
+					eq.append(gid.replace("_", " ").capitalize())
+			_gear_label.text = "Gear: %s" % (", ".join(eq) if not eq.is_empty() else "Basic")
 	match state.pet_status:
 		"following":
 			_pet.text = "Lumen: FOLLOW (lights the shortcut)"
@@ -296,3 +387,28 @@ func _process(delta: float) -> void:
 func set_reticle(mouse: Vector2, blocked: bool) -> void:
 	reticle.position = mouse - reticle.size * 0.5
 	reticle.texture = _tex_blocked if blocked else _tex_clear
+
+
+func refresh_boss(boss) -> void:
+	if _boss_panel == null:
+		return
+	if boss == null or not is_instance_valid(boss) or not boss.is_engaged():
+		_boss_panel.visible = false
+		if _toast:
+			_toast.offset_top = 52
+		return
+	_boss_panel.visible = true
+	if _toast:
+		_toast.offset_top = 128
+	_boss_title.text = "%s  ·  %s" % [boss.display_name, boss.phase_title()]
+	_boss_hp.max_value = boss.max_hp
+	_boss_hp.value = boss.hp
+	if boss.weak_point_open:
+		_boss_status.text = "★ WEAK POINT EXPOSED (1.75x DMG)"
+		_boss_status.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
+	elif boss.attack_warning != "":
+		_boss_status.text = "! INCOMING: %s" % boss.attack_warning
+		_boss_status.add_theme_color_override("font_color", Color(1.0, 0.34, 0.46))
+	else:
+		_boss_status.text = "HP %d / %d" % [int(ceil(boss.hp)), int(boss.max_hp)]
+		_boss_status.add_theme_color_override("font_color", Color(0.85, 0.90, 1.0))

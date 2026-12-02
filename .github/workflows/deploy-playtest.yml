@@ -1,0 +1,120 @@
+name: Build, QA & Deploy STARLiT Playtest
+
+on:
+  push:
+    branches:
+      - playtest
+  workflow_dispatch:
+
+# Cancel superseded runs so an older push can never overwrite a newer build.
+concurrency:
+  group: pages-playtest
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_TAG: "4.7.2-stable"
+
+jobs:
+  qa-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Stamp source commit SHA into data/build_info.json
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          BUILT_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          cat <<EOF > data/build_info.json
+          {
+            "sha": "${GITHUB_SHA}",
+            "short_sha": "${SHORT_SHA}",
+            "branch": "playtest",
+            "built_at": "${BUILT_AT}"
+          }
+          EOF
+          cat data/build_info.json
+
+      - name: Cache Godot 4.7.2 & Export Templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/godot-ci
+            ~/.local/share/godot/export_templates/4.7.2.stable
+          key: godot-${{ env.GODOT_TAG }}-linux-x86_64-v1
+
+      - name: Install Godot 4.7.2-stable & matching export templates
+        run: |
+          mkdir -p ~/.cache/godot-ci ~/.local/share/godot/export_templates/4.7.2.stable
+          if [ ! -x ~/.cache/godot-ci/godot ]; then
+            curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip" -o /tmp/godot.zip
+            unzip -q /tmp/godot.zip -d /tmp/godot_bin
+            mv /tmp/godot_bin/Godot_v${GODOT_TAG}_linux.x86_64 ~/.cache/godot-ci/godot
+            chmod +x ~/.cache/godot-ci/godot
+          fi
+          if [ ! -f ~/.local/share/godot/export_templates/4.7.2.stable/web_release.zip ]; then
+            curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz" -o /tmp/templates.tpz
+            unzip -q /tmp/templates.tpz -d /tmp/tpl_unpack
+            mv /tmp/tpl_unpack/templates/* ~/.local/share/godot/export_templates/4.7.2.stable/
+          fi
+          ~/.cache/godot-ci/godot --version
+
+      - name: Import project resources
+        run: ~/.cache/godot-ci/godot --headless --path . --editor --import --quit-after 30
+
+      - name: Run Main Headless Suite (1393 tests)
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/run_tests.gd
+
+      - name: Run Phase 4I Seeded Frontier QA
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4i_qa.gd
+
+      - name: Export Web Release (single artifact)
+        run: |
+          mkdir -p build/web
+          touch build/.gdignore
+          ~/.cache/godot-ci/godot --headless --path . --export-release "Web" build/web/index.html
+          cp data/build_info.json build/web/build-info.json
+          touch build/web/.nojekyll
+          ls -lh build/web
+
+      - name: Setup Node & Playwright Chromium for Web QA
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Playwright & Chromium
+        run: |
+          mkdir -p /tmp/pw
+          npm --prefix /tmp/pw install --no-save playwright
+          /tmp/pw/node_modules/.bin/playwright install chromium --with-deps
+
+      - name: Run Web QA (web_boot, Save QA, Web Frontier) on exported artifact
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          mkdir -p /tmp/web_qa_out
+          python3 -m http.server 8780 --bind 127.0.0.1 --directory build/web &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 2
+          curl -fsS "http://127.0.0.1:8780/build-info.json" | grep -q "${GITHUB_SHA}"
+          node tests/web/web_boot.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
+          node tests/web/save_qa_1b.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
+          node tests/web/web_playthrough_4i.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
+
+      - name: Deploy verified Web build to GitHub Pages (gh-pages)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build/web
+          publish_branch: gh-pages
+          force_orphan: false
+          commit_message: "Deploy STARLiT playtest (${{ github.sha }})"

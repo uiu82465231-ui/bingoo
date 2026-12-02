@@ -30,29 +30,52 @@ var incident_position = null
 var trait_id := "ember_red"
 
 var _t := 0.0
+var _last_pos := Vector3.ZERO
+var _skill_left := 0.0
+var _hit_left := 0.0
+var _recovery_left := 0.0
+var _anim4d := {}
+var _anim4d_loaded := false
 var _visual: Node3D
 var _sprite: Sprite3D
 var _glow: OmniLight3D
 var _label: Label3D
 var revive_point: Interactable
 
+const EMBER_4D_ROOT := "res://assets/sprites/animations_4d/emberling/"
+const EMBER_4D_COUNTS := {
+	"idle": 4,
+	"follow": 6,
+	"work": 4,
+	"skill": 4,
+	"hit": 2,
+	"critical": 2,
+	"recovery": 3,
+}
+
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_load_anim4d()
 	_visual = Node3D.new()
 	_visual.name = "Visual"
 	add_child(_visual)
 	_sprite = Sprite3D.new()
 	_sprite.name = "Sprite"
-	_sprite.texture = FLOAT_TEX
-	_sprite.pixel_size = 0.0024
+	_sprite.texture = _anim4d_frame("idle", 0) if _anim4d_loaded else FLOAT_TEX
+	_sprite.pixel_size = 0.0076 if _anim4d_loaded else 0.0024
 	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	_sprite.shaded = false
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	_sprite.double_sided = true
 	_sprite.modulate = EMBER_TINT
 	_visual.add_child(_sprite)
-	if grounded_art:
+	if _anim4d_loaded:
+		hover_height = 0.0
+		_sprite.offset = Vector2(0.0, float(_sprite.texture.get_height()) * 0.5)
+		_visual.add_child(ClickFeedbackScript.make_contact_shadow(0.42, 0.24))
+	elif grounded_art:
 		hover_height = 0.0
 		_sprite.pixel_size = 0.0034
 		_sprite.offset = Vector2(0.0, float(FLOAT_TEX.get_height()) * 0.5)
@@ -126,8 +149,49 @@ func _goal() -> Vector3:
 	return global_position
 
 
+func _load_anim4d() -> void:
+	_anim4d.clear()
+	var ok := true
+	for k in EMBER_4D_COUNTS.keys():
+		var count: int = EMBER_4D_COUNTS[k]
+		var arr: Array = []
+		for i in range(1, count + 1):
+			var p := "%s%s_%02d.png" % [EMBER_4D_ROOT, k, i]
+			if ResourceLoader.exists(p):
+				var tex := load(p) as Texture2D
+				if tex != null:
+					arr.append(tex)
+		if arr.size() == count:
+			_anim4d[k] = arr
+		else:
+			ok = false
+	_anim4d_loaded = ok and _anim4d.has("idle")
+
+
+func _anim4d_frame(state_name: String, idx: int) -> Texture2D:
+	if not _anim4d.has(state_name):
+		return null
+	var arr: Array = _anim4d[state_name]
+	return arr[posmod(idx, arr.size())] as Texture2D if not arr.is_empty() else null
+
+
+func anim_4d_frame_count(state_name: String) -> int:
+	return (_anim4d[state_name] as Array).size() if _anim4d.has(state_name) else 0
+
+
+func on_hit() -> void:
+	_hit_left = 0.35
+
+
+func play_recovery() -> void:
+	_recovery_left = 0.65
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	_skill_left = maxf(0.0, _skill_left - delta)
+	_hit_left = maxf(0.0, _hit_left - delta)
+	_recovery_left = maxf(0.0, _recovery_left - delta)
 	if not visible:
 		return
 	var goal := _goal()
@@ -135,9 +199,28 @@ func _process(delta: float) -> void:
 		global_position = global_position.lerp(goal, 1.0 - exp(-follow_speed * delta))
 	else:
 		global_position = goal
+	var vel := (global_position - _last_pos) / maxf(delta, 1e-4)
+	_last_pos = global_position
+	if _anim4d_loaded and _sprite:
+		var st := "idle"
+		if status == "critical":
+			st = "critical"
+		elif _hit_left > 0.0:
+			st = "hit"
+		elif _recovery_left > 0.0:
+			st = "recovery"
+		elif _skill_left > 0.0:
+			st = "skill"
+		elif status == "following" and Vector2(vel.x, vel.z).length() > 0.35:
+			st = "follow"
+		elif status == "working":
+			st = "work"
+		var tex := _anim4d_frame(st, int(floor(_t * 8.0)))
+		if tex != null and _sprite.texture != tex:
+			_sprite.texture = tex
 	match status:
 		"critical":
-			_visual.rotation.z = lerpf(_visual.rotation.z, 1.3, 1.0 - exp(-8.0 * delta))
+			_visual.rotation.z = lerpf(_visual.rotation.z, 0.35 if _anim4d_loaded else 1.3, 1.0 - exp(-8.0 * delta))
 			_glow.light_color = Color(1.0, 0.15, 0.1)
 			_glow.light_energy = 0.6 + 0.6 * absf(sin(_t * 5.0))
 			_visual.position.y = 0.0
@@ -145,7 +228,7 @@ func _process(delta: float) -> void:
 			_visual.rotation.z = lerpf(_visual.rotation.z, 0.0, 1.0 - exp(-8.0 * delta))
 			_glow.light_color = Color(1.0, 0.5, 0.2)
 			_glow.light_energy = 1.0 if status == "following" else 0.4
-			if grounded_art:
+			if grounded_art or _anim4d_loaded:
 				# Heavy walker: no hover, a slow breathing squash instead.
 				_visual.position.y = 0.0
 				_visual.scale = Vector3(1.0 + 0.025 * sin(_t * 3.2), 1.0 - 0.03 * sin(_t * 3.2), 1.0)
@@ -157,6 +240,7 @@ func _process(delta: float) -> void:
 
 ## Short flare when Ember burn fires.
 func flare() -> void:
+	_skill_left = 0.55
 	if _glow:
 		_glow.light_energy = 4.0
 		var tw := create_tween()

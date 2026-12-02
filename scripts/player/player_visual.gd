@@ -48,6 +48,37 @@ var _flash_left := 0.0
 var _run_frame_t := 0.0
 var _run_step_t := 0.0
 var _shoot_pose_left := 0.0
+var _traverse_mode := "walk"
+var _anim4d_frames := {}
+var _anim4d_state := "idle"
+var _anim4d_loaded := false
+
+const ANIM4D_ROOT := "res://assets/sprites/animations_4d/explorer/"
+const ANIM4D_COUNTS := {
+	"idle": 4,
+	"walk": 6,
+	"dash": 4,
+	"mine": 6,
+	"shoot": 4,
+	"swim": 6,
+	"climb": 6,
+	"hit": 2,
+	"down": 2,
+	"revive": 3,
+}
+const ANIM4D_FPS := {
+	"idle": 4.0,
+	"walk": 10.0,
+	"dash": 14.0,
+	"mine": 11.0,
+	"shoot": 12.0,
+	"swim": 8.0,
+	"climb": 8.0,
+	"hit": 8.0,
+	"down": 3.0,
+	"revive": 6.0,
+}
+const ANIM4D_PIXEL_SIZE := 0.0084
 
 
 static func select_state(hit_active: bool, dash_active: bool, shoot_active: bool, moving: bool) -> StringName:
@@ -75,15 +106,17 @@ func _ready() -> void:
 	body.offset = manifest.sprite_offset("player/idle_01")
 	body.visible = false
 
+	_load_anim4d()
 	_combat_pivot = Node3D.new()
 	_combat_pivot.name = "CombatPivot"
 	add_child(_combat_pivot)
 	_combat_sprite = Sprite3D.new()
 	_combat_sprite.name = "CombatSprite"
-	SpriteFx.configure_character(_combat_sprite, 1.0, 0.0040)
+	SpriteFx.configure_character(_combat_sprite, 1.0, ANIM4D_PIXEL_SIZE if _anim4d_loaded else 0.0040)
+	_combat_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	_combat_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	_combat_pivot.add_child(_combat_sprite)
-	_set_combat_texture(TEX_PLAYER_IDLE)
+	_set_combat_texture(_anim4d_frame("idle", 0) if _anim4d_loaded else TEX_PLAYER_IDLE)
 	add_child(ClickFeedbackScript.make_contact_shadow(0.45, 0.32))
 
 	SpriteFx.configure_fx(dash_streak, false, 0.008)
@@ -249,8 +282,50 @@ func _process(delta: float) -> void:
 	_update_combat_motion(delta)
 
 
+func _load_anim4d() -> void:
+	_anim4d_frames.clear()
+	var ok := true
+	for k in ANIM4D_COUNTS.keys():
+		var count: int = ANIM4D_COUNTS[k]
+		var arr: Array = []
+		for i in range(1, count + 1):
+			var p := "%s%s_%02d.png" % [ANIM4D_ROOT, k, i]
+			if ResourceLoader.exists(p):
+				var tex := load(p) as Texture2D
+				if tex != null:
+					arr.append(tex)
+		if arr.size() == count:
+			_anim4d_frames[k] = arr
+		else:
+			ok = false
+	_anim4d_loaded = ok and _anim4d_frames.has("idle")
+
+
+func _anim4d_frame(state_name: String, idx: int) -> Texture2D:
+	if not _anim4d_frames.has(state_name):
+		return null
+	var arr: Array = _anim4d_frames[state_name]
+	if arr.is_empty():
+		return null
+	return arr[posmod(idx, arr.size())] as Texture2D
+
+
+func set_traverse(mode: String) -> void:
+	_traverse_mode = mode
+
+
+func current_anim_state() -> String:
+	return _anim4d_state
+
+
+func anim_4d_frame_count(state_name: String) -> int:
+	if not _anim4d_frames.has(state_name):
+		return 0
+	return (_anim4d_frames[state_name] as Array).size()
+
+
 func _sync_combat_visibility() -> void:
-	var use_combat := override_anim == &"" or override_anim == &"mine" or override_anim == &"recover"
+	var use_combat := _anim4d_loaded or override_anim == &"" or override_anim == &"mine" or override_anim == &"recover"
 	if _combat_pivot:
 		_combat_pivot.visible = use_combat
 	if body:
@@ -258,6 +333,38 @@ func _sync_combat_visibility() -> void:
 
 
 func _sync_combat_pose() -> void:
+	if _anim4d_loaded:
+		var st := "idle"
+		if override_anim == &"down":
+			st = "down"
+		elif override_anim == &"revive":
+			st = "revive"
+		elif override_anim == &"mine":
+			st = "mine"
+		elif override_anim == &"recover":
+			st = "mine"
+		elif current == &"hit":
+			st = "hit"
+		elif current == &"dash":
+			st = "dash"
+		elif _shoot_pose_left > 0.0:
+			st = "shoot"
+		elif _traverse_mode == "dive":
+			st = "dash" if (get_parent() != null and bool(get_parent().get("dive_sprinting"))) else "swim"
+		elif _traverse_mode == "swim":
+			st = "swim"
+		elif _traverse_mode == "climb":
+			st = "climb"
+		elif current == &"walk" or (current == &"shoot" and _moving):
+			st = "walk"
+		_anim4d_state = st
+		var fps: float = float(ANIM4D_FPS.get(st, 6.0))
+		var t_src := _run_frame_t if st == "walk" else _anim_t
+		var idx := int(floor(t_src * fps))
+		var tex := _anim4d_frame(st, idx)
+		if tex != null:
+			_set_combat_texture(tex)
+			return
 	if override_anim == &"mine":
 		_set_combat_texture(TEX_PLAYER_MINE)
 		return

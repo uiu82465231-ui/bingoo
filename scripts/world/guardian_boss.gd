@@ -1,0 +1,349 @@
+class_name GuardianBoss
+extends CharacterBody3D
+## Reusable Phase 4G Planet Guardian Boss Controller (Vespara, Kryolith, Neravoss).
+## Supports all 10 states, 3 combat phases, telegraphed attacks, weak-point windows,
+## arena boundary leashing, damage feedback, and clean reset/defeat lifecycle.
+
+signal defeated(guardian_id: String)
+
+const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
+const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
+
+enum BossState {
+	DORMANT,
+	AWAKENING,
+	PATROL,
+	COMBAT,
+	TELEGRAPH,
+	ATTACKING,
+	RECOVERING,
+	ENRAGED,
+	DEFEATED,
+	RESETTING,
+}
+
+var guardian_id := "vespara"
+var display_name := ""
+var def: Dictionary = {}
+var host        # ForestLanding
+var arena_rect := Rect2()
+var home_pos := Vector3.ZERO
+var underwater_only := false
+
+var max_hp := 600.0
+var hp := 600.0
+var phase := 1
+var boss_state: BossState = BossState.DORMANT
+var weak_point_open := false
+var attack_warning := ""
+var ai_enabled := true
+
+var _prop: ForestProp
+var _light: OmniLight3D
+var _warn_label: Label3D
+var _t := 0.0
+var _state_t := 0.0
+var _cooldown := 1.0
+var _attack_dir := Vector3.FORWARD
+var _attack_hit := false
+var _flash_t := 0.0
+var _textures := {}
+var _glows := {}
+
+
+func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater := false) -> void:
+	host = p_host
+	guardian_id = gid
+	home_pos = p_home
+	arena_rect = p_arena
+	underwater_only = p_underwater
+	def = host.state.guardians.guardian_def(gid)
+	display_name = String(def.get("name", gid.capitalize()))
+	max_hp = float(def.get("max_hp", 600))
+	hp = max_hp
+	phase = 1
+	collision_layer = 4 # Enemy layer (ShotResolver hits natively!)
+	collision_mask = 1
+	position = home_pos
+	_load_sprites()
+	_build_body()
+	boss_state = BossState.DEFEATED if host.state.guardians.is_defeated(gid) else BossState.DORMANT
+	if boss_state == BossState.DEFEATED:
+		visible = false
+		set_physics_process(false)
+
+
+func _load_sprites() -> void:
+	for pose in ["idle_01", "idle_02", "telegraph", "attack", "enraged", "defeated"]:
+		var p := "res://assets/sprites/starlit_night/guardian_%s_%s.png" % [guardian_id, pose]
+		var gp := "res://assets/sprites/starlit_night/guardian_%s_%s_glow.png" % [guardian_id, pose]
+		if ResourceLoader.exists(p):
+			_textures[pose] = load(p)
+		if ResourceLoader.exists(gp):
+			_glows[pose] = load(gp)
+
+
+func _build_body() -> void:
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 1.15
+	cyl.height = 2.2
+	cs.shape = cyl
+	cs.position.y = 1.1
+	add_child(cs)
+	_prop = ForestProp.new()
+	_prop.name = "Prop"
+	_prop.custom_texture = _textures.get("idle_01")
+	_prop.glow_texture = _glows.get("idle_01")
+	_prop.custom_pivot_px = Vector2(112.0, 176.0)
+	_prop.smooth_alpha = true
+	_prop.pixel_size = 0.014
+	_prop.shaded = true
+	add_child(_prop)
+	add_child(ClickFeedbackScript.make_contact_shadow(1.35, 0.95))
+	_light = OmniLight3D.new()
+	_light.name = "BossLight"
+	_light.position = Vector3(0.0, 1.4, 0.0)
+	_light.light_color = _accent_color()
+	_light.light_energy = 1.6
+	_light.omni_range = 7.5
+	add_child(_light)
+	_warn_label = Label3D.new()
+	_warn_label.name = "WarnLabel"
+	_warn_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_warn_label.font_size = 40
+	_warn_label.outline_size = 10
+	_warn_label.pixel_size = 0.0058
+	_warn_label.no_depth_test = true
+	_warn_label.render_priority = 12
+	_warn_label.position = Vector3(0.0, 2.75, 0.0)
+	_warn_label.visible = false
+	add_child(_warn_label)
+
+
+func _accent_color() -> Color:
+	match guardian_id:
+		"vespara": return Color(0.95, 0.25, 0.65)
+		"kryolith": return Color(0.42, 0.72, 1.0)
+		_: return Color(0.28, 0.94, 1.0)
+
+
+func state_name() -> String:
+	return ["dormant", "awakening", "patrol", "combat", "telegraph", "attacking", "recovering", "enraged", "defeated", "resetting"][boss_state]
+
+
+func phase_title() -> String:
+	var names: Array = def.get("phase_names", ["Phase 1", "Phase 2", "Phase 3"])
+	return String(names[clampi(phase - 1, 0, names.size() - 1)])
+
+
+func is_engaged() -> bool:
+	return boss_state in [BossState.AWAKENING, BossState.COMBAT, BossState.TELEGRAPH, BossState.ATTACKING, BossState.RECOVERING, BossState.ENRAGED]
+
+
+## Called by PlayerController.fire_at() via existing hitscan combat!
+func take_hit(_raw_dmg: int, _from: Vector3 = Vector3.ZERO) -> void:
+	if boss_state == BossState.DEFEATED:
+		return
+	if boss_state == BossState.DORMANT or boss_state == BossState.PATROL:
+		_enter_state(BossState.AWAKENING)
+	var dmg: float = host.state.guardians.guardian_shot_damage(weak_point_open)
+	var armor := float(def.get("armor", 1.0))
+	if weak_point_open or host.state.guardians.is_scanned(guardian_id):
+		armor = 1.0
+	dmg = maxf(5.0, dmg * armor)
+	hp = maxf(0.0, hp - dmg)
+	_flash_t = 0.16
+	_spawn_dmg_popup(int(round(dmg)), weak_point_open)
+	if is_inside_tree():
+		ActionJuiceScript.spawn_burst(host, global_position + Vector3(0.0, 1.1, 0.0),
+			Color(1.0, 0.85, 0.35, 0.9) if weak_point_open else _accent_color(), 8, 2.6, 0.12, 0.30)
+	_check_phase_transition()
+	if hp <= 0.0:
+		_on_defeated()
+
+
+func _check_phase_transition() -> void:
+	var frac := hp / maxf(max_hp, 1.0)
+	var th: Array = def.get("phase_thresholds", [0.70, 0.35])
+	var want_phase := 1
+	if frac <= float(th[1]):
+		want_phase = 3
+	elif frac <= float(th[0]):
+		want_phase = 2
+	if want_phase > phase:
+		phase = want_phase
+		_enter_state(BossState.ENRAGED)
+		if host and host.hud:
+			host.hud.show_toast("%s — %s!" % [display_name, phase_title()], 2.6)
+		if is_inside_tree():
+			ActionJuiceScript.spawn_burst(host, global_position + Vector3(0.0, 1.2, 0.0), Color(1.0, 0.32, 0.52, 0.95), 16, 3.8, 0.16, 0.55)
+
+
+func _on_defeated() -> void:
+	boss_state = BossState.DEFEATED
+	weak_point_open = false
+	attack_warning = ""
+	_set_pose("defeated")
+	if _warn_label:
+		_warn_label.visible = false
+	collision_layer = 0
+	host.state.guardians.mark_defeated(guardian_id)
+	if is_inside_tree():
+		ActionJuiceScript.spawn_burst(host, global_position + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.86, 0.36, 0.95), 20, 4.0, 0.18, 0.65)
+	defeated.emit(guardian_id)
+	visible = false
+	set_physics_process(false)
+
+
+func _spawn_dmg_popup(amount: int, crit: bool) -> void:
+	if not is_inside_tree():
+		return
+	var pop := Label3D.new()
+	pop.text = "-%d%s" % [amount, " WEAK!" if crit else ""]
+	pop.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	pop.font_size = 38 if crit else 30
+	pop.outline_size = 9
+	pop.pixel_size = 0.0055
+	pop.no_depth_test = true
+	pop.render_priority = 14
+	pop.modulate = Color(1.0, 0.88, 0.32) if crit else Color(0.95, 0.95, 1.0)
+	host.add_child(pop)
+	pop.global_position = global_position + Vector3(0.0, 2.2, 0.0)
+	var tw := pop.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(pop, "global_position:y", pop.global_position.y + 0.9, 0.65)
+	tw.tween_property(pop, "modulate:a", 0.0, 0.65).set_delay(0.15)
+	tw.chain().tween_callback(pop.queue_free)
+
+
+func _set_pose(pose: String) -> void:
+	if _prop == null:
+		return
+	var tex: Texture2D = _textures.get(pose, _textures.get("idle_01"))
+	var gl: Texture2D = _glows.get(pose, _glows.get("idle_01"))
+	if tex != null and _prop.custom_texture != tex:
+		_prop.custom_texture = tex
+	if _prop.glow_texture != gl:
+		_prop.glow_texture = gl
+
+
+func _enter_state(s: BossState) -> void:
+	boss_state = s
+	_state_t = 0.0
+	weak_point_open = s == BossState.RECOVERING
+	attack_warning = ""
+	if s == BossState.AWAKENING:
+		host.state.guardians.mark_discovered(guardian_id)
+
+
+func _physics_process(delta: float) -> void:
+	if boss_state == BossState.DEFEATED or host == null or not ai_enabled:
+		return
+	_t += delta
+	_state_t += delta
+	_cooldown = maxf(0.0, _cooldown - delta)
+	_flash_t = maxf(0.0, _flash_t - delta)
+	if _prop and _prop.sprite:
+		_prop.sprite.modulate = Color(1.5, 0.6, 0.6) if _flash_t > 0.0 else Color.WHITE
+
+	var player: PlayerController = host.player
+	if player == null or player.is_down or (underwater_only and not host.state.uw.diving):
+		if is_engaged():
+			_enter_state(BossState.RESETTING)
+		return
+	var p2 := Vector2(player.global_position.x, player.global_position.z)
+	var in_arena := arena_rect.has_point(p2)
+	var far_out := not arena_rect.grow(2.5).has_point(p2)
+	var dist := global_position.distance_to(player.global_position)
+	var speed := float(def.get("speed", 2.8)) * (1.0 + (phase - 1) * 0.16)
+
+	match boss_state:
+		BossState.DORMANT:
+			_set_pose("idle_01" if int(floor(_t * 2.0)) % 2 == 0 else "idle_02")
+			_warn_label.visible = false
+			if in_arena:
+				_enter_state(BossState.AWAKENING)
+				host.hud.show_toast("Guardian Awakened: %s!" % display_name, 3.0)
+		BossState.AWAKENING:
+			_set_pose("enraged")
+			_warn_label.text = display_name.to_upper()
+			_warn_label.modulate = _accent_color()
+			_warn_label.visible = true
+			if _state_t >= 0.8:
+				_enter_state(BossState.COMBAT)
+		BossState.PATROL, BossState.COMBAT:
+			_set_pose("idle_01" if int(floor(_t * 3.0)) % 2 == 0 else "idle_02")
+			_warn_label.visible = false
+			if far_out:
+				_enter_state(BossState.RESETTING)
+				return
+			var step := Vector3(player.global_position.x, 0.0, player.global_position.z)
+			position = position.move_toward(step, delta * speed)
+			_clamp_to_arena()
+			if _prop:
+				_prop.flip = player.global_position.x > global_position.x
+			if _cooldown <= 0.0 and dist <= float(def.get("attack_range_m", 7.0)):
+				_attack_dir = (player.global_position - global_position)
+				_attack_dir.y = 0.0
+				_attack_dir = _attack_dir.normalized() if _attack_dir.length() > 0.05 else Vector3.FORWARD
+				_attack_hit = false
+				_enter_state(BossState.TELEGRAPH)
+		BossState.TELEGRAPH:
+			_set_pose("telegraph")
+			attack_warning = _telegraph_label()
+			_warn_label.text = "! " + attack_warning
+			_warn_label.modulate = Color(1.0, 0.30, 0.42)
+			_warn_label.visible = true
+			if int(floor(_state_t * 6.0)) != int(floor((_state_t - delta) * 6.0)):
+				ActionJuiceScript.spawn_burst(host, global_position + Vector3(0.0, 0.35, 0.0), Color(1.0, 0.25, 0.42, 0.85), 6, 2.4, 0.12, 0.25)
+			if _state_t >= float(def.get("telegraph_s", 0.9)):
+				_enter_state(BossState.ATTACKING)
+		BossState.ATTACKING:
+			_set_pose("attack")
+			_warn_label.visible = false
+			position += _attack_dir * delta * (speed * 2.6)
+			_clamp_to_arena()
+			if not _attack_hit and global_position.distance_to(player.global_position) <= 1.85:
+				_attack_hit = true
+				player.take_hit(int(def.get("damage", 1)), global_position)
+			if _state_t >= 0.48:
+				_cooldown = float(def.get("attack_cooldown_s", 2.2)) * (0.82 if phase == 3 else 1.0)
+				_enter_state(BossState.RECOVERING)
+		BossState.RECOVERING:
+			_set_pose("idle_02")
+			weak_point_open = true
+			_warn_label.text = "WEAK POINT OPEN!"
+			_warn_label.modulate = Color(1.0, 0.90, 0.34)
+			_warn_label.visible = true
+			if _state_t >= float(def.get("recover_s", 1.4)):
+				weak_point_open = false
+				_enter_state(BossState.COMBAT)
+		BossState.ENRAGED:
+			_set_pose("enraged")
+			_warn_label.text = phase_title().to_upper()
+			_warn_label.modulate = Color(1.0, 0.35, 0.55)
+			_warn_label.visible = true
+			if _state_t >= 0.95:
+				_enter_state(BossState.COMBAT)
+		BossState.RESETTING:
+			_set_pose("idle_01")
+			_warn_label.visible = false
+			position = position.move_toward(home_pos, delta * 4.5)
+			if position.distance_to(home_pos) < 0.25:
+				hp = max_hp
+				phase = 1
+				_enter_state(BossState.DORMANT)
+
+
+func _telegraph_label() -> String:
+	match guardian_id:
+		"vespara": return ["VENOM LUNGE", "BROOD VINES", "QUEEN'S FURY"][clampi(phase - 1, 0, 2)]
+		"kryolith": return ["GROUND SLAM", "CRYSTAL RUPTURE", "CORE OVERLOAD"][clampi(phase - 1, 0, 2)]
+		_: return ["ABYSSAL LUNGE", "DEEPWATER VORTEX", "LEVIATHAN'S WRATH"][clampi(phase - 1, 0, 2)]
+
+
+func _clamp_to_arena() -> void:
+	position.x = clampf(position.x, arena_rect.position.x + 1.0, arena_rect.end.x - 1.0)
+	position.z = clampf(position.z, arena_rect.position.y + 1.0, arena_rect.end.y - 1.0)

@@ -42,14 +42,45 @@ extends Node3D
 		glow_texture = v
 		_rebuild()
 @export var glow_strength := 1.0
+@export var occlude_fade := false
+@export var occlude_min_alpha := 0.30
+@export var occlude_half_width := 1.85
+@export var occlude_depth := 3.6
 
 var glow: Sprite3D
-
 var sprite: Sprite3D
+var _occlude_alpha := 1.0
+var _cached_player: Node3D
 
 
 func _ready() -> void:
 	_rebuild()
+	set_process(occlude_fade and not Engine.is_editor_hint())
+
+
+func _process(delta: float) -> void:
+	if not occlude_fade or sprite == null or Engine.is_editor_hint():
+		return
+	if _cached_player == null or not is_instance_valid(_cached_player):
+		var sc := get_tree().current_scene
+		if sc:
+			_cached_player = sc.get_node_or_null("Player") as Node3D
+		if _cached_player == null:
+			return
+	var pp := _cached_player.global_position
+	var tp := global_position
+	# Camera sits south (+Z) looking north (-Z) at 45 deg: player is occluded when behind tree (smaller Z)
+	var behind := pp.z < tp.z - 0.25 and pp.z > tp.z - occlude_depth and absf(pp.x - tp.x) < occlude_half_width
+	var target := occlude_min_alpha if behind else 1.0
+	if absf(_occlude_alpha - target) > 0.005:
+		_occlude_alpha = lerpf(_occlude_alpha, target, 1.0 - exp(-10.0 * delta))
+		sprite.modulate = Color(tint.r, tint.g, tint.b, tint.a * _occlude_alpha)
+		if glow and glow.visible:
+			glow.modulate = Color(glow_strength, glow_strength, glow_strength, _occlude_alpha)
+
+
+func current_occlude_alpha() -> float:
+	return _occlude_alpha
 
 
 func _rebuild() -> void:
@@ -78,7 +109,7 @@ func _rebuild() -> void:
 	sprite.offset = off
 	sprite.pixel_size = pixel_size
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y if upright else BaseMaterial3D.BILLBOARD_DISABLED
-	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED if smooth_alpha else SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.shaded = shaded
 	sprite.double_sided = true

@@ -80,6 +80,11 @@ func tick(delta: float) -> bool:
 	return false
 
 
+func clear_buffer() -> void:
+	_buffer_left = 0.0
+	_buffered_direction = Vector3.ZERO
+
+
 func reset() -> void:
 	_active_left = 0.0
 	_cooldown_left = 0.0

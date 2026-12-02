@@ -35,6 +35,10 @@ float noise2d(vec2 p) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float rim = smoothstep(0.25, 1.0, world_pos.y);
+	VERTEX.x += 0.25 * rim * sin(world_pos.z * 1.7);
+	VERTEX.z += 0.25 * rim * sin(world_pos.x * 1.3);
+	VERTEX.y += 0.12 * rim * sin(world_pos.x * 1.9 + world_pos.z);
 	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
@@ -56,7 +60,7 @@ void fragment() {
 		// Ragged moss band hanging under the top edge.
 		float drip = noise2d(vec2(along * 2.8, 1.0)) * moss_band * 1.4;
 		float m = smoothstep(top_y - moss_band - drip, top_y - moss_band * 0.4 - drip, y);
-		col = mix(col, moss, m * 0.9);
+		col = mix(col, moss, m * 0.32);
 		// Damp foot.
 		col *= mix(0.72, 1.0, smoothstep(foot_y, foot_y + 0.6, y));
 	}

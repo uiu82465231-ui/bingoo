@@ -1,0 +1,229 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/underwater_zone.gd" id="1_p3dwy"]
+[ext_resource type="Shader" path="res://shaders/sandstone.gdshader" id="1_yc856"]
+[ext_resource type="Shader" path="res://shaders/underwater_caustics.gdshader" id="2_p3dwy"]
+[ext_resource type="Script" path="res://scripts/forest/forest_prop.gd" id="3_lirxp"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/giant_root.png" id="4_mqohg"]
+[ext_resource type="Script" path="res://scripts/forest/sprite_motion.gd" id="5_aacgd"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/uw_kelp_glow.png" id="6_ae76f"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/uw_kelp_glow_glow.png" id="7_i2nck"]
+[ext_resource type="Shader" path="res://shaders/ground_mist.gdshader" id="8_s0gb4"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lirxp"]
+size = Vector3(0.8, 2, 17)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mqohg"]
+render_priority = 0
+shader = ExtResource("1_yc856")
+shader_parameter/sand = Color(0.16, 0.21, 0.31, 1)
+shader_parameter/sand_dark = Color(0.08, 0.11, 0.18, 1)
+shader_parameter/moss = Color(0.17, 0.4, 0.32, 1)
+shader_parameter/top_color = Color(0.12, 0.22, 0.23, 1)
+shader_parameter/top_y = 2.0
+shader_parameter/moss_band = 0.4
+shader_parameter/foot_y = null
+shader_parameter/roughness_val = null
+
+[sub_resource type="BoxMesh" id="BoxMesh_aacgd"]
+material = SubResource("ShaderMaterial_mqohg")
+size = Vector3(0.8, 2, 17)
+subdivide_width = 1
+subdivide_depth = 17
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ae76f"]
+size = Vector3(0.8, 2, 17)
+
+[sub_resource type="BoxMesh" id="BoxMesh_i2nck"]
+material = SubResource("ShaderMaterial_mqohg")
+size = Vector3(0.8, 2, 17)
+subdivide_width = 1
+subdivide_depth = 17
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s0gb4"]
+size = Vector3(6.4, 2, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8q3jd"]
+material = SubResource("ShaderMaterial_mqohg")
+size = Vector3(6.4, 2, 0.8)
+subdivide_width = 7
+subdivide_depth = 1
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_o3p3h"]
+size = Vector3(8.4, 2, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xynol"]
+material = SubResource("ShaderMaterial_mqohg")
+size = Vector3(8.4, 2, 0.8)
+subdivide_width = 9
+subdivide_depth = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4kiin"]
+render_priority = -1
+shader = ExtResource("2_p3dwy")
+shader_parameter/caustic_color = null
+shader_parameter/deep_color = null
+shader_parameter/depth_factor = 0.52
+shader_parameter/speed = null
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_vp58s"]
+size = Vector2(19.5, 15.5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_eq7i3"]
+render_priority = -1
+shader = ExtResource("8_s0gb4")
+shader_parameter/mist_color = Color(0.08, 0.2, 0.38, 0.28)
+shader_parameter/mist_tint = Color(0.18, 0.56, 0.78, 0.18)
+shader_parameter/drift_speed = null
+shader_parameter/density = null
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_6cguk"]
+size = Vector2(18, 14)
+
+[node name="AbyssalRootCaverns" type="Node3D" unique_id=2068085403]
+script = ExtResource("1_p3dwy")
+
+[node name="WallWest" type="StaticBody3D" parent="." unique_id=345010391 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.6, 1, -57)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWest" unique_id=114815830]
+shape = SubResource("BoxShape3D_lirxp")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallWest" unique_id=410289783]
+mesh = SubResource("BoxMesh_aacgd")
+
+[node name="WallEast" type="StaticBody3D" parent="." unique_id=1439613398 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.4, 1, -57)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEast" unique_id=351998999]
+shape = SubResource("BoxShape3D_ae76f")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallEast" unique_id=1878100515]
+mesh = SubResource("BoxMesh_i2nck")
+
+[node name="WallNorthW" type="StaticBody3D" parent="." unique_id=69428205 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.8, 1, -65.2)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthW" unique_id=1345477725]
+shape = SubResource("BoxShape3D_s0gb4")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallNorthW" unique_id=1864137619]
+mesh = SubResource("BoxMesh_8q3jd")
+
+[node name="WallNorthE" type="StaticBody3D" parent="." unique_id=683233451 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.2, 1, -65.2)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthE" unique_id=376644710]
+shape = SubResource("BoxShape3D_o3p3h")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallNorthE" unique_id=1263157386]
+mesh = SubResource("BoxMesh_xynol")
+
+[node name="CavernCaustics" type="MeshInstance3D" parent="." unique_id=1707097931]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0.08, -57)
+material_override = SubResource("ShaderMaterial_4kiin")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_vp58s")
+
+[node name="AbyssRootA" type="Node3D" parent="." unique_id=521519812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.8, 0, -52.5)
+script = ExtResource("3_lirxp")
+pixel_size = 0.02538332035028632
+custom_texture = ExtResource("4_mqohg")
+smooth_alpha = true
+custom_pivot_px = Vector2(100, 74)
+
+[node name="AbyssRootB" type="Node3D" parent="." unique_id=2098846346]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.6, 0, -55.8)
+script = ExtResource("3_lirxp")
+pixel_size = 0.02719641466102106
+flip = true
+custom_texture = ExtResource("4_mqohg")
+smooth_alpha = true
+custom_pivot_px = Vector2(100, 74)
+
+[node name="AbyssRootC" type="Node3D" parent="." unique_id=123842245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.2, 0, -62.4)
+script = ExtResource("3_lirxp")
+pixel_size = 0.024476773194918956
+custom_texture = ExtResource("4_mqohg")
+smooth_alpha = true
+custom_pivot_px = Vector2(100, 74)
+
+[node name="AbyssRootD" type="Node3D" parent="." unique_id=1042327165]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.8, 0, -62)
+script = ExtResource("3_lirxp")
+pixel_size = 0.02628986750565369
+flip = true
+custom_texture = ExtResource("4_mqohg")
+smooth_alpha = true
+custom_pivot_px = Vector2(100, 74)
+
+[node name="CavernKelp9" type="Node3D" parent="." unique_id=888453649]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.2, 0, -55.2)
+script = ExtResource("5_aacgd")
+mode = 1
+amplitude = 0.04
+speed = 1.5
+phase_offset = -55.2
+
+[node name="Prop" type="Node3D" parent="CavernKelp9" unique_id=875026552]
+script = ExtResource("3_lirxp")
+pixel_size = 0.007733980419227865
+custom_texture = ExtResource("6_ae76f")
+smooth_alpha = true
+custom_pivot_px = Vector2(80, 176)
+glow_texture = ExtResource("7_i2nck")
+
+[node name="CavernKelp10" type="Node3D" parent="." unique_id=1843023424]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.4, 0, -52.2)
+script = ExtResource("5_aacgd")
+mode = 1
+amplitude = 0.04
+speed = 1.5
+phase_offset = -52.2
+
+[node name="Prop" type="Node3D" parent="CavernKelp10" unique_id=1889210870]
+script = ExtResource("3_lirxp")
+pixel_size = 0.008102265201095858
+flip = true
+custom_texture = ExtResource("6_ae76f")
+smooth_alpha = true
+custom_pivot_px = Vector2(80, 176)
+glow_texture = ExtResource("7_i2nck")
+
+[node name="CavernLight" type="OmniLight3D" parent="." unique_id=883447556]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 2.4, -57)
+light_color = Color(0.26, 0.62, 0.96, 1)
+light_energy = 1.15
+omni_range = 11.0
+
+[node name="CavernFog" type="MeshInstance3D" parent="." unique_id=1291724111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0.22, -57)
+material_override = SubResource("ShaderMaterial_eq7i3")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_6cguk")
+
+[node name="ZoneSign" type="Label3D" parent="." unique_id=1777084641]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5, 2, -56.5)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(0.55, 0.82, 1, 1)
+text = "ABYSSAL ROOT CAVERNS · 12-24m"
+font_size = 44
+
+[node name="NorthSign" type="Label3D" parent="." unique_id=13130262]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 1.8, -64.2)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(0.84, 0.58, 1, 1)
+text = "CRYSTAL ABYSS (HIGH PRESSURE) ^"
+font_size = 44

@@ -15,7 +15,7 @@ static func configure_character(sprite: SpriteBase3D, vertical_scale: float, pix
 	sprite.pixel_size = pixel_size
 	sprite.centered = true
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.shaded = true
 	sprite.double_sided = true
@@ -28,7 +28,7 @@ static func configure_fx(sprite: SpriteBase3D, billboard: bool, pixel_size := DE
 	sprite.pixel_size = pixel_size
 	sprite.centered = true
 	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED if billboard else BaseMaterial3D.BILLBOARD_DISABLED
-	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	sprite.shaded = false
 	sprite.double_sided = true

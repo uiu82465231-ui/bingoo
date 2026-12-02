@@ -1,0 +1,271 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/underwater_zone.gd" id="1_v8sd2"]
+[ext_resource type="Shader" path="res://shaders/sandstone.gdshader" id="1_vmdyq"]
+[ext_resource type="Shader" path="res://shaders/underwater_caustics.gdshader" id="2_v8sd2"]
+[ext_resource type="Script" path="res://scripts/forest/sprite_motion.gd" id="3_i4mns"]
+[ext_resource type="Script" path="res://scripts/forest/forest_prop.gd" id="4_sbwal"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/uw_kelp_glow.png" id="5_invuo"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/uw_kelp_glow_glow.png" id="6_g6pgb"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/uw_dive_vortex.png" id="7_nynra"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/uw_dive_vortex_glow.png" id="8_fd2hy"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_i4mns"]
+size = Vector3(21, 1.6, 0.8)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cyv05"]
+render_priority = 0
+shader = ExtResource("1_vmdyq")
+shader_parameter/sand = Color(0.16, 0.21, 0.31, 1)
+shader_parameter/sand_dark = Color(0.08, 0.11, 0.18, 1)
+shader_parameter/moss = Color(0.17, 0.4, 0.32, 1)
+shader_parameter/top_color = Color(0.12, 0.22, 0.23, 1)
+shader_parameter/top_y = 1.4
+shader_parameter/moss_band = 0.27999999999999997
+shader_parameter/foot_y = null
+shader_parameter/roughness_val = null
+
+[sub_resource type="BoxMesh" id="BoxMesh_sbwal"]
+material = SubResource("ShaderMaterial_cyv05")
+size = Vector3(21, 1.6, 0.8)
+subdivide_width = 21
+subdivide_depth = 1
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_invuo"]
+size = Vector3(0.8, 1.6, 17)
+
+[sub_resource type="BoxMesh" id="BoxMesh_g6pgb"]
+material = SubResource("ShaderMaterial_cyv05")
+size = Vector3(0.8, 1.6, 17)
+subdivide_width = 1
+subdivide_depth = 17
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nynra"]
+size = Vector3(0.8, 1.6, 17)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fd2hy"]
+material = SubResource("ShaderMaterial_cyv05")
+size = Vector3(0.8, 1.6, 17)
+subdivide_width = 1
+subdivide_depth = 17
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hv2m7"]
+size = Vector3(6.4, 1.6, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_d052u"]
+material = SubResource("ShaderMaterial_cyv05")
+size = Vector3(6.4, 1.6, 0.8)
+subdivide_width = 7
+subdivide_depth = 1
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pq3pv"]
+size = Vector3(8.4, 1.6, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_m46rr"]
+material = SubResource("ShaderMaterial_cyv05")
+size = Vector3(8.4, 1.6, 0.8)
+subdivide_width = 9
+subdivide_depth = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_nkkbt"]
+render_priority = -1
+shader = ExtResource("2_v8sd2")
+shader_parameter/caustic_color = null
+shader_parameter/deep_color = null
+shader_parameter/depth_factor = 0.0
+shader_parameter/speed = null
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_6hdlx"]
+size = Vector2(19.5, 15.5)
+
+[node name="ShallowGlowReef" type="Node3D" unique_id=2093945038]
+script = ExtResource("1_v8sd2")
+
+[node name="WallSouth" type="StaticBody3D" parent="." unique_id=755793492 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0.8, -32.6)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallSouth" unique_id=1097203840]
+shape = SubResource("BoxShape3D_i4mns")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallSouth" unique_id=263755248]
+mesh = SubResource("BoxMesh_sbwal")
+
+[node name="WallWest" type="StaticBody3D" parent="." unique_id=1375219943 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.6, 0.8, -41)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWest" unique_id=599302493]
+shape = SubResource("BoxShape3D_invuo")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallWest" unique_id=1736294093]
+mesh = SubResource("BoxMesh_g6pgb")
+
+[node name="WallEast" type="StaticBody3D" parent="." unique_id=209226569 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.4, 0.8, -41)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEast" unique_id=2108754731]
+shape = SubResource("BoxShape3D_nynra")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallEast" unique_id=1964250519]
+mesh = SubResource("BoxMesh_fd2hy")
+
+[node name="WallNorthW" type="StaticBody3D" parent="." unique_id=1233995406 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.8, 0.8, -49.2)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthW" unique_id=1846266847]
+shape = SubResource("BoxShape3D_hv2m7")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallNorthW" unique_id=1753695444]
+mesh = SubResource("BoxMesh_d052u")
+
+[node name="WallNorthE" type="StaticBody3D" parent="." unique_id=87217576 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.2, 0.8, -49.2)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthE" unique_id=254420077]
+shape = SubResource("BoxShape3D_pq3pv")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallNorthE" unique_id=129949091]
+mesh = SubResource("BoxMesh_m46rr")
+
+[node name="ReefCaustics" type="MeshInstance3D" parent="." unique_id=1242616543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0.08, -41)
+material_override = SubResource("ShaderMaterial_nkkbt")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_6hdlx")
+
+[node name="ReefKelp6" type="Node3D" parent="." unique_id=1737691500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.2, 0, -35.8)
+script = ExtResource("3_i4mns")
+mode = 1
+amplitude = 0.05
+speed = 1.5
+phase_offset = 46.2
+
+[node name="Prop" type="Node3D" parent="ReefKelp6" unique_id=592884934]
+script = ExtResource("4_sbwal")
+pixel_size = 0.007733980419227865
+custom_texture = ExtResource("5_invuo")
+smooth_alpha = true
+custom_pivot_px = Vector2(80, 176)
+glow_texture = ExtResource("6_g6pgb")
+
+[node name="ReefKelp7" type="Node3D" parent="." unique_id=2135738688]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.8, 0, -36.5)
+script = ExtResource("3_i4mns")
+mode = 1
+amplitude = 0.05
+speed = 1.5
+phase_offset = 60.8
+
+[node name="Prop" type="Node3D" parent="ReefKelp7" unique_id=413017328]
+script = ExtResource("4_sbwal")
+pixel_size = 0.00847054998296385
+flip = true
+custom_texture = ExtResource("5_invuo")
+smooth_alpha = true
+custom_pivot_px = Vector2(80, 176)
+glow_texture = ExtResource("6_g6pgb")
+
+[node name="ReefKelp8" type="Node3D" parent="." unique_id=948256530]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.5, 0, -46.2)
+script = ExtResource("3_i4mns")
+mode = 1
+amplitude = 0.05
+speed = 1.5
+phase_offset = 46.5
+
+[node name="Prop" type="Node3D" parent="ReefKelp8" unique_id=1357667201]
+script = ExtResource("4_sbwal")
+pixel_size = 0.008838834764831844
+custom_texture = ExtResource("5_invuo")
+smooth_alpha = true
+custom_pivot_px = Vector2(80, 176)
+glow_texture = ExtResource("6_g6pgb")
+
+[node name="ReefKelp9" type="Node3D" parent="." unique_id=1794711647]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 0, -45.8)
+script = ExtResource("3_i4mns")
+mode = 1
+amplitude = 0.05
+speed = 1.5
+phase_offset = 61.0
+
+[node name="Prop" type="Node3D" parent="ReefKelp9" unique_id=1400677653]
+script = ExtResource("4_sbwal")
+pixel_size = 0.008102265201095858
+flip = true
+custom_texture = ExtResource("5_invuo")
+smooth_alpha = true
+custom_pivot_px = Vector2(80, 176)
+glow_texture = ExtResource("6_g6pgb")
+
+[node name="ReefKelp10" type="Node3D" parent="." unique_id=1020946046]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 0, -42)
+script = ExtResource("3_i4mns")
+mode = 1
+amplitude = 0.05
+speed = 1.5
+phase_offset = 53.0
+
+[node name="Prop" type="Node3D" parent="ReefKelp10" unique_id=306090992]
+script = ExtResource("4_sbwal")
+pixel_size = 0.006997410855491877
+custom_texture = ExtResource("5_invuo")
+smooth_alpha = true
+custom_pivot_px = Vector2(80, 176)
+glow_texture = ExtResource("6_g6pgb")
+
+[node name="SurfaceVortex" type="Node3D" parent="." unique_id=271823177]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0.08, -35.5)
+script = ExtResource("4_sbwal")
+pixel_size = 0.00854420693933745
+custom_texture = ExtResource("7_nynra")
+smooth_alpha = true
+custom_pivot_px = Vector2(80, 60)
+glow_texture = ExtResource("8_fd2hy")
+
+[node name="ReefLightA" type="OmniLight3D" parent="." unique_id=1967447494]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 2.2, -37.5)
+light_color = Color(0.24, 0.86, 0.96, 1)
+light_energy = 1.5
+omni_range = 11.0
+
+[node name="ReefLightB" type="OmniLight3D" parent="." unique_id=1087195406]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 2.2, -45)
+light_color = Color(0.22, 0.9, 0.84, 1)
+light_energy = 1.3
+omni_range = 10.0
+
+[node name="SurfaceSign" type="Label3D" parent="." unique_id=99698362]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 1.8, -34.2)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(0.45, 0.98, 1, 1)
+text = "SURFACE TO WETLANDS [V]"
+font_size = 44
+
+[node name="ZoneSign" type="Label3D" parent="." unique_id=1854604581]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 2, -41)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(0.38, 0.96, 0.92, 1)
+text = "SHALLOW GLOW REEF · 4-10m"
+font_size = 44
+
+[node name="NorthSign" type="Label3D" parent="." unique_id=1063685280]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 1.8, -48.2)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(0.55, 0.86, 1, 1)
+text = "ABYSSAL ROOT CAVERNS ^"
+font_size = 44

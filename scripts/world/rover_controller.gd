@@ -22,13 +22,26 @@ const CHUNKS := {
 	"QuarryRoad": preload("res://scenes/world/quarry_road.tscn"),
 	"QuarryPit": preload("res://scenes/world/quarry_pit.tscn"),
 	"QuarryHollow": preload("res://scenes/world/quarry_hollow.tscn"),
+	"GiantRootForest": preload("res://scenes/world/giant_root_forest.tscn"),
+	"BiolumWetlands": preload("res://scenes/world/biolum_wetlands.tscn"),
+	"CrystalHighlands": preload("res://scenes/world/crystal_highlands.tscn"),
+	"ShallowGlowReef": preload("res://scenes/world/shallow_glow_reef.tscn"),
+	"AbyssalRootCaverns": preload("res://scenes/world/abyssal_root_caverns.tscn"),
+	"CrystalAbyss": preload("res://scenes/world/crystal_abyss.tscn"),
 }
 const BOUNDS := {
 	"QuarryRoad": Rect2(19.5, 3.4, 8.5, 3.2),
 	"QuarryPit": Rect2(28.0, -1.0, 8.0, 12.0),
-	"QuarryHollow": Rect2(28.0, -11.0, 8.0, 9.0),
+	"QuarryHollow": Rect2(28.0, -19.0, 8.0, 17.0),
+	"GiantRootForest": Rect2(28.0, -29.0, 16.0, 10.0),
+	"BiolumWetlands": Rect2(44.0, -29.0, 16.0, 12.0),
+	"CrystalHighlands": Rect2(44.0, -17.0, 16.0, 12.0),
+	"ShallowGlowReef": Rect2(44.0, -49.0, 20.0, 16.0),
+	"AbyssalRootCaverns": Rect2(44.0, -65.0, 20.0, 16.0),
+	"CrystalAbyss": Rect2(44.0, -81.0, 20.0, 16.0),
 }
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
+const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 const SEAM_X := 28.0
 ## Same distances as the River Glade and survey chunks.
 const LOAD_DISTANCE := 15.0
@@ -38,7 +51,9 @@ const UNLOAD_DISTANCE := 17.0
 const GROUND := Rect2(-20.0, -14.5, 39.5, 32.5)
 const QUARRY_FLOOR := Rect2(21.0, -0.5, 14.5, 11.0)
 ## Phase 4B hollow north of the pit (through the x 30..33 gap).
-const HOLLOW_FLOOR := Rect2(28.5, -10.5, 7.0, 10.0)
+const HOLLOW_FLOOR := Rect2(28.5, -18.5, 7.0, 18.0)
+## Phase 4D/4F expansion & underwater zones north/east of Crescent Ridge.
+const EXPANSION_FLOOR := Rect2(28.2, -80.8, 35.6, 75.6)
 const RIVER := Rect2(-13.6, 4.4, 2.7, 8.2)
 const HALF := Vector3(0.8, 0.5, 1.3)     # chassis half extents (x, y, z)
 ## Exit spots in the rover frame (+Z = nose): sides first, then rear, front.
@@ -66,6 +81,7 @@ var _exit_spot: Variant = null
 var _exit_pose := {}
 var _exit_check_left := 0.0
 var _block_toast_left := 0.0
+var _dust_t := 0.0
 ## Test hook: handbrake as if Shift were held.
 var sim_handbrake := false
 ## Set by apply_world when the saved position was not usable (load message).
@@ -221,6 +237,10 @@ func apply_world() -> void:
 	last_block = ""
 	sim_handbrake = false
 	var rv := rover()
+	if host.frontier_ctl and host.state.frontier.world_seed > 0 and FrontierState.is_in_frontier(rv.position):
+		var rfc := FrontierState.world_to_chunk(rv.position)
+		if host.state.frontier.discovered.has(FrontierState.chunk_key(rfc.x, rfc.y)):
+			host.frontier_ctl.ensure_floor_for(rv.position)
 	recovered = false
 	if rv.position != RoverState.BAY and not parking_ok(rv.position):
 		rv.recall()
@@ -244,7 +264,11 @@ func parking_ok(p: Vector3) -> bool:
 	if not (is_finite(p.x) and is_finite(p.y) and is_finite(p.z)):
 		return false
 	var q := Vector2(p.x, p.z)
-	if not (GROUND.has_point(q) or QUARRY_FLOOR.has_point(q) or HOLLOW_FLOOR.has_point(q)) or RIVER.grow(0.8).has_point(q):
+	var in_disc_frontier := false
+	if host and host.state.frontier.world_seed > 0 and FrontierState.is_in_frontier(p):
+		var rfc := FrontierState.world_to_chunk(p)
+		in_disc_frontier = host.state.frontier.discovered.has(FrontierState.chunk_key(rfc.x, rfc.y))
+	if not (GROUND.has_point(q) or QUARRY_FLOOR.has_point(q) or HOLLOW_FLOOR.has_point(q) or EXPANSION_FLOOR.has_point(q) or in_disc_frontier) or RIVER.grow(0.8).has_point(q):
 		return false
 	if absf(p.y) > 0.3:
 		return false
@@ -292,6 +316,8 @@ func _stream(refresh := false) -> void:
 			changed = true
 	if changed or refresh:
 		_refresh()
+		if changed and host.forest_route != null:
+			host.forest_route._stream_glade(true)
 
 
 func _refresh() -> void:
@@ -339,7 +365,7 @@ func _drive(delta: float) -> void:
 	var move: Vector2 = host._move_input()
 	var throttle := -move.y
 	var steer := move.x
-	var handbrake: bool = sim_handbrake or (not host.player.use_sim_input and Input.is_action_pressed(&"dash"))
+	var handbrake: bool = sim_handbrake or (not host.player.use_sim_input and Input.is_action_pressed(&"handbrake"))
 	var accel := float(cfg("accel", 6.0))
 	var brake := float(cfg("brake", 10.0))
 	if handbrake:
@@ -371,6 +397,14 @@ func _drive(delta: float) -> void:
 	var real := body.global_position - before
 	real.y = 0.0
 	distance_driven += real.length()
+	if absf(speed) > 1.2 and body.is_on_floor():
+		_dust_t += delta
+		if _dust_t >= 0.14:
+			_dust_t = 0.0
+			var rear := body.global_position - fwd * 1.15 + Vector3(0.0, 0.14, 0.0)
+			ActionJuiceScript.spawn_burst(host, rear, Color(0.68, 0.56, 0.44, 0.62), 5, 1.4, 0.12, 0.32)
+	else:
+		_dust_t = 0.0
 	# Walls slow the rover to what it really managed.
 	var along := real.dot(fwd) / maxf(delta, 0.0001)
 	if absf(along) < absf(speed) - 0.5:

@@ -1,7 +1,7 @@
 // Phase 3 forest route Web playthrough with real keyboard/mouse input
 // (Chromium, fresh profile, new game):
 //   ship -> river glade (west of the landing) -> E fruit -> swim the river
-//   -> Shift dash and right-click on the far bank -> E spring -> E ladder,
+//   -> Space dash and right-click on the far bank -> E spring -> E ladder,
 //   climb -> C craft a ration at the lookout, R eat -> K + reload on the deck
 //   -> E climb down -> into the river, K + reload (back on a bank) -> ship.
 //
@@ -163,16 +163,16 @@ check(await walk([WEST_BANK], 'west bank'), 'swam across to the west bank');
 await ticks(0.3);
 s = await S();
 check(s.route.traverse === 'walk' && Math.abs(s.pos[1]) < 0.08, 'out on the west bank, walking', JSON.stringify(s.pos));
-// Shift dash (holding S) and a right-click order both work again on the bank.
+// Space dash (holding S) and a right-click order both work again on the bank.
 let a = s.pos;
 // Dash north along the open bank (x -16.5..-13.5, z 4.5..12.5).
 await page.keyboard.down('KeyW');
-await page.keyboard.down('ShiftLeft');
+await page.keyboard.down('Space');
 await ticks(0.15);
-await page.keyboard.up('ShiftLeft');
+await page.keyboard.up('Space');
 await page.keyboard.up('KeyW');
 s = await S();
-check(Math.hypot(s.pos[0] - a[0], s.pos[2] - a[2]) > 1.2, 'Shift dash works on the bank', `${a} -> ${s.pos}`);
+check(Math.hypot(s.pos[0] - a[0], s.pos[2] - a[2]) > 1.2, 'Space dash works on the bank', `${a} -> ${s.pos}`);
 // Back to the middle of the bank, then right-click ~2.5 m south of the
 // explorer (screen y grows southward) on open bank.
 await walk([[-14.6, 8.6]], 'mid bank');

@@ -60,6 +60,16 @@ var survey: LookoutSurvey
 var rover: RoverState
 ## Phase 4B survey drone (unlock, found sites, pin): SaveV3 "drone".
 var drone: DroneState
+## Phase 4E living ecosystem (wetland pollen pods, weather clock): SaveV3 "ecosystem".
+var eco: EcosystemState
+## Phase 4F underwater exploration (oxygen, pressure, equipment, nodes, objectives): SaveV3 "underwater".
+var uw: UnderwaterState
+## Phase 4G planet guardians progression, cores, codex & weapon/armor upgrades: SaveV3 "guardians".
+var guardians: GuardianState
+## Phase 4H outpost building, production & ship cargo expansion: SaveV3 "outpost".
+var outpost: OutpostState
+## Phase 4I seeded frontier world generation & delta persistence: SaveV3 "frontier".
+var frontier: FrontierState
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -74,6 +84,12 @@ func reset_new_game() -> void:
 	survey = LookoutSurvey.new(db)
 	rover = RoverState.new(db)
 	drone = DroneState.new(db)
+	eco = EcosystemState.new(db)
+	uw = UnderwaterState.new(db)
+	guardians = GuardianState.new(db)
+	outpost = OutpostState.new(db)
+	frontier = FrontierState.new(db)
+	outpost.frontier = frontier
 	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
 	locker = Inventory.new(db, 0)
@@ -121,9 +137,14 @@ func tick(delta: float) -> Dictionary:
 	if produced > 0:
 		changed.emit("produced")
 	route.tick(delta)
+	eco.tick(delta, planet_id == Phase2BState.HOME)
+	outpost.tick(delta, planet_id == Phase2BState.HOME)
+	frontier.tick(delta, planet_id == Phase2BState.HOME)
+	var uwev := uw.tick(delta, planet_id == Phase2BState.HOME)
 	var p2ev := p2.tick(delta)
 	return {"produced": produced, "flashlight_empty": emptied, "auto_cell": auto_cell,
-		"hatch_ready": p2ev.hatch_ready, "critical_expired": p2ev.critical_expired}
+		"hatch_ready": p2ev.hatch_ready, "critical_expired": p2ev.critical_expired,
+		"oxygen_dmg": uwev.oxygen_dmg, "pressure_dmg": uwev.pressure_dmg}
 
 
 # --- Pet roles -----------------------------------------------------------
@@ -301,13 +322,43 @@ func craft(recipe_id: String) -> String:
 	trial.load_array(bag.to_array())
 	trial.remove(from_bag)
 	var to_bag := mini(out_n, trial.space_for(out_id))
-	if not bag.remove(from_bag):
-		return "craft failed"
-	if not locker.remove(from_locker):
-		bag.load_array(trial.to_array())  # unreachable in practice; keep state sane
-		return "craft failed"
-	bag.add(out_id, to_bag)
-	locker.add(out_id, out_n - to_bag)
+	if UnderwaterState.GEAR_IDS.has(out_id):
+		if uw.has_gear(out_id):
+			return "%s already equipped" % db.item(out_id).get("name", out_id)
+		if not bag.remove(from_bag):
+			return "craft failed"
+		if not locker.remove(from_locker):
+			bag.load_array(trial.to_array())
+			return "craft failed"
+		uw.equip_gear(out_id)
+	elif ["craft_weapon_t2", "craft_weapon_t3", "craft_armor_t1", "craft_armor_t2"].has(recipe_id):
+		var uerr := guardians.apply_upgrade(recipe_id)
+		if uerr != "":
+			return uerr
+		if not bag.remove(from_bag):
+			return "craft failed"
+		if not locker.remove(from_locker):
+			bag.load_array(trial.to_array())
+			return "craft failed"
+		max_hp = 5 + guardians.bonus_max_hp()
+		hp = mini(max_hp, hp + 2)
+	elif recipe_id == "craft_cargo_expansion":
+		if outpost.cargo_level >= 1:
+			return "Ship Cargo Expansion already installed"
+		if not bag.remove(from_bag):
+			return "craft failed"
+		if not locker.remove(from_locker):
+			bag.load_array(trial.to_array())
+			return "craft failed"
+		outpost.apply_cargo_expansion(bag)
+	else:
+		if not bag.remove(from_bag):
+			return "craft failed"
+		if not locker.remove(from_locker):
+			bag.load_array(trial.to_array())  # unreachable in practice; keep state sane
+			return "craft failed"
+		bag.add(out_id, to_bag)
+		locker.add(out_id, out_n - to_bag)
 	changed.emit("craft")
 	return ""
 
@@ -581,6 +632,10 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("checkpoint_position invalid")
 	else:
 		s.checkpoint_position = cp
+	if save_version == 3 and d.has("outpost") and typeof(d.outpost) == TYPE_DICTIONARY:
+		var cl = d.outpost.get("cargo_level", 0)
+		if (typeof(cl) == TYPE_INT or typeof(cl) == TYPE_FLOAT) and int(cl) == 1:
+			s.bag.slots = s.outpost.bag_slots_for_level(1)
 	errs.append_array(s.bag.load_array(d.get("bag", []) if typeof(d.get("bag")) == TYPE_ARRAY else [{}]))
 	errs.append_array(s.locker.load_array(d.get("locker", []) if typeof(d.get("locker")) == TYPE_ARRAY else [{}]))
 	if typeof(d.get("station")) == TYPE_DICTIONARY:
@@ -688,6 +743,23 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("invalid drone record")
 	elif s.drone.unlocked and not s.rover.unlocked:
 		errs.append("drone set up before the rover runs")
+	if d.has("ecosystem") and (save_version != 3 or not s.eco.restore(d.ecosystem)):
+		errs.append("invalid ecosystem record")
+	if d.has("underwater") and (save_version != 3 or not s.uw.restore(d.underwater)):
+		errs.append("invalid underwater record")
+	if d.has("guardians") and (save_version != 3 or not s.guardians.restore(d.guardians)):
+		errs.append("invalid guardians record")
+	if d.has("outpost"):
+		if save_version != 3:
+			errs.append("outpost block requires SaveV3")
+		else:
+			errs.append_array(s.outpost.load_dict(d.outpost))
+			s.bag.slots = s.outpost.bag_slots_for_level()
+	if d.has("frontier"):
+		if save_version != 3:
+			errs.append("frontier block requires SaveV3")
+		else:
+			errs.append_array(s.frontier.load_dict(d.frontier))
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -702,9 +774,10 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
+	outpost.frontier = frontier
 	changed.emit("load")
 	return errs

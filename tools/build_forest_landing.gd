@@ -42,7 +42,7 @@ const QUARRY_SEAM_X := 28.0
 const QUARRY_ORE := Vector3(33.0, 0.0, 6.6)
 # Phase 4B: the hollow north of the pit (gap in the pit north wall at
 # x 32.5..35.5, east of boulder A), streamed as its own chunk; the hidden cyan vein the drone scans.
-const HOLLOW := Rect2(28.0, -11.0, 8.0, 9.0)            # x 28..36, z -11..-2
+const HOLLOW := Rect2(28.0, -19.0, 8.0, 17.0)            # x 28..36, z -11..-2
 const PIT_GAP_X := Vector2(32.5, 35.5)
 const HOLLOW_VEIN := Vector3(32.0, 0.0, -7.0)
 const DRONE_CRADLE := Vector3(1.6, 0.0, 7.6)
@@ -144,29 +144,29 @@ func _materials() -> void:
 	# and streamed chunks). Shapes and colliders are unchanged.
 	var g := ShaderMaterial.new()
 	g.shader = load("res://shaders/painted_ground.gdshader")
-	# Night world: blue-black basalt grit with dusk-violet washes.
-	g.set_shader_parameter("olive", Color(0.15, 0.16, 0.22))
-	g.set_shader_parameter("mustard", Color(0.2, 0.18, 0.26))
-	g.set_shader_parameter("shade", Color(0.09, 0.1, 0.15))
-	g.set_shader_parameter("stroke_light", Color(0.27, 0.3, 0.36))
+	# Twilight forest base: deep indigo-navy shadows + damp emerald-teal mossy turf.
+	g.set_shader_parameter("olive", Color(0.11, 0.21, 0.22))
+	g.set_shader_parameter("mustard", Color(0.16, 0.30, 0.26))
+	g.set_shader_parameter("shade", Color(0.08, 0.11, 0.18))
+	g.set_shader_parameter("stroke_light", Color(0.20, 0.38, 0.34))
 	mats.ground = g
 	var path := ShaderMaterial.new()
 	path.shader = load("res://shaders/forest_path_blend.gdshader")
-	path.set_shader_parameter("color_a", Color(0.34, 0.31, 0.39))
-	path.set_shader_parameter("color_b", Color(0.43, 0.39, 0.48))
-	path.set_shader_parameter("moss", Color(0.24, 0.3, 0.34))
+	path.set_shader_parameter("color_a", Color(0.29, 0.23, 0.20))
+	path.set_shader_parameter("color_b", Color(0.37, 0.35, 0.39))
+	path.set_shader_parameter("moss", Color(0.16, 0.34, 0.28))
 	path.set_shader_parameter("scale", 0.9)
 	path.set_shader_parameter("edge_wobble", 1.9)
 	path.set_shader_parameter("bite", 0.06)
-	path.set_shader_parameter("edge_tint", Color(0.2, 0.2, 0.32))
-	path.set_shader_parameter("edge_tint_amount", 0.6)
+	path.set_shader_parameter("edge_tint", Color(0.14, 0.26, 0.24))
+	path.set_shader_parameter("edge_tint_amount", 0.55)
 	# Flat see-through ground layers draw before every upright sprite: they
 	# write no depth, so at priority 0 a trail sorted after the explorer
 	# painted over them (the explorer vanished on trails in the night build).
 	path.render_priority = FLOOR_PRIORITY
 	mats.path = path
 	mats.rock = _sandstone(1.4)
-	mats.moss = _std(Color(0.12, 0.11, 0.19), Color(0, 0, 0), 0.0, 1.0)
+	mats.moss = _sandstone(1.4)
 	mats.hull = ShipVisual.make_hull_material(true)
 	mats.deck = ShipVisual.make_deck_material()
 	mats.amber = _std(Color(1.0, 0.6, 0.15), Color(1.0, 0.55, 0.12), 2.0)
@@ -179,18 +179,19 @@ func _materials() -> void:
 	mats.river_bed = _std(Color(0.08, 0.16, 0.17), Color(0, 0, 0), 0.0, 1.0)
 	var w := ShaderMaterial.new()
 	w.shader = load("res://shaders/pond_water.gdshader")
-	w.set_shader_parameter("deep_color", Color(0.02, 0.11, 0.13, 0.94))
-	w.set_shader_parameter("shallow_color", Color(0.06, 0.24, 0.23, 0.9))
-	w.set_shader_parameter("glow_rim_color", Color(0.12, 0.38, 0.34, 1.0))
+	w.set_shader_parameter("deep_color", Color(0.055, 0.30, 0.27, 0.96))
+	w.set_shader_parameter("shallow_color", Color(0.11, 0.49, 0.41, 0.94))
+	w.set_shader_parameter("glow_rim_color", Color(0.36, 0.95, 0.84, 1.0))
 	w.render_priority = WATER_PRIORITY
 	mats.water = w
 	var rw := ShaderMaterial.new()
 	rw.shader = load("res://shaders/river_water.gdshader")
 	rw.set_shader_parameter("bank_x", Vector2(RIVER.position.x, RIVER.end.x))
-	rw.set_shader_parameter("deep", Color(0.03, 0.18, 0.19))
-	rw.set_shader_parameter("shallow", Color(0.1, 0.38, 0.34))
-	rw.set_shader_parameter("foam", Color(0.55, 0.92, 0.82))
-	rw.set_shader_parameter("pebble", Color(0.12, 0.16, 0.26))
+	rw.set_shader_parameter("bank_z", Vector2(RIVER.position.y, RIVER.end.y))
+	rw.set_shader_parameter("deep", Color(0.055, 0.29, 0.27))
+	rw.set_shader_parameter("shallow", Color(0.12, 0.48, 0.40))
+	rw.set_shader_parameter("foam", Color(0.55, 0.94, 0.84))
+	rw.set_shader_parameter("pebble", Color(0.14, 0.28, 0.25))
 	rw.render_priority = WATER_PRIORITY
 	mats.river = rw
 
@@ -235,12 +236,12 @@ func _sandstone(top_y: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/sandstone.gdshader")
 	m.set_shader_parameter("top_y", top_y)
-	# Night: stacked blue-black slabs, a glowing lichen band under the lip.
-	m.set_shader_parameter("sand", Color(0.27, 0.27, 0.42))
-	m.set_shader_parameter("sand_dark", Color(0.12, 0.12, 0.22))
-	m.set_shader_parameter("moss", Color(0.18, 0.42, 0.42))
-	m.set_shader_parameter("top_color", Color(0.22, 0.2, 0.34))
-	m.set_shader_parameter("moss_band", clampf(top_y * 0.16, 0.22, 0.42))
+	# Twilight indigo-slate cliff strata with damp emerald moss lip.
+	m.set_shader_parameter("sand", Color(0.16, 0.21, 0.31))
+	m.set_shader_parameter("sand_dark", Color(0.08, 0.11, 0.18))
+	m.set_shader_parameter("moss", Color(0.17, 0.40, 0.32))
+	m.set_shader_parameter("top_color", Color(0.12, 0.22, 0.23))
+	m.set_shader_parameter("moss_band", clampf(top_y * 0.20, 0.26, 0.48))
 	mats[key] = m
 	return m
 
@@ -297,6 +298,9 @@ func _box(parent: Node, n: String, center: Vector3, size: Vector3, mat: Material
 		mi.name = "Mesh"
 		var bm := BoxMesh.new()
 		bm.size = size
+		if mat is ShaderMaterial and mat.shader == preload("res://shaders/sandstone.gdshader"):
+			bm.subdivide_width = ceili(size.x)
+			bm.subdivide_depth = ceili(size.z)
 		bm.material = mat
 		mi.mesh = bm
 		holder.add_child(mi)
@@ -569,24 +573,6 @@ func _blockers(level: Node) -> void:
 	_box(b, "SouthEastForest", Vector3(14.25, 0.7, 15.75), Vector3(10.5, 1.4, 5.5), mats.moss)
 	_box(b, "SouthEdge", Vector3(0.5, 0.7, 18.75), Vector3(17, 1.4, 0.5), null, true, false)
 	_box(b, "Ridge", Vector3(3.0, 0.8, -1.0), Vector3(16, 1.6, 9), _sandstone(1.6))
-	var top := _box(b, "RidgeMoss", Vector3(3.0, 1.61, -1.0), Vector3(16.0, 0.02, 9.0), mats.ground, false)
-	top.name = "RidgeMoss"
-	# Seamless mossy ground caps atop perimeter forest walls to soften box silhouettes.
-	for cap in [
-		["WestCap", Vector3(-18.0, 1.41, -5.5), Vector3(6.0, 0.02, 20.0)],
-		["WestGladeSouthCap", Vector3(-18.0, 1.41, 15.5), Vector3(6.0, 0.02, 6.0)],
-		["WestGladeWallCap", Vector3(-20.5, 1.41, 8.5), Vector3(1.0, 0.02, 8.0)],
-		["WestSouthCap", Vector3(-11.5, 1.41, -2.0), Vector3(7.0, 0.02, 6.0)],
-		["WestSouthLookoutCap", Vector3(-11.5, 1.41, 3.75), Vector3(7.0, 0.02, 1.5)],
-		["WestSouthGladeCap", Vector3(-11.5, 1.41, 15.5), Vector3(7.0, 0.02, 6.0)],
-		["WestNorthCap", Vector3(-11.5, 1.41, -14.25), Vector3(7.0, 0.02, 2.5)],
-		["EastCap", Vector3(20.25, 1.41, -6.05), Vector3(1.5, 0.02, 18.9)],
-		["EastSouthCap", Vector3(20.25, 1.41, 12.55), Vector3(1.5, 0.02, 11.9)],
-		["NorthCap", Vector3(5.75, 1.41, -14.0), Vector3(27.5, 0.02, 3.0)],
-		["NorthEastCap", Vector3(13.75, 1.41, -11.0), Vector3(11.5, 0.02, 3.0)],
-		["SouthEastCap", Vector3(14.25, 1.41, 15.75), Vector3(10.5, 0.02, 5.5)],
-	]:
-		_box(b, cap[0], cap[1], cap[2], mats.ground, false)
 
 
 ## Invisible guide wall (0.1 m thick, 1.2 m high) whose outer face runs
@@ -635,19 +621,7 @@ func _pond(level: Node) -> void:
 	for i in 4:
 		_prop(pond, "EdgeW%d" % i, "set/pond_edge", Vector3(-2.3, 0, -3.8 + i * 2.5), 0.006, i % 2 == 0)
 		_prop(pond, "EdgeE%d" % i, "set/pond_edge", Vector3(2.4, 0, -3.6 + i * 2.5), 0.006, i % 2 == 1)
-	# Painted pass: sandy banks (world-space path shader) replace the glowing
-	# night shore strips; ripples stay, faint.
-	var bank := _bank_material()
-	for bs in [["BankNorth", Vector3(0, 0.05, -4.75), Vector2(5.6, 1.0)], ["BankSouth", Vector3(0, 0.05, 4.75), Vector2(5.6, 1.0)],
-			["BankWest", Vector3(-2.45, 0.05, 0), Vector2(1.0, 9.8)], ["BankEast", Vector3(2.45, 0.05, 0), Vector2(1.0, 9.8)]]:
-		var bmi := MeshInstance3D.new()
-		bmi.name = bs[0]
-		var bpm := PlaneMesh.new()
-		bpm.size = bs[2]
-		bpm.material = bank
-		bmi.mesh = bpm
-		bmi.position = bs[1]
-		pond.add_child(bmi)
+	# Organic curved pond shoreline comes directly from pond_water.gdshader (no rectangular bank strips).
 	var shore_idx := 0
 	for wr in [
 		[Vector3(-0.7, 0.058, -1.8), 1.4],
@@ -663,8 +637,7 @@ func _pond(level: Node) -> void:
 		[Vector3(0.7, 0.06, 3.6), true, 4.1],
 	]:
 		var lm := _motion_wrap(pond, "PondLilies%d" % lily_idx, lp[0], SpriteMotionScript.MotionMode.BOB_FLOAT, 0.02, 1.6, lp[2])
-		var lprop := _sprite_prop(lm, "Prop", "res://assets/sprites/starlit_1b/prop_pond_lilies.png", Vector3.ZERO, 0.0028, lp[1], false)
-		lprop.tint = Color(0.5, 0.64, 0.38)
+		var lprop := _painted(lm, "Prop", "pond_lily_glow", Vector3.ZERO, 0.62, lp[1])
 		lprop.cast_shadow = false
 		lily_idx += 1
 	# Natural shoreline blending (half-submerged mossy rocks, crystal boulders, swaying cattail reeds).
@@ -776,10 +749,10 @@ func _ship(level: Node) -> void:
 	interior.set("zone_path", NodePath("ShipZone"))
 	_omni(ship, "CabinLight", Vector3(0, 2.1, 15.6), Color(1.0, 0.72, 0.4), 1.6, 6.5)
 	_omni(ship, "RampLight", Vector3(0, 1.3, 11.8), Color(1.0, 0.659, 0.22), 1.65, 5.2)
-	# Stations (2.5D props + Godot colliders + interaction points + signs).
+	# Stations (2.5D HD-2D props + Godot colliders + interaction points + signs).
 	var st := _node(ship, "BatteryStation", Vector3(-2.3, 0.45, 13.75))
 	var st_vis := _motion_wrap(st, "Visual", Vector3.ZERO, SpriteMotionScript.MotionMode.PULSE_BREATHE, 0.025, 2.2)
-	_sprite_prop(st_vis, "Prop", "res://assets/sprites/starlit_1b/station_battery.png", Vector3.ZERO, 0.0036)
+	_painted(st_vis, "Prop", "ship_battery_station", Vector3.ZERO, 1.85)
 	_shadow(st, Vector3(0, 0, -0.05), 0.90, 0.65)
 	_box(st, "Body", Vector3(0, 0.6, -0.1), Vector3(1.3, 1.2, 0.6), null)
 	_interact(st, "Use", "station", "battery_station", "Battery station", Vector3(0.1, 0, 0.75), 1.5)
@@ -797,19 +770,19 @@ func _ship(level: Node) -> void:
 	var work := _node(st, "PetWork", Vector3(0.75, 0.85, 0.45), Marker3D)
 	work.name = "PetWork"
 	var locker := _node(ship, "CargoLocker", Vector3(2.3, 0.45, 13.75))
-	_sprite_prop(locker, "Prop", "res://assets/sprites/starlit_1b/station_cargo.png", Vector3.ZERO, 0.0030)
+	_painted(locker, "Prop", "ship_cargo_locker", Vector3.ZERO, 1.72)
 	_shadow(locker, Vector3(0, 0, -0.05), 0.85, 0.60)
 	_box(locker, "Body", Vector3(0, 0.45, -0.05), Vector3(1.2, 0.9, 0.7), null)
 	_interact(locker, "Use", "locker", "cargo_locker", "Cargo locker", Vector3(-0.1, 0, 0.75), 1.5)
 	_label(locker, "Sign", "CARGO", Vector3(0, 2.65, 0))
 	var clone := _node(ship, "CloneBay", Vector3(-2.55, 0.45, 17.25))
 	var clone_vis := _motion_wrap(clone, "Visual", Vector3.ZERO, SpriteMotionScript.MotionMode.PULSE_BREATHE, 0.025, 2.2, 1.4)
-	_sprite_prop(clone_vis, "Prop", "res://assets/sprites/starlit_1b/station_clone_bay.png", Vector3.ZERO, 0.0036)
+	_painted(clone_vis, "Prop", "ship_clone_bay", Vector3.ZERO, 2.05)
 	_shadow(clone, Vector3.ZERO, 0.80, 0.60)
 	_box(clone, "Body", Vector3(0, 1.0, 0), Vector3(0.9, 2.0, 0.7), null)
 	_label(clone, "Sign", "CLONE BAY", Vector3(0, 2.7, 0))
 	var pad := _node(ship, "PetPad", Vector3(1.9, 0.46, 16.3))
-	_sprite_prop(pad, "Prop", "res://assets/sprites/starlit_1b/station_pet_pad.png", Vector3(0, 0.01, 0), 0.0030, false, false)
+	_painted(pad, "Prop", "ship_pet_pad", Vector3(0, 0.01, 0), 1.10)
 	_interact(pad, "Use", "pet_pad", "pet_pad", "Pet pad", Vector3.ZERO, 1.4)
 	_label(pad, "Sign", "PET PAD", Vector3(0, 1.9, 0), Color(0.55, 1.0, 0.85))
 	# Outside: supply crates and amber lanterns at the landing.
@@ -827,25 +800,11 @@ func _shortcut(level: Node) -> void:
 	gate.set_script(load("res://scripts/forest/shortcut_gate.gd"))
 	var blocker := _box(gate, "Blocker", Vector3(0, 1.25, 0), Vector3(3.2, 2.5, 0.6), null)
 	blocker.name = "Blocker"
-	_prop(gate, "Closed", "set/shortcut_closed", Vector3.ZERO, 0.0096)
-	var open_art := _prop(gate, "Open", "set/shortcut_open", Vector3.ZERO, 0.0096)
+	_painted(gate, "Closed", "plant_fins", Vector3.ZERO, 2.25)
+	var open_art := _painted(gate, "Open", "rock_basalt_low", Vector3(-1.25, 0, 0), 0.45)
 	open_art.visible = false
-	var veil := MeshInstance3D.new()
-	veil.name = "VineArchVeil"
-	var veil_quad := QuadMesh.new()
-	veil_quad.size = Vector2(3.1, 1.9)
-	var veil_mat := ShaderMaterial.new()
-	veil_mat.shader = load("res://shaders/vine_arch_glow.gdshader")
-	veil_quad.material = veil_mat
-	veil.mesh = veil_quad
-	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	veil.position = Vector3(0.0, 2.05, 0.18)
-	gate.add_child(veil)
-	for idx in 2:
-		var vx := -0.85 if idx == 0 else 0.85
-		var vine_m := _motion_wrap(gate, "HangingVines%d" % idx, Vector3(vx, 1.55, 0.2),
-			SpriteMotionScript.MotionMode.WIND_SWAY, 0.04, 1.8, float(idx) * 1.3)
-		_sprite_prop(vine_m, "Prop", "res://assets/sprites/starlit_1b/prop_hanging_vines.png", Vector3.ZERO, 0.0032, idx == 1)
+	for side in [-1, 1]:
+		_painted(gate, "Crescent%d" % side, "tree_crescent_b", Vector3(side * 1.35, 0, 0), 2.6, side < 0)
 	var ml := _omni(gate, "MarkerLight", Vector3(0, 2.4, 0.4), Color(0.35, 1.0, 0.78), 2.0, 5.5)
 	ml.visible = false
 	var marker := MeshInstance3D.new()
@@ -885,12 +844,10 @@ func _detour(level: Node) -> void:
 		tp.add_to_group("thorns", true)
 	_prop(d, "RockMarker", "forest/rock", Vector3(2.6, 0, 4.2), 0.0045)
 	_shadow(d, Vector3(2.6, 0, 4.2), 0.65, 0.45)
-	_prop(d, "TrailSign", "set/trail_marker", Vector3(3.6, 0, 5.6), 0.0047)
-	_shadow(d, Vector3(3.6, 0, 5.6), 0.45, 0.35)
-	_prop(d, "LanternEntry", "set/route_lantern", Vector3(15.4, 0, 5.6), 0.005)
+	_painted(d, "LanternEntry", "marker_lamp", Vector3(15.4, 0, 5.6), 1.25)
 	_shadow(d, Vector3(15.4, 0, 5.6), 0.42, 0.32)
 	_omni(d, "LanternEntryLight", Vector3(15.4, 1.3, 5.6), Color(1.0, 0.659, 0.22), 1.05, 3.8)
-	_prop(d, "LanternNorth", "set/route_lantern", Vector3(19.0, 0, -8.8), 0.005, true)
+	_painted(d, "LanternNorth", "marker_lamp", Vector3(19.0, 0, -8.8), 1.25, true)
 	_shadow(d, Vector3(19.0, 0, -8.8), 0.42, 0.32)
 	_omni(d, "LanternNorthLight", Vector3(19.0, 1.3, -8.8), Color(1.0, 0.659, 0.22), 0.95, 3.8)
 	var zone := _node(d, "RouteDetour", Vector3(17.75, 0, -1.0))
@@ -980,9 +937,9 @@ func _decor(level: Node) -> void:
 		_sprite_prop(mm, "Prop", "res://assets/sprites/starlit_1b/prop_glow_mushrooms.png", Vector3.ZERO, 0.0025, mp[1], false)
 		i += 1
 	_omni(d, "MushroomsFieldGlow", Vector3(4.6, 0.7, -11.4), Color(0.4, 1.0, 0.85), 0.8, 3.0)
-	_prop(d, "LanternW", "set/route_lantern", Vector3(-6.8, 0, 11.8), 0.005)
+	_painted(d, "LanternW", "marker_lamp", Vector3(-6.8, 0, 11.8), 1.25)
 	_shadow(d, Vector3(-6.8, 0, 11.8), 0.42, 0.32)
-	_prop(d, "LanternE", "set/route_lantern", Vector3(7.6, 0, 11.6), 0.005, true)
+	_painted(d, "LanternE", "marker_lamp", Vector3(7.6, 0, 11.6), 1.25, true)
 	_shadow(d, Vector3(7.6, 0, 11.6), 0.42, 0.32)
 	_omni(d, "LanternWLight", Vector3(-6.8, 1.3, 11.8), Color(1.0, 0.659, 0.22), 1.15, 4.5)
 	_omni(d, "LanternELight", Vector3(7.6, 1.3, 11.6), Color(1.0, 0.659, 0.22), 1.15, 4.5)
@@ -1033,13 +990,81 @@ func _decor(level: Node) -> void:
 		[Vector3(-5.2, 0.0, 1.6), false],
 		[Vector3(11.8, 0.0, 5.0), true],
 	]:
-		_sprite_prop(d, "CampLantern%d" % camp_idx, "res://assets/sprites/starlit_1b/prop_camp_lantern.png", cl[0], 0.0028, cl[1], false)
+		_painted(d, "CampLantern%d" % camp_idx, "marker_lamp", cl[0], 1.15, cl[1])
 		_shadow(d, cl[0], 0.38, 0.28)
 		_omni(d, "CampLanternLight%d" % camp_idx, cl[0] + Vector3(0.0, 0.85, 0.0), Color(1.0, 0.659, 0.22), 1.15, 4.8)
 		camp_idx += 1
 	var spores := _node(d, "ForestSpores", Vector3(0.0, 1.2, -2.0))
 	spores.set_script(load("res://scripts/forest/forest_spores.gd"))
 	_polish_forest_edges(d)
+	_phase4d_depth(d)
+
+
+func _mist_patch(parent: Node, n: String, pos: Vector3, size: Vector2, col := Color(0.18, 0.36, 0.50, 0.22), tint_col := Color(0.32, 0.76, 0.80, 0.16)) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = n
+	var pm := PlaneMesh.new()
+	pm.size = size
+	mi.mesh = pm
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/ground_mist.gdshader")
+	sm.set_shader_parameter("mist_color", col)
+	sm.set_shader_parameter("mist_tint", tint_col)
+	sm.render_priority = FLOOR_PRIORITY + 2
+	mi.material_override = sm
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+func _light_ray(parent: Node, n: String, pos: Vector3, size: Vector2, rot_y_deg := -18.0, col := Color(0.35, 0.68, 0.96, 0.14)) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = n
+	var qm := QuadMesh.new()
+	qm.size = size
+	mi.mesh = qm
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/canopy_light.gdshader")
+	sm.set_shader_parameter("ray_color", col)
+	sm.render_priority = FLOOR_PRIORITY + 3
+	mi.material_override = sm
+	mi.position = pos
+	mi.rotation_degrees = Vector3(-16.0, rot_y_deg, -18.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+func _phase4d_depth(d: Node) -> void:
+	# Giant Alien Trees with Occlusion Fade (player can walk behind trunks cleanly)
+	var giant_trees := [
+		["GiantTreeWestTrail", "tree_giant_a", Vector3(-4.6, 0.0, 6.2), 4.8, false],
+		["GiantTreeEastTrail", "tree_giant_b", Vector3(4.8, 0.0, 5.4), 5.0, true],
+		["GiantTreePondNorth", "tree_giant_a", Vector3(2.8, 0.0, -11.6), 5.2, false],
+		["GiantTreeCampWest", "tree_giant_b", Vector3(-9.2, 0.0, -4.4), 4.9, true],
+	]
+	for gt in giant_trees:
+		var fp := _painted(d, gt[0], gt[1], gt[2], gt[3], gt[4])
+		fp.occlude_fade = true
+		fp.occlude_min_alpha = 0.30
+		_shadow(d, gt[2], 1.55, 1.05)
+	# Giant ground roots anchoring forest edges
+	for gr in [
+		["GiantRootA", Vector3(-7.4, 0.0, 8.2), 2.1, false],
+		["GiantRootB", Vector3(8.4, 0.0, 7.6), 2.2, true],
+		["GiantRootC", Vector3(-2.6, 0.0, -11.8), 2.3, false],
+		["GiantRootD", Vector3(14.8, 0.0, -8.8), 2.0, true],
+	]:
+		_painted(d, gr[0], "giant_root", gr[1], gr[2], gr[3])
+	# Ground-level twilight mist layers
+	_mist_patch(d, "MistClearing", Vector3(-0.5, 0.14, 7.2), Vector2(11.0, 6.5))
+	_mist_patch(d, "MistPond", Vector3(4.5, 0.16, -6.0), Vector2(12.0, 8.0), Color(0.14, 0.42, 0.48, 0.24), Color(0.32, 0.88, 0.78, 0.18))
+	_mist_patch(d, "MistShortcut", Vector3(-6.2, 0.15, -3.5), Vector2(6.5, 8.0), Color(0.22, 0.24, 0.46, 0.22), Color(0.55, 0.35, 0.78, 0.15))
+	# Diagonal canopy moonlight rays
+	_light_ray(d, "CanopyRayClearing", Vector3(-1.4, 3.6, 8.0), Vector2(3.8, 7.2), -14.0, Color(0.45, 0.72, 1.0, 0.13))
+	_light_ray(d, "CanopyRayPond", Vector3(5.2, 3.8, -6.2), Vector2(4.4, 7.5), 16.0, Color(0.32, 0.86, 0.82, 0.12))
+	_light_ray(d, "CanopyRayCamp", Vector3(-11.5, 3.6, -2.5), Vector2(3.8, 7.0), -18.0, Color(0.68, 0.48, 0.96, 0.10))
 
 
 func _polish_forest_edges(d: Node) -> void:
@@ -1224,46 +1249,50 @@ func _phase2a(level: Node) -> void:
 		twig.position = Vector3(cos(a) * 1.35, 0.35, sin(a) * 1.35)
 		twig.rotation = Vector3(sin(a) * 0.6, 0, -cos(a) * 0.6)
 		vis.add_child(twig)
-	_omni(vis, "NestGlow", Vector3(0, 0.8, 0), Color(1.0, 0.45, 0.2), 1.2, 6.0)
-	_label(nest, "Sign", "BROOD NEST", Vector3(0, 2.6, 0), Color(1.0, 0.6, 0.4))
+	# Tangled magenta-violet bioluminescent vines & glowing crystal eggs bordering the Brood Nest.
+	for nv in [
+		[Vector3(-2.3, 0, -1.6), 2.1, false],
+		[Vector3(2.2, 0, -1.5), 2.0, true],
+		[Vector3(-2.6, 0, 0.4), 1.9, true],
+		[Vector3(2.5, 0, 0.5), 2.0, false],
+		[Vector3(0.0, 0, -2.4), 2.2, false],
+	]:
+		_painted(vis, "NestVines%d" % vis.get_child_count(), "nest_vines", nv[0], nv[1], nv[2])
+	for ne in [
+		["nest_egg", Vector3(-1.7, 0, -0.9), 1.05, false],
+		["nest_egg", Vector3(1.8, 0, -0.8), 1.15, true],
+		["nest_egg_cyan", Vector3(1.5, 0, 1.1), 0.95, false],
+		["nest_egg", Vector3(-1.6, 0, 1.0), 0.92, true],
+	]:
+		_painted(vis, "NestEgg%d" % vis.get_child_count(), ne[0], ne[1], ne[2], ne[3])
+	_omni(vis, "NestGlow", Vector3(0, 0.9, 0), Color(0.84, 0.25, 0.90), 1.6, 6.5)
+	_label(nest, "Sign", "BROOD NEST", Vector3(0, 2.6, 0), Color(0.95, 0.55, 0.92))
 	_node(nest, "BossSpawn", Vector3(0, 0, -0.6), Marker3D)
 	_node(nest, "DropPoint", Vector3(0.4, 0, 0.9), Marker3D)
 	var zone := _node(nest, "RouteNest", Vector3.ZERO)
 	zone.set_meta("route", "nest")
 	zone.set_meta("size", Vector3(7.0, 4.0, 8.0))
-	# Incubator on the ship, between the clone bay and the pet pad.
+	# Incubator on the ship, between the clone bay and the pet pad (semi-pixel cyan glass capsule + floor cables).
 	var ship := level.get_node("Ship")
 	var inc := _node(ship, "Incubator", Vector3(0.3, 0.45, 17.25))
 	var iv := _node(inc, "Visual")
-	var base := MeshInstance3D.new()
-	base.name = "Base"
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.42
-	bm.bottom_radius = 0.5
-	bm.height = 0.45
-	bm.material = mats.hull
-	base.mesh = bm
-	base.position.y = 0.22
-	iv.add_child(base)
-	var dome := MeshInstance3D.new()
-	dome.name = "Dome"
-	var dm := SphereMesh.new()
-	dm.radius = 0.4
-	dm.height = 0.8
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(1.0, 0.7, 0.4, 0.35)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.emission_enabled = true
-	glass.emission = Color(1.0, 0.5, 0.2)
-	glass.emission_energy_multiplier = 0.6
-	dm.material = glass
-	dome.mesh = dm
-	dome.position.y = 0.72
-	iv.add_child(dome)
-	_omni(iv, "Glow", Vector3(0, 0.9, 0.2), Color(1.0, 0.6, 0.3), 0.8, 2.5)
+	_painted(iv, "IncubatorArt", "ship_incubator", Vector3.ZERO, 1.48)
+	_shadow(iv, Vector3.ZERO, 0.65, 0.48)
+	_omni(iv, "Glow", Vector3(0, 0.95, 0.25), Color(0.36, 0.95, 0.84), 1.15, 3.2)
+	# Cutaway ship workbench & floor power cables connecting stations.
+	var bench := _node(ship, "Workbench", Vector3(-1.25, 0.45, 13.78))
+	_painted(bench, "Prop", "ship_workbench", Vector3.ZERO, 1.15)
+	_omni(bench, "WarmLamp", Vector3(0, 1.1, 0.3), Color(1.0, 0.65, 0.25), 0.85, 3.2)
+	var cable_mat := _std(Color(0.14, 0.14, 0.19), Color(0.22, 0.42, 0.48), 0.18, 0.7)
+	for cb in [
+		[Vector3(-0.9, 0.46, 15.45), Vector3(0.08, 0.02, 3.4)],
+		[Vector3(-0.3, 0.46, 17.05), Vector3(1.3, 0.02, 0.08)],
+		[Vector3(1.1, 0.46, 16.75), Vector3(1.5, 0.02, 0.08)],
+	]:
+		_box(ship, "FloorCable%d" % ship.get_child_count(), cb[0], cb[1], cable_mat, false)
 	_box(inc, "Body", Vector3(0, 0.55, 0), Vector3(0.9, 1.1, 0.8), null)
 	_interact(inc, "Use", "incubator", "incubator", "Incubator", Vector3(0, 0, -0.5), 1.2)
-	_label(inc, "Sign", "INCUBATOR", Vector3(0, 1.75, 0), Color(1.0, 0.75, 0.45))
+	_label(inc, "Sign", "INCUBATOR", Vector3(0, 1.75, 0), Color(0.55, 0.98, 0.92))
 	_node(inc, "EmberBed", Vector3(0.75, 0.55, -0.35), Marker3D)
 
 
@@ -1508,7 +1537,7 @@ func _forest_route(level: Node) -> void:
 	_label(route, "LadderSign", "LADDER", Vector3(foot.x + 0.3, 3.0, LADDER_Z), Color(1.0, 0.85, 0.55))
 	var camp := _node(route, "Camp", Vector3(-18.7, CLIFF_TOP, 5.7))
 	_prop(camp, "Crate", "forest/drop_crate", Vector3.ZERO, 0.0026)
-	_prop(camp, "Lantern", "set/route_lantern", Vector3(-0.9, 0, 1.4), 0.0026)
+	_painted(camp, "Lantern", "marker_lamp", Vector3(-0.9, 0, 1.4), 1.1)
 	_omni(camp, "Glow", Vector3(0.2, 1.0, 0.6), Color(1.0, 0.7, 0.35), 0.9, 4.0)
 	_interact(camp, "Use", "route_camp", "route_camp", "Lookout camp", Vector3(0.5, 0, 0.75), 1.5)
 	_label(camp, "Sign", "LOOKOUT CAMP", Vector3(0, 1.6, 0), Color(1.0, 0.75, 0.45))
@@ -1634,14 +1663,22 @@ func _painted_glade(vis: Node3D, river_c: Vector2) -> void:
 ## and gate at z -2).
 func _camp_art(level: Node) -> void:
 	var camp := _node(level.get_node("Decor"), "CampArt", Vector3(14.0, 0.0, 9.0))
-	_painted(camp, "Generator", "alien_generator", Vector3(-3.0, 0, 1.15), 1.9)
-	_painted(camp, "Trader", "alien_trader", Vector3(0.0, 0, 2.15), 2.4)
-	_painted(camp, "Cache", "alien_cache", Vector3(3.0, 0, 1.15), 1.1)
-	_painted(camp, "WallWest", "alien_wall", Vector3(-3.5, 0, -1.55), 1.1)
-	_painted(camp, "WallEast", "alien_wall", Vector3(3.5, 0, -1.55), 1.1, true)
-	_omni(camp, "GeneratorGlow", Vector3(-3.0, 1.4, 1.6), Color(0.35, 0.95, 1.0), 1.0, 4.0)
-	_omni(camp, "TraderGlow", Vector3(0.0, 1.5, 2.6), Color(0.8, 0.55, 1.0), 0.9, 4.0)
-	_omni(camp, "CacheGlow", Vector3(3.0, 0.6, 1.6), Color(1.0, 0.65, 0.25), 0.9, 3.5)
+	# Nomad Micro-Camp: patchwork glowing dome tent, crackling campfire, hooded trader + trade bubble, generator & crates.
+	_painted(camp, "DomeTent", "camp_dome_tent", Vector3(1.65, 0, 0.1), 2.35)
+	_shadow(camp, Vector3(1.65, 0, 0.1), 1.6, 1.05)
+	_painted(camp, "Campfire", "camp_campfire", Vector3(-0.35, 0, 0.75), 0.92)
+	_shadow(camp, Vector3(-0.35, 0, 0.75), 0.65, 0.45)
+	_omni(camp, "CampfireGlow", Vector3(-0.35, 0.85, 0.75), Color(1.0, 0.62, 0.22), 2.1, 6.8)
+	_painted(camp, "Generator", "alien_generator", Vector3(-3.0, 0, 1.0), 1.65)
+	_shadow(camp, Vector3(-3.0, 0, 1.0), 0.85, 0.58)
+	_painted(camp, "Trader", "alien_trader", Vector3(0.0, 0, 2.0), 2.15)
+	_shadow(camp, Vector3(0.0, 0, 2.0), 0.65, 0.45)
+	_painted(camp, "Cache", "alien_cache", Vector3(3.0, 0, 1.0), 1.15)
+	_shadow(camp, Vector3(3.0, 0, 1.0), 0.85, 0.55)
+	_painted(camp, "WallWest", "alien_wall", Vector3(-3.5, 0, -1.75), 0.95)
+	_painted(camp, "WallEast", "alien_wall", Vector3(3.5, 0, -1.75), 0.95, true)
+	_omni(camp, "GeneratorGlow", Vector3(-3.0, 1.2, 1.4), Color(0.35, 0.95, 1.0), 1.1, 4.0)
+	_omni(camp, "CacheGlow", Vector3(3.0, 0.6, 1.5), Color(1.0, 0.65, 0.25), 0.85, 3.5)
 
 
 ## Landing, Rover Bay and the glade edges: the night-forest decor sprites
@@ -1834,11 +1871,46 @@ func _rover_quarry(level: Node) -> void:
 	_label(quarry, "GapSign", "QUARRY ->", Vector3(18.6, 1.9, 5.0), Color(1.0, 0.8, 0.4))
 	var safe := _node(quarry, "SafePoints")
 	for sp in [["Bay", ROVER_BAY + Vector3(-2.2, 0, 0)], ["Gap", Vector3(18.0, 0, 5.0)], ["Road", Vector3(24.0, 0, 5.0)],
-			["Pit", Vector3(30.0, 0, 8.5)], ["Hollow", Vector3(30.0, 0, -4.0)]]:
+			["Pit", Vector3(30.0, 0, 8.5)], ["Hollow", Vector3(30.0, 0, -4.0)],
+			["GiantRootForest", Vector3(34.0, 0, -23.5)], ["BiolumWetlands", Vector3(46.0, 0, -21.0)],
+			["CrystalHighlands", Vector3(49.2, 0, -14.8)],
+			["ShallowGlowReef", Vector3(52.0, 0, -35.5)], ["AbyssalRootCaverns", Vector3(52.0, 0, -50.8)],
+			["CrystalAbyss", Vector3(52.0, 0, -66.8)]]:
 		_node(safe, sp[0], sp[1], Marker3D)
+	# Phase 4D static floor extensions for the 3 connected streamed zones (zero physics seam drop-offs)
+	for ext in [
+		["GiantRootFloor", Rect2(28.0, -29.0, 16.0, 10.5)],
+		["WetlandsFloor", Rect2(44.0, -29.0, 16.0, 12.5)],
+		["CrystalFloor", Rect2(44.0, -17.0, 16.0, 12.5)],
+		["ShallowReefFloor", Rect2(44.0, -49.0, 20.0, 16.5)],
+		["AbyssalCavernFloor", Rect2(44.0, -65.0, 20.0, 16.5)],
+		["CrystalAbyssFloor", Rect2(44.0, -81.0, 20.0, 16.5)],
+	]:
+		var er: Rect2 = ext[1]
+		var ecs := CollisionShape3D.new()
+		ecs.name = ext[0] + "Shape"
+		var ebs := BoxShape3D.new()
+		ebs.size = Vector3(er.size.x, 1.0, er.size.y)
+		ecs.shape = ebs
+		ecs.position = Vector3(er.get_center().x - fc.x, 0.0, er.get_center().y - fc.y)
+		floor_body.add_child(ecs)
+		var emi := MeshInstance3D.new()
+		emi.name = ext[0] + "Top"
+		var epm := PlaneMesh.new()
+		epm.size = er.size
+		epm.material = mats.ground
+		emi.mesh = epm
+		emi.position = Vector3(er.get_center().x - fc.x, 0.5, er.get_center().y - fc.y)
+		floor_body.add_child(emi)
 	_quarry_road()
 	_quarry_pit()
 	_quarry_hollow()
+	_giant_root_forest()
+	_biolum_wetlands()
+	_crystal_highlands()
+	_shallow_glow_reef()
+	_abyssal_root_caverns()
+	_crystal_abyss()
 	# Drone cradle by the bay (Phase 4B): shown once the rover runs.
 	var cradle := _node(quarry, "DroneCradle", DRONE_CRADLE)
 	var cv := _node(cradle, "Visual")
@@ -1859,7 +1931,7 @@ func _quarry_road() -> void:
 	_box(chunk, "WallSouth", Vector3((x0 + x1) * 0.5, 0.7, EAST_GAP_Z.y + 0.5), Vector3(x1 - x0, 1.4, 1.0), mats.moss)
 	for c in [["CapNorth", EAST_GAP_Z.x - 0.5], ["CapSouth", EAST_GAP_Z.y + 0.5]]:
 		_box(chunk, c[0], Vector3((x0 + x1) * 0.5, 1.41, c[1]), Vector3(x1 - x0, 0.02, 1.0), mats.ground, false)
-	_prop(chunk, "LanternRoad", "set/route_lantern", Vector3(24.5, 0, EAST_GAP_Z.y - 0.3), 0.005)
+	_painted(chunk, "LanternRoad", "marker_lamp", Vector3(24.5, 0, EAST_GAP_Z.y - 0.3), 1.25)
 	_omni(chunk, "LanternRoadLight", Vector3(24.5, 1.3, EAST_GAP_Z.y - 0.3), Color(1.0, 0.659, 0.22), 0.9, 4.0)
 	_label(chunk, "RoadSign", "QUARRY ROAD", Vector3(22.5, 1.9, EAST_GAP_Z.x + 0.4), Color(1.0, 0.8, 0.4))
 	_save_chunk(chunk, "quarry_road")
@@ -1911,7 +1983,10 @@ func _quarry_hollow() -> void:
 	var r := HOLLOW
 	var cx := r.get_center().x
 	var cz := r.get_center().y
-	_box(chunk, "WallNorth", Vector3(cx, 0.7, r.position.y - 0.5), Vector3(r.size.x + 2.0, 1.4, 1.0), mats.rock)
+	# Phase 4D: open a 3.6m north passage (x 30.2..33.8) into Giant Root Forest
+	_box(chunk, "WallNorthWest", Vector3(28.6, 0.7, r.position.y - 0.5), Vector3(3.2, 1.4, 1.0), mats.rock)
+	_box(chunk, "WallNorthEast", Vector3(35.4, 0.7, r.position.y - 0.5), Vector3(3.2, 1.4, 1.0), mats.rock)
+	_label(chunk, "RootForestSign", "GIANT ROOT FOREST ^", Vector3(32.0, 2.0, r.position.y + 0.35), Color(0.55, 0.96, 0.84))
 	_box(chunk, "WallWest", Vector3(r.position.x - 0.5, 0.7, cz), Vector3(1.0, 1.4, r.size.y), mats.rock)
 	_box(chunk, "WallEast", Vector3(r.end.x + 0.5, 0.7, cz), Vector3(1.0, 1.4, r.size.y), mats.rock)
 	_box(chunk, "BoulderA", Vector3(29.6, 0.5, -9.4), Vector3(1.2, 1.0, 1.2), mats.rock)
@@ -1936,8 +2011,269 @@ func _quarry_hollow() -> void:
 	for i in 4:
 		_box(rubble, "Stone%d" % i, Vector3(-0.5 + i * 0.35, 0.12 + (i % 2) * 0.08, 0.2 - (i % 3) * 0.2), Vector3(0.45, 0.3, 0.4), mats.rock, false)
 	_label(ore, "Sign", "??", Vector3(0, 2.0, -0.4), Color(0.6, 0.7, 0.8))
-	_omni(chunk, "HollowLight", Vector3(cx, 3.0, cz), Color(0.7, 0.8, 1.0), 0.6, 8.0)
+	_omni(chunk, "HollowLight", Vector3(cx, 3.0, cz), Color(0.62, 0.78, 0.96), 0.65, 9.0)
+	# Crescent Ridge (north of Quarry Hollow): reused semi-pixel trees, mossy rocks, glowing flora & leading lanterns.
+	_painted(chunk, "RidgeCrownE", "tree_crescent_c", Vector3(35.0, 0, -17.6), 2.9)
+	_painted(chunk, "RidgeCrownW", "tree_crescent_b", Vector3(29.0, 0, -17.4), 2.7, true)
+	_painted(chunk, "RidgeTreeMidW", "tree_crescent_a", Vector3(28.8, 0, -13.2), 2.5)
+	_painted(chunk, "RidgeTreeMidE", "tree_crescent_b", Vector3(35.2, 0, -13.5), 2.6, true)
+	for rb in [
+		["rock_basalt_tall", Vector3(29.1, 0, -11.4), 1.05, false],
+		["rock_basalt_tall", Vector3(34.9, 0, -11.5), 1.0, true],
+		["rock_basalt_low", Vector3(29.3, 0, -15.6), 0.65, false],
+		["rock_basalt_low", Vector3(34.6, 0, -16.1), 0.70, true],
+		["plant_cups", Vector3(29.6, 0, -14.8), 0.78, false],
+		["plant_fins", Vector3(34.3, 0, -14.4), 0.85, true],
+		["plant_cups", Vector3(32.0, 0, -17.8), 0.82, false],
+		["plant_fibers", Vector3(30.4, 0, -16.8), 0.55, false],
+		["plant_fibers", Vector3(33.5, 0, -16.9), 0.55, true],
+	]:
+		_painted(chunk, "RidgeProp%d" % chunk.get_child_count(), rb[0], rb[1], rb[2], rb[3])
+	_painted(chunk, "RidgeLampEntry", "marker_lamp", Vector3(30.3, 0, -11.3), 1.2)
+	_omni(chunk, "RidgeLampEntryGlow", Vector3(30.3, 1.2, -11.3), Color(1.0, 0.65, 0.24), 1.35, 5.2)
+	_painted(chunk, "RidgeLampNorth", "marker_lamp", Vector3(33.5, 0, -15.8), 1.2, true)
+	_omni(chunk, "RidgeLampNorthGlow", Vector3(33.5, 1.2, -15.8), Color(1.0, 0.65, 0.24), 1.35, 5.2)
+	_omni(chunk, "RidgeCupsGlow", Vector3(32.0, 0.9, -17.4), Color(0.36, 0.95, 0.84), 0.95, 4.5)
+	for stz in [-9.6, -11.8, -14.0, -16.0]:
+		_decal(chunk, "RidgeStep%d" % chunk.get_child_count(), "res://assets/sprites/polish_1b/forest/stepping_stones.png",
+			Vector3(32.0 + (0.25 if int(absf(stz)) % 2 == 0 else -0.25), 0.015, stz), Vector2(1.4, 1.2), 6.0, false, 0.9)
+	_label(chunk, "RidgeSign", "CRESCENT RIDGE", Vector3(32, 1.6, -17), Color(0.65, 0.92, 0.88))
 	_save_chunk(chunk, "quarry_hollow")
+
+
+func _giant_root_forest() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "GiantRootForest"
+	chunk.set_script(preload("res://scripts/world/root_forest_wind.gd"))
+	# Bounds: x 28..44, z -29..-19. South passage at x 30.2..33.8 (from Crescent Ridge), East passage at z -25.8..-22.2 (to Wetlands).
+	_box(chunk, "WallNorth", Vector3(36.0, 0.7, -29.5), Vector3(17.0, 1.4, 1.0), mats.rock)
+	_box(chunk, "WallWest", Vector3(27.5, 0.7, -24.0), Vector3(1.0, 1.4, 10.5), mats.rock)
+	_box(chunk, "WallSouthEast", Vector3(39.4, 0.7, -18.8), Vector3(9.2, 1.4, 0.8), mats.rock)
+	_box(chunk, "WallEastNorth", Vector3(44.2, 0.7, -27.4), Vector3(0.8, 1.4, 3.2), mats.rock)
+	_box(chunk, "WallEastSouth", Vector3(44.2, 0.7, -20.5), Vector3(0.8, 1.4, 3.2), mats.rock)
+	# Giant alien trees with occlusion fade
+	for gt in [
+		["RootGiantA", "tree_giant_a", Vector3(30.2, 0.0, -25.8), 5.2, false],
+		["RootGiantB", "tree_giant_b", Vector3(36.2, 0.0, -24.2), 5.4, true],
+		["RootGiantC", "tree_giant_a", Vector3(41.2, 0.0, -27.2), 5.1, false],
+		["RootGiantD", "tree_giant_b", Vector3(39.8, 0.0, -20.4), 4.8, true],
+	]:
+		var fp := _painted(chunk, gt[0], gt[1], gt[2], gt[3], gt[4])
+		fp.occlude_fade = true
+		fp.occlude_min_alpha = 0.30
+		_shadow(chunk, gt[2], 1.55, 1.05)
+	# Giant tangled roots & moss boulders
+	for gr in [
+		["RootArchA", Vector3(32.5, 0.0, -21.2), 2.4, false],
+		["RootArchB", Vector3(38.2, 0.0, -26.8), 2.5, true],
+		["RootArchC", Vector3(34.6, 0.0, -27.6), 2.2, false],
+		["RootArchD", Vector3(42.2, 0.0, -21.4), 2.1, true],
+	]:
+		_painted(chunk, gr[0], "giant_root", gr[1], gr[2], gr[3])
+	for fl in [
+		["plant_cups", Vector3(31.2, 0.0, -23.0), 0.9, false],
+		["plant_fins", Vector3(35.0, 0.0, -21.8), 0.95, true],
+		["plant_fibers", Vector3(40.2, 0.0, -25.0), 0.7, false],
+		["rock_basalt_tall", Vector3(29.0, 0.0, -21.8), 1.15, false],
+		["rock_basalt_low", Vector3(37.4, 0.0, -20.6), 0.75, true],
+	]:
+		_painted(chunk, "RootFlora%d" % chunk.get_child_count(), fl[0], fl[1], fl[2], fl[3])
+	_painted(chunk, "RootLampW", "marker_lamp", Vector3(32.4, 0.0, -22.8), 1.25)
+	_omni(chunk, "RootLampWGlow", Vector3(32.4, 1.3, -22.8), Color(1.0, 0.65, 0.24), 1.35, 5.5)
+	_painted(chunk, "RootLampE", "marker_lamp", Vector3(42.5, 0.0, -24.0), 1.25, true)
+	_omni(chunk, "RootLampEGlow", Vector3(42.5, 1.3, -24.0), Color(1.0, 0.65, 0.24), 1.35, 5.5)
+	_mist_patch(chunk, "RootMist", Vector3(36.0, 0.15, -24.0), Vector2(14.0, 8.5))
+	_light_ray(chunk, "RootRay", Vector3(35.5, 3.8, -24.2), Vector2(4.4, 7.6), -14.0, Color(0.40, 0.78, 0.92, 0.14))
+	_omni(chunk, "RootZoneLight", Vector3(36.0, 3.0, -24.0), Color(0.45, 0.72, 0.95), 0.65, 10.0)
+	_label(chunk, "ZoneSign", "GIANT ROOT FOREST", Vector3(35.5, 2.0, -26.5), Color(0.55, 0.95, 0.85))
+	_label(chunk, "WetlandsArrow", "BIOLUM WETLANDS ->", Vector3(43.0, 1.8, -24.0), Color(0.35, 0.96, 0.88))
+	_save_chunk(chunk, "giant_root_forest")
+
+
+func _biolum_wetlands() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "BiolumWetlands"
+	chunk.set_script(preload("res://scripts/world/wetland_ecology.gd"))
+	# Bounds: x 44..60, z -29..-17. West passage from Giant Root Forest (z -25.8..-22.2), South passage to Crystal Highlands (x 49.5..54.0).
+	_box(chunk, "WallNorth", Vector3(52.0, 0.7, -29.5), Vector3(17.0, 1.4, 1.0), mats.rock)
+	_box(chunk, "WallEast", Vector3(60.5, 0.7, -23.0), Vector3(1.0, 1.4, 13.0), mats.rock)
+	_box(chunk, "WallSouthWest", Vector3(46.8, 0.7, -16.8), Vector3(5.4, 1.4, 0.8), mats.rock)
+	_box(chunk, "WallSouthEast", Vector3(57.2, 0.7, -16.8), Vector3(6.2, 1.4, 0.8), mats.rock)
+	# Swimmable bioluminescent wetland pool: Rect2(47.5, -26.5, 8.5, 6.5) -> center (51.75, -23.25)
+	var pool := MeshInstance3D.new()
+	pool.name = "WetlandWater"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(8.5, 6.5)
+	pool.mesh = pm
+	pool.material_override = mats.water
+	pool.position = Vector3(51.75, 0.04, -23.25)
+	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	chunk.add_child(pool)
+	# Glowing reeds & lilies framing the wetland pool
+	for lp in [
+		[Vector3(49.2, 0.06, -24.8), 1.05, false],
+		[Vector3(53.8, 0.06, -21.8), 1.15, true],
+		[Vector3(51.2, 0.06, -22.2), 0.95, false],
+		[Vector3(54.2, 0.06, -25.0), 1.0, true],
+	]:
+		_painted(chunk, "WetLily%d" % chunk.get_child_count(), "pond_lily_glow", lp[0], lp[1], lp[2], 0.015, lp[0].x)
+	for rd in [
+		[Vector3(47.3, 0.0, -25.4), 1.55, false],
+		[Vector3(47.2, 0.0, -21.2), 1.45, true],
+		[Vector3(56.1, 0.0, -25.2), 1.65, false],
+		[Vector3(56.0, 0.0, -21.0), 1.50, true],
+		[Vector3(51.8, 0.0, -26.8), 1.60, false],
+		[Vector3(50.0, 0.0, -19.8), 1.40, true],
+	]:
+		_painted(chunk, "WetReed%d" % chunk.get_child_count(), "wetland_reed_glow", rd[0], rd[1], rd[2], 0.035, rd[0].z)
+	for wt in [
+		["WetTreeNW", "tree_giant_a", Vector3(45.8, 0.0, -27.4), 4.8, false],
+		["WetTreeNE", "tree_giant_b", Vector3(58.2, 0.0, -27.0), 5.0, true],
+		["WetTreeSE", "tree_crescent_c", Vector3(58.0, 0.0, -19.0), 3.2, false],
+	]:
+		var fp := _painted(chunk, wt[0], wt[1], wt[2], wt[3], wt[4])
+		fp.occlude_fade = true
+		_shadow(chunk, wt[2], 1.4, 0.95)
+	_painted(chunk, "WetLamp", "marker_lamp", Vector3(46.2, 0.0, -22.5), 1.2)
+	_omni(chunk, "WetLampGlow", Vector3(46.2, 1.3, -22.5), Color(1.0, 0.65, 0.24), 1.2, 4.8)
+	_omni(chunk, "WetPoolGlow", Vector3(51.75, 1.1, -23.25), Color(0.24, 0.94, 0.80), 1.35, 8.5)
+	_mist_patch(chunk, "WetMist", Vector3(51.75, 0.16, -23.25), Vector2(13.0, 9.5), Color(0.12, 0.44, 0.48, 0.26), Color(0.28, 0.92, 0.78, 0.20))
+	_label(chunk, "ZoneSign", "BIOLUMINESCENT WETLANDS", Vector3(51.8, 2.1, -27.2), Color(0.32, 0.98, 0.88))
+	_painted(chunk, "DiveVortex", "uw_dive_vortex", Vector3(51.8, 0.08, -23.2), 1.45)
+	_label(chunk, "DiveSign", "DIVE TRENCH [V]", Vector3(51.8, 1.55, -23.2), Color(0.45, 0.96, 1.0))
+	_label(chunk, "HighlandsArrow", "CRYSTAL HIGHLANDS v", Vector3(51.8, 1.8, -17.6), Color(0.68, 0.64, 1.0))
+	_save_chunk(chunk, "biolum_wetlands")
+
+
+func _crystal_highlands() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "CrystalHighlands"
+	chunk.set_script(preload("res://scripts/world/crystal_guardian.gd"))
+	# Bounds: x 44..60, z -17..-5. North passage from Bioluminescent Wetlands (x 49.5..54.0).
+	_box(chunk, "WallEast", Vector3(60.5, 1.1, -11.0), Vector3(1.0, 2.2, 13.0), _sandstone(2.2))
+	_box(chunk, "WallSouth", Vector3(52.0, 1.1, -4.5), Vector3(17.0, 2.2, 1.0), _sandstone(2.2))
+	_box(chunk, "WallWest", Vector3(43.5, 1.1, -11.0), Vector3(1.0, 2.2, 13.0), _sandstone(2.2))
+	# Giant pulsing crystal spires + twilight cliff rim
+	for sp in [
+		["CrystalSpireNW", Vector3(46.6, 0.0, -14.2), 4.4, false],
+		["CrystalSpireNE", Vector3(57.2, 0.0, -13.8), 4.7, true],
+		["CrystalSpireCenter", Vector3(51.8, 0.0, -9.2), 5.0, false],
+		["CrystalSpireSW", Vector3(46.8, 0.0, -7.2), 4.1, true],
+		["CrystalSpireSE", Vector3(57.0, 0.0, -7.4), 4.3, false],
+	]:
+		var fp := _painted(chunk, sp[0], "crystal_spire_giant", sp[1], sp[2], sp[3])
+		fp.occlude_fade = true
+		fp.occlude_min_alpha = 0.35
+		_shadow(chunk, sp[1], 1.25, 0.90)
+	for cr in [
+		["ore_cyan_crystal", Vector3(49.2, 0.0, -12.6), 1.15, false],
+		["ore_cyan_crystal", Vector3(54.8, 0.0, -11.8), 1.20, true],
+		["rock_basalt_tall", Vector3(45.4, 0.0, -10.8), 1.25, false],
+		["rock_basalt_low", Vector3(55.4, 0.0, -8.2), 0.85, true],
+		["plant_cups", Vector3(50.2, 0.0, -7.2), 0.85, false],
+	]:
+		_painted(chunk, "HighlandProp%d" % chunk.get_child_count(), cr[0], cr[1], cr[2], cr[3])
+	_painted(chunk, "HighlandLamp", "marker_lamp", Vector3(51.8, 0.0, -14.8), 1.25)
+	_omni(chunk, "HighlandLampGlow", Vector3(51.8, 1.3, -14.8), Color(1.0, 0.65, 0.24), 1.25, 5.2)
+	_omni(chunk, "CrystalCoreGlow", Vector3(51.8, 2.2, -9.2), Color(0.55, 0.58, 1.0), 1.55, 10.0)
+	_omni(chunk, "CrystalCyanGlow", Vector3(49.2, 1.2, -12.6), Color(0.32, 0.95, 1.0), 1.1, 6.0)
+	_light_ray(chunk, "CrystalRay", Vector3(51.8, 4.2, -9.8), Vector2(4.6, 8.0), 18.0, Color(0.52, 0.62, 1.0, 0.16))
+	_mist_patch(chunk, "CrystalMist", Vector3(51.8, 0.15, -11.0), Vector2(13.5, 9.0), Color(0.22, 0.20, 0.48, 0.22), Color(0.45, 0.68, 1.0, 0.16))
+	_label(chunk, "ZoneSign", "CRYSTAL HIGHLANDS · OVERLOOK", Vector3(51.8, 2.4, -7.0), Color(0.70, 0.78, 1.0))
+	_save_chunk(chunk, "crystal_highlands")
+
+
+func _caustics_layer(parent: Node, n: String, pos: Vector3, size: Vector2, depth_factor: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = n
+	var pm := PlaneMesh.new()
+	pm.size = size
+	mi.mesh = pm
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/underwater_caustics.gdshader")
+	sm.set_shader_parameter("depth_factor", depth_factor)
+	sm.render_priority = FLOOR_PRIORITY + 2
+	mi.material_override = sm
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+func _shallow_glow_reef() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "ShallowGlowReef"
+	chunk.set_script(preload("res://scripts/world/underwater_zone.gd"))
+	# Bounds: x 44..64, z -49..-33. Depth 4m..10m. Open north passage x 50..56 to AbyssalRootCaverns.
+	_box(chunk, "WallSouth", Vector3(54.0, 0.8, -32.6), Vector3(21.0, 1.6, 0.8), mats.rock)
+	_box(chunk, "WallWest", Vector3(43.6, 0.8, -41.0), Vector3(0.8, 1.6, 17.0), mats.rock)
+	_box(chunk, "WallEast", Vector3(64.4, 0.8, -41.0), Vector3(0.8, 1.6, 17.0), mats.rock)
+	_box(chunk, "WallNorthW", Vector3(46.8, 0.8, -49.2), Vector3(6.4, 1.6, 0.8), mats.rock)
+	_box(chunk, "WallNorthE", Vector3(60.2, 0.8, -49.2), Vector3(8.4, 1.6, 0.8), mats.rock)
+	_caustics_layer(chunk, "ReefCaustics", Vector3(54.0, 0.08, -41.0), Vector2(19.5, 15.5), 0.0)
+	for kp in [
+		[Vector3(46.2, 0.0, -35.8), 2.1, false],
+		[Vector3(60.8, 0.0, -36.5), 2.3, true],
+		[Vector3(46.5, 0.0, -46.2), 2.4, false],
+		[Vector3(61.0, 0.0, -45.8), 2.2, true],
+		[Vector3(53.0, 0.0, -42.0), 1.9, false],
+	]:
+		_painted(chunk, "ReefKelp%d" % chunk.get_child_count(), "uw_kelp_glow", kp[0], kp[1], kp[2], 0.05, kp[0].x)
+	_painted(chunk, "SurfaceVortex", "uw_dive_vortex", Vector3(52.0, 0.08, -35.5), 1.45)
+	_omni(chunk, "ReefLightA", Vector3(52.0, 2.2, -37.5), Color(0.24, 0.86, 0.96), 1.5, 11.0)
+	_omni(chunk, "ReefLightB", Vector3(54.0, 2.2, -45.0), Color(0.22, 0.90, 0.84), 1.3, 10.0)
+	_label(chunk, "SurfaceSign", "SURFACE TO WETLANDS [V]", Vector3(52.0, 1.8, -34.2), Color(0.45, 0.98, 1.0))
+	_label(chunk, "ZoneSign", "SHALLOW GLOW REEF · 4-10m", Vector3(54.0, 2.0, -41.0), Color(0.38, 0.96, 0.92))
+	_label(chunk, "NorthSign", "ABYSSAL ROOT CAVERNS ^", Vector3(53.0, 1.8, -48.2), Color(0.55, 0.86, 1.0))
+	_save_chunk(chunk, "shallow_glow_reef")
+
+
+func _abyssal_root_caverns() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "AbyssalRootCaverns"
+	chunk.set_script(preload("res://scripts/world/underwater_zone.gd"))
+	# Bounds: x 44..64, z -65..-49. Depth 12m..24m. Open north passage x 50..56 to CrystalAbyss.
+	_box(chunk, "WallWest", Vector3(43.6, 1.0, -57.0), Vector3(0.8, 2.0, 17.0), _sandstone(2.0))
+	_box(chunk, "WallEast", Vector3(64.4, 1.0, -57.0), Vector3(0.8, 2.0, 17.0), _sandstone(2.0))
+	_box(chunk, "WallNorthW", Vector3(46.8, 1.0, -65.2), Vector3(6.4, 2.0, 0.8), _sandstone(2.0))
+	_box(chunk, "WallNorthE", Vector3(60.2, 1.0, -65.2), Vector3(8.4, 2.0, 0.8), _sandstone(2.0))
+	_caustics_layer(chunk, "CavernCaustics", Vector3(54.0, 0.08, -57.0), Vector2(19.5, 15.5), 0.52)
+	for rt in [
+		["AbyssRootA", Vector3(46.8, 0.0, -52.5), 2.8, false],
+		["AbyssRootB", Vector3(60.6, 0.0, -55.8), 3.0, true],
+		["AbyssRootC", Vector3(47.2, 0.0, -62.4), 2.7, false],
+		["AbyssRootD", Vector3(59.8, 0.0, -62.0), 2.9, true],
+	]:
+		_painted(chunk, rt[0], "giant_root", rt[1], rt[2], rt[3])
+	for kp in [[Vector3(50.2, 0.0, -55.2), 2.1, false], [Vector3(56.4, 0.0, -52.2), 2.2, true]]:
+		_painted(chunk, "CavernKelp%d" % chunk.get_child_count(), "uw_kelp_glow", kp[0], kp[1], kp[2], 0.04, kp[0].z)
+	_omni(chunk, "CavernLight", Vector3(53.0, 2.4, -57.0), Color(0.26, 0.62, 0.96), 1.15, 11.0)
+	_mist_patch(chunk, "CavernFog", Vector3(54.0, 0.22, -57.0), Vector2(18.0, 14.0), Color(0.08, 0.20, 0.38, 0.28), Color(0.18, 0.56, 0.78, 0.18))
+	_label(chunk, "ZoneSign", "ABYSSAL ROOT CAVERNS · 12-24m", Vector3(53.5, 2.0, -56.5), Color(0.55, 0.82, 1.0))
+	_label(chunk, "NorthSign", "CRYSTAL ABYSS (HIGH PRESSURE) ^", Vector3(53.0, 1.8, -64.2), Color(0.84, 0.58, 1.0))
+	_save_chunk(chunk, "abyssal_root_caverns")
+
+
+func _crystal_abyss() -> void:
+	var chunk := Node3D.new()
+	chunk.name = "CrystalAbyss"
+	chunk.set_script(preload("res://scripts/world/underwater_zone.gd"))
+	# Bounds: x 44..64, z -81..-65. Depth 26m..38m. High pressure + Boss Arena clearing for Phase 4G.
+	_box(chunk, "WallNorth", Vector3(54.0, 1.2, -81.4), Vector3(21.0, 2.4, 0.8), _sandstone(2.4))
+	_box(chunk, "WallWest", Vector3(43.6, 1.2, -73.0), Vector3(0.8, 2.4, 17.0), _sandstone(2.4))
+	_box(chunk, "WallEast", Vector3(64.4, 1.2, -73.0), Vector3(0.8, 2.4, 17.0), _sandstone(2.4))
+	_caustics_layer(chunk, "AbyssCaustics", Vector3(54.0, 0.08, -73.0), Vector2(19.5, 15.5), 1.0)
+	for sp in [
+		["AbyssSpireNW", Vector3(46.2, 0.0, -78.2), 5.0, false],
+		["AbyssSpireNE", Vector3(61.5, 0.0, -78.0), 5.2, true],
+		["AbyssSpireSW", Vector3(46.4, 0.0, -68.2), 4.4, true],
+		["AbyssSpireSE", Vector3(61.4, 0.0, -68.5), 4.6, false],
+	]:
+		var fp := _painted(chunk, sp[0], "crystal_spire_giant", sp[1], sp[2], sp[3])
+		fp.occlude_fade = true
+	_omni(chunk, "AbyssCoreLight", Vector3(54.0, 2.6, -74.5), Color(0.46, 0.36, 0.96), 1.35, 12.0)
+	_mist_patch(chunk, "AbyssFog", Vector3(54.0, 0.24, -73.0), Vector2(18.5, 14.5), Color(0.10, 0.12, 0.32, 0.34), Color(0.42, 0.34, 0.88, 0.20))
+	_label(chunk, "ZoneSign", "CRYSTAL ABYSS · 26-38m", Vector3(54.0, 2.2, -70.0), Color(0.76, 0.64, 1.0))
+	_save_chunk(chunk, "crystal_abyss")
 
 
 func _rail(parent: Node, n: String, from: Vector3, to: Vector3) -> void:
@@ -1996,7 +2332,7 @@ func _survey_south() -> void:
 	_rail(chunk, "RailEastSouth", Vector3(RIDGE.end.x - 0.1, 0, CORRIDOR_Z.y), Vector3(RIDGE.end.x - 0.1, 0, z1))
 	_part(chunk, "survey_part_a", Vector3(-19.3, CLIFF_TOP, 2.8))
 	var rest := _node(chunk, "RestPoint", Vector3(-19.2, CLIFF_TOP, -1.4))
-	_prop(rest, "Lantern", "set/route_lantern", Vector3(-0.2, 0, -0.4), 0.0026)
+	_painted(rest, "Lantern", "marker_lamp", Vector3(-0.2, 0, -0.4), 1.1)
 	_omni(rest, "Glow", Vector3(0.3, 1.0, 0.3), Color(1.0, 0.75, 0.4), 0.9, 4.0)
 	var bench := MeshInstance3D.new()
 	bench.name = "Bench"

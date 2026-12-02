@@ -47,9 +47,25 @@ var camera: Camera3D
 var flipped := false
 
 var _light_left := 0.0
+var _hit_left := 0.0
+var _recovery_left := 0.0
+var _critical := false
 var _t := 0.0
 var _last_pos := Vector3.ZERO
 var _pose: StringName = &"rest"
+var _anim4d := {}
+var _anim4d_loaded := false
+
+const LUMEN_4D_ROOT := "res://assets/sprites/animations_4d/lumen/"
+const LUMEN_4D_COUNTS := {
+	"idle": 4,
+	"follow": 4,
+	"work": 4,
+	"skill": 4,
+	"hit": 2,
+	"critical": 2,
+	"recovery": 3,
+}
 
 @onready var sprite: Sprite3D = get_node_or_null("Visual/Sprite") as Sprite3D if has_node("Visual/Sprite") else get_node_or_null("Sprite") as Sprite3D
 @onready var glow: OmniLight3D = $Glow
@@ -57,17 +73,63 @@ var _pose: StringName = &"rest"
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_load_anim4d()
 	if sprite:
-		sprite.pixel_size = pixel_size
+		sprite.pixel_size = 0.0072 if _anim4d_loaded else pixel_size
 		sprite.centered = true
 		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 		sprite.shaded = false
 		sprite.double_sided = true
 		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		sprite.scale = Vector3(1.0, 1.0 / cos(deg_to_rad(45.0)), 1.0)
-		_apply_texture(FLOAT_FRAMES[0], FLOAT_OFFSETS[0])
+		if _anim4d_loaded:
+			_apply_texture(_anim4d_frame("idle", 0), Vector2.ZERO)
+		else:
+			_apply_texture(FLOAT_FRAMES[0], FLOAT_OFFSETS[0])
+
+
+func _load_anim4d() -> void:
+	_anim4d.clear()
+	var ok := true
+	for k in LUMEN_4D_COUNTS.keys():
+		var count: int = LUMEN_4D_COUNTS[k]
+		var arr: Array = []
+		for i in range(1, count + 1):
+			var p := "%s%s_%02d.png" % [LUMEN_4D_ROOT, k, i]
+			if ResourceLoader.exists(p):
+				var tex := load(p) as Texture2D
+				if tex != null:
+					arr.append(tex)
+		if arr.size() == count:
+			_anim4d[k] = arr
+		else:
+			ok = false
+	_anim4d_loaded = ok and _anim4d.has("idle")
+
+
+func _anim4d_frame(state_name: String, idx: int) -> Texture2D:
+	if not _anim4d.has(state_name):
+		return null
+	var arr: Array = _anim4d[state_name]
+	return arr[posmod(idx, arr.size())] as Texture2D if not arr.is_empty() else null
+
+
+func anim_4d_frame_count(state_name: String) -> int:
+	return (_anim4d[state_name] as Array).size() if _anim4d.has(state_name) else 0
+
+
+func play_hit() -> void:
+	_hit_left = 0.35
+
+
+func play_recovery() -> void:
+	_recovery_left = 0.65
+
+
+func set_critical(active: bool) -> void:
+	_critical = active
 
 
 ## Lumen poses from CharacterArt: new painted frames are centred on their
@@ -144,6 +206,8 @@ func _goal() -> Vector3:
 func _process(delta: float) -> void:
 	_t += delta
 	_light_left = maxf(0.0, _light_left - delta)
+	_hit_left = maxf(0.0, _hit_left - delta)
+	_recovery_left = maxf(0.0, _recovery_left - delta)
 	if status == "in_pod":
 		return
 	var goal := _goal()
@@ -165,20 +229,37 @@ func _process(delta: float) -> void:
 	if _light_left > 0.0:
 		if _pose != &"light":
 			_pose = want
-		var fi := int(floor(_t / 0.14)) % FOLLOW_FRAMES.size()
-		_apply_texture(FOLLOW_FRAMES[fi], FOLLOW_OFFSETS[fi])
+		if _anim4d_loaded:
+			_apply_texture(_anim4d_frame("skill", int(floor(_t / 0.12))), Vector2.ZERO)
+		else:
+			var fi := int(floor(_t / 0.14)) % FOLLOW_FRAMES.size()
+			_apply_texture(FOLLOW_FRAMES[fi], FOLLOW_OFFSETS[fi])
 	else:
 		_pose = want
-		match want:
-			&"work":
-				var wi := int(floor(_t / 0.18)) % WORK_FRAMES.size()
-				_apply_texture(WORK_FRAMES[wi], WORK_OFFSETS[wi])
-			&"follow":
-				var fli := int(floor(_t / 0.135)) % FOLLOW_FRAMES.size()
-				_apply_texture(FOLLOW_FRAMES[fli], FOLLOW_OFFSETS[fli])
-			_:
-				var hi := int(floor(_t / 0.16)) % FLOAT_FRAMES.size()
-				_apply_texture(FLOAT_FRAMES[hi], FLOAT_OFFSETS[hi])
+		if _anim4d_loaded:
+			if _critical:
+				_apply_texture(_anim4d_frame("critical", int(floor(_t / 0.22))), Vector2.ZERO)
+			elif _hit_left > 0.0:
+				_apply_texture(_anim4d_frame("hit", int(floor(_t / 0.12))), Vector2.ZERO)
+			elif _recovery_left > 0.0:
+				_apply_texture(_anim4d_frame("recovery", int(floor(_t / 0.16))), Vector2.ZERO)
+			elif want == &"work":
+				_apply_texture(_anim4d_frame("work", int(floor(_t / 0.16))), Vector2.ZERO)
+			elif want == &"follow":
+				_apply_texture(_anim4d_frame("follow", int(floor(_t / 0.12))), Vector2.ZERO)
+			else:
+				_apply_texture(_anim4d_frame("idle", int(floor(_t / 0.18))), Vector2.ZERO)
+		else:
+			match want:
+				&"work":
+					var wi := int(floor(_t / 0.18)) % WORK_FRAMES.size()
+					_apply_texture(WORK_FRAMES[wi], WORK_OFFSETS[wi])
+				&"follow":
+					var fli := int(floor(_t / 0.135)) % FOLLOW_FRAMES.size()
+					_apply_texture(FOLLOW_FRAMES[fli], FOLLOW_OFFSETS[fli])
+				_:
+					var hi := int(floor(_t / 0.16)) % FLOAT_FRAMES.size()
+					_apply_texture(FLOAT_FRAMES[hi], FLOAT_OFFSETS[hi])
 	# Face screen side of travel (art faces screen-right).
 	if camera and Vector2(vel.x, vel.z).length() > 0.3:
 		var right := camera.global_basis.x

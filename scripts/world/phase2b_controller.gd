@@ -44,12 +44,12 @@ func setup(p_host) -> void:
 	var root: Control = host.hud.get_node("Root")
 	hud_line = Label.new()
 	hud_line.name = "Phase2BLine"
-	hud_line.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	hud_line.offset_left = 12
-	hud_line.offset_top = -86
-	hud_line.offset_right = 760
-	hud_line.offset_bottom = -62
-	hud_line.add_theme_font_size_override("font_size", 14)
+	hud_line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	hud_line.offset_left = 14
+	hud_line.offset_top = -68
+	hud_line.offset_right = -14
+	hud_line.offset_bottom = -46
+	hud_line.add_theme_font_size_override("font_size", 13)
 	hud_line.add_theme_color_override("font_color", Color(0.95, 0.9, 0.5))
 	hud_line.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	hud_line.add_theme_constant_override("outline_size", 5)
@@ -57,10 +57,10 @@ func setup(p_host) -> void:
 	map_panel = PanelContainer.new()
 	map_panel.name = "StarMap"
 	map_panel.set_anchors_preset(Control.PRESET_CENTER)
-	map_panel.offset_left = -330
-	map_panel.offset_right = 330
-	map_panel.offset_top = -190
-	map_panel.offset_bottom = 190
+	map_panel.offset_left = -350
+	map_panel.offset_right = 350
+	map_panel.offset_top = -235
+	map_panel.offset_bottom = 235
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.03, 0.05, 0.1, 0.92)
 	sb.border_color = Color(0.4, 0.8, 1.0)
@@ -184,7 +184,9 @@ func _render_map() -> void:
 		t += "[color=%s]• %s[/color]\n" % [col, n]
 	for b in chk.blockers:
 		t += "[color=#ff6a5a]✕ %s[/color]\n" % b
-	t += "\n[A/D] choose   %s   [Esc] close" % ("[E] fly" if chk.ok else "[color=#777]E fly (blocked)[/color]")
+	t += "\n" + state().guardians.codex_bbcode() + "\n"
+	var nav_hint := "   [C] Activate Nav Core" if state().guardians.all_cores_collected() and not state().guardians.nav_core_activated else ""
+	t += "\n[A/D] choose   %s%s   [Esc] close" % ["[E] fly" if chk.ok else "[color=#777]E fly (blocked)[/color]", nav_hint]
 	map_text.text = t
 
 
@@ -209,6 +211,14 @@ func handle_map_input(pressed: Callable) -> void:
 		_render_map()
 	if pressed.call(&"interact"):
 		travel_to(selected)
+	if pressed.call(&"craft"):
+		var nerr := state().guardians.activate_navigation_core()
+		if nerr == "":
+			host.hud.show_toast("Ship Navigation Core ACTIVATED! Next Sector Unlocked: Cinder Spire", 4.0)
+			host._autosave("nav_core_activated")
+			_render_map()
+		else:
+			host.hud.show_toast(nerr, 2.5)
 
 
 func travel_to(dest: String) -> bool:

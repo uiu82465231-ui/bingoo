@@ -1,0 +1,173 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/underwater_zone.gd" id="1_1dggb"]
+[ext_resource type="Shader" path="res://shaders/sandstone.gdshader" id="1_equnt"]
+[ext_resource type="Shader" path="res://shaders/underwater_caustics.gdshader" id="2_1dggb"]
+[ext_resource type="Script" path="res://scripts/forest/forest_prop.gd" id="3_jtgb6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/crystal_spire_giant.png" id="4_7a8bo"]
+[ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/crystal_spire_giant_glow.png" id="5_vhjp7"]
+[ext_resource type="Shader" path="res://shaders/ground_mist.gdshader" id="6_4xpx8"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jtgb6"]
+size = Vector3(21, 2.4, 0.8)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_7a8bo"]
+render_priority = 0
+shader = ExtResource("1_equnt")
+shader_parameter/sand = Color(0.16, 0.21, 0.31, 1)
+shader_parameter/sand_dark = Color(0.08, 0.11, 0.18, 1)
+shader_parameter/moss = Color(0.17, 0.4, 0.32, 1)
+shader_parameter/top_color = Color(0.12, 0.22, 0.23, 1)
+shader_parameter/top_y = 2.4
+shader_parameter/moss_band = 0.48
+shader_parameter/foot_y = null
+shader_parameter/roughness_val = null
+
+[sub_resource type="BoxMesh" id="BoxMesh_vhjp7"]
+material = SubResource("ShaderMaterial_7a8bo")
+size = Vector3(21, 2.4, 0.8)
+subdivide_width = 21
+subdivide_depth = 1
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4xpx8"]
+size = Vector3(0.8, 2.4, 17)
+
+[sub_resource type="BoxMesh" id="BoxMesh_631bb"]
+material = SubResource("ShaderMaterial_7a8bo")
+size = Vector3(0.8, 2.4, 17)
+subdivide_width = 1
+subdivide_depth = 17
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vivdq"]
+size = Vector3(0.8, 2.4, 17)
+
+[sub_resource type="BoxMesh" id="BoxMesh_24i44"]
+material = SubResource("ShaderMaterial_7a8bo")
+size = Vector3(0.8, 2.4, 17)
+subdivide_width = 1
+subdivide_depth = 17
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_k00ux"]
+render_priority = -1
+shader = ExtResource("2_1dggb")
+shader_parameter/caustic_color = null
+shader_parameter/deep_color = null
+shader_parameter/depth_factor = 1.0
+shader_parameter/speed = null
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_0mujj"]
+size = Vector2(19.5, 15.5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4r02d"]
+render_priority = -1
+shader = ExtResource("6_4xpx8")
+shader_parameter/mist_color = Color(0.1, 0.12, 0.32, 0.34)
+shader_parameter/mist_tint = Color(0.42, 0.34, 0.88, 0.2)
+shader_parameter/drift_speed = null
+shader_parameter/density = null
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_t17e8"]
+size = Vector2(18.5, 14.5)
+
+[node name="CrystalAbyss" type="Node3D" unique_id=1895661471]
+script = ExtResource("1_1dggb")
+
+[node name="WallNorth" type="StaticBody3D" parent="." unique_id=731137493 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 1.2, -81.4)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=109297282]
+shape = SubResource("BoxShape3D_jtgb6")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallNorth" unique_id=570124475]
+mesh = SubResource("BoxMesh_vhjp7")
+
+[node name="WallWest" type="StaticBody3D" parent="." unique_id=288955784 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.6, 1.2, -73)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWest" unique_id=1019934515]
+shape = SubResource("BoxShape3D_4xpx8")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallWest" unique_id=863259529]
+mesh = SubResource("BoxMesh_631bb")
+
+[node name="WallEast" type="StaticBody3D" parent="." unique_id=1359804998 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.4, 1.2, -73)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEast" unique_id=1884739918]
+shape = SubResource("BoxShape3D_vivdq")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallEast" unique_id=1321691887]
+mesh = SubResource("BoxMesh_24i44")
+
+[node name="AbyssCaustics" type="MeshInstance3D" parent="." unique_id=122731925]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0.08, -73)
+material_override = SubResource("ShaderMaterial_k00ux")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_0mujj")
+
+[node name="AbyssSpireNW" type="Node3D" parent="." unique_id=21739397]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.2, 0, -78.2)
+script = ExtResource("3_jtgb6")
+pixel_size = 0.01667704672609782
+custom_texture = ExtResource("4_7a8bo")
+smooth_alpha = true
+custom_pivot_px = Vector2(68, 208)
+glow_texture = ExtResource("5_vhjp7")
+occlude_fade = true
+
+[node name="AbyssSpireNE" type="Node3D" parent="." unique_id=1031889358]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.5, 0, -78)
+script = ExtResource("3_jtgb6")
+pixel_size = 0.017344128595141735
+flip = true
+custom_texture = ExtResource("4_7a8bo")
+smooth_alpha = true
+custom_pivot_px = Vector2(68, 208)
+glow_texture = ExtResource("5_vhjp7")
+occlude_fade = true
+
+[node name="AbyssSpireSW" type="Node3D" parent="." unique_id=1173047529]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.4, 0, -68.2)
+script = ExtResource("3_jtgb6")
+pixel_size = 0.014675801118966082
+flip = true
+custom_texture = ExtResource("4_7a8bo")
+smooth_alpha = true
+custom_pivot_px = Vector2(68, 208)
+glow_texture = ExtResource("5_vhjp7")
+occlude_fade = true
+
+[node name="AbyssSpireSE" type="Node3D" parent="." unique_id=368986547]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.4, 0, -68.5)
+script = ExtResource("3_jtgb6")
+pixel_size = 0.015342882988009994
+custom_texture = ExtResource("4_7a8bo")
+smooth_alpha = true
+custom_pivot_px = Vector2(68, 208)
+glow_texture = ExtResource("5_vhjp7")
+occlude_fade = true
+
+[node name="AbyssCoreLight" type="OmniLight3D" parent="." unique_id=1843590040]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 2.6, -74.5)
+light_color = Color(0.46, 0.36, 0.96, 1)
+light_energy = 1.35
+omni_range = 12.0
+
+[node name="AbyssFog" type="MeshInstance3D" parent="." unique_id=268179309]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0.24, -73)
+material_override = SubResource("ShaderMaterial_4r02d")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_t17e8")
+
+[node name="ZoneSign" type="Label3D" parent="." unique_id=1117176930]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 2.2, -70)
+pixel_size = 0.0055
+billboard = 1
+no_depth_test = true
+render_priority = 5
+modulate = Color(0.76, 0.64, 1, 1)
+text = "CRYSTAL ABYSS · 26-38m"
+font_size = 44

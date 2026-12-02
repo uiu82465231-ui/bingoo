@@ -1,0 +1,763 @@
+class_name OutpostController
+extends Node3D
+## Phase 4H Outpost World Controller owned by ForestLanding.
+## Manages interactive Build Mode ([B]), rotated footprint ghost preview,
+## power-link radius indicator, placed structure visuals (decoupled from state),
+## interaction prompts ([E]/[C]/[U]), and Cargo Locker recipe selector ([Tab]).
+
+const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
+const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
+
+const SPRITE_DIR := "res://assets/sprites/outpost/"
+
+var host        # ForestLanding
+var build_mode := false
+var selected_module_idx := 0
+var ghost_pos := Vector3(4.5, 0.0, 3.8)
+var ghost_rot_deg := 0.0
+var _use_mouse_aim := true
+var _last_valid := {"ok": false, "reason": ""}
+
+var _ghost_root: Node3D
+var _ghost_box: MeshInstance3D
+var _ghost_mat: StandardMaterial3D
+var _ghost_ring: MeshInstance3D
+var _ghost_sprite: Sprite3D
+var _build_panel: PanelContainer
+var _build_title: Label
+var _build_mats: Label
+var _build_status: Label
+var _build_hint: Label
+
+var _nodes: Dictionary = {}   # sid -> {root, prop, label, light, anim_t}
+var _tex_cache: Dictionary = {}
+var _t := 0.0
+
+var locker_recipe_idx := 0
+
+
+func setup(p_host) -> void:
+	host = p_host
+	_build_ghost()
+	_build_hud()
+
+
+func on_home() -> bool:
+	return host != null and host.state.planet_id == Phase2BState.HOME
+
+
+func selected_module_id() -> String:
+	return OutpostState.MODULE_ORDER[selected_module_idx % OutpostState.MODULE_ORDER.size()]
+
+
+func _tex(fname: String) -> Texture2D:
+	if not _tex_cache.has(fname):
+		var p := SPRITE_DIR + fname
+		_tex_cache[fname] = load(p) if ResourceLoader.exists(p) else null
+	return _tex_cache[fname]
+
+
+func _build_ghost() -> void:
+	_ghost_root = Node3D.new()
+	_ghost_root.name = "BuildGhost"
+	_ghost_root.visible = false
+	add_child(_ghost_root)
+
+	_ghost_box = MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.3, 0.14, 1.0)
+	_ghost_box.mesh = bm
+	_ghost_box.position.y = 0.08
+	_ghost_mat = StandardMaterial3D.new()
+	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ghost_mat.albedo_color = Color(0.28, 0.96, 0.72, 0.48)
+	_ghost_box.material_override = _ghost_mat
+	_ghost_root.add_child(_ghost_box)
+
+	_ghost_sprite = Sprite3D.new()
+	_ghost_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_ghost_sprite.pixel_size = 0.018
+	_ghost_sprite.position = Vector3(0.0, 0.85, 0.0)
+	_ghost_sprite.modulate = Color(0.75, 1.0, 0.92, 0.78)
+	_ghost_sprite.no_depth_test = false
+	_ghost_root.add_child(_ghost_sprite)
+
+	_ghost_ring = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 7.38
+	tm.outer_radius = 7.52
+	tm.rings = 32
+	tm.ring_segments = 8
+	_ghost_ring.mesh = tm
+	_ghost_ring.position.y = 0.06
+	var rmat := StandardMaterial3D.new()
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rmat.albedo_color = Color(0.32, 0.88, 1.0, 0.55)
+	_ghost_ring.material_override = rmat
+	_ghost_ring.visible = false
+	_ghost_root.add_child(_ghost_ring)
+
+
+func _build_hud() -> void:
+	var root: Control = host.hud.get_node("Root")
+	_build_panel = PanelContainer.new()
+	_build_panel.name = "BuildModePanel"
+	_build_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_build_panel.offset_left = -280
+	_build_panel.offset_right = 280
+	_build_panel.offset_top = -172
+	_build_panel.offset_bottom = -78
+	_build_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.025, 0.04, 0.08, 0.90)
+	sb.border_color = Color(0.36, 0.92, 0.82, 0.85)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(10)
+	_build_panel.add_theme_stylebox_override("panel", sb)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	_build_panel.add_child(vb)
+	_build_title = _mk_label(vb, "BUILD MODE", 14, Color(0.55, 0.98, 0.88))
+	_build_mats = _mk_label(vb, "Materials", 12, Color(0.92, 0.95, 1.0))
+	_build_status = _mk_label(vb, "Ready", 12, Color(0.45, 0.96, 0.72))
+	_build_hint = _mk_label(vb, "[1-4 / Tab] Module · [Z] Rotate 45° · [LMB / E] Place · [RMB / B / Esc] Cancel", 11, Color(0.75, 0.84, 0.95))
+	_build_panel.visible = false
+	root.add_child(_build_panel)
+
+
+func _mk_label(parent: Control, text: String, size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06))
+	l.add_theme_constant_override("outline_size", 4)
+	parent.add_child(l)
+	return l
+
+
+# --- Build Mode Lifecycle & Input ------------------------------------------
+
+func toggle_build_mode() -> void:
+	if build_mode:
+		exit_build_mode()
+		return
+	if not on_home():
+		host.hud.show_toast("Outpost building is available on Verdant moon", 2.2)
+		return
+	if host.rover_ctl.driving or host.drone_ctl.flying() or host.state.uw.diving:
+		host.hud.show_toast("Exit vehicle / dive / drone to enter Build Mode", 2.0)
+		return
+	if host.state.location == "ship":
+		host.hud.show_toast("Step outside the ship to build your outpost", 2.0)
+		return
+	build_mode = true
+	host.player.build_mode_active = true
+	host.player.click_orders.cancel()
+	var aim: Vector3 = host.player.aim_dir
+	if aim.length() < 0.1:
+		aim = Vector3(1.0, 0.0, 0.0)
+	ghost_pos = host.player.global_position + aim.normalized() * 2.4
+	ghost_pos.y = 0.0
+	_ghost_root.visible = true
+	_build_panel.visible = true
+	_refresh_ghost()
+
+
+func exit_build_mode() -> void:
+	if not build_mode:
+		return
+	build_mode = false
+	if host and host.player:
+		host.player.build_mode_active = false
+	_ghost_root.visible = false
+	_build_panel.visible = false
+
+
+func set_ghost_for_test(module_id: String, pos: Vector3, rot_deg: float) -> void:
+	var idx := OutpostState.MODULE_ORDER.find(module_id)
+	if idx >= 0:
+		selected_module_idx = idx
+	ghost_pos = Vector3(pos.x, 0.0, pos.z)
+	ghost_rot_deg = rot_deg
+	_use_mouse_aim = false
+	_refresh_ghost()
+
+
+func handle_build_input(pressed: Callable) -> bool:
+	if not build_mode:
+		if pressed.call(&"build_mode"):
+			toggle_build_mode()
+			return true
+		return false
+	if pressed.call(&"build_mode") or pressed.call(&"star_map_close") or pressed.call(&"click_order"):
+		exit_build_mode()
+		return true
+	if pressed.call(&"cycle_recipe"):
+		selected_module_idx = (selected_module_idx + 1) % OutpostState.MODULE_ORDER.size()
+		_refresh_ghost()
+	elif pressed.call(&"fixture_1"):
+		selected_module_idx = 0
+		_refresh_ghost()
+	elif pressed.call(&"fixture_2"):
+		selected_module_idx = 1
+		_refresh_ghost()
+	elif pressed.call(&"fixture_3"):
+		selected_module_idx = 2
+		_refresh_ghost()
+	elif pressed.call(&"fixture_4"):
+		selected_module_idx = 3
+		_refresh_ghost()
+	if pressed.call(&"build_rotate"):
+		ghost_rot_deg = fmod(ghost_rot_deg + 45.0, 360.0)
+		_refresh_ghost()
+	if pressed.call(&"shoot") or pressed.call(&"interact"):
+		confirm_placement()
+		return true
+	return true
+
+
+func confirm_placement() -> Dictionary:
+	var mid := selected_module_id()
+	var op: OutpostState = host.state.outpost
+	var res: Dictionary = op.place_module(mid, ghost_pos, ghost_rot_deg, host.state.bag, host.state.locker)
+	if not res.ok:
+		host.hud.show_toast("Cannot place: %s" % String(res.reason), 2.5)
+		_refresh_ghost()
+		return res
+	SfxSynthScript.play_tone(self, &"deposit")
+	ActionJuiceScript.spawn_burst(self, ghost_pos + Vector3(0.0, 0.4, 0.0), Color(0.38, 0.98, 0.82, 0.9), 12, 2.2, 0.12, 0.45)
+	var mname := String(op.module_def(mid).get("name", mid))
+	host.hud.show_toast("Built %s (%s)" % [mname, String(res.id)], 2.5)
+	sync_all()
+	host._autosave("outpost_build")
+	_refresh_ghost()
+	return res
+
+
+func _update_ghost_from_mouse() -> void:
+	if not _use_mouse_aim or host.camera_rig == null or host.camera_rig.camera == null:
+		return
+	var vp: Viewport = host.get_viewport()
+	if vp == null:
+		return
+	var mp: Vector2 = vp.get_mouse_position()
+	var cam: Camera3D = host.camera_rig.camera
+	var from := cam.project_ray_origin(mp)
+	var dir := cam.project_ray_normal(mp)
+	if absf(dir.y) > 0.001:
+		var hit_t := -from.y / dir.y
+		if hit_t > 0.1 and hit_t < 120.0:
+			var p := from + dir * hit_t
+			# Clamp build placement within reasonable reach of explorer (7.5m)
+			var delta_xz := Vector2(p.x - host.player.global_position.x, p.z - host.player.global_position.z)
+			if delta_xz.length() > 7.5:
+				delta_xz = delta_xz.normalized() * 7.5
+			ghost_pos = Vector3(host.player.global_position.x + delta_xz.x, 0.0, host.player.global_position.z + delta_xz.y)
+
+
+func _refresh_ghost() -> void:
+	if not build_mode:
+		return
+	var mid := selected_module_id()
+	var op: OutpostState = host.state.outpost
+	var mdef: Dictionary = op.module_def(mid)
+	var fp_arr: Array = mdef.get("footprint", [1.3, 1.0])
+	var bm := _ghost_box.mesh as BoxMesh
+	bm.size = Vector3(float(fp_arr[0]), 0.14, float(fp_arr[1]))
+	_ghost_root.global_position = Vector3(ghost_pos.x, 0.0, ghost_pos.z)
+	_ghost_box.rotation_degrees.y = -ghost_rot_deg
+	_ghost_ring.visible = mid in ["power_unit", "water_condenser"]
+
+	var sprite_name: String = String({
+		"field_storage": "outpost_storage_idle.png",
+		"power_unit": "outpost_power_active.png",
+		"water_condenser": "outpost_condenser_active.png",
+		"grow_bed": "outpost_grow_empty.png",
+	}.get(mid, "outpost_storage_idle.png"))
+	_ghost_sprite.texture = _tex(sprite_name)
+
+	var v: Dictionary = op.validate_placement(mid, ghost_pos, ghost_rot_deg)
+	var mb: Dictionary = op.material_breakdown(mid, host.state.bag, host.state.locker)
+	_last_valid = v if not v.ok else ({"ok": true, "reason": "", "zone": v.zone} if mb.ok else {"ok": false, "reason": "Need: %s" % mb.missing_text})
+	var good: bool = _last_valid.ok == true
+	_ghost_mat.albedo_color = Color(0.28, 0.96, 0.72, 0.50) if good else Color(1.0, 0.28, 0.34, 0.55)
+	_ghost_sprite.modulate = Color(0.78, 1.0, 0.92, 0.80) if good else Color(1.0, 0.45, 0.48, 0.72)
+
+	_build_title.text = "BUILD [%d/4]: %s  ·  Rot %d°" % [selected_module_idx + 1, String(mdef.get("name", mid)), int(ghost_rot_deg)]
+	var mparts := PackedStringArray()
+	for e in mb.entries:
+		var iname := String(host._db.item(e.item_id).get("name", e.item_id)).split(" ")[0]
+		var src := "Bag %d+Locker %d" % [e.bag, e.locker] if e.locker > 0 else "Bag %d" % e.bag
+		mparts.append("%s %d/%d (%s)" % [iname, e.total, e.need, src])
+	_build_mats.text = "Cost: " + "  ·  ".join(mparts)
+	if good:
+		_build_status.text = "VALID (%s) — Ready to place" % String(v.get("zone", "Outpost"))
+		_build_status.add_theme_color_override("font_color", Color(0.45, 0.96, 0.72))
+	else:
+		_build_status.text = "BLOCKED: %s" % String(_last_valid.reason)
+		_build_status.add_theme_color_override("font_color", Color(1.0, 0.42, 0.46))
+
+
+# --- Placed Structures Rendering & Sync ------------------------------------
+
+func sync_all() -> void:
+	var show := on_home()
+	var structs: Dictionary = host.state.outpost.structures
+	# Remove deleted nodes
+	var to_del := []
+	for sid in _nodes:
+		if not structs.has(sid):
+			to_del.append(sid)
+	for sid in to_del:
+		var rec: Dictionary = _nodes[sid]
+		if is_instance_valid(rec.root):
+			rec.root.queue_free()
+		_nodes.erase(sid)
+	# Spawn or update existing structures
+	for sid in structs:
+		var s: Dictionary = structs[sid]
+		if not _nodes.has(sid):
+			_nodes[sid] = _spawn_structure_node(s)
+		var rec: Dictionary = _nodes[sid]
+		rec.root.visible = show
+		rec.root.process_mode = Node.PROCESS_MODE_INHERIT if show else Node.PROCESS_MODE_DISABLED
+		rec.root.global_position = s.position
+		_update_structure_visual(s, rec)
+
+
+func _spawn_structure_node(s: Dictionary) -> Dictionary:
+	var mid := String(s.module_id)
+	var sid := String(s.id)
+	var root := Node3D.new()
+	root.name = "Outpost_" + sid
+	add_child(root)
+	root.global_position = s.position
+
+	# Visual billboard sprite + additive glow child
+	var spr := Sprite3D.new()
+	spr.name = "Sprite"
+	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	spr.pixel_size = 0.0185
+	spr.position = Vector3(0.0, 0.85, 0.0)
+	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	root.add_child(spr)
+
+	var glow := Sprite3D.new()
+	glow.name = "Glow"
+	glow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	glow.pixel_size = 0.0185
+	glow.position = Vector3(0.0, 0.85, 0.02)
+	glow.shaded = false
+	glow.render_priority = 2
+	root.add_child(glow)
+
+	# Compact ground contact plate rotated to match module rotation
+	var fp_arr: Array = host.state.outpost.module_def(mid).get("footprint", [1.3, 1.0])
+	var pad := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(float(fp_arr[0]), 0.06, float(fp_arr[1]))
+	pad.mesh = pm
+	pad.position.y = 0.03
+	pad.rotation_degrees.y = -float(s.rotation_deg)
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color(0.14, 0.18, 0.25)
+	pmat.roughness = 0.85
+	pad.material_override = pmat
+	root.add_child(pad)
+
+	# Inner collider (slightly inset so explorer walks comfortably around walkways)
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.rotation_degrees.y = -float(s.rotation_deg)
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(maxf(0.55, float(fp_arr[0]) * 0.62), 0.9, maxf(0.55, float(fp_arr[1]) * 0.62))
+	cs.shape = box
+	cs.position.y = 0.45
+	body.add_child(cs)
+	root.add_child(body)
+
+	# Interactable
+	var it := Interactable.new()
+	it.name = "Use"
+	it.kind = "outpost_" + mid
+	it.target_id = sid
+	it.range_m = 2.15
+	it.prompt = String(host.state.outpost.module_def(mid).get("name", mid))
+	root.add_child(it)
+
+	# Status Label3D (always readable even with flashlight off)
+	var lbl := Label3D.new()
+	lbl.name = "StatusLabel"
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.pixel_size = 0.009
+	lbl.font_size = 24
+	lbl.outline_size = 8
+	lbl.position = Vector3(0.0, 1.72, 0.0)
+	lbl.no_depth_test = true
+	root.add_child(lbl)
+
+	# Soft omni status light (amber working / mint ready)
+	var light := OmniLight3D.new()
+	light.position = Vector3(0.0, 0.9, 0.3)
+	light.omni_range = 3.2
+	light.light_energy = 0.0
+	root.add_child(light)
+
+	return {"root": root, "spr": spr, "glow": glow, "lbl": lbl, "light": light, "pose": ""}
+
+
+func _update_structure_visual(s: Dictionary, rec: Dictionary) -> void:
+	var mid := String(s.module_id)
+	var pose := ""
+	var text := ""
+	var col := Color(0.84, 0.90, 0.98)
+	var lcol := Color(1.0, 0.70, 0.22)
+	var lenergy := 0.0
+
+	match mid:
+		"field_storage":
+			var box: Inventory = s.storage
+			var has_items := not box.is_empty()
+			pose = "outpost_storage_ready" if has_items else "outpost_storage_idle"
+			text = "STORAGE %d/%d (%d items)" % [box.stacks.size(), box.slots, box.total()]
+			col = Color(0.48, 0.98, 0.84) if has_items else Color(0.76, 0.84, 0.94)
+			lcol = Color(0.32, 0.96, 0.80)
+			lenergy = 0.55 if has_items else 0.15
+		"power_unit":
+			var pms := int(s.power_ms)
+			var op_p: OutpostState = host.state.outpost
+			var linked: int = op_p.connected_machines(String(s.id)).size()
+			pose = "outpost_power_active" if pms > 0 else "outpost_power_idle"
+			text = "POWER %ds · %d linked" % [int(ceil(float(pms) / 1000.0)), linked] if pms > 0 else "POWER EMPTY · %d linked" % linked
+			col = Color(1.0, 0.78, 0.32) if pms > 0 else Color(0.72, 0.78, 0.88)
+			lcol = Color(1.0, 0.68, 0.22)
+			lenergy = (0.85 + 0.20 * sin(_t * 5.0)) if pms > 0 else 0.0
+		"water_condenser":
+			var wu := int(s.water_units)
+			var wcap := int(host.state.outpost.module_def(mid).get("water_capacity", 4))
+			var pwr: bool = s.get("powered", false) == true
+			if wu >= wcap:
+				pose = "outpost_condenser_ready"
+				text = "WATER %d/%d · FULL" % [wu, wcap]
+				col = Color(0.45, 0.98, 0.86)
+				lcol = Color(0.35, 0.96, 0.84)
+				lenergy = 0.85
+			elif pwr:
+				pose = "outpost_condenser_active"
+				var pct := int(round(100.0 * float(s.progress_ms) / float(host.state.outpost.module_def(mid).get("cycle_ms", 20000))))
+				text = "WATER %d/%d · WORKING %d%%" % [wu, wcap, pct]
+				col = Color(1.0, 0.80, 0.34)
+				lcol = Color(1.0, 0.68, 0.22)
+				lenergy = 0.72 + 0.18 * sin(_t * 4.5)
+			elif wu > 0:
+				pose = "outpost_condenser_ready"
+				text = "WATER %d/%d · READY (NO PWR)" % [wu, wcap]
+				col = Color(0.48, 0.95, 0.86)
+				lcol = Color(0.35, 0.96, 0.84)
+				lenergy = 0.55
+			else:
+				pose = "outpost_condenser_idle"
+				text = "WATER 0/%d · NEEDS POWER" % wcap
+				col = Color(0.72, 0.78, 0.88)
+				lenergy = 0.0
+		"grow_bed":
+			var st := int(s.grow_stage)
+			var stages := ["empty", "seeded", "sprout", "growing", "ready"]
+			pose = "outpost_grow_" + stages[clampi(st, 0, 4)]
+			if st == 0:
+				text = "GROW BED · EMPTY"
+				col = Color(0.74, 0.82, 0.92)
+			elif st == 1:
+				text = "GROW BED · NEEDS WATER"
+				col = Color(1.0, 0.78, 0.36)
+				lcol = Color(1.0, 0.68, 0.22)
+				lenergy = 0.35
+			elif st < 4:
+				var pct := int(round(100.0 * float(s.grow_ms) / float(host.state.outpost.module_def(mid).get("grow_ms", 30000))))
+				text = "GROW BED · GROWING %d%%" % pct
+				col = Color(0.52, 0.94, 0.78)
+				lcol = Color(1.0, 0.72, 0.28)
+				lenergy = 0.50
+			else:
+				text = "GROW BED · READY (x%d)" % int(s.produce_pending)
+				col = Color(0.48, 0.98, 0.84)
+				lcol = Color(0.40, 0.98, 0.82)
+				lenergy = 0.90 + 0.20 * sin(_t * 4.0)
+
+	if rec.pose != pose:
+		rec.pose = pose
+		(rec.spr as Sprite3D).texture = _tex(pose + ".png")
+		(rec.glow as Sprite3D).texture = _tex(pose + "_glow.png")
+	(rec.lbl as Label3D).text = text
+	(rec.lbl as Label3D).modulate = col
+	(rec.light as OmniLight3D).light_color = lcol
+	(rec.light as OmniLight3D).light_energy = lenergy
+
+
+func tick(delta: float) -> void:
+	_t += delta
+	if build_mode:
+		_update_ghost_from_mouse()
+		_refresh_ghost()
+	sync_all()
+
+
+# --- Outpost Interactions ([E], [C], [U]) ----------------------------------
+
+func prompt_for(it: Interactable) -> String:
+	if not it.kind.begins_with("outpost_"):
+		return ""
+	var sid := it.target_id
+	if not host.state.outpost.structures.has(sid):
+		return ""
+	var s: Dictionary = host.state.outpost.structures[sid]
+	match String(s.module_id):
+		"field_storage":
+			var box: Inventory = s.storage
+			return "Field Storage (%d/%d slots, %d items) · [E] Deposit  [C] Withdraw  [U] Dismantle" % [box.stacks.size(), box.slots, box.total()]
+		"power_unit":
+			var sec := int(ceil(float(s.power_ms) / 1000.0))
+			var op_l: OutpostState = host.state.outpost
+			var linked: int = op_l.connected_machines(sid).size()
+			return "Power Unit (%ds · %d linked) · [E] Insert cell (+60s)  [U] Dismantle" % [sec, linked]
+		"water_condenser":
+			var wu := int(s.water_units)
+			var wcap := int(host.state.outpost.module_def("water_condenser").get("water_capacity", 4))
+			if wu > 0:
+				return "Water Condenser (%d/%d) · [E] Drink (+35 H2O)  [C] Bottle water  [U] Dismantle" % [wu, wcap]
+			return "Water Condenser (0/%d · %s) · [U] Dismantle" % [wcap, "Working" if s.get("powered", false) else "Needs Power Unit"]
+		"grow_bed":
+			var st := int(s.grow_stage)
+			if st == 0:
+				return "Grow Bed (Empty) · [E] Plant Wetland pollen  [U] Dismantle"
+			if st == 1:
+				return "Grow Bed (Dry) · [E] Water crop (Clean water or nearby Condenser)  [U] Dismantle"
+			if st < 4:
+				return "Grow Bed (Growing...) · [U] Dismantle"
+			return "Grow Bed (Ready x%d) · [E] Harvest Forest fruit" % int(s.produce_pending)
+	return ""
+
+
+func interact(it: Interactable) -> bool:
+	if not it.kind.begins_with("outpost_"):
+		return false
+	var sid := it.target_id
+	var op: OutpostState = host.state.outpost
+	if not op.structures.has(sid):
+		return false
+	var s: Dictionary = op.structures[sid]
+	match String(s.module_id):
+		"field_storage":
+			var r: Dictionary = op.deposit_to_storage(sid, host.state.bag)
+			if r.moved > 0:
+				SfxSynthScript.play_tone(self, &"deposit")
+				var extra := " (bag keeps %d)" % r.remaining_in_bag if r.remaining_in_bag > 0 else ""
+				host.hud.show_toast("Stored %d item(s) in Field Storage (%d/%d slots)%s" % [r.moved, r.slots_used, r.slots_max, extra], 2.2)
+				host._autosave("outpost_deposit")
+			else:
+				host.hud.show_toast("Nothing moved (bag empty or Field Storage full)", 2.0)
+		"power_unit":
+			var r: Dictionary = op.insert_battery(sid, host.state.bag, host.state.locker)
+			if r.ok:
+				SfxSynthScript.play_tone(self, &"lumen_chime")
+				host.hud.show_toast("Power Unit charged: %ds remaining" % int(r.power_ms / 1000), 2.2)
+				host._autosave("outpost_power")
+			else:
+				host.hud.show_toast(String(r.reason), 2.2)
+		"water_condenser":
+			var r: Dictionary = op.drink_water(sid, host.state.route)
+			if r.ok:
+				SfxSynthScript.play_tone(self, &"lumen_chime")
+				host.hud.show_toast("Drank Clean water (+35 H2O · %d left in tank)" % int(r.water_left), 2.2)
+				host._autosave("outpost_drink")
+			else:
+				host.hud.show_toast(String(r.reason), 2.0)
+		"grow_bed":
+			var st := int(s.grow_stage)
+			if st == 0:
+				var r: Dictionary = op.plant_grow_bed(sid, host.state.bag, host.state.locker)
+				if r.ok:
+					SfxSynthScript.play_tone(self, &"deposit")
+					host.hud.show_toast("Planted Wetland pollen · Press [E] to water", 2.4)
+					host._autosave("outpost_plant")
+				else:
+					host.hud.show_toast(String(r.reason), 2.2)
+			elif st == 1:
+				var r: Dictionary = op.water_grow_bed(sid, host.state.bag)
+				if r.ok:
+					SfxSynthScript.play_tone(self, &"lumen_chime")
+					host.hud.show_toast("Watered Grow Bed! Crop will mature in 30s", 2.4)
+					host._autosave("outpost_water")
+				else:
+					host.hud.show_toast(String(r.reason), 2.2)
+			elif st == 4:
+				var r: Dictionary = op.harvest_grow_bed(sid, host.state.bag)
+				if r.ok:
+					SfxSynthScript.play_tone(self, &"lumen_chime")
+					var rem := " (%d still in bed)" % r.remaining if r.remaining > 0 else ""
+					host.hud.show_toast("Harvested %d Forest fruit%s · Use at Locker [C] or Camp" % [r.moved, rem], 2.6)
+					host._autosave("outpost_harvest")
+				else:
+					host.hud.show_toast(String(r.reason), 2.2)
+			else:
+				host.hud.show_toast("Crop is still growing...", 1.6)
+	sync_all()
+	return true
+
+
+func secondary_action(it: Interactable) -> bool:
+	if it == null or not it.kind.begins_with("outpost_"):
+		return false
+	var sid := it.target_id
+	var op: OutpostState = host.state.outpost
+	if not op.structures.has(sid):
+		return false
+	var s: Dictionary = op.structures[sid]
+	match String(s.module_id):
+		"field_storage":
+			var r: Dictionary = op.withdraw_from_storage(sid, host.state.bag)
+			if r.moved > 0:
+				SfxSynthScript.play_tone(self, &"deposit")
+				var extra := " (%d left in crate)" % r.remaining_in_storage if r.remaining_in_storage > 0 else ""
+				host.hud.show_toast("Withdrew %d item(s) to bag%s" % [r.moved, extra], 2.2)
+				host._autosave("outpost_withdraw")
+			else:
+				host.hud.show_toast("Nothing withdrawn (crate empty or bag full)", 2.0)
+			sync_all()
+			return true
+		"water_condenser":
+			var r: Dictionary = op.bottle_water(sid, host.state.bag)
+			if r.ok:
+				SfxSynthScript.play_tone(self, &"deposit")
+				host.hud.show_toast("Bottled +1 Clean water (%d left in tank)" % int(r.water_left), 2.2)
+				host._autosave("outpost_bottle")
+			else:
+				host.hud.show_toast(String(r.reason), 2.2)
+			sync_all()
+			return true
+	return false
+
+
+func dismantle_target(it: Interactable) -> bool:
+	if it == null or not it.kind.begins_with("outpost_"):
+		return false
+	var sid := it.target_id
+	var op: OutpostState = host.state.outpost
+	var r: Dictionary = op.dismantle(sid, host.state.bag, host.state.locker)
+	if not r.ok:
+		host.hud.show_toast(String(r.reason), 2.8)
+		return true
+	SfxSynthScript.play_tone(self, &"deposit")
+	host.hud.show_toast("Dismantled %s (materials refunded)" % String(host.state.outpost.module_def(String(r.module_id)).get("name", r.module_id)), 2.4)
+	sync_all()
+	host._autosave("outpost_dismantle")
+	return true
+
+
+# --- Cargo Locker Explicit Recipe Selector ([Tab] + [C]) -------------------
+
+func locker_recipes() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var st: GameState1B = host.state
+	# 1. Pollen ration first when player has pollen (preserves Phase 4E default [C] behavior!)
+	if st.bag.count(st.eco.pollen_item()) + st.locker.count(st.eco.pollen_item()) > 0:
+		out.append({"id": st.eco.pollen_recipe(), "label": "Craft ration (1 pollen)"})
+	# 2. Outpost ration (Forest fruit + Clean water)
+	out.append({"id": "craft_outpost_ration", "label": "Craft Trail ration (1 fruit + 1 water)"})
+	# 3. Explorer Bag Expansion (shows before->after bag capacity + cost!)
+	if st.outpost.cargo_level < 1:
+		out.append({"id": "craft_cargo_expansion", "label": "Explorer Bag Expansion (Bag %d->%d slots · 3 cyan, 2 violet, 1 cell)" % [
+			st.outpost.bag_slots_for_level(0), st.outpost.bag_slots_for_level(1)]})
+	# 4. Uncrafted Diving Gear (Phase 4F)
+	for gid in UnderwaterState.GEAR_IDS:
+		if not st.uw.has_gear(gid):
+			var gname := String(host._db.item(gid).get("name", gid))
+			out.append({"id": UnderwaterState.GEAR_RECIPES[gid], "label": "Craft %s" % gname})
+	# 5. Uncrafted Guardian Upgrades (Phase 4G)
+	for up_id in ["craft_weapon_t2", "craft_weapon_t3", "craft_armor_t1", "craft_armor_t2"]:
+		var ok_tier: bool = (up_id == "craft_weapon_t2" and st.guardians.weapon_tier < 2) \
+			or (up_id == "craft_weapon_t3" and st.guardians.weapon_tier < 3) \
+			or (up_id == "craft_armor_t1" and st.guardians.armor_tier < 1) \
+			or (up_id == "craft_armor_t2" and st.guardians.armor_tier < 2)
+		if ok_tier:
+			out.append({"id": up_id, "label": "Craft %s" % up_id.replace("craft_", "").replace("_", " ").capitalize()})
+	return out
+
+
+func selected_locker_recipe() -> Dictionary:
+	var list := locker_recipes()
+	if list.is_empty():
+		return {}
+	locker_recipe_idx = locker_recipe_idx % list.size()
+	return list[locker_recipe_idx]
+
+
+func cycle_locker_recipe() -> void:
+	var list := locker_recipes()
+	if list.is_empty():
+		return
+	locker_recipe_idx = (locker_recipe_idx + 1) % list.size()
+	var sel := list[locker_recipe_idx]
+	host.hud.show_toast("Locker recipe (%d/%d): %s" % [locker_recipe_idx + 1, list.size(), sel.label], 2.0)
+
+
+func locker_prompt() -> String:
+	var list := locker_recipes()
+	if list.is_empty():
+		return "[E] Deposit ore in cargo"
+	locker_recipe_idx = locker_recipe_idx % list.size()
+	var sel := list[locker_recipe_idx]
+	return "[E] Deposit ore in cargo   [C] %s   [Tab] Next recipe (%d/%d)" % [sel.label, locker_recipe_idx + 1, list.size()]
+
+
+func craft_selected_at_locker() -> void:
+	var sel := selected_locker_recipe()
+	if sel.is_empty():
+		host.hud.show_toast("No locker recipes available", 1.8)
+		return
+	var rid := String(sel.id)
+	var st: GameState1B = host.state
+	var err: String = st.craft(rid)
+	if err != "":
+		host.hud.show_toast(err, 2.2)
+		return
+	if rid == "craft_cargo_expansion":
+		SfxSynthScript.play_tone(self, &"lumen_chime")
+		host.hud.show_toast("Explorer Bag Expanded! Carrying capacity is now %d slots (3 -> 5)" % host.state.bag.slots, 3.2)
+		host._autosave("craft_cargo_expansion")
+	elif ["craft_weapon_t2", "craft_weapon_t3", "craft_armor_t1", "craft_armor_t2"].has(rid):
+		host.player.max_hp = 5 + host.state.guardians.bonus_max_hp()
+		host.player.hp = mini(host.player.max_hp, host.state.hp)
+		host.hud.show_toast("Crafted & equipped %s!" % rid.replace("craft_", "").replace("_", " ").capitalize(), 2.8)
+		host._autosave("craft_guardian_gear")
+	elif rid == host.state.eco.pollen_recipe():
+		host.hud.show_toast("Crafted 1 Trail ration from 1 Wetland pollen · Press [R] to eat", 2.5)
+		host._autosave("craft_pollen")
+	elif rid == "craft_outpost_ration":
+		host.hud.show_toast("Crafted 1 Trail ration from Outpost fruit & water · Press [R] to eat", 2.5)
+		host._autosave("craft_outpost_ration")
+	else:
+		host.hud.show_toast("Crafted: %s!" % sel.label, 2.6)
+		host._autosave("craft_locker")
+	locker_recipe_idx = 0
+
+
+func debug() -> Dictionary:
+	return {
+		"build_mode": build_mode,
+		"selected_module": selected_module_id(),
+		"ghost_pos": [snappedf(ghost_pos.x, 0.01), 0.0, snappedf(ghost_pos.z, 0.01)],
+		"ghost_rot": int(ghost_rot_deg),
+		"ghost_valid": _last_valid.get("ok", false),
+		"ghost_reason": String(_last_valid.get("reason", "")),
+		"cargo_level": host.state.outpost.cargo_level,
+		"bag_slots": host.state.bag.slots,
+		"structure_count": host.state.outpost.structures.size(),
+		"locker_recipe": String(selected_locker_recipe().get("id", "")),
+	}

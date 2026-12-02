@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "build_zones": [
+    {
+      "id": "ship_yard",
+      "name": "Ship Landing Yard",
+      "rect": [-7.5, -2.5, 19.0, 12.5],
+      "recommended_pos": [4.5, 0.0, 3.8]
+    },
+    {
+      "id": "relay_outpost",
+      "name": "East Field Outpost Clearing",
+      "rect": [10.5, 5.5, 9.5, 7.5],
+      "recommended_pos": [16.5, 0.0, 10.5]
+    }
+  ],
+  "keepout_zones": [
+    {
+      "id": "ship_hull_and_ramp",
+      "reason": "Blocks ship hull or boarding ramp",
+      "rect": [-3.4, -3.6, 6.8, 6.0]
+    },
+    {
+      "id": "rover_bay",
+      "reason": "Blocks Rover bay or exit lane",
+      "rect": [-5.2, 5.2, 5.0, 4.2]
+    },
+    {
+      "id": "drone_cradle",
+      "reason": "Blocks Survey Drone cradle",
+      "rect": [0.4, 6.4, 2.4, 2.4]
+    },
+    {
+      "id": "camp_core",
+      "reason": "Blocks Relay Camp walkway",
+      "rect": [12.0, 7.2, 4.0, 3.2]
+    },
+    {
+      "id": "ladder_west",
+      "reason": "Blocks west ladder exit",
+      "rect": [-11.5, 6.0, 3.0, 3.0]
+    },
+    {
+      "id": "pond_water",
+      "reason": "Cannot build on water",
+      "rect": [6.2, 1.0, 4.6, 4.4]
+    },
+    {
+      "id": "dive_trench",
+      "reason": "Blocks underwater dive entrance",
+      "rect": [46.0, -27.5, 11.5, 8.5]
+    },
+    {
+      "id": "vespara_arena",
+      "reason": "Blocks Brood Sanctuary boss arena",
+      "rect": [-18.5, -13.5, 9.0, 7.5]
+    },
+    {
+      "id": "kryolith_arena",
+      "reason": "Blocks Crystal Highlands boss arena",
+      "rect": [44.5, -16.5, 15.0, 11.0]
+    },
+    {
+      "id": "neravoss_arena",
+      "reason": "Blocks Crystal Abyss boss arena",
+      "rect": [44.5, -80.5, 19.0, 15.0]
+    }
+  ],
+  "cargo_expansion": {
+    "recipe_id": "craft_cargo_expansion",
+    "base_bag_slots": 3,
+    "expanded_bag_slots": 5,
+    "cost": {
+      "ore_cyan": 3,
+      "ore_violet": 2,
+      "battery": 1
+    }
+  },
+  "modules": {
+    "field_storage": {
+      "id": "field_storage",
+      "name": "Field Storage",
+      "short": "Storage",
+      "description": "6-slot weatherproof field crate for staging ores & supplies.",
+      "footprint": [1.3, 1.0],
+      "cost": {
+        "ore_cyan": 2,
+        "ore_violet": 1
+      },
+      "slots": 6
+    },
+    "power_unit": {
+      "id": "power_unit",
+      "name": "Power Unit",
+      "short": "Power",
+      "description": "Accepts Battery Cells (+60s each) to power nearby condensers within 7.5m.",
+      "footprint": [1.3, 1.1],
+      "cost": {
+        "ore_cyan": 2,
+        "battery": 1
+      },
+      "radius_m": 7.5,
+      "cell_power_ms": 60000,
+      "max_power_ms": 180000
+    },
+    "water_condenser": {
+      "id": "water_condenser",
+      "name": "Water Condenser",
+      "short": "Condenser",
+      "description": "Draws power to condense 1 Clean Water every 20s (max 4). Drink or bottle.",
+      "footprint": [1.3, 1.2],
+      "cost": {
+        "ore_cyan": 2,
+        "ore_violet": 2
+      },
+      "cycle_ms": 20000,
+      "water_capacity": 4,
+      "drink_thirst_restore": 35.0
+    },
+    "grow_bed": {
+      "id": "grow_bed",
+      "name": "Grow Bed",
+      "short": "Grow Bed",
+      "description": "Plant Wetland Pollen, water it, and harvest Glow Fruit after 30s.",
+      "footprint": [1.5, 1.1],
+      "cost": {
+        "ore_cyan": 1,
+        "ore_violet": 2
+      },
+      "seed_item": "wetland_pollen",
+      "produce_item": "fruit_forest",
+      "produce_yield": 2,
+      "grow_ms": 30000,
+      "fruit_hunger_restore": 30.0,
+      "fruit_thirst_restore": 15.0
+    }
+  }
+}

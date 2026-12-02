@@ -225,5 +225,54 @@
         "ore_node": "hollow_cyan_vein"
       }
     }
+  },
+  "ecosystem": {
+    "_note": "Phase 4E Living Ecosystem: wetland pollination, pollen pods, weather cycle, and Crystal Highlands guardian.",
+    "pollen_item": "wetland_pollen",
+    "pollen_recipe": "craft_pollen_ration",
+    "pod_ids": [
+      "wetland_pod_nw",
+      "wetland_pod_se",
+      "wetland_pod_sw",
+      "wetland_pod_ne"
+    ],
+    "pod_recover_ms": 18000,
+    "weather_calm_ms": 14000,
+    "weather_breeze_ms": 10000,
+    "pollen_food": 35.0,
+    "pollen_water": 45.0,
+    "guardian_warn_radius_m": 4.8,
+    "guardian_release_radius_m": 5.5,
+    "guardian_attack_radius_m": 3.5,
+    "guardian_warn_s": 0.9,
+    "guardian_cooldown_s": 1.6,
+    "guardian_damage": 1
+  },
+  "underwater": {
+    "_note": "Phase 4F Underwater Exploration: oxygen, pressure, dive speed, resources and equipment.",
+    "base_oxygen": 100.0,
+    "rebreather_bonus_o2": 50.0,
+    "tank_bonus_o2": 80.0,
+    "oxygen_drain_per_s": 1.0,
+    "sprint_drain_mul": 1.8,
+    "surface_regen_per_s": 25.0,
+    "low_o2_fraction": 0.25,
+    "o2_damage_interval_s": 2.0,
+    "pressure_damage_interval_s": 2.0,
+    "base_safe_depth_m": 12.0,
+    "rebreather_safe_depth_m": 26.0,
+    "suit_safe_depth_m": 45.0,
+    "dive_speed": 3.1,
+    "dive_sprint_speed": 5.2,
+    "resource_recover_ms": 25000,
+    "nodes": {
+      "uw_aqua_a": { "item_id": "aqua_crystal", "charges": 2, "requires_tool": "" },
+      "uw_aqua_b": { "item_id": "aqua_crystal", "charges": 2, "requires_tool": "" },
+      "uw_fiber_a": { "item_id": "deepwater_fiber", "charges": 3, "requires_tool": "" },
+      "uw_pearl_a": { "item_id": "luminescent_pearl", "charges": 2, "requires_tool": "" },
+      "uw_pearl_b": { "item_id": "luminescent_pearl", "charges": 2, "requires_tool": "" },
+      "uw_shell_a": { "item_id": "pressure_shell", "charges": 2, "requires_tool": "underwater_mining_tool" },
+      "uw_alloy_a": { "item_id": "ancient_alloy", "charges": 2, "requires_tool": "underwater_mining_tool" }
+    }
   }
 }

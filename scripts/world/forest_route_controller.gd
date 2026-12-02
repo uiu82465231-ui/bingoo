@@ -37,14 +37,16 @@ func setup(p_host) -> void:
 	hud_line = Label.new()
 	hud_line.name = "RouteLine"
 	hud_line.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	hud_line.offset_left = 22
-	hud_line.offset_top = 142
-	hud_line.offset_right = 700
-	hud_line.offset_bottom = 166
-	hud_line.add_theme_font_size_override("font_size", 15)
+	hud_line.offset_left = 14
+	hud_line.offset_top = 192
+	hud_line.offset_right = 560
+	hud_line.offset_bottom = 216
+	hud_line.add_theme_font_size_override("font_size", 14)
 	hud_line.add_theme_color_override("font_color", Color(0.75, 1.0, 0.7))
 	hud_line.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	hud_line.add_theme_constant_override("outline_size", 5)
+	# Needs bars are integrated cleanly into Hud1B StatusPanel; keep label hidden to avoid duplicate HUD clutter.
+	hud_line.visible = false
 	root.add_child(hud_line)
 
 
@@ -81,9 +83,14 @@ func _stream_glade(refresh_sources := false) -> void:
 	var pin: bool = host.player.is_climbing()
 	_stream_chunk("LookoutFoot", LOOKOUT_FOOT, FOOT_BOUNDS, point, pin)
 	_stream_chunk("LookoutDeck", LOOKOUT_DECK, DECK_BOUNDS, point, pin)
-	if changed:
-		host.player.water_areas = [{"rect": bounds, "float_y": float(host._db.tune("route.swim_float_y", 0.035))}] if bounds.has_area() else []
 	if changed or refresh_sources:
+		var areas: Array = []
+		var fy := float(host._db.tune("route.swim_float_y", 0.035))
+		if bounds.has_area():
+			areas.append({"rect": bounds, "float_y": fy})
+		if on_forest() and host.rover_ctl != null and host.rover_ctl.resident.has("BiolumWetlands"):
+			areas.append({"rect": Rect2(47.5, -26.5, 8.5, 6.5), "float_y": fy})
+		host.player.water_areas = areas
 		_refresh_sources()
 
 
@@ -180,7 +187,7 @@ func tick(_delta: float) -> void:
 		route().arrive_at_ship()
 	host.player.speed_scale *= route().speed_factor()
 	var show: bool = route().started or in_glade(host.player.global_position) or host.player.traverse != "walk"
-	hud_line.visible = show and on_forest()
+	hud_line.visible = show and on_forest() and not host.state.uw.diving
 	if hud_line.visible:
 		var bag: Inventory = host.state.bag
 		hud_line.text = "%s   Food %d   Water %d   Fruit %d   Clean water %d   Rations %d%s" % [

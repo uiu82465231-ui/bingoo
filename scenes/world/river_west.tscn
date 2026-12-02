@@ -21,11 +21,12 @@ size = Vector3(1.25, 0.5, 8)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_1gykm"]
 render_priority = -2
 shader = ExtResource("1_vilgr")
-shader_parameter/deep = Color(0.03, 0.18, 0.19, 1)
-shader_parameter/shallow = Color(0.1, 0.38, 0.34, 1)
-shader_parameter/foam = Color(0.55, 0.92, 0.82, 1)
-shader_parameter/pebble = Color(0.12, 0.16, 0.26, 1)
+shader_parameter/deep = Color(0.055, 0.29, 0.27, 1)
+shader_parameter/shallow = Color(0.12, 0.48, 0.4, 1)
+shader_parameter/foam = Color(0.55, 0.94, 0.84, 1)
+shader_parameter/pebble = Color(0.14, 0.28, 0.25, 1)
 shader_parameter/bank_x = Vector2(-13.5, -11)
+shader_parameter/bank_z = Vector2(4.5, 12.5)
 shader_parameter/flow_speed = null
 shader_parameter/alpha_deep = null
 shader_parameter/alpha_shallow = null
@@ -37,9 +38,11 @@ size = Vector2(1.25, 8)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_b2m1w"]
 render_priority = -2
 shader = ExtResource("1_17dp5")
-shader_parameter/deep_color = Color(0.02, 0.11, 0.13, 0.94)
-shader_parameter/shallow_color = Color(0.06, 0.24, 0.23, 0.9)
-shader_parameter/glow_rim_color = Color(0.12, 0.38, 0.34, 1)
+shader_parameter/deep_color = Color(0.055, 0.3, 0.27, 0.96)
+shader_parameter/shallow_color = Color(0.11, 0.49, 0.41, 0.94)
+shader_parameter/glow_rim_color = Color(0.36, 0.95, 0.84, 1)
+shader_parameter/mud_bank_color = null
+shader_parameter/moss_bank_color = null
 shader_parameter/ripple_speed = null
 shader_parameter/shoreline_softness = null
 
@@ -52,46 +55,46 @@ height = 0.04
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_eq15s"]
 render_priority = -3
 shader = ExtResource("4_5ftb3")
-shader_parameter/color_a = Color(0.34, 0.31, 0.39, 1)
-shader_parameter/color_b = Color(0.43, 0.39, 0.48, 1)
-shader_parameter/moss = Color(0.24, 0.3, 0.34, 1)
+shader_parameter/color_a = Color(0.29, 0.23, 0.2, 1)
+shader_parameter/color_b = Color(0.37, 0.35, 0.39, 1)
+shader_parameter/moss = Color(0.16, 0.34, 0.28, 1)
 shader_parameter/scale = 0.9
 shader_parameter/roughness_value = null
 shader_parameter/edge_wobble = 1.9
 shader_parameter/bite = 0.06
-shader_parameter/edge_tint = Color(0.2, 0.2, 0.32, 1)
-shader_parameter/edge_tint_amount = 0.6
+shader_parameter/edge_tint = Color(0.14, 0.26, 0.24, 1)
+shader_parameter/edge_tint_amount = 0.55
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_wby3m"]
 material = SubResource("ShaderMaterial_eq15s")
 size = Vector2(3, 4.4)
 
-[node name="RiverWest" type="Node3D" unique_id=955319939]
+[node name="RiverWest" type="Node3D" unique_id=887057002]
 
-[node name="RiverBed" type="StaticBody3D" parent="." unique_id=1253386134 groups=["world"]]
+[node name="RiverBed" type="StaticBody3D" parent="." unique_id=1750420418 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.875, -1.45, 8.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="RiverBed" unique_id=974480619]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RiverBed" unique_id=1875612691]
 shape = SubResource("BoxShape3D_5ftb3")
 
-[node name="Mesh" type="MeshInstance3D" parent="RiverBed" unique_id=1103290303]
+[node name="Mesh" type="MeshInstance3D" parent="RiverBed" unique_id=1682453364]
 mesh = SubResource("BoxMesh_inrlc")
 
-[node name="Water" type="MeshInstance3D" parent="." unique_id=1159678346]
+[node name="Water" type="MeshInstance3D" parent="." unique_id=932894012]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.875, -0.19, 8.5)
 mesh = SubResource("PlaneMesh_80e2w")
 
-[node name="Spring" type="Node3D" parent="." unique_id=1796561418]
+[node name="Spring" type="Node3D" parent="." unique_id=446309683]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.9, 0, 11.3)
 
-[node name="Visual" type="Node3D" parent="Spring" unique_id=2114181971]
+[node name="Visual" type="Node3D" parent="Spring" unique_id=2023845531]
 
-[node name="Pool" type="MeshInstance3D" parent="Spring/Visual" unique_id=855966753]
+[node name="Pool" type="MeshInstance3D" parent="Spring/Visual" unique_id=47465620]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
 mesh = SubResource("CylinderMesh_icamn")
 
-[node name="Rocks" type="Node3D" parent="Spring/Visual" unique_id=295684061]
+[node name="Rocks" type="Node3D" parent="Spring/Visual" unique_id=1027217241]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
 script = ExtResource("2_vilgr")
 pixel_size = 0.0035005286197353843
@@ -100,14 +103,14 @@ smooth_alpha = true
 custom_pivot_px = Vector2(143.5, 75)
 glow_texture = ExtResource("5_inrlc")
 
-[node name="Use" type="Node3D" parent="Spring" unique_id=995129171]
+[node name="Use" type="Node3D" parent="Spring" unique_id=2028719690]
 script = ExtResource("3_rcx4w")
 kind = "route_water"
 target_id = "route_spring"
 prompt = "Fill a flask"
 range_m = 1.5
 
-[node name="Sign" type="Label3D" parent="Spring" unique_id=2012627668]
+[node name="Sign" type="Label3D" parent="Spring" unique_id=1156552402]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 pixel_size = 0.0055
 billboard = 1
@@ -117,6 +120,6 @@ modulate = Color(0.55, 0.95, 1, 1)
 text = "SPRING"
 font_size = 44
 
-[node name="TrailWest" type="MeshInstance3D" parent="." unique_id=1123286325]
+[node name="TrailWest" type="MeshInstance3D" parent="." unique_id=631454907]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0.007, 10.2)
 mesh = SubResource("PlaneMesh_wby3m")

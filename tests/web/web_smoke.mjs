@@ -79,11 +79,11 @@ await page.waitForTimeout(300);
 
 // Dash with Shift.
 await page.keyboard.down('KeyD');
-await page.keyboard.press('Shift');
+await page.keyboard.press('Space');
 await page.waitForTimeout(120);
 const afterDash = await state();
 await page.keyboard.up('KeyD');
-check(afterDash.dash_ready === false, 'Shift starts a dash (cooldown running)');
+check(afterDash.dash_ready === false, 'Space starts a dash (cooldown running)');
 
 // Mouse aim on the floor.
 await page.mouse.move(400, 500);

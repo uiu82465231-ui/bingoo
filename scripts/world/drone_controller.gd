@@ -94,18 +94,30 @@ func _build_body() -> void:
 	var vis := Node3D.new()
 	vis.name = "Visual"
 	body.add_child(vis)
-	var hull := _std(Color(0.85, 0.9, 0.95))
-	var dark := _std(Color(0.1, 0.12, 0.15))
-	_mesh(vis, "Hull", _box_mesh(Vector3(0.7, 0.18, 0.7)), Vector3.ZERO, hull)
-	_mesh(vis, "Eye", _sphere(0.12), Vector3(0, -0.08, 0.3), _std(Color(0.3, 0.9, 1.0), Color(0.3, 0.9, 1.0), 2.5))
-	for x in [-0.5, 0.5]:
-		for z in [-0.5, 0.5]:
-			_mesh(vis, "Arm", _box_mesh(Vector3(0.08, 0.05, 0.08)), Vector3(x * 0.6, 0.02, z * 0.6), dark)
-			var rotor := CylinderMesh.new()
-			rotor.top_radius = 0.22
-			rotor.bottom_radius = 0.22
-			rotor.height = 0.03
-			_mesh(vis, "Rotor", rotor, Vector3(x, 0.1, z), _std(Color(0.2, 0.25, 0.3, 0.7), Color.BLACK, 0.0, true))
+	if ResourceLoader.exists("res://assets/sprites/starlit_night/drone_hd.png"):
+		var fp := ForestProp.new()
+		fp.name = "DroneSprite"
+		fp.custom_texture = load("res://assets/sprites/starlit_night/drone_hd.png")
+		fp.glow_texture = load("res://assets/sprites/starlit_night/drone_hd_glow.png")
+		fp.custom_pivot_px = Vector2(96.0, 128.0)
+		fp.smooth_alpha = true
+		fp.pixel_size = 0.0064
+		fp.shaded = false
+		fp.cast_shadow = false
+		vis.add_child(fp)
+	else:
+		var hull := _std(Color(0.85, 0.9, 0.95))
+		var dark := _std(Color(0.1, 0.12, 0.15))
+		_mesh(vis, "Hull", _box_mesh(Vector3(0.7, 0.18, 0.7)), Vector3.ZERO, hull)
+		_mesh(vis, "Eye", _sphere(0.12), Vector3(0, -0.08, 0.3), _std(Color(0.3, 0.9, 1.0), Color(0.3, 0.9, 1.0), 2.5))
+		for x in [-0.5, 0.5]:
+			for z in [-0.5, 0.5]:
+				_mesh(vis, "Arm", _box_mesh(Vector3(0.08, 0.05, 0.08)), Vector3(x * 0.6, 0.02, z * 0.6), dark)
+				var rotor := CylinderMesh.new()
+				rotor.top_radius = 0.22
+				rotor.bottom_radius = 0.22
+				rotor.height = 0.03
+				_mesh(vis, "Rotor", rotor, Vector3(x, 0.1, z), _std(Color(0.2, 0.25, 0.3, 0.7), Color.BLACK, 0.0, true))
 	var light := OmniLight3D.new()
 	light.name = "Light"
 	light.light_color = Color(0.4, 0.9, 1.0)

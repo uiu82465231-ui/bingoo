@@ -3,10 +3,22 @@
 *.translation
 /android/
 
-# Exports
+# Exports & local playtest profiles
 build/
+.playtest-profile/
+Play-STARLiT.cmd
 *.pck
 *.zip
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Credentials & local secrets
+.env
+.env.*
+*.key
+*.pem
 
 # OS / editor
 .DS_Store

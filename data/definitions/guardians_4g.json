@@ -1,0 +1,90 @@
+{
+  "guardians": {
+    "vespara": {
+      "id": "vespara",
+      "name": "Vespara, The Brood Sovereign",
+      "location": "Brood Sanctuary (West Forest)",
+      "core_id": "brood_core",
+      "weak_point": "Exposed venom abdomen after lunge/burst (Emberling burns vines; Lumen reveals dark telegraphs)",
+      "max_hp": 600,
+      "speed": 3.0,
+      "armor": 1.0,
+      "damage": 1,
+      "attack_cooldown_s": 2.2,
+      "attack_range_m": 6.5,
+      "telegraph_s": 0.9,
+      "recover_s": 1.4,
+      "phase_thresholds": [0.70, 0.35],
+      "phase_names": [
+        "Phase 1 · Territorial Defense",
+        "Phase 2 · Brood Awakening",
+        "Phase 3 · Queen's Fury"
+      ],
+      "rewards": [
+        { "item_id": "chitin_plate", "count": 2 },
+        { "item_id": "venom_sac", "count": 2 }
+      ]
+    },
+    "kryolith": {
+      "id": "kryolith",
+      "name": "Kryolith, The Crystal Titan",
+      "location": "Crystal Highlands",
+      "core_id": "crystal_core",
+      "weak_point": "Glowing dorsal core exposed after Ground Slam (Drone scan breaks crystal armor)",
+      "max_hp": 900,
+      "speed": 2.1,
+      "armor": 0.65,
+      "damage": 2,
+      "attack_cooldown_s": 2.5,
+      "attack_range_m": 7.2,
+      "telegraph_s": 1.05,
+      "recover_s": 1.6,
+      "phase_thresholds": [0.70, 0.35],
+      "phase_names": [
+        "Phase 1 · Armored Titan",
+        "Phase 2 · Crystalline Rupture",
+        "Phase 3 · Core Overload"
+      ],
+      "rewards": [
+        { "item_id": "titan_shard", "count": 2 },
+        { "item_id": "crystal_plate", "count": 2 }
+      ]
+    },
+    "neravoss": {
+      "id": "neravoss",
+      "name": "Neravoss, The Abyssal Leviathan",
+      "location": "Crystal Abyss (Underwater)",
+      "core_id": "abyssal_core",
+      "weak_point": "Bioluminescent gill core after Deepwater Vortex charge (Lumen with Aquatic Gear reveals charge lines)",
+      "max_hp": 1200,
+      "speed": 3.6,
+      "armor": 0.85,
+      "damage": 2,
+      "attack_cooldown_s": 2.1,
+      "attack_range_m": 8.0,
+      "telegraph_s": 0.95,
+      "recover_s": 1.5,
+      "phase_thresholds": [0.70, 0.35],
+      "phase_names": [
+        "Phase 1 · Abyss Patrol",
+        "Phase 2 · Deepwater Vortex",
+        "Phase 3 · Leviathan's Wrath"
+      ],
+      "rewards": [
+        { "item_id": "leviathan_scale", "count": 2 },
+        { "item_id": "deepwater_crystal", "count": 2 }
+      ]
+    }
+  },
+  "weapon_damage": {
+    "1": 30,
+    "2": 52,
+    "3": 85
+  },
+  "weak_point_multiplier": 1.75,
+  "next_sector_planet": {
+    "id": "cinder_spire",
+    "name": "Cinder Spire (Next Sector)",
+    "required_cores": ["brood_core", "crystal_core", "abyssal_core"]
+  }
+}

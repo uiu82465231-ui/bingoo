@@ -1,12 +1,14 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, unshaded;
 
-// Organic bioluminescent alien pond water (Compatibility / WebGL 2 safe).
-uniform vec4 deep_color : source_color = vec4(0.03, 0.16, 0.28, 0.94);
-uniform vec4 shallow_color : source_color = vec4(0.08, 0.46, 0.60, 0.90);
-uniform vec4 glow_rim_color : source_color = vec4(0.28, 0.96, 0.92, 1.0);
-uniform float ripple_speed : hint_range(0.1, 3.0) = 0.85;
-uniform float shoreline_softness : hint_range(0.05, 0.45) = 0.14;
+// Organic curved emerald-teal bioluminescent pond with mossy mud shoreline rim.
+uniform vec4 deep_color : source_color = vec4(0.055, 0.30, 0.27, 0.96);
+uniform vec4 shallow_color : source_color = vec4(0.11, 0.49, 0.41, 0.94);
+uniform vec4 glow_rim_color : source_color = vec4(0.36, 0.95, 0.84, 1.0);
+uniform vec3 mud_bank_color : source_color = vec3(0.22, 0.25, 0.20);
+uniform vec3 moss_bank_color : source_color = vec3(0.18, 0.42, 0.33);
+uniform float ripple_speed : hint_range(0.1, 3.0) = 0.75;
+uniform float shoreline_softness : hint_range(0.05, 0.45) = 0.16;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -27,26 +29,37 @@ float value_noise(vec2 p) {
 
 void fragment() {
 	vec2 centered = (UV - 0.5) * 2.0;
-	float angle_warp = value_noise(centered * 2.2 + vec2(3.1, 1.7)) * 0.28 - 0.14;
-	float radial = length(centered) + angle_warp;
+	// Organic pinched kidney/cove contour so pond never reads as a rectangle or plain oval.
+	float pinch = 0.16 * sin(centered.y * 3.1 + 0.6) * (centered.x > 0.0 ? 1.0 : -0.6);
+	vec2 warped = vec2(centered.x + pinch, centered.y);
+	float n_shape = value_noise(warped * 2.4 + vec2(2.7, 1.4)) * 0.22 - 0.11;
+	float n_fine = value_noise(warped * 6.0 + vec2(5.1, 3.3)) * 0.08 - 0.04;
+	float radial = length(warped) + n_shape + n_fine;
 
-	float shore_mask = 1.0 - smoothstep(1.0 - shoreline_softness, 1.0, radial);
-	if (shore_mask <= 0.01) {
+	float outer_mask = 1.0 - smoothstep(0.88, 1.0, radial);
+	if (outer_mask <= 0.01) {
 		discard;
 	}
 
+	float water_mask = 1.0 - smoothstep(0.74, 0.84, radial);
 	float t = TIME * ripple_speed;
-	float n1 = value_noise(UV * 7.5 + vec2(t * 0.35, -t * 0.25));
-	float n2 = value_noise(UV * 12.0 - vec2(t * 0.22, t * 0.4));
+	float n1 = value_noise(UV * 8.0 + vec2(t * 0.30, -t * 0.20));
+	float n2 = value_noise(UV * 14.0 - vec2(t * 0.18, t * 0.32));
 	float ripple = (n1 + n2) * 0.5;
 
-	float depth_t = clamp(radial, 0.0, 1.0);
-	vec3 water_rgb = mix(deep_color.rgb, shallow_color.rgb, depth_t * 0.8 + ripple * 0.25);
+	float depth_t = clamp(radial / 0.80, 0.0, 1.0);
+	vec3 water_rgb = mix(deep_color.rgb, shallow_color.rgb, depth_t * 0.78 + ripple * 0.24);
+	float rim = smoothstep(0.56, 0.78, radial) * water_mask;
+	float caustic = smoothstep(0.68, 0.88, ripple) * (1.0 - depth_t * 0.35);
+	water_rgb += glow_rim_color.rgb * (rim * 0.38 + caustic * 0.26);
 
-	float rim = smoothstep(0.62, 0.92, radial) * shore_mask;
-	float caustic = smoothstep(0.66, 0.88, ripple) * (1.0 - depth_t * 0.4);
-	water_rgb += glow_rim_color.rgb * (rim * 0.48 + caustic * 0.28);
+	// Mossy mud bank collar between water_mask and outer_mask.
+	float moss_n = value_noise(UV * 9.5 + vec2(1.3, 4.7));
+	vec3 bank_rgb = mix(mud_bank_color, moss_bank_color, smoothstep(0.35, 0.72, moss_n));
+	bank_rgb *= 0.85 + 0.25 * smoothstep(0.76, 0.94, radial);
 
-	ALBEDO = water_rgb;
-	ALPHA = mix(deep_color.a, shallow_color.a, depth_t) * shore_mask;
+	vec3 final_rgb = mix(bank_rgb, water_rgb, water_mask);
+	float final_a = mix(outer_mask * 0.92, mix(deep_color.a, shallow_color.a, depth_t), water_mask);
+	ALBEDO = final_rgb;
+	ALPHA = final_a;
 }

@@ -37,12 +37,19 @@ signal downed
 @export_group("Scene")
 @export var camera_path: NodePath
 
+const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
+
 var hp := 5
 var is_down := false
 var camera: Camera3D
 var click_orders: ClickOrders
 var _pending_click: Variant = null
 var _aim_hits_click_target := false
+var _swim_splash_t := 0.0
+var diving := false
+var dive_sprinting := false
+var dive_speed := 3.1
+var dive_sprint_speed := 5.2
 
 ## Aim state (world space). aim_dir is flat (XZ) and always valid.
 var aim_point := Vector3.ZERO
@@ -84,6 +91,8 @@ var _shoot_needs_release := false
 ## Phase 4B: flying the survey drone. The explorer stands still at the launch
 ## point (visible, physics on) and takes no input; the drone reads WASD.
 var remote_control := false
+var build_mode_active := false
+var frontier_water_check: Callable
 ## After the drone returns, held movement keys must be released first.
 var _move_needs_release := false
 var use_sim_input := false
@@ -138,7 +147,37 @@ func set_camera(p_camera: Camera3D) -> void:
 		visual.setup(camera, muzzle_socket)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_sim_dash_request = false
+		_pending_click = null
+		dash.clear_buffer()
+		if click_orders:
+			click_orders.cancel()
+		_move_needs_release = true
+		_shoot_needs_release = true
+
+
+static func _dash_modifiers_blocked() -> bool:
+	return (Input.is_key_pressed(KEY_CTRL)
+		or Input.is_key_pressed(KEY_ALT)
+		or Input.is_key_pressed(KEY_META)
+		or Input.is_key_pressed(KEY_PRINT))
+
+
+static func dash_event_allowed(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.ctrl_pressed or k.alt_pressed or k.meta_pressed:
+			return false
+		if k.keycode == KEY_PRINT or k.physical_keycode == KEY_PRINT:
+			return false
+	return event.is_action(&"dash")
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if build_mode_active:
+		return
 	if click_orders and event is InputEventMouseButton and event.is_action_pressed(&"click_order"):
 		_pending_click = event.position
 		get_viewport().set_input_as_handled()
@@ -153,7 +192,7 @@ func _physics_process(delta: float) -> void:
 	_shoot_anim_left = maxf(0.0, _shoot_anim_left - delta)
 
 	if _pending_click != null:
-		if traverse != "climb" and click_orders and camera and not is_down and not movement_locked and not remote_control and not use_sim_input:
+		if not build_mode_active and traverse != "climb" and click_orders and camera and not is_down and not movement_locked and not remote_control and not use_sim_input:
 			var exclude: Array[RID] = [get_rid()]
 			var hit := AimResolver.from_camera(camera, _pending_click, get_world_3d().direct_space_state,
 				exclude, aim_height, global_position.y)
@@ -169,8 +208,12 @@ func _physics_process(delta: float) -> void:
 		_update_visual()
 		return
 	var float_y := water_float_y(global_position)
-	traverse = "swim" if not is_nan(float_y) and global_position.y < float_y + 0.8 else "walk"
+	if diving:
+		traverse = "dive"
+	else:
+		traverse = "swim" if not is_nan(float_y) and global_position.y < float_y + 0.8 else "walk"
 	var swimming := traverse == "swim"
+	var is_diving := traverse == "dive"
 	if swimming:
 		dash.reset()
 		if click_orders:
@@ -186,8 +229,8 @@ func _physics_process(delta: float) -> void:
 			want_shoot = sim_shoot
 		else:
 			move_input = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-			want_dash = Input.is_action_just_pressed(&"dash")
-			want_shoot = Input.is_action_pressed(&"shoot")
+			want_dash = Input.is_action_just_pressed(&"dash") and not _dash_modifiers_blocked()
+			want_shoot = false if build_mode_active else Input.is_action_pressed(&"shoot")
 	_sim_dash_request = false
 	if remote_control:
 		_sim_dash_request = false
@@ -213,11 +256,27 @@ func _physics_process(delta: float) -> void:
 			want_shoot = false
 		else:
 			_shoot_needs_release = false
+	if is_diving:
+		want_shoot = false
+		var hold_sprint := false
+		if not use_sim_input and not is_down and not movement_locked and not remote_control:
+			hold_sprint = Input.is_action_pressed(&"dash") and not _dash_modifiers_blocked()
+		dive_sprinting = hold_sprint and _wish.length_squared() > 0.01
+		want_dash = false
+	else:
+		dive_sprinting = false
 	if want_dash:
 		var dir := _wish if _wish.length_squared() > 0.01 else aim_dir
 		dash.request(dir)
 
-	if dash.is_active():
+	if is_diving:
+		var dspeed := dive_sprint_speed if dive_sprinting else dive_speed
+		var target_vx := _wish.x * dspeed * speed_scale
+		var target_vz := _wish.z * dspeed * speed_scale
+		var drag_t := 1.0 - exp(-7.5 * delta)
+		velocity.x = lerpf(velocity.x, target_vx, drag_t)
+		velocity.z = lerpf(velocity.z, target_vz, drag_t)
+	elif dash.is_active():
 		velocity.x = dash.direction.x * dash_speed
 		velocity.z = dash.direction.z * dash_speed
 	else:
@@ -242,6 +301,18 @@ func _physics_process(delta: float) -> void:
 
 	if want_shoot and fire_cooldown.is_ready():
 		fire_at(aim_point)
+
+	if (swimming or is_diving) and Vector2(velocity.x, velocity.z).length() > 0.35:
+		_swim_splash_t += delta
+		var iv := 0.16 if dive_sprinting else 0.26
+		if _swim_splash_t >= iv:
+			_swim_splash_t = 0.0
+			if is_inside_tree():
+				var sp_parent: Node = get_tree().current_scene if get_tree().current_scene else get_parent()
+				var col := Color(0.58, 0.96, 1.0, 0.78) if is_diving else Color(0.32, 0.94, 0.88, 0.78)
+				ActionJuiceScript.spawn_burst(sp_parent, global_position + Vector3(0.0, 0.32 if is_diving else 0.12, 0.0), col, 5, 1.5, 0.08, 0.38)
+	else:
+		_swim_splash_t = 0.0
 
 	_update_visual()
 
@@ -310,6 +381,7 @@ func _update_visual() -> void:
 	if visual == null:
 		return
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.2
+	visual.set_traverse(traverse)
 	visual.update_state(_hit_left > 0.0, dash.is_active(), _shoot_anim_left > 0.0, moving)
 
 
@@ -351,6 +423,8 @@ func water_float_y(p: Vector3) -> float:
 		var r: Rect2 = w.rect
 		if r.has_point(Vector2(p.x, p.z)):
 			return float(w.float_y)
+	if frontier_water_check.is_valid() and frontier_water_check.call(p):
+		return 0.03
 	return NAN
 
 

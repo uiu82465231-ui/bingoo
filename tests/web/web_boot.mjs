@@ -4,6 +4,7 @@
 // explorer stands on the ship in the idle pose, takes a screenshot and fails
 // on any console error.
 import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.argv[2] ?? 'http://localhost:8000/index.html?noenemy';
 const outDir = process.argv[3] ?? '.';
@@ -13,7 +14,18 @@ const check = (ok, name, detail = '') => {
   if (!ok) failed++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
 };
+const findBrowser = () => {
+  const candidates = [
+    process.env.CHROMIUM_EXECUTABLE_PATH,
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  ].filter(Boolean);
+  return candidates.find((p) => existsSync(p));
+};
+const executablePath = findBrowser();
 const browser = await chromium.launch({
+  ...(executablePath ? { executablePath } : {}),
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 try {

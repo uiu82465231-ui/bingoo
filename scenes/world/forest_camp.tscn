@@ -3,13 +3,14 @@
 [ext_resource type="Script" path="res://scripts/forest/interactable.gd" id="1"]
 
 [sub_resource type="StandardMaterial3D" id="GateMat"]
-albedo_color = Color(0.24,0.16,0.2, 1)
+transparency = 1
+albedo_color = Color(1.0, 0.58, 0.22, 0.38)
 emission_enabled = true
-emission = Color(1,0.55,0.18, 1)
-emission_energy_multiplier = 0.18
+emission = Color(1.0, 0.60, 0.22, 1)
+emission_energy_multiplier = 1.4
 
 [sub_resource type="BoxMesh" id="GateMesh"]
-size = Vector3(4,1.9,0.6)
+size = Vector3(3.8, 0.28, 0.14)
 material = SubResource("GateMat")
 
 [sub_resource type="BoxShape3D" id="GateShape"]
@@ -81,6 +82,7 @@ shape = SubResource("GateShape")
 position = Vector3(-3.5,0.4,-2)
 
 [node name="Mesh" type="MeshInstance3D" parent="LeftWall"]
+visible = false
 mesh = SubResource("LeftWallMesh")
 
 [node name="Solid" type="CollisionShape3D" parent="LeftWall"]
@@ -90,6 +92,7 @@ shape = SubResource("LeftWallShape")
 position = Vector3(3.5,0.4,-2)
 
 [node name="Mesh" type="MeshInstance3D" parent="RightWall"]
+visible = false
 mesh = SubResource("RightWallMesh")
 
 [node name="Solid" type="CollisionShape3D" parent="RightWall"]
@@ -99,13 +102,14 @@ shape = SubResource("RightWallShape")
 position = Vector3(-3,0,1)
 
 [node name="Mesh" type="MeshInstance3D" parent="Generator"]
+visible = false
 mesh = SubResource("GeneratorMesh")
 
 [node name="Solid" type="CollisionShape3D" parent="Generator"]
 shape = SubResource("GeneratorShape")
 
 [node name="Sign" type="Label3D" parent="Generator"]
-position = Vector3(0,1.1,0)
+position = Vector3(0,2.2,0)
 billboard = 1
 text = "Generator"
 font_size = 42
@@ -114,13 +118,14 @@ font_size = 42
 position = Vector3(0,0,2)
 
 [node name="Mesh" type="MeshInstance3D" parent="Trader"]
+visible = false
 mesh = SubResource("TraderMesh")
 
 [node name="Solid" type="CollisionShape3D" parent="Trader"]
 shape = SubResource("TraderShape")
 
 [node name="Sign" type="Label3D" parent="Trader"]
-position = Vector3(0,1.1,0)
+position = Vector3(0,2.45,0)
 billboard = 1
 text = "Trader"
 font_size = 42
@@ -129,13 +134,14 @@ font_size = 42
 position = Vector3(3,0,1)
 
 [node name="Mesh" type="MeshInstance3D" parent="Cache"]
+visible = false
 mesh = SubResource("CacheMesh")
 
 [node name="Solid" type="CollisionShape3D" parent="Cache"]
 shape = SubResource("CacheShape")
 
 [node name="Sign" type="Label3D" parent="Cache"]
-position = Vector3(0,1.1,0)
+position = Vector3(0,1.75,0)
 billboard = 1
 text = "Cache"
 font_size = 42

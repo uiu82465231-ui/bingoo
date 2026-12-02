@@ -11,7 +11,8 @@ const KEY_ACTIONS := {
 	"move_right": [KEY_D, KEY_RIGHT],
 	"move_up": [KEY_W, KEY_UP],
 	"move_down": [KEY_S, KEY_DOWN],
-	"dash": [KEY_SHIFT],
+	"dash": [KEY_SPACE],
+	"handbrake": [KEY_SHIFT],
 	"flashlight": [KEY_F],
 	"reset_test": [KEY_R],
 	"fixture_next": [KEY_T],
@@ -36,6 +37,13 @@ const KEY_ACTIONS := {
 	"eat_ration": [KEY_R],
 	# Phase 4B
 	"drone": [KEY_G],
+	# Phase 4F
+	"dive": [KEY_V],
+	# Phase 4H
+	"build_mode": [KEY_B],
+	"build_rotate": [KEY_Z],
+	"cycle_recipe": [KEY_TAB],
+	"dismantle": [KEY_U],
 }
 
 const MOUSE_ACTIONS := {

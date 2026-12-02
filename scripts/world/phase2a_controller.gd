@@ -11,6 +11,7 @@ extends Node3D
 
 const ENEMY_SCENE := preload("res://scenes/actors/prototype_enemy.tscn")
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
+const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 
 var host   # ForestLanding
 var boss: PrototypeEnemy
@@ -25,6 +26,7 @@ var boss_ai := true
 
 var _boss_lunge_hit_pet := false
 var _boss_down_left := 0.0
+var _boss_telegraph_t := 0.0
 
 
 func setup(p_host) -> void:
@@ -215,6 +217,13 @@ func tick(delta: float, events: Dictionary) -> void:
 	if boss and is_instance_valid(boss) and boss.can_process():
 		boss.ai_enabled = boss_ai and host.enemy.ai_enabled and p2().nest.boss_alive
 		_tick_boss_vs_pet()
+		if boss.state == PrototypeEnemy.State.WINDUP:
+			_boss_telegraph_t += delta
+			if _boss_telegraph_t >= 0.16:
+				_boss_telegraph_t = 0.0
+				ActionJuiceScript.spawn_burst(host, boss.global_position + Vector3(0.0, 0.25, 0.0), Color(1.0, 0.22, 0.38, 0.85), 8, 2.5, 0.14, 0.28)
+		else:
+			_boss_telegraph_t = 0.0
 		if boss.state == PrototypeEnemy.State.DOWN:
 			_boss_down_left += delta
 			if _boss_down_left > 2.5 and not p2().nest.boss_alive:
@@ -240,10 +249,12 @@ func _tick_boss_vs_pet() -> void:
 		_boss_lunge_hit_pet = true
 		var went_down := p2().damage_ember(boss.lunge_damage, host._ground_point(ember.global_position))
 		if went_down:
+			ember.on_hit()
 			_sync_ember(true)
 			host.hud.show_toast("Emberling is down! Get to it within %ds" % int(p2().cfg("critical.duration_ms", 25000) / 1000), 3.0)
 			_autosave("critical")
 		else:
+			ember.on_hit()
 			host.hud.show_toast("Emberling hit (%d HP)" % int(p2().ember().hp), 1.5)
 
 

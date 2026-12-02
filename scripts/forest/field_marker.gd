@@ -36,6 +36,12 @@ func _ready() -> void:
 		prop.custom_pivot_px = POD_CLOSED_PIVOT
 		prop.smooth_alpha = true
 		prop.pixel_size = POD_PIXEL_SIZE
+	elif ResourceLoader.exists("res://assets/sprites/starlit_night/beacon_hd.png"):
+		prop.custom_texture = load("res://assets/sprites/starlit_night/beacon_hd.png")
+		prop.glow_texture = load("res://assets/sprites/starlit_night/beacon_hd_glow.png")
+		prop.custom_pivot_px = Vector2(128.0, 224.0)
+		prop.smooth_alpha = true
+		prop.pixel_size = 0.0068
 	else:
 		prop.asset_key = asset_key
 		prop.pixel_size = 0.0055

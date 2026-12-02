@@ -65,6 +65,11 @@ var _route_zones: Array[Node3D] = []
 var phase2a: Phase2AController
 ## Phase 2B (Star Map, Spore moon zone, rebreather): see Phase2BController.
 var phase2b: Phase2BController
+var guardian_ctl: GuardianController
+var outpost_ctl: OutpostController
+var frontier_ctl: FrontierController
+var build_sha := "local"
+var build_short_sha := "local"
 ## Phase 3 forest route (river glade, swim/climb, supplies): ForestRouteController.
 var forest_route: ForestRouteController
 ## Lookout survey route (ridge, parts, station, return ramp): LookoutSurveyController.
@@ -81,6 +86,16 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	var world_filter := CanvasLayer.new()
+	world_filter.layer = -1
+	add_child(world_filter)
+	var surface := ColorRect.new()
+	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pixel_material := ShaderMaterial.new()
+	pixel_material.shader = preload("res://shaders/quarter_pixel.gdshader")
+	surface.material = pixel_material
+	world_filter.add_child(surface)
+	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.querySelector('canvas')?.addEventListener('contextmenu', e => e.preventDefault());", true)
 	_db = ContentDB.load_default()
@@ -143,6 +158,20 @@ func _ready() -> void:
 	drone_ctl.name = "DroneCtl"
 	add_child(drone_ctl)
 	drone_ctl.setup(self)
+	guardian_ctl = GuardianController.new()
+	guardian_ctl.name = "GuardianCtl"
+	add_child(guardian_ctl)
+	guardian_ctl.setup(self)
+	outpost_ctl = OutpostController.new()
+	outpost_ctl.name = "OutpostCtl"
+	add_child(outpost_ctl)
+	outpost_ctl.setup(self)
+	frontier_ctl = FrontierController.new()
+	frontier_ctl.name = "FrontierCtl"
+	add_child(frontier_ctl)
+	frontier_ctl.setup(self)
+	player.frontier_water_check = func(wp: Vector3) -> bool: return state.planet_id == Phase2BState.HOME and state.frontier.water_at(wp)
+	_load_build_info()
 	if load_save_on_start and saver.has_save():
 		_boot_load_pending = true
 	else:
@@ -219,6 +248,11 @@ func load_game(at_boot := false) -> SaveService.Status:
 	if load_status == SaveService.Status.OK:
 		# The checkpoint is checked against the zone of the saved planet.
 		phase2b.set_zone(fresh.planet_id)
+		if frontier_ctl and fresh.planet_id == Phase2BState.HOME and fresh.frontier.world_seed > 0 and FrontierState.is_in_frontier(fresh.checkpoint_position):
+			var fc := FrontierState.world_to_chunk(fresh.checkpoint_position)
+			if fresh.frontier.discovered.has(FrontierState.chunk_key(fc.x, fc.y)):
+				state.frontier = fresh.frontier
+				frontier_ctl.ensure_floor_for(fresh.checkpoint_position)
 		var recovered := not _supported_checkpoint(fresh.checkpoint_position) \
 			or (fresh.planet_id == Phase2BState.HOME and forest_route.unsafe_checkpoint(fresh.checkpoint_position))
 		var route_safe = forest_route.safe_point_for(fresh.checkpoint_position) if recovered and fresh.planet_id == Phase2BState.HOME else null
@@ -291,9 +325,12 @@ func _supported_checkpoint(point: Vector3) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(Vector3(point.x, 6, point.z),
 		Vector3(point.x, -1, point.z), ShotResolver.LAYER_WORLD, [rover_ctl.body.get_rid()] if rover_ctl else [])
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return not hit.is_empty() and hit.collider in [$Level/Ground, $Level/Ship/Deck, $Level/Ship/Ramp, $Level/ForestRoute/Cliff,
+	if hit.is_empty():
+		return false
+	var ok_col: bool = hit.collider in [$Level/Ground, $Level/Ship/Deck, $Level/Ship/Ramp, $Level/ForestRoute/Cliff,
 		$Level/ForestRoute/Survey/Ridge, $Level/ForestRoute/Quarry/Floor] \
-		and absf(hit.position.y - point.y) <= 0.15
+		or (frontier_ctl != null and frontier_ctl.is_supported_floor(hit.collider))
+	return ok_col and absf(hit.position.y - point.y) <= 0.15
 
 
 func _sync_player_into_state() -> void:
@@ -319,8 +356,17 @@ func _apply_world() -> void:
 	if pos == Vector3.ZERO:
 		pos = spawn.global_position
 	player.reset_to(pos)
-	player.hp = state.hp
+	player.max_hp = 5 + state.guardians.bonus_max_hp()
+	state.max_hp = player.max_hp
+	player.hp = mini(state.hp, player.max_hp)
 	player.health_changed.emit(player.hp, player.max_hp)
+	if guardian_ctl:
+		guardian_ctl.apply_world()
+	if outpost_ctl:
+		outpost_ctl.exit_build_mode()
+		outpost_ctl.sync_all()
+	if frontier_ctl:
+		frontier_ctl.apply_world()
 	_last_hp = player.hp
 	last_safe_position = pos
 	player.set_flashlight(state.flashlight_on)
@@ -367,12 +413,19 @@ func _physics_process(delta: float) -> void:
 		hud.show_toast("Flashlight empty. Q inserts a cell; the station makes more.", 3.0)
 	if player.flashlight_on != state.flashlight_on:
 		player.set_flashlight(state.flashlight_on)
+	if ev.get("oxygen_dmg", 0) > 0 and not player.is_down:
+		player.take_hit(int(ev.oxygen_dmg), player.global_position)
+		hud.show_toast("Oxygen depleted! Press [V] to surface", 2.0)
+	if ev.get("pressure_dmg", 0) > 0 and not player.is_down:
+		player.take_hit(int(ev.pressure_dmg), player.global_position)
+		hud.show_toast("High pressure! Craft Pressure-resistant suit or ascend", 2.0)
 
 	# The rover moves first: while driving it carries the explorer, so the
 	# location, chunk streamers and checks below all see the vehicle position.
 	rover_ctl.tick(delta)
 	drone_ctl.tick(delta)
 	var ppos := player.global_position
+	_tick_underwater(ppos)
 	var trip_was_active: bool = state.trip.active
 	state.set_location("ship" if interior.on_ship(ppos) else "planet")
 	if not trip_was_active and state.trip.active:
@@ -392,6 +445,13 @@ func _physics_process(delta: float) -> void:
 	phase2b.tick(delta)
 	forest_route.tick(delta)
 	survey_route.tick(delta)
+	if guardian_ctl:
+		guardian_ctl.tick(delta)
+	if frontier_ctl:
+		frontier_ctl.tick(delta)
+	if outpost_ctl:
+		player.build_mode_active = outpost_ctl.build_mode
+		outpost_ctl.tick(delta)
 	_track_safe_position()
 	if pet.status != state.pet_status:
 		pet.set_status(state.pet_status)
@@ -406,11 +466,34 @@ func _physics_process(delta: float) -> void:
 	_publish(delta)
 
 
+func _load_build_info() -> void:
+	if FileAccess.file_exists("res://data/build_info.json"):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/build_info.json"))
+		if typeof(parsed) == TYPE_DICTIONARY:
+			build_sha = String(parsed.get("sha", "local"))
+			build_short_sha = String(parsed.get("short_sha", build_sha.left(7)))
+
+
 func _process(_delta: float) -> void:
 	hud.set_reticle(get_viewport().get_mouse_position(), player.aim_blocked)
-	hud.refresh(state, player, _objective_text(), _prompt_text(), "pos %.1f %.1f %.1f · %s · FPS %d" % [
+	hud.refresh(state, player, _objective_text(), _prompt_text(), "pos %.1f %.1f %.1f · %s · FPS %d · sha %s" % [
 		player.global_position.x, player.global_position.y, player.global_position.z,
-		state.location, Engine.get_frames_per_second()])
+		state.location, Engine.get_frames_per_second(), build_short_sha])
+	if hud.has_method("refresh_boss"):
+		hud.refresh_boss(guardian_ctl.active_boss if guardian_ctl else null)
+	if hud.minimap:
+		var ember_p: Variant = phase2a.ember.global_position if (phase2a and phase2a.ember and phase2a.ember.visible) else null
+		var rover_p: Variant = rover_ctl.body.global_position if (rover_ctl and rover_ctl.body) else null
+		var drone_p: Variant = drone_ctl.body.global_position if (drone_ctl and drone_ctl.flying() and drone_ctl.body) else null
+		var beacon_p: Variant = beacon_marker.global_position if beacon_marker else null
+		var pod_p: Variant = pod_marker.global_position if pod_marker else null
+		hud.minimap.update_radar(player.global_position, player.aim_dir,
+			pet.global_position if pet.visible else null, ember_p, rover_p, drone_p, beacon_p, pod_p,
+			state.planet_id == Phase2BState.HOME)
+		var op_pos: Array[Vector3] = []
+		for sid in state.outpost.structures:
+			op_pos.append(state.outpost.structures[sid].position)
+		hud.minimap.update_frontier(op_pos, state.frontier.discovered.keys())
 
 
 func _objective_text() -> String:
@@ -502,6 +585,9 @@ func open_shortcut(by: String) -> void:
 func start_mining(ore: OreNode) -> void:
 	if mining != null:
 		return
+	if state.bag.space_for(ore.item_id) < 1:
+		hud.show_toast("Bag full: deposit ore at the ship cargo locker [E]", 3.0)
+		return
 	mining = MiningAction.new(ore.target_id, float(_db.tune("mining.hit_ms", 250)), float(_db.tune("mining.total_ms", 510)))
 	mining_node = ore
 	player.movement_locked = true
@@ -531,7 +617,9 @@ func _tick_mining(delta: float) -> void:
 		SfxSynthScript.play_tone(self, &"ore_hit")
 		if res == "":
 			var item := String(_db.ore_node(mining.node_id).item_id)
-			hud.show_toast("+1 %s" % _db.item(item).get("name", item), 1.2)
+			var item_name := String(_db.item(item).get("name", item))
+			hud.show_toast("+1 %s" % item_name, 1.2)
+			mining_node.play_pickup_pop("+1 %s" % item_name)
 		else:
 			hud.show_toast(res, 1.5)
 		mining_node.show_charges(int(state.ore_charges.get(mining.node_id, 0)))
@@ -583,6 +671,11 @@ func _tick_recover(delta: float) -> void:
 func _on_player_downed() -> void:
 	rover_ctl.force_exit()
 	drone_ctl.stow_now()
+	if outpost_ctl:
+		outpost_ctl.exit_build_mode()
+	if state.uw.diving:
+		state.uw.surface()
+		player.diving = false
 	player.click_orders.cancel()
 	if dying:
 		return
@@ -709,6 +802,10 @@ func _handle_input() -> void:
 		phase2b.handle_map_input(_pressed)
 		_sim_actions.clear()
 		return
+	if outpost_ctl and outpost_ctl.handle_build_input(_pressed):
+		player.build_mode_active = outpost_ctl.build_mode
+		_sim_actions.clear()
+		return
 	if _pressed(&"flashlight"):
 		var want := not state.flashlight_on
 		var on := state.set_flashlight(want)
@@ -734,6 +831,12 @@ func _handle_input() -> void:
 		hud.toggle_debug()
 	if _pressed(&"craft"):
 		craft_at_station()
+	if _pressed(&"dive"):
+		toggle_dive()
+	if _pressed(&"cycle_recipe") and interact_target and interact_target.kind == "locker" and outpost_ctl:
+		outpost_ctl.cycle_locker_recipe()
+	if _pressed(&"dismantle") and interact_target and outpost_ctl:
+		outpost_ctl.dismantle_target(interact_target)
 	drone_ctl.handle_input(_pressed)
 	if _pressed(&"interact") and not rover_ctl.handle_interact_key() and not drone_ctl.handle_interact_key():
 		interact()
@@ -753,6 +856,13 @@ func craft_at_station() -> void:
 	if forest_route.craft_at_camp():
 		return
 	if phase2b.craft_at_pet_pad():
+		return
+	if outpost_ctl and outpost_ctl.secondary_action(interact_target):
+		return
+	var locker_use := get_node("Level/Ship/CargoLocker/Use") as Interactable
+	if locker_use.can_use_from(player.global_position, player.aim_dir):
+		if outpost_ctl:
+			outpost_ctl.craft_selected_at_locker()
 		return
 	var st := get_node("Level/Ship/BatteryStation/Use") as Interactable
 	if not st.can_use_from(player.global_position, player.aim_dir):
@@ -774,7 +884,7 @@ func _update_interaction() -> void:
 	interact_target = null
 	# Swimming and climbing: no E targets (the ladder is used from either end).
 	# Driving: E means "get out".
-	if mining != null or player.movement_locked or player.traverse != "walk" or player.in_vehicle or player.remote_control:
+	if mining != null or player.movement_locked or not (player.traverse in ["walk", "dive"]) or player.in_vehicle or player.remote_control:
 		return
 	var best_d := INF
 	for n in get_tree().get_nodes_in_group("interactables"):
@@ -824,6 +934,18 @@ func _prompt_text() -> String:
 	var route_prompt := forest_route.prompt_for(interact_target)
 	if route_prompt != "":
 		return route_prompt
+	if guardian_ctl:
+		var g_prompt := guardian_ctl.prompt_for(interact_target)
+		if g_prompt != "":
+			return g_prompt
+	if outpost_ctl:
+		var o_prompt := outpost_ctl.prompt_for(interact_target)
+		if o_prompt != "":
+			return o_prompt
+	if frontier_ctl:
+		var f_prompt := frontier_ctl.prompt_for(interact_target)
+		if f_prompt != "":
+			return f_prompt
 	match interact_target.kind:
 		"station":
 			var s := state.station
@@ -831,7 +953,11 @@ func _prompt_text() -> String:
 				return "[E] Take %d battery cell(s)   [C] Craft cell (2 cyan)" % s.stored
 			return "[C] Craft cell (2 cyan)   Station: %s" % ("working" if s.running else "needs Lumen on Work")
 		"locker":
+			if outpost_ctl:
+				return outpost_ctl.locker_prompt()
 			return "[E] Deposit ore in cargo"
+		"wetland_pollen":
+			return "[E] Harvest wetland pollen"
 		"pet_pad":
 			return "[E] Set Lumen to %s (now: %s)%s" % [_next_role().to_upper(), state.pet_role().to_upper(), phase2b.pet_pad_hint()]
 		"gate_lever":
@@ -905,9 +1031,52 @@ func interact() -> void:
 		return
 	if forest_route.interact(it):
 		return
+	if guardian_ctl and guardian_ctl.interact(it):
+		return
+	if outpost_ctl and outpost_ctl.interact(it):
+		return
+	if frontier_ctl and frontier_ctl.interact(it):
+		return
 	match it.kind:
 		"ore":
 			start_mining(it as OreNode)
+		"wetland_pollen":
+			var herr := state.eco.harvest(it.target_id, state.bag, state.route)
+			if herr != "":
+				hud.show_toast(herr, 2.2)
+			else:
+				SfxSynthScript.play_tone(self, &"ore_hit")
+				ActionJuice.spawn_burst(self, it.global_position + Vector3(0.0, 0.55, 0.0), Color(1.0, 0.86, 0.36, 0.90), 10, 2.0, 0.12, 0.36)
+				if rover_ctl and rover_ctl.resident.has("BiolumWetlands"):
+					var wet = rover_ctl.resident["BiolumWetlands"]
+					if wet.has_method("sync_pods_from_state"):
+						wet.sync_pods_from_state()
+				hud.show_toast("+1 Wetland pollen · Craft ration at Ship Cargo Locker [C]", 2.8)
+				_autosave("pollen")
+		"uw_resource":
+			var uerr := state.uw.harvest(it.target_id, state.bag)
+			if uerr != "":
+				hud.show_toast(uerr, 2.4)
+			else:
+				SfxSynthScript.play_tone(self, &"ore_hit")
+				ActionJuice.spawn_burst(self, it.global_position + Vector3(0.0, 0.55, 0.0), Color(0.45, 0.96, 1.0, 0.90), 10, 2.2, 0.11, 0.42)
+				var item_id := String(state.uw.node_defs().get(it.target_id, {}).get("item_id", ""))
+				var iname := String(_db.item(item_id).get("name", item_id))
+				hud.show_toast("+1 %s" % iname, 2.0)
+				for zid in UnderwaterState.UW_ZONE_IDS:
+					if rover_ctl and rover_ctl.resident.has(zid):
+						var zn = rover_ctl.resident[zid]
+						if zn.has_method("sync_resources_from_state"):
+							zn.sync_resources_from_state()
+				_autosave("uw_harvest")
+		"ancient_signal":
+			if state.uw.discover_signal():
+				SfxSynthScript.play_tone(self, &"lumen_chime")
+				ActionJuice.spawn_burst(self, it.global_position + Vector3(0.0, 1.2, 0.0), Color(0.38, 0.96, 1.0, 0.95), 16, 3.2, 0.15, 0.65)
+				hud.show_toast("Ancient Alien Signal decoded! Return to the Ship with your findings", 3.5)
+				_autosave("ancient_signal")
+			else:
+				hud.show_toast("Ancient Alien Signal already decoded · Phase 4G Guardian coordinates locked", 2.5)
 		"station":
 			var got := state.collect_station()
 			if got > 0:
@@ -976,6 +1145,77 @@ func interact() -> void:
 				_autosave("pod")
 
 
+# --- Phase 4F Underwater Exploration ---------------------------------------
+
+func _tick_underwater(ppos: Vector3) -> void:
+	var on_home := state.planet_id == Phase2BState.HOME
+	var is_diving := state.uw.diving and on_home
+	player.diving = is_diving
+	if not on_home:
+		return
+	var p2 := Vector2(ppos.x, ppos.z)
+	if not is_diving:
+		if not state.uw.entrance_found and Rect2(46.0, -27.5, 11.5, 8.5).has_point(p2):
+			state.uw.entrance_found = true
+			hud.show_toast("Discovered Bioluminescent Dive Trench — swim into the pool & press [V] to dive", 3.2)
+		if state.uw.signal_found and state.location == "ship":
+			state.uw.returned_with_loot = true
+		return
+	state.uw.depth_m = UnderwaterState.depth_for_position(ppos, true)
+	if Rect2(44.0, -49.0, 20.0, 16.0).has_point(p2):
+		state.uw.note_zone("ShallowGlowReef")
+	elif Rect2(44.0, -65.0, 20.0, 16.0).has_point(p2):
+		state.uw.note_zone("AbyssalRootCaverns")
+	elif Rect2(44.0, -81.0, 20.0, 16.0).has_point(p2):
+		state.uw.note_zone("CrystalAbyss")
+	# Pet underwater environmental restrictions
+	if state.pet_status == GameState1B.STATUS_FOLLOWING:
+		pet.visible = state.uw.can_pet_dive("lumen")
+	if phase2a and phase2a.ember and state.p2.ember_following():
+		phase2a.ember.visible = false
+
+
+func toggle_dive() -> bool:
+	if state.planet_id != Phase2BState.HOME or player.is_down or player.in_vehicle or drone_ctl.flying():
+		return false
+	if not state.uw.diving:
+		var p2 := Vector2(player.global_position.x, player.global_position.z)
+		if not Rect2(46.0, -27.5, 11.5, 8.5).has_point(p2):
+			hud.show_toast("Dive at the Bioluminescent Wetlands pool [V]", 2.0)
+			return false
+		state.uw.enter_dive(Vector3(52.0, 0.0, -35.5))
+		player.diving = true
+		player.global_position = Vector3(52.0, 0.0, -35.5)
+		player.velocity = Vector3.ZERO
+		player.reset_physics_interpolation()
+		camera_rig.snap_to_target()
+		ActionJuice.spawn_burst(self, player.global_position + Vector3(0.0, 0.4, 0.0), Color(0.45, 0.96, 1.0, 0.9), 14, 2.6, 0.14, 0.55)
+		SfxSynthScript.play_tone(self, &"pod_open")
+		var msg := "Diving into Shallow Glow Reef · Press [V] to surface"
+		if state.pet_status == GameState1B.STATUS_FOLLOWING and not state.uw.can_pet_dive("lumen"):
+			msg += " · Lumen waits at surface (needs Aquatic pet gear)"
+		elif state.p2.ember_following():
+			msg += " · Emberling waits safely on the Ship"
+		hud.show_toast(msg, 3.2)
+		_autosave("dive_enter")
+		return true
+	else:
+		state.uw.surface()
+		player.diving = false
+		player.global_position = Vector3(51.8, 0.05, -23.2)
+		player.velocity = Vector3.ZERO
+		player.reset_physics_interpolation()
+		camera_rig.snap_to_target()
+		if state.pet_status == GameState1B.STATUS_FOLLOWING:
+			pet.visible = true
+		if phase2a and phase2a.ember and state.p2.ember_following():
+			phase2a.ember.visible = true
+		ActionJuice.spawn_burst(self, player.global_position + Vector3(0.0, 0.3, 0.0), Color(0.45, 0.98, 0.92, 0.9), 12, 2.2, 0.12, 0.45)
+		hud.show_toast("Surfaced at Bioluminescent Wetlands · Oxygen refilling", 2.4)
+		_autosave("dive_surface")
+		return true
+
+
 func _update_leds() -> void:
 	for i in station_leds.get_child_count():
 		var led := station_leds.get_child(i) as MeshInstance3D
@@ -1023,6 +1263,16 @@ func debug_state() -> Dictionary:
 		"shortcut_open": state.shortcut_open,
 		"beacon": state.beacon != null,
 		"pod": state.pod_position != null,
+		"eco": state.eco.to_dict(),
+		"uw": state.uw.to_dict(),
+		"guardians": state.guardians.to_dict(),
+		"outpost": state.outpost.to_dict(),
+		"outpost_ui": outpost_ctl.debug() if outpost_ctl else {},
+		"frontier": state.frontier.to_dict(),
+		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
+		"build_sha": build_sha,
+		"build_short_sha": build_short_sha,
+		"needs": {"food": snappedf(state.route.hunger, 0.1), "water": snappedf(state.route.thirst, 0.1)},
 		"released_pod": released_pod_visual != null and is_instance_valid(released_pod_visual),
 		"objective": _objective_text(),
 		"prompt": _prompt_text(),
