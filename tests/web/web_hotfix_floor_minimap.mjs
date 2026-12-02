@@ -75,14 +75,14 @@ try {
 
   // Walk East (+X) ~3-4m inside SAME chunk (0,0) and capture Frame B to show continuous sub-chunk Minimap scroll
   await page.keyboard.down('KeyD');
-  const dEnd = Date.now() + 8000;
+  const dEnd = Date.now() + 22000;
   while (Date.now() < dEnd) {
     const x = await page.evaluate(() => window.__starlit?.pos?.[0] ?? 0);
     if (x >= s0.pos[0] + 3.5) break;
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(180);
   }
   await page.keyboard.up('KeyD');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
   const s1 = await page.evaluate(() => window.__starlit);
   await page.screenshot({ path: `${outDir}/hotfix_minimap_subchunk_b.png` });
   check(s1.pos[0] > s0.pos[0] + 1.5 && s1.pos[0] < 52.0,
@@ -91,20 +91,20 @@ try {
 
   // Return west to x<=40.8, then hold W (North, -Z) across z=-3 seam into (0,-1)!
   await page.keyboard.down('KeyA');
-  const aEnd = Date.now() + 8000;
+  const aEnd = Date.now() + 22000;
   while (Date.now() < aEnd) {
     const x = await page.evaluate(() => window.__starlit?.pos?.[0] ?? 99);
     if (x <= 40.6) break;
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(180);
   }
   await page.keyboard.up('KeyA');
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(350);
 
   let minY = 99.0;
   await page.keyboard.down('KeyW');
-  const wEnd = Date.now() + 14000;
+  const wEnd = Date.now() + 30000;
   while (Date.now() < wEnd) {
-    await page.waitForTimeout(180);
+    await page.waitForTimeout(200);
     const st = await page.evaluate(() => window.__starlit);
     if (st && st.pos) {
       if (st.pos[1] < minY) minY = st.pos[1];
@@ -112,7 +112,7 @@ try {
     }
   }
   await page.keyboard.up('KeyW');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
   const sNorth = await page.evaluate(() => window.__starlit);
   await page.screenshot({ path: `${outDir}/hotfix_north_walk_verified.png` });
 

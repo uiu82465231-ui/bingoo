@@ -419,13 +419,6 @@ func _load_chunk(cx: int, cz: int) -> void:
 			gl.position = ppos + Vector3(0.0, py, 0.02)
 			gl.shaded = false
 			root.add_child(gl)
-		if pkind == "trail_lamp":
-			var tl := OmniLight3D.new()
-			tl.position = ppos + Vector3(0.0, 1.15, 0.0)
-			tl.light_color = Color(1.0, 0.72, 0.30)
-			tl.omni_range = 4.6
-			tl.light_energy = 0.85
-			root.add_child(tl)
 
 	# 5. Deterministic Resource Nodes (permanent IDs, never inside colliders!)
 	var node_vis := {}

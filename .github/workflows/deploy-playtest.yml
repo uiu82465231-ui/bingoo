@@ -102,7 +102,7 @@ jobs:
           npm --prefix /tmp/pw install --no-save playwright
           /tmp/pw/node_modules/.bin/playwright install chromium --with-deps
 
-      - name: Run Web QA (web_boot, Save QA, Web Frontier) on exported artifact
+      - name: Web QA — boot & SaveV3 integrity
         env:
           NODE_PATH: /tmp/pw/node_modules
         run: |
@@ -114,9 +114,36 @@ jobs:
           curl -fsS "http://127.0.0.1:8780/build-info.json" | grep -q "${GITHUB_SHA}"
           node tests/web/web_boot.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
           node tests/web/save_qa_1b.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
-          node tests/web/web_playthrough_4i.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
-          node tests/web/web_hotfix_floor_minimap.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
-          node tests/web/web_playthrough_cave_frontier.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
+
+      - name: Web QA — Phase 4I Seeded Frontier
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          python3 -m http.server 8781 --bind 127.0.0.1 --directory build/web &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 2
+          node tests/web/web_playthrough_4i.mjs "http://127.0.0.1:8781/index.html?noenemy" /tmp/web_qa_out
+
+      - name: Web QA — Hotfix Floor Seam & Scrolling Minimap
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          python3 -m http.server 8782 --bind 127.0.0.1 --directory build/web &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 2
+          node tests/web/web_hotfix_floor_minimap.mjs "http://127.0.0.1:8782/index.html?noenemy" /tmp/web_qa_out
+
+      - name: Web QA — Wave 2 Curved Pond, Wildlife & Luminous Cavern
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          python3 -m http.server 8783 --bind 127.0.0.1 --directory build/web &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 2
+          node tests/web/web_playthrough_cave_frontier.mjs "http://127.0.0.1:8783/index.html?noenemy" /tmp/web_qa_out
 
       - name: Deploy verified Web build to GitHub Pages (gh-pages)
         uses: peaceiris/actions-gh-pages@v4

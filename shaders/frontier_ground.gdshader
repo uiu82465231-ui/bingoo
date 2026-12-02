@@ -32,24 +32,20 @@ float noise2d(vec2 p) {
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-float fbm(vec2 p) {
-	return noise2d(p) * 0.55 + noise2d(p * 2.03 + 7.1) * 0.30 + noise2d(p * 4.1 + 2.7) * 0.15;
-}
-
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
 	vec2 p = world_pos.xz;
-	// Continuous macro biome tint driven smoothly by world XZ
-	float moist = fbm(p * 0.045 + vec2(3.1, 7.4));
-	float elev = fbm(p * 0.042 + vec2(19.7, 2.3));
-	float w_wet = smoothstep(0.46, 0.62, moist);
-	float w_hi = smoothstep(0.48, 0.64, elev) * (1.0 - w_wet * 0.7);
+	// Lightweight continuous world-XZ biome blending (4 cheap noise lookups total -> smooth on WebGL/SwiftShader)
+	float moist = noise2d(p * 0.045 + vec2(3.1, 7.4));
+	float elev = noise2d(p * 0.042 + vec2(19.7, 2.3));
+	float w_wet = smoothstep(0.46, 0.64, moist);
+	float w_hi = smoothstep(0.48, 0.66, elev) * (1.0 - w_wet * 0.7);
 
-	float patch_n = fbm(p * 0.22);
-	float wash = smoothstep(0.44, 0.64, patch_n);
+	float patch_n = noise2d(p * 0.22);
+	float wash = smoothstep(0.42, 0.64, patch_n);
 	vec3 c_for = mix(forest_base, forest_moss, wash);
 	vec3 c_wet = mix(wetland_base, wetland_moss, wash);
 	vec3 c_hi = mix(highland_base, highland_accent, wash);
@@ -57,15 +53,15 @@ void fragment() {
 	col = mix(col, c_wet, w_wet);
 
 	// Soft shade hollows & subtle semi-pixel soil grain (continuous across seams)
-	float shade_pool = smoothstep(0.42, 0.30, fbm(p * 0.18 + vec2(14.3, 9.1)));
-	col = mix(col, shade_col, shade_pool * 0.50);
+	float shade_pool = smoothstep(0.42, 0.26, patch_n);
+	col = mix(col, shade_col, shade_pool * 0.48);
 
 	vec2 q = vec2(p.x * 0.8 + p.y * 0.6, -p.x * 0.6 + p.y * 0.8);
 	float grain = noise2d(floor(q * 3.5) * 0.35 + q * 0.45);
 	col *= 0.92 + 0.16 * grain;
 
 	// Faint bioluminescent lichen flecks in wet/forest soil
-	float fleck = smoothstep(0.84, 0.93, noise2d(p * 1.9 + vec2(4.2, 8.8)));
+	float fleck = smoothstep(0.92, 0.98, hash21(floor(p * 2.2) + vec2(4.2, 8.8)));
 	col += vec3(0.06, 0.20, 0.18) * fleck * (0.35 + 0.65 * w_wet);
 
 	ALBEDO = col;

@@ -62,22 +62,22 @@ try {
   await page.mouse.click(640, 360);
   await page.waitForTimeout(250);
   await page.keyboard.down('KeyW');
-  const alignEnd = Date.now() + 6000;
+  const alignEnd = Date.now() + 20000;
   while (Date.now() < alignEnd) {
     const curZ = await page.evaluate(() => window.__starlit?.pos?.[2] ?? 9);
     if (curZ <= 5.3) break;
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(200);
   }
   await page.keyboard.up('KeyW');
   await page.keyboard.down('KeyD');
-  const walkEnd = Date.now() + 12000;
+  const walkEnd = Date.now() + 30000;
   while (Date.now() < walkEnd) {
     const curX = await page.evaluate(() => window.__starlit?.pos?.[0] ?? 0);
     if (curX >= 37.5) break;
     await page.waitForTimeout(200);
   }
   await page.keyboard.up('KeyD');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600);
 
   const inFrontier = await page.evaluate(() => window.__starlit);
   check(inFrontier.pos[0] >= 36.0 && inFrontier.frontier.world_seed === 40291 && inFrontier.frontier_rt.active_count > 0,
@@ -86,23 +86,23 @@ try {
 
   // Press KeyB -> KeyZ -> LMB click to place Field Storage inside Seeded Frontier!
   await page.keyboard.press('KeyB');
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(600);
   await page.keyboard.press('KeyZ');
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(450);
   let placed = false;
-  for (const [mx, my] of [[760, 420], [720, 460], [680, 480], [800, 400]]) {
+  for (const [mx, my] of [[760, 420], [720, 460], [680, 480], [800, 400], [640, 460], [580, 440]]) {
     await page.mouse.move(mx, my);
-    await page.waitForTimeout(220);
+    await page.waitForTimeout(550);
     const ui = await page.evaluate(() => window.__starlit.outpost_ui);
     if (ui.ghost_valid) {
       await page.mouse.click(mx, my);
-      await page.waitForTimeout(450);
+      await page.waitForTimeout(700);
       placed = true;
       break;
     }
   }
   await page.keyboard.press('KeyB');
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(400);
 
   const afterBuild = await page.evaluate(() => window.__starlit);
   check(placed && afterBuild.outpost.structures.length === 1 && afterBuild.outpost.structures[0].position[0] >= 36.0,
@@ -119,7 +119,7 @@ try {
       const o = JSON.parse(raw);
       return o.frontier?.world_seed === 40291 && (o.outpost?.structures?.length ?? 0) === 1;
     } catch { return false; }
-  }, null, { timeout: 15000 });
+  }, null, { timeout: 30000 });
   await page.reload();
   await page.waitForFunction(() => !!window.__starlit && window.__starlit.frontier?.world_seed === 40291, null, { timeout: 180000 });
   const reloaded = await page.evaluate(() => window.__starlit);

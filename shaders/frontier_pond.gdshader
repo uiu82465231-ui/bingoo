@@ -53,12 +53,11 @@ void fragment() {
 	// Shallow translucent rim glow + animated starlight reflections on dark water
 	float rim = smoothstep(0.58, 0.78, radial) * water_mask;
 	float caustic = smoothstep(0.66, 0.86, ripple) * (1.0 - depth_t * 0.30);
-	float glint = smoothstep(0.82, 0.94, value_noise(UV * 20.0 + vec2(t * 0.5, t * 0.35))) * water_mask;
+	float glint = smoothstep(0.72, 0.90, n1 * n2 * 1.45) * water_mask;
 	water_rgb += glow_rim_color.rgb * (rim * 0.42 + caustic * 0.28) + vec3(0.65, 0.98, 1.0) * (glint * 0.38);
 
 	// Mossy damp shoreline bank collar (0.78 .. 1.00)
-	float moss_n = value_noise(UV * 10.0 + vec2(1.7, 4.3));
-	vec3 bank_rgb = mix(mud_bank_color, moss_bank_color, smoothstep(0.32, 0.72, moss_n));
+	vec3 bank_rgb = mix(mud_bank_color, moss_bank_color, smoothstep(0.32, 0.72, n1));
 	float wet_edge = 1.0 - smoothstep(0.78, 0.88, radial);
 	bank_rgb = mix(bank_rgb, shallow_color.rgb * 0.55, wet_edge * 0.55);
 

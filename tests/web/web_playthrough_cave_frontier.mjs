@@ -81,8 +81,8 @@ try {
 
   // Press E to enter Luminous Cavern via real keyboard input!
   await page.keyboard.press('KeyE');
-  await page.waitForFunction(() => !!window.__starlit?.cave?.in_cave, null, { timeout: 15000 });
-  await page.waitForTimeout(700);
+  await page.waitForFunction(() => !!window.__starlit?.cave?.in_cave, null, { timeout: 30000 });
+  await page.waitForTimeout(800);
   const sInCave = await page.evaluate(() => window.__starlit);
   check(sInCave.cave.in_cave && sInCave.pos[1] < -35.0,
     'Real KeyE enters Luminous Cavern underground layer', JSON.stringify(sInCave.pos));
@@ -90,57 +90,60 @@ try {
   // Walk NW inside cave toward cave_vein_violet_a (-4.2, -40, -2.5) using real WASD!
   await page.keyboard.down('KeyW');
   await page.keyboard.down('KeyA');
-  const walkEnd = Date.now() + 9000;
+  const walkEnd = Date.now() + 30000;
   while (Date.now() < walkEnd) {
     const p = await page.evaluate(() => window.__starlit?.pos ?? [0, 0, 0]);
     if (p[0] <= -2.9 && p[2] <= -1.4) break;
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(200);
   }
   await page.keyboard.up('KeyW');
   await page.keyboard.up('KeyA');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600);
   await page.screenshot({ path: `${outDir}/wave2_cave_interior_creatures.png` });
 
   // Mine violet vein via real KeyE!
   await page.keyboard.press('KeyE');
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => (window.__starlit?.bag || []).some((it) => it.item_id === 'ore_violet' && it.count >= 1), null, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(400);
   const sMined = await page.evaluate(() => window.__starlit);
   const hasViolet = (sMined.bag || []).some((it) => it.item_id === 'ore_violet' && it.count >= 1);
   check(hasViolet, 'Real KeyE inside cave mines ore_violet into Bag', JSON.stringify(sMined.bag));
 
   // Save mid-cave (KeyK) -> browser reload -> verify restored underground!
   await page.keyboard.press('KeyK');
-  await page.waitForTimeout(600);
+  await page.waitForFunction((k) => {
+    try { return !!JSON.parse(localStorage.getItem(k) || '{}')?.cave?.in_cave; } catch { return false; }
+  }, SAVE_KEY, { timeout: 30000 });
   await page.reload();
   await page.waitForFunction(() => !!window.__starlit?.cave?.in_cave, null, { timeout: 180000 });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(700);
   const sReload = await page.evaluate(() => window.__starlit);
   check(sReload.cave.in_cave && sReload.pos[1] < -35.0,
     'Browser reload restores Explorer mid-cave on solid underground floor', JSON.stringify(sReload.pos));
 
   // Walk SE back to Cave Exit Shaft (0, -40, 4.2) and press E to climb back out to Surface!
   await page.mouse.click(640, 360);
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(350);
   await page.keyboard.down('KeyD');
-  const dEnd = Date.now() + 8000;
+  const dEnd = Date.now() + 28000;
   while (Date.now() < dEnd) {
     const p = await page.evaluate(() => window.__starlit?.pos ?? [-9, 0, 0]);
     if (p[0] >= -0.6) break;
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(200);
   }
   await page.keyboard.up('KeyD');
   await page.keyboard.down('KeyS');
-  const sEnd = Date.now() + 10000;
+  const sEnd = Date.now() + 28000;
   while (Date.now() < sEnd) {
     const p = await page.evaluate(() => window.__starlit?.pos ?? [0, 0, -9]);
     if (p[2] >= 2.8) break;
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(200);
   }
   await page.keyboard.up('KeyS');
-  await page.waitForTimeout(300);
-  await page.keyboard.press('KeyE');
-  await page.waitForFunction(() => window.__starlit && window.__starlit.cave && !window.__starlit.cave.in_cave, null, { timeout: 15000 });
   await page.waitForTimeout(500);
+  await page.keyboard.press('KeyE');
+  await page.waitForFunction(() => window.__starlit && window.__starlit.cave && !window.__starlit.cave.in_cave, null, { timeout: 30000 });
+  await page.waitForTimeout(600);
   const sBack = await page.evaluate(() => window.__starlit);
   check(!sBack.cave.in_cave && sBack.pos[0] > 44.0 && Math.abs(sBack.pos[1]) < 0.3,
     'Real KeyE at Cave Exit climbs cleanly back to Surface Cave Mouth', JSON.stringify(sBack.pos));
