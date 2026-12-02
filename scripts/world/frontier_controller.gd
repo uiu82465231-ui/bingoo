@@ -57,6 +57,7 @@ func _build_frontier_gate() -> void:
 	var bridge := StaticBody3D.new()
 	bridge.name = "GateBridge"
 	bridge.collision_layer = 1
+	bridge.add_to_group("frontier_floor")
 	var cs := CollisionShape3D.new()
 	var bx := BoxShape3D.new()
 	bx.size = Vector3(3.4, 0.4, 7.2)
@@ -124,7 +125,7 @@ func ensure_floor_for(pos: Vector3) -> void:
 		for dz in range(-1, 2):
 			var nx := c.x + dx
 			var nz := c.y + dz
-			if not FrontierState.is_reserved(nx, nz):
+			if FrontierState.has_frontier_floor(nx, nz):
 				_load_chunk(nx, nz)
 
 
@@ -146,6 +147,14 @@ func apply_world() -> void:
 		ensure_floor_for(host.player.global_position)
 
 
+func _in_safe_ship_core(pt: Vector3) -> bool:
+	return not FrontierState.is_in_frontier(pt) and pt.x < 18.0 and pt.x > -18.0 and pt.z > -14.0 and pt.z < 17.5
+
+
+func _near_frontier_perimeter(pt: Vector3) -> bool:
+	return FrontierState.is_in_frontier(pt) or pt.x >= 22.0 or pt.z >= 17.5 or pt.z <= -22.0 or pt.x <= -18.0
+
+
 func tick(_delta: float) -> void:
 	var home := on_home()
 	if gate_root:
@@ -157,24 +166,32 @@ func tick(_delta: float) -> void:
 
 	var p: Vector3 = host.player.global_position
 	var sp := p
+	var drone_active := false
 	if host.drone_ctl and host.drone_ctl.flying() and host.drone_ctl.body:
+		drone_active = true
 		var dp: Vector3 = host.drone_ctl.body.global_position
-		if dp.x > sp.x:
+		if FrontierState.is_in_frontier(dp) or dp.x > sp.x:
 			sp = dp
 
-	# Pre-load Frontier gateway chunks when approaching QuarryPit / Ridge (x >= 22)
+	# Pre-load Frontier gateway & border chunks whenever approaching Frontier or outside core
 	var want := {}
-	if sp.x >= 22.0 or (sp.x >= 18.0 and sp.z >= 13.0):
+	if _near_frontier_perimeter(sp):
 		var center_c := FrontierState.world_to_chunk(sp)
-		# Clamp initial anchor to (0,0) when approaching gate from west
-		if sp.x < FrontierState.ORIGIN.x and sp.z >= -3.0 and sp.z <= 13.0:
+		# Clamp initial anchor to (0,0) when approaching gate from west inside QuarryPit
+		if not FrontierState.is_in_frontier(sp) and sp.x < FrontierState.ORIGIN.x and sp.z >= -3.0 and sp.z <= 13.0:
 			center_c = Vector2i(0, 0)
 		for dx in range(-LOAD_RADIUS_CHUNKS, LOAD_RADIUS_CHUNKS + 1):
 			for dz in range(-LOAD_RADIUS_CHUNKS, LOAD_RADIUS_CHUNKS + 1):
 				var cx := center_c.x + dx
 				var cz := center_c.y + dz
-				if not FrontierState.is_reserved(cx, cz):
+				if FrontierState.has_frontier_floor(cx, cz):
 					want[FrontierState.chunk_key(cx, cz)] = Vector2i(cx, cz)
+
+	# CRITICAL: While Drone flies away, keep Explorer's standing chunk pinned so Explorer NEVER loses floor!
+	if drone_active and FrontierState.is_in_frontier(p):
+		var pc := FrontierState.world_to_chunk(p)
+		if FrontierState.has_frontier_floor(pc.x, pc.y):
+			want[FrontierState.chunk_key(pc.x, pc.y)] = pc
 
 	# First entry into Frontier: assign seed once & autosave!
 	if FrontierState.is_in_frontier(p):
@@ -193,26 +210,21 @@ func tick(_delta: float) -> void:
 			var bname := String(resident.get(k, {}).get("spec", {}).get("biome", "frontier")).replace("_", " ").capitalize()
 			host.hud.show_toast("Discovered Frontier (%d, %d) · %s" % [cur_c.x, cur_c.y, bname], 2.2)
 
-	# Load desired chunks (only when seed exists or approaching gate)
+	# Load desired chunks (only when seed exists or approaching gate / already in Frontier)
 	if not want.is_empty():
 		var fs2: FrontierState = host.state.frontier
-		var load_seed: bool = fs2.world_seed > 0 or p.x >= 26.0
+		var load_seed: bool = fs2.world_seed > 0 or p.x >= 26.0 or FrontierState.is_in_frontier(sp)
 		if load_seed:
 			for k in want:
 				if not resident.has(k):
 					var c: Vector2i = want[k]
 					_load_chunk(c.x, c.y)
 
-	# Unload chunks beyond UNLOAD_RADIUS_CHUNKS from current center
-	var cur_anchor := FrontierState.world_to_chunk(sp)
+	# Unload chunks not in `want` (or all chunks when safely back at Ship/Landing Clearing)
 	var to_unload := []
+	var ship_core := _in_safe_ship_core(p) and (not drone_active or _in_safe_ship_core(sp))
 	for k in resident:
-		var rec: Dictionary = resident[k]
-		var cx: int = rec.spec.cx
-		var cz: int = rec.spec.cz
-		if sp.x < 18.0 and not FrontierState.is_in_frontier(sp):
-			to_unload.append(k)
-		elif absi(cx - cur_anchor.x) > UNLOAD_RADIUS_CHUNKS or absi(cz - cur_anchor.y) > UNLOAD_RADIUS_CHUNKS:
+		if ship_core or not want.has(k):
 			to_unload.append(k)
 	for k in to_unload:
 		var rec: Dictionary = resident[k]
@@ -226,11 +238,38 @@ func tick(_delta: float) -> void:
 		_sync_chunk_nodes(resident[k])
 
 
+func _add_edge_cliff(parent: Node3D, cliff_name: String, pos: Vector3, sz: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = cliff_name
+	body.collision_layer = 1
+	body.add_to_group("world")
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = sz
+	cs.shape = bx
+	cs.position = pos
+	body.add_child(cs)
+	var mesh := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = sz
+	mesh.mesh = bm
+	mesh.position = pos
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.08, 0.11, 0.18)
+	mat.roughness = 0.94
+	mesh.material_override = mat
+	body.add_child(mesh)
+	parent.add_child(body)
+
+
 func _load_chunk(cx: int, cz: int) -> void:
 	var k := FrontierState.chunk_key(cx, cz)
 	if resident.has(k):
 		return
 	var spec: Dictionary = host.state.frontier.generate_chunk_spec(cx, cz)
+	var floor_rects: Array = spec.get("floor_rects", [])
+	if floor_rects.is_empty():
+		return
 	var root := Node3D.new()
 	root.name = "Frontier_" + k.replace(",", "_").replace("-", "m")
 	chunks_root.add_child(root)
@@ -239,29 +278,44 @@ func _load_chunk(cx: int, cz: int) -> void:
 	var center := rect.get_center()
 	var biome := String(spec.biome)
 
-	# 1. Seamless floor mesh + collider (0.06m overlap avoids any 4-chunk corner crack!)
+	# 1. Seamless floor mesh + collider for every walkable sub-rect (0.08m overlap eliminates all seam & 4-chunk corner cracks!)
 	var floor_body := StaticBody3D.new()
 	floor_body.name = "Floor"
 	floor_body.collision_layer = 1
 	floor_body.add_to_group("frontier_floor")
-	var cs := CollisionShape3D.new()
-	var bx := BoxShape3D.new()
-	bx.size = Vector3(FrontierState.CHUNK_SIZE + 0.12, 0.4, FrontierState.CHUNK_SIZE + 0.12)
-	cs.shape = bx
-	cs.position = Vector3(center.x, -0.2, center.y)
-	floor_body.add_child(cs)
-
-	var fm := MeshInstance3D.new()
-	var qm := BoxMesh.new()
-	qm.size = Vector3(FrontierState.CHUNK_SIZE + 0.06, 0.04, FrontierState.CHUNK_SIZE + 0.06)
-	fm.mesh = qm
-	fm.position = Vector3(center.x, -0.02, center.y)
 	var fmat := StandardMaterial3D.new()
 	fmat.albedo_color = BIOME_COLORS.get(biome, Color(0.11, 0.16, 0.21))
 	fmat.roughness = 0.92
-	fm.material_override = fmat
-	floor_body.add_child(fm)
+	for r_idx in range(floor_rects.size()):
+		var fr: Rect2 = floor_rects[r_idx]
+		var fcenter := fr.get_center()
+		var cs := CollisionShape3D.new()
+		cs.name = "Col_%d" % r_idx
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(fr.size.x + 0.16, 0.4, fr.size.y + 0.16)
+		cs.shape = bx
+		cs.position = Vector3(fcenter.x, -0.2, fcenter.y)
+		floor_body.add_child(cs)
+
+		var fm := MeshInstance3D.new()
+		fm.name = "Mesh_%d" % r_idx
+		var qm := BoxMesh.new()
+		qm.size = Vector3(fr.size.x + 0.08, 0.04, fr.size.y + 0.08)
+		fm.mesh = qm
+		fm.position = Vector3(fcenter.x, -0.02, fcenter.y)
+		fm.material_override = fmat
+		floor_body.add_child(fm)
 	root.add_child(floor_body)
+
+	# 1b. Outer world boundary cliffs at ±MAX_COORD so Explorer & Rover can never fall off the world edge!
+	if cx == FrontierState.MAX_COORD:
+		_add_edge_cliff(root, "WorldEdgeEast", Vector3(rect.end.x - 0.6, 1.2, center.y), Vector3(1.4, 2.4, FrontierState.CHUNK_SIZE + 0.4))
+	if cx == -FrontierState.MAX_COORD:
+		_add_edge_cliff(root, "WorldEdgeWest", Vector3(rect.position.x + 0.6, 1.2, center.y), Vector3(1.4, 2.4, FrontierState.CHUNK_SIZE + 0.4))
+	if cz == FrontierState.MAX_COORD:
+		_add_edge_cliff(root, "WorldEdgeSouth", Vector3(center.x, 1.2, rect.end.y - 0.6), Vector3(FrontierState.CHUNK_SIZE + 0.4, 2.4, 1.4))
+	if cz == -FrontierState.MAX_COORD:
+		_add_edge_cliff(root, "WorldEdgeNorth", Vector3(center.x, 1.2, rect.position.y + 0.6), Vector3(FrontierState.CHUNK_SIZE + 0.4, 2.4, 1.4))
 
 	# 2. Main amber trail strip (safe Rover & Explorer path back to Ridge)
 	if spec.has_road:

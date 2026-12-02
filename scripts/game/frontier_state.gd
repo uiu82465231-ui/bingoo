@@ -14,12 +14,25 @@ const MAX_COORD := 64                        # Verified stable range [-64..+64]
 const REGEN_MS := 45000                      # Resource node recovery time (integer ms)
 
 ## Handcrafted core areas that the procedural Frontier never overwrites.
+## RESERVED_RECTS marks chunks overlapping core areas (kept for compatibility).
 const RESERVED_RECTS := [
 	Rect2(-22.0, -16.0, 44.0, 36.0),         # Ship, Landing, River Glade, Camp & Nest
 	Rect2(19.5, -20.0, 16.5, 32.0),          # QuarryRoad, QuarryPit, Crescent Ridge
 	Rect2(28.0, -29.0, 16.0, 10.0),          # GiantRootForest (4D)
 	Rect2(44.0, -29.0, 16.0, 25.0),          # BiolumWetlands + CrystalHighlands (4D/4E/4G)
 	Rect2(44.0, -82.0, 20.0, 50.0),          # Underwater Reef / Caverns / Abyss (4F/4G)
+]
+
+## Exact physical floor footprints of the handcrafted core world (matches ForestLanding colliders).
+## Partial-overlap Frontier chunks subtract CORE_FLOOR_RECTS geometrically so NO void gaps remain!
+const CORE_FLOOR_RECTS := [
+	Rect2(-21.0, -15.5, 42.0, 34.0),         # Level/Ground (Ship, Landing, River Glade, Camp, Pond)
+	Rect2(20.5, -1.0, 15.5, 12.0),           # QuarryRoad + QuarryPit
+	Rect2(28.0, -19.0, 8.0, 18.5),           # QuarryHollow / Crescent Ridge
+	Rect2(28.0, -29.0, 16.0, 10.5),          # GiantRootForest (4D)
+	Rect2(44.0, -29.0, 16.0, 12.5),          # BiolumWetlands (4D/4E)
+	Rect2(44.0, -17.0, 16.0, 12.5),          # CrystalHighlands (4D/4G)
+	Rect2(44.0, -81.0, 20.0, 52.0),          # Underwater Reef / Caverns / Abyss (4F/4G)
 ]
 
 var _db: ContentDB
@@ -74,9 +87,67 @@ static func is_reserved(cx: int, cz: int) -> bool:
 	return false
 
 
+static func _subtract_rect(base: Rect2, cut: Rect2) -> Array[Rect2]:
+	var inter := base.intersection(cut)
+	if inter.size.x <= 0.02 or inter.size.y <= 0.02:
+		return [base]
+	var out: Array[Rect2] = []
+	# Top strip (North, smaller Z)
+	if inter.position.y > base.position.y + 0.02:
+		out.append(Rect2(base.position.x, base.position.y, base.size.x, inter.position.y - base.position.y))
+	# Bottom strip (South, larger Z)
+	if inter.end.y < base.end.y - 0.02:
+		out.append(Rect2(base.position.x, inter.end.y, base.size.x, base.end.y - inter.end.y))
+	# Left strip (West, smaller X)
+	if inter.position.x > base.position.x + 0.02:
+		out.append(Rect2(base.position.x, inter.position.y, inter.position.x - base.position.x, inter.size.y))
+	# Right strip (East, larger X)
+	if inter.end.x < base.end.x - 0.02:
+		out.append(Rect2(inter.end.x, inter.position.y, base.end.x - inter.end.x, inter.size.y))
+	return out
+
+
+## Exact walkable Frontier sub-rectangles for chunk (cx, cz) after subtracting handcrafted core floors.
+## Guarantees zero void pits on partial-overlap chunks like (0,-1), (1,-1), (-1,0), (-1,1), etc.
+static func free_rects_for_chunk(cx: int, cz: int) -> Array[Rect2]:
+	if absi(cx) > MAX_COORD or absi(cz) > MAX_COORD:
+		return []
+	var rects: Array[Rect2] = [chunk_rect(cx, cz)]
+	for core: Rect2 in CORE_FLOOR_RECTS:
+		var next: Array[Rect2] = []
+		for r in rects:
+			next.append_array(_subtract_rect(r, core))
+		rects = next
+		if rects.is_empty():
+			break
+	return rects
+
+
+static func has_frontier_floor(cx: int, cz: int) -> bool:
+	return not free_rects_for_chunk(cx, cz).is_empty()
+
+
+static func is_in_core_world(pos: Vector3) -> bool:
+	var p := Vector2(pos.x, pos.z)
+	for core: Rect2 in CORE_FLOOR_RECTS:
+		if core.has_point(p):
+			return true
+	return false
+
+
 static func is_in_frontier(pos: Vector3) -> bool:
 	var c := world_to_chunk(pos)
-	return not is_reserved(c.x, c.y) and (pos.x >= ORIGIN.x - 0.01 or pos.z >= 13.0)
+	if absi(c.x) > MAX_COORD or absi(c.y) > MAX_COORD:
+		return false
+	return not is_in_core_world(pos)
+
+
+static func _point_in_free_rects(p: Vector2, rects: Array[Rect2], margin := 0.0) -> bool:
+	for r in rects:
+		var test := r.grow(-margin) if margin > 0.0 else r
+		if test.size.x > 0.0 and test.size.y > 0.0 and test.has_point(p):
+			return true
+	return false
 
 
 # --- Deterministic World-Coordinate Hash & Continuous 2D Noise -------------
@@ -141,6 +212,8 @@ static func on_main_trail(wx: float, wz: float) -> bool:
 func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 	var s := world_seed if world_seed > 0 else DEFAULT_SEED
 	var rect := chunk_rect(cx, cz)
+	var floor_rects := free_rects_for_chunk(cx, cz)
+	var is_partial := is_reserved(cx, cz)
 	var center := rect.get_center()
 	# Guarantee all 3 biomes appear cleanly along the initial exploration band while still seed-driven!
 	var b := biome_at(center.x, center.y)
@@ -151,9 +224,9 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 	elif cx == 2 and cz == 0:
 		b = "crystal_highlands"
 
-	var has_road := (cz == 0 and cx >= 0)
+	var has_road := (cz == 0 and cx >= 0 and not is_partial)
 	var water_rect := Rect2()
-	if b == "biolum_wetlands":
+	if b == "biolum_wetlands" and not is_partial:
 		# Wetland pool placed strictly away from the main road (z 2.8..7.2) and >= 2.2m inside chunk edges
 		# so bank exits are always reachable and shoreline matches SWIM trigger!
 		var wy := rect.position.y + (9.2 if has_road else 4.2)
@@ -176,6 +249,8 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 		if water_rect.size.x > 0.0 and water_rect.grow(1.1).has_point(Vector2(nx, nz)):
 			nx = rect.position.x + 1.8
 			nz = rect.position.y + 1.8
+		if is_partial and not _point_in_free_rects(Vector2(nx, nz), floor_rects, 1.5):
+			continue
 		var item_id := "ore_cyan"
 		var kind := "frontier_ore"
 		var max_charges := 2
@@ -211,6 +286,8 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 			continue
 		if water_rect.size.x > 0.0 and water_rect.grow(0.8).has_point(Vector2(px, pz)):
 			continue
+		if is_partial and not _point_in_free_rects(Vector2(px, pz), floor_rects, 1.5):
+			continue
 		# Avoid overlapping any resource node
 		var too_close := false
 		for nd in nodes:
@@ -231,6 +308,8 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 		"cx": cx,
 		"cz": cz,
 		"rect": rect,
+		"floor_rects": floor_rects,
+		"is_partial": is_partial,
 		"biome": b,
 		"has_road": has_road,
 		"water_rect": water_rect,

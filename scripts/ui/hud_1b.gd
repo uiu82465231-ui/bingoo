@@ -51,8 +51,14 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
-	var panel := _panel(root, "StatusPanel")
-	panel.position = Vector2(12, 12)
+	var left_stack := VBoxContainer.new()
+	left_stack.name = "LeftStack"
+	left_stack.position = Vector2(12, 12)
+	left_stack.add_theme_constant_override("separation", 8)
+	left_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(left_stack)
+
+	var panel := _panel(left_stack, "StatusPanel")
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	panel.add_child(v)
@@ -73,6 +79,16 @@ func _ready() -> void:
 	_pet = _label(v, "Lumen", 14, MINT)
 	_station = _label(v, "Station", 13)
 	_recovery = _label(v, "", 13, Color(1.0, 0.85, 0.5))
+
+	_dive_panel = _panel(left_stack, "DivePanel")
+	var dv := VBoxContainer.new()
+	dv.add_theme_constant_override("separation", 3)
+	_dive_panel.add_child(dv)
+	_o2_label = _label(dv, "O2 100 / 100", 13, Color(0.45, 0.96, 1.0))
+	_o2_bar = _bar(dv, Color(0.32, 0.92, 1.0))
+	_depth_label = _label(dv, "Depth 4.0m / Safe 12m", 12, Color(0.75, 0.90, 1.0))
+	_gear_label = _label(dv, "Gear: Basic", 11, Color(0.65, 0.85, 0.92))
+	_dive_panel.visible = false
 
 	_objective = Label.new()
 	_objective.name = "Objective"
@@ -105,12 +121,19 @@ func _ready() -> void:
 	_toast.visible = false
 	root.add_child(_toast)
 
-	var inv := _panel(root, "InventoryPanel")
-	inv.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	inv.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	inv.offset_left = -230
-	inv.offset_right = -12
-	inv.offset_top = 12
+	var right_stack := VBoxContainer.new()
+	right_stack.name = "RightStack"
+	right_stack.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	right_stack.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	right_stack.offset_left = -256
+	right_stack.offset_right = -12
+	right_stack.offset_top = 12
+	right_stack.add_theme_constant_override("separation", 8)
+	right_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(right_stack)
+
+	var inv := _panel(right_stack, "InventoryPanel")
+	inv.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var iv := VBoxContainer.new()
 	iv.add_theme_constant_override("separation", 2)
 	inv.add_child(iv)
@@ -123,26 +146,11 @@ func _ready() -> void:
 	debug_label.name = "DebugLabel"
 	debug_label.visible = false
 
-	var map_panel := _panel(root, "MinimapPanel")
-	map_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	map_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	map_panel.offset_left = -196
-	map_panel.offset_right = -12
-	map_panel.offset_top = 104
+	var map_panel := _panel(right_stack, "MinimapPanel")
+	map_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	minimap = MinimapWidgetScript.new()
 	minimap.name = "Minimap"
 	map_panel.add_child(minimap)
-
-	_dive_panel = _panel(root, "DivePanel")
-	_dive_panel.position = Vector2(12, 166)
-	var dv := VBoxContainer.new()
-	dv.add_theme_constant_override("separation", 3)
-	_dive_panel.add_child(dv)
-	_o2_label = _label(dv, "O2 100 / 100", 13, Color(0.45, 0.96, 1.0))
-	_o2_bar = _bar(dv, Color(0.32, 0.92, 1.0))
-	_depth_label = _label(dv, "Depth 4.0m / Safe 12m", 12, Color(0.75, 0.90, 1.0))
-	_gear_label = _label(dv, "Gear: Basic", 11, Color(0.65, 0.85, 0.92))
-	_dive_panel.visible = false
 
 	_boss_panel = _panel(root, "BossPanel")
 	_boss_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)

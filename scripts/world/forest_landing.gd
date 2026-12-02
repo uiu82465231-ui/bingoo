@@ -248,11 +248,17 @@ func load_game(at_boot := false) -> SaveService.Status:
 	if load_status == SaveService.Status.OK:
 		# The checkpoint is checked against the zone of the saved planet.
 		phase2b.set_zone(fresh.planet_id)
-		if frontier_ctl and fresh.planet_id == Phase2BState.HOME and fresh.frontier.world_seed > 0 and FrontierState.is_in_frontier(fresh.checkpoint_position):
-			var fc := FrontierState.world_to_chunk(fresh.checkpoint_position)
-			if fresh.frontier.discovered.has(FrontierState.chunk_key(fc.x, fc.y)):
-				state.frontier = fresh.frontier
-				frontier_ctl.ensure_floor_for(fresh.checkpoint_position)
+		if frontier_ctl and fresh.planet_id == Phase2BState.HOME and fresh.frontier.world_seed > 0:
+			if FrontierState.is_in_frontier(fresh.checkpoint_position):
+				var fc := FrontierState.world_to_chunk(fresh.checkpoint_position)
+				if fresh.frontier.discovered.has(FrontierState.chunk_key(fc.x, fc.y)):
+					state.frontier = fresh.frontier
+					frontier_ctl.ensure_floor_for(fresh.checkpoint_position)
+			if fresh.rover.unlocked and FrontierState.is_in_frontier(fresh.rover.position):
+				var rfc := FrontierState.world_to_chunk(fresh.rover.position)
+				if fresh.frontier.discovered.has(FrontierState.chunk_key(rfc.x, rfc.y)):
+					state.frontier = fresh.frontier
+					frontier_ctl.ensure_floor_for(fresh.rover.position)
 		var recovered := not _supported_checkpoint(fresh.checkpoint_position) \
 			or (fresh.planet_id == Phase2BState.HOME and forest_route.unsafe_checkpoint(fresh.checkpoint_position))
 		var route_safe = forest_route.safe_point_for(fresh.checkpoint_position) if recovered and fresh.planet_id == Phase2BState.HOME else null
