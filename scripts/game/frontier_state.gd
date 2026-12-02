@@ -10,6 +10,9 @@ const DEFAULT_SEED := 40291
 const CHUNK_SIZE := 16.0
 const ORIGIN := Vector2(36.0, -3.0)          # Chunk (0,0) = x [36..52], z [-3..13]
 const GATE_POS := Vector3(36.0, 0.0, 5.0)    # Seamless join with QuarryPit / Crescent Ridge
+const CAVE_ENTRANCE_POS := Vector3(46.0, 0.0, -0.5) # Luminous Cavern entrance in chunk (0,0), seed 40291
+const POND_WATER_RADIUS := 0.78              # Shared curved pond shoreline cutoff (visual + SWIM + build + Rover)
+const POND_BUILD_RADIUS := 0.84
 const MAX_COORD := 64                        # Verified stable range [-64..+64]
 const REGEN_MS := 45000                      # Resource node recovery time (integer ms)
 
@@ -227,12 +230,11 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 	var has_road := (cz == 0 and cx >= 0 and not is_partial)
 	var water_rect := Rect2()
 	if b == "biolum_wetlands" and not is_partial:
-		# Wetland pool placed strictly away from the main road (z 2.8..7.2) and >= 2.2m inside chunk edges
-		# so bank exits are always reachable and shoreline matches SWIM trigger!
-		var wy := rect.position.y + (9.2 if has_road else 4.2)
-		var wh := 3.0 if has_road else 5.2
-		var wx := rect.position.x + 3.2 + _hash_f(cx, cz, s, 71) * 3.0
-		var ww := 5.6
+		# Organic curved pond placed strictly away from the main road (z 2.8..7.2) and >= 2.0m inside chunk edges
+		var wy := rect.position.y + (9.0 if has_road else 3.8)
+		var wh := 3.6 if has_road else 6.2
+		var wx := rect.position.x + 2.8 + _hash_f(cx, cz, s, 71) * 3.0
+		var ww := 6.6
 		water_rect = Rect2(snappedf(wx, 0.1), snappedf(wy, 0.1), ww, wh)
 
 	# Deterministic resource nodes (permanent IDs owned strictly by this chunk)
@@ -243,12 +245,15 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 		var v := 0.18 + _hash_f(cx * 11 + i, cz * 5 + i, s, 211 + i) * 0.64
 		var nx := snappedf(rect.position.x + u * CHUNK_SIZE, 0.1)
 		var nz := snappedf(rect.position.y + v * CHUNK_SIZE, 0.1)
-		# Keep off main trail and out of water pool
-		if has_road and nz > 2.4 and nz < 7.6:
+		# Keep off main trail, out of curved pond, and clear of Cave Entrance
+		if has_road and nz > 2.3 and nz < 7.7:
 			nz = rect.position.y + (1.4 if i % 2 == 0 else 11.4)
-		if water_rect.size.x > 0.0 and water_rect.grow(1.1).has_point(Vector2(nx, nz)):
+		if water_rect.size.x > 0.0 and pond_radial(Vector2(nx, nz), water_rect) <= 1.12:
 			nx = rect.position.x + 1.8
 			nz = rect.position.y + 1.8
+		if cx == 0 and cz == 0 and Vector2(nx, nz).distance_to(Vector2(CAVE_ENTRANCE_POS.x, CAVE_ENTRANCE_POS.z)) < 3.0:
+			nx = 40.5
+			nz = 10.6 if i % 2 == 0 else 0.8
 		if is_partial and not _point_in_free_rects(Vector2(nx, nz), floor_rects, 1.5):
 			continue
 		var item_id := "ore_cyan"
@@ -271,24 +276,41 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 			"max_charges": max_charges,
 		})
 
-	# Deterministic scenic props (trees with occlude_fade, rocks, reeds, amber trail lanterns, mint beacons)
+	# Deterministic scenic biome props, landmarks & curved pond shoreline accents
 	var props: Array[Dictionary] = []
 	if has_road:
-		props.append({"kind": "trail_lamp", "position": Vector3(rect.position.x + 4.0, 0.0, 2.5)})
-		props.append({"kind": "trail_lamp", "position": Vector3(rect.position.x + 12.0, 0.0, 7.5)})
-	var prop_count := 4 + (_hash_i(cx, cz, s, 307) % 3)
+		props.append({"kind": "trail_lamp", "position": Vector3(rect.position.x + 4.0, 0.0, 2.4)})
+		props.append({"kind": "trail_lamp", "position": Vector3(rect.position.x + 12.0, 0.0, 7.6)})
+
+	# Pond shoreline rocks, glowing reeds, and floating lilies positioned on the exact curved contour!
+	if water_rect.size.x > 0.0:
+		for s_i in range(6):
+			var ang := float(s_i) * (TAU / 6.0) + _hash_f(cx + s_i, cz, s, 613) * 0.45
+			var sp_pt := pond_shore_point(water_rect, ang, 0.92 if s_i % 2 == 0 else 0.86)
+			if has_road and sp_pt.y > 2.4 and sp_pt.y < 7.6:
+				continue
+			var skind := "shore_rock" if s_i % 2 == 0 else "reed"
+			props.append({"kind": skind, "position": Vector3(snappedf(sp_pt.x, 0.1), 0.0, snappedf(sp_pt.y, 0.1))})
+		for l_i in range(2):
+			var lang := 0.8 + float(l_i) * 2.8 + _hash_f(cx, cz + l_i, s, 641) * 0.6
+			var lpt := pond_shore_point(water_rect, lang, 0.42)
+			props.append({"kind": "pond_lily", "position": Vector3(snappedf(lpt.x, 0.1), 0.0, snappedf(lpt.y, 0.1))})
+
+	# Biome-distinct scenic clusters & landmark (keeps wide Rover & walk corridors clear!)
+	var prop_count := 6 + (_hash_i(cx, cz, s, 307) % 3)
 	for j in range(prop_count):
-		var pu := 0.10 + _hash_f(cx * 17 + j, cz * 19 + j, s, 401 + j) * 0.80
-		var pv := 0.10 + _hash_f(cx * 23 + j, cz * 29 + j, s, 503 + j) * 0.80
+		var pu := 0.09 + _hash_f(cx * 17 + j, cz * 19 + j, s, 401 + j) * 0.82
+		var pv := 0.09 + _hash_f(cx * 23 + j, cz * 29 + j, s, 503 + j) * 0.82
 		var px := snappedf(rect.position.x + pu * CHUNK_SIZE, 0.1)
 		var pz := snappedf(rect.position.y + pv * CHUNK_SIZE, 0.1)
-		if has_road and pz > 2.2 and pz < 7.8:
+		if has_road and pz > 2.1 and pz < 7.9:
 			continue
-		if water_rect.size.x > 0.0 and water_rect.grow(0.8).has_point(Vector2(px, pz)):
+		if water_rect.size.x > 0.0 and pond_radial(Vector2(px, pz), water_rect) <= 1.05:
+			continue
+		if cx == 0 and cz == 0 and Vector2(px, pz).distance_to(Vector2(CAVE_ENTRANCE_POS.x, CAVE_ENTRANCE_POS.z)) < 3.0:
 			continue
 		if is_partial and not _point_in_free_rects(Vector2(px, pz), floor_rects, 1.5):
 			continue
-		# Avoid overlapping any resource node
 		var too_close := false
 		for nd in nodes:
 			if Vector2(px, pz).distance_to(Vector2(nd.position.x, nd.position.z)) < 1.8:
@@ -296,12 +318,71 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 				break
 		if too_close:
 			continue
-		var pkind := "tree" if b == "giant_root_forest" else ("reed" if b == "biolum_wetlands" else "crystal_spire")
-		if j == 0 and b == "giant_root_forest":
-			pkind = "root_arch"
-		elif j == 0 and b == "crystal_highlands":
-			pkind = "rock_outcrop"
+		var pkind := "tree"
+		if b == "giant_root_forest":
+			match j % 5:
+				0: pkind = "giant_tree" if (_hash_i(cx, cz, s, 701) % 2 == 0) else "root_arch"
+				1: pkind = "flora_cups"
+				2: pkind = "rock_low"
+				3: pkind = "tree"
+				_: pkind = "flora_fibers"
+		elif b == "biolum_wetlands":
+			match j % 4:
+				0: pkind = "spring_landmark" if (_hash_i(cx, cz, s, 709) % 2 == 0) else "reed"
+				1: pkind = "flora_fins"
+				2: pkind = "rock_low"
+				_: pkind = "reed"
+		else:
+			match j % 4:
+				0: pkind = "crystal_spire"
+				1: pkind = "rock_outcrop"
+				2: pkind = "spore_crystal"
+				_: pkind = "rock_low"
 		props.append({"kind": pkind, "position": Vector3(px, 0.0, pz)})
+
+	# Deterministic, bounded Frontier wildlife (max 2 per full chunk, 0 on narrow partial strips)
+	var wildlife: Array[Dictionary] = []
+	if not is_partial:
+		if b == "biolum_wetlands" and water_rect.size.x > 0.0:
+			var wc := water_rect.get_center()
+			wildlife.append({
+				"id": "fw_%d_%d_0" % [cx, cz],
+				"species": "wetland_moth",
+				"home": Vector3(wc.x - 0.8, 0.65, wc.y),
+				"anchor": Vector3(wc.x, 0.65, wc.y),
+			})
+			wildlife.append({
+				"id": "fw_%d_%d_1" % [cx, cz],
+				"species": "wetland_moth",
+				"home": Vector3(wc.x + 1.0, 0.72, wc.y + 0.4),
+				"anchor": Vector3(wc.x, 0.72, wc.y),
+			})
+		elif b == "giant_root_forest":
+			var gx := rect.position.x + (4.5 if cx != 0 else 7.2)
+			var gz := rect.position.y + (12.2 if has_road else 7.5)
+			var water_goal := Vector3(gx + 3.2, 0.0, gz - 1.4)
+			wildlife.append({
+				"id": "fw_%d_%d_0" % [cx, cz],
+				"species": "moss_shellback",
+				"home": Vector3(gx, 0.0, gz),
+				"anchor": water_goal,
+			})
+			if (_hash_i(cx, cz, s, 811) % 2 == 0) or (cx == 0 and cz == 0):
+				wildlife.append({
+					"id": "fw_%d_%d_1" % [cx, cz],
+					"species": "moss_shellback",
+					"home": Vector3(rect.position.x + 11.8, 0.0, rect.position.y + (11.6 if has_road else 10.5)),
+					"anchor": Vector3(rect.position.x + 9.2, 0.0, rect.position.y + (10.2 if has_road else 8.8)),
+				})
+		else:
+			var sx := rect.position.x + 8.0
+			var sz := rect.position.y + (12.0 if has_road else 8.0)
+			wildlife.append({
+				"id": "fw_%d_%d_0" % [cx, cz],
+				"species": "shard_strider",
+				"home": Vector3(sx, 0.0, sz),
+				"anchor": Vector3(sx + 2.4, 0.0, sz - 1.2),
+			})
 
 	return {
 		"key": chunk_key(cx, cz),
@@ -315,6 +396,7 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 		"water_rect": water_rect,
 		"nodes": nodes,
 		"props": props,
+		"wildlife": wildlife,
 	}
 
 
@@ -348,13 +430,57 @@ func harvest_node(node_id: String, item_id: String, max_charges: int, bag: Inven
 	return {"ok": true, "item_id": item_id, "charges_left": new_left}
 
 
+## Exact curved-shoreline radial distance matching shaders/frontier_pond.gdshader.
+## <= POND_WATER_RADIUS (0.78) is SWIM water; 0.78..1.00 is dry mossy shore bank; > 1.00 is land.
+static func pond_radial(pos_xz: Vector2, water_rect: Rect2) -> float:
+	if water_rect.size.x <= 0.01 or water_rect.size.y <= 0.01:
+		return 99.0
+	var u := (pos_xz.x - water_rect.position.x) / water_rect.size.x
+	var v := (pos_xz.y - water_rect.position.y) / water_rect.size.y
+	var c := Vector2((u - 0.5) * 2.0, (v - 0.5) * 2.0)
+	var pinch := 0.16 * sin(c.y * 3.1 + 0.6) * (1.0 if c.x > 0.0 else -0.6)
+	var w := Vector2(c.x + pinch, c.y)
+	var ang := atan2(w.y, w.x)
+	return w.length() + 0.08 * sin(ang * 3.0 + 1.1) + 0.045 * cos(ang * 5.0 - 0.7)
+
+
+static func pond_shore_point(water_rect: Rect2, angle: float, target_radial := 0.90) -> Vector2:
+	var c_dir := Vector2(cos(angle), sin(angle))
+	# Estimate local contour offset along ray and invert pinch cleanly
+	var ripple := 0.08 * sin(angle * 3.0 + 1.1) + 0.045 * cos(angle * 5.0 - 0.7)
+	var r := maxf(0.35, target_radial - ripple)
+	var w := c_dir * r
+	var pinch := 0.16 * sin(w.y * 3.1 + 0.6) * (1.0 if w.x > 0.0 else -0.6)
+	var c := Vector2(w.x - pinch, w.y)
+	var u := c.x * 0.5 + 0.5
+	var v := c.y * 0.5 + 0.5
+	return Vector2(water_rect.position.x + u * water_rect.size.x, water_rect.position.y + v * water_rect.size.y)
+
+
+func water_blocks_footprint(corners: Array[Vector2], center_xz: Vector2, cx: int, cz: int) -> bool:
+	var spec := generate_chunk_spec(cx, cz)
+	var wr: Rect2 = spec.water_rect
+	if wr.size.x <= 0.0:
+		return false
+	if pond_radial(center_xz, wr) <= POND_BUILD_RADIUS:
+		return true
+	for pt in corners:
+		if pond_radial(pt, wr) <= POND_BUILD_RADIUS:
+			return true
+	for i in range(corners.size()):
+		var mid := (corners[i] + corners[(i + 1) % corners.size()]) * 0.5
+		if pond_radial(mid, wr) <= POND_BUILD_RADIUS:
+			return true
+	return false
+
+
 func water_at(pos: Vector3) -> bool:
 	if not is_in_frontier(pos):
 		return false
 	var c := world_to_chunk(pos)
 	var spec := generate_chunk_spec(c.x, c.y)
 	var wr: Rect2 = spec.water_rect
-	return wr.size.x > 0.0 and wr.has_point(Vector2(pos.x, pos.z))
+	return wr.size.x > 0.0 and pond_radial(Vector2(pos.x, pos.z), wr) <= POND_WATER_RADIUS
 
 
 func tick(delta: float, on_home_planet: bool) -> void:

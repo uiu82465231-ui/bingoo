@@ -447,7 +447,11 @@ func _land_ahead(dir: Vector3, step: float) -> String:
 
 
 func _over_water(at: Vector3) -> bool:
-	return RIVER.grow(0.5).has_point(Vector2(at.x, at.z))
+	if RIVER.grow(0.5).has_point(Vector2(at.x, at.z)):
+		return true
+	if host and host.state and host.state.planet_id == Phase2BState.HOME and not host.state.cave.in_cave:
+		return host.state.frontier.water_at(at)
+	return false
 
 
 # --- Board / leave -----------------------------------------------------------------

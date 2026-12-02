@@ -8,10 +8,13 @@ extends Node3D
 
 const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
+const FrontierGroundShader := preload("res://shaders/frontier_ground.gdshader")
+const FrontierPondShader := preload("res://shaders/frontier_pond.gdshader")
 
 const NIGHT_DIR := "res://assets/sprites/starlit_night/"
 const LOAD_RADIUS_CHUNKS := 1        # 3x3 neighborhood (strictly <= 9 active chunks)
 const UNLOAD_RADIUS_CHUNKS := 1      # Unload immediately outside 3x3 window
+const MAX_WILDLIFE_TOTAL := 10       # Strict global cap across all resident chunks
 
 const BIOME_COLORS := {
 	"giant_root_forest": Color(0.11, 0.16, 0.21),
@@ -22,15 +25,26 @@ const BIOME_COLORS := {
 var host        # ForestLanding
 var gate_root: Node3D
 var chunks_root: Node3D
-var resident: Dictionary = {}        # "cx,cz" -> {root, spec, node_visuals}
+var resident: Dictionary = {}        # "cx,cz" -> {root, spec, node_vis, creatures}
 var loads := 0
 var unloads := 0
 var _tex_cache: Dictionary = {}
+var _ground_mat: ShaderMaterial
+var _pond_mat: ShaderMaterial
+var _road_mat: StandardMaterial3D
+var _elapsed := 0.0
 var _entered_toast_shown := false
 
 
 func setup(p_host) -> void:
 	host = p_host
+	_ground_mat = ShaderMaterial.new()
+	_ground_mat.shader = FrontierGroundShader
+	_pond_mat = ShaderMaterial.new()
+	_pond_mat.shader = FrontierPondShader
+	_road_mat = StandardMaterial3D.new()
+	_road_mat.albedo_color = Color(0.19, 0.17, 0.19)
+	_road_mat.roughness = 0.94
 	chunks_root = Node3D.new()
 	chunks_root.name = "FrontierChunks"
 	add_child(chunks_root)
@@ -141,9 +155,12 @@ func clear_all_chunks() -> void:
 func apply_world() -> void:
 	clear_all_chunks()
 	_entered_toast_shown = host.state.frontier.world_seed > 0
+	var surface_vis: bool = on_home() and not host.state.cave.in_cave
 	if gate_root:
-		gate_root.visible = on_home()
-	if on_home() and host.player:
+		gate_root.visible = surface_vis
+	if chunks_root:
+		chunks_root.visible = surface_vis
+	if surface_vis and host.player:
 		ensure_floor_for(host.player.global_position)
 
 
@@ -155,13 +172,19 @@ func _near_frontier_perimeter(pt: Vector3) -> bool:
 	return FrontierState.is_in_frontier(pt) or pt.x >= 22.0 or pt.z >= 17.5 or pt.z <= -22.0 or pt.x <= -18.0
 
 
-func tick(_delta: float) -> void:
+func tick(delta: float) -> void:
+	_elapsed += delta
 	var home := on_home()
+	var in_cave: bool = home and host.state.cave.in_cave
 	if gate_root:
-		gate_root.visible = home
+		gate_root.visible = home and not in_cave
+	if chunks_root:
+		chunks_root.visible = home and not in_cave
 	if not home:
 		if not resident.is_empty():
 			clear_all_chunks()
+		return
+	if in_cave:
 		return
 
 	var p: Vector3 = host.player.global_position
@@ -233,9 +256,10 @@ func tick(_delta: float) -> void:
 		resident.erase(k)
 		unloads += 1
 
-	# Sync depleted/regenerated node visuals in resident chunks
+	# Sync depleted/regenerated node visuals & tick chunk-owned wildlife in resident chunks
 	for k in resident:
 		_sync_chunk_nodes(resident[k])
+		_tick_chunk_wildlife(resident[k], delta, p)
 
 
 func _add_edge_cliff(parent: Node3D, cliff_name: String, pos: Vector3, sz: Vector3) -> void:
@@ -278,14 +302,11 @@ func _load_chunk(cx: int, cz: int) -> void:
 	var center := rect.get_center()
 	var biome := String(spec.biome)
 
-	# 1. Seamless floor mesh + collider for every walkable sub-rect (0.08m overlap eliminates all seam & 4-chunk corner cracks!)
+	# 1. Seamless world-XZ ground mesh + collider for every walkable sub-rect (zero seam cracks & seamless material!)
 	var floor_body := StaticBody3D.new()
 	floor_body.name = "Floor"
 	floor_body.collision_layer = 1
 	floor_body.add_to_group("frontier_floor")
-	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = BIOME_COLORS.get(biome, Color(0.11, 0.16, 0.21))
-	fmat.roughness = 0.92
 	for r_idx in range(floor_rects.size()):
 		var fr: Rect2 = floor_rects[r_idx]
 		var fcenter := fr.get_center()
@@ -303,7 +324,7 @@ func _load_chunk(cx: int, cz: int) -> void:
 		qm.size = Vector3(fr.size.x + 0.08, 0.04, fr.size.y + 0.08)
 		fm.mesh = qm
 		fm.position = Vector3(fcenter.x, -0.02, fcenter.y)
-		fm.material_override = fmat
+		fm.material_override = _ground_mat
 		floor_body.add_child(fm)
 	root.add_child(floor_body)
 
@@ -317,53 +338,70 @@ func _load_chunk(cx: int, cz: int) -> void:
 	if cz == -FrontierState.MAX_COORD:
 		_add_edge_cliff(root, "WorldEdgeNorth", Vector3(center.x, 1.2, rect.position.y + 0.6), Vector3(FrontierState.CHUNK_SIZE + 0.4, 2.4, 1.4))
 
-	# 2. Main amber trail strip (safe Rover & Explorer path back to Ridge)
+	# 2. Main amber trail strip (continuous across chunks, clear Rover & Explorer corridor)
 	if spec.has_road:
 		var road := MeshInstance3D.new()
-		var rm := BoxMesh.new()
-		rm.size = Vector3(FrontierState.CHUNK_SIZE + 0.06, 0.03, 3.6)
+		var rm := PlaneMesh.new()
+		rm.size = Vector2(FrontierState.CHUNK_SIZE + 0.08, 3.6)
 		road.mesh = rm
-		road.position = Vector3(center.x, 0.01, 5.0)
-		var rmat := StandardMaterial3D.new()
-		rmat.albedo_color = Color(0.22, 0.19, 0.18)
-		rmat.roughness = 0.9
-		road.material_override = rmat
+		road.position = Vector3(center.x, 0.012, 5.0)
+		road.material_override = _road_mat
 		root.add_child(road)
 
-	# 3. Bioluminescent Wetlands water pool (visual shoreline matches exact water_rect SWIM trigger!)
+	# 3. Organic curved-shoreline Bioluminescent Wetlands pond (EXACT shader match to FrontierState.pond_radial!)
 	var wr: Rect2 = spec.water_rect
 	if wr.size.x > 0.0:
 		var pool := MeshInstance3D.new()
-		var pm := BoxMesh.new()
-		pm.size = Vector3(wr.size.x, 0.05, wr.size.y)
+		pool.name = "CurvedPond"
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(wr.size.x, wr.size.y)
 		pool.mesh = pm
-		pool.position = Vector3(wr.get_center().x, 0.02, wr.get_center().y)
-		var pmat := StandardMaterial3D.new()
-		pmat.albedo_color = Color(0.12, 0.62, 0.66, 0.85)
-		pmat.emission_enabled = true
-		pmat.emission = Color(0.14, 0.72, 0.74)
-		pmat.emission_energy_multiplier = 0.55
-		pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		pool.material_override = pmat
+		pool.position = Vector3(wr.get_center().x, 0.025, wr.get_center().y)
+		pool.material_override = _pond_mat
 		root.add_child(pool)
+		var plight := OmniLight3D.new()
+		plight.name = "PondGlow"
+		plight.position = Vector3(wr.get_center().x, 1.1, wr.get_center().y)
+		plight.light_color = Color(0.26, 0.90, 0.84)
+		plight.omni_range = 6.0
+		plight.light_energy = 0.85
+		root.add_child(plight)
 
-	# 4. Scenic biome props (existing Semi-Pixel HD-2D sprites)
+	# 4. Rich biome-distinct props, shoreline rocks, reeds, floating lilies & landmarks
 	for pr in spec.props:
 		var pkind := String(pr.kind)
 		var ppos: Vector3 = pr.position
 		var fname := "tree_crescent_a.png"
 		var gname := "tree_crescent_a_glow.png"
-		var psize := 0.022
-		var py := 1.4
+		var psize := 0.021
+		var py := 1.35
 		match pkind:
 			"trail_lamp":
 				fname = "marker_lamp.png"; gname = "marker_lamp_glow.png"; psize = 0.016; py = 0.75
+			"giant_tree":
+				fname = "tree_giant_a.png"; gname = "tree_giant_a_glow.png"; psize = 0.024; py = 1.65
 			"root_arch":
-				fname = "tree_crescent_b.png"; gname = "tree_crescent_b_glow.png"; psize = 0.026; py = 1.65
+				fname = "tree_crescent_b.png"; gname = "tree_crescent_b_glow.png"; psize = 0.024; py = 1.55
+			"flora_cups":
+				fname = "plant_cups.png"; gname = "plant_cups_glow.png"; psize = 0.013; py = 0.45
+			"flora_fibers":
+				fname = "plant_fibers.png"; gname = "plant_fibers_glow.png"; psize = 0.014; py = 0.48
+			"flora_fins":
+				fname = "plant_fins.png"; gname = "plant_fins_glow.png"; psize = 0.014; py = 0.50
 			"reed":
-				fname = "wetland_reed_glow.png"; gname = "wetland_reed_glow_glow.png"; psize = 0.017; py = 0.75
+				fname = "wetland_reed_glow.png"; gname = "wetland_reed_glow_glow.png"; psize = 0.016; py = 0.68
+			"pond_lily":
+				fname = "pond_lily_glow.png"; gname = "pond_lily_glow_glow.png"; psize = 0.012; py = 0.09
+			"shore_rock":
+				fname = "rock_basalt_low.png"; gname = ""; psize = 0.013; py = 0.36
+			"rock_low":
+				fname = "rock_basalt_low.png"; gname = ""; psize = 0.014; py = 0.40
+			"spring_landmark":
+				fname = "spring_stones.png"; gname = "spring_stones_glow.png"; psize = 0.017; py = 0.60
 			"crystal_spire":
-				fname = "crystal_spire_giant.png"; gname = "crystal_spire_giant_glow.png"; psize = 0.021; py = 1.25
+				fname = "crystal_spire_giant.png"; gname = "crystal_spire_giant_glow.png"; psize = 0.020; py = 1.20
+			"spore_crystal":
+				fname = "spore_crystal.png"; gname = "spore_crystal_glow.png"; psize = 0.015; py = 0.62
 			"rock_outcrop":
 				fname = "rock_basalt_tall.png"; gname = ""; psize = 0.018; py = 0.85
 		var spr := Sprite3D.new()
@@ -381,6 +419,13 @@ func _load_chunk(cx: int, cz: int) -> void:
 			gl.position = ppos + Vector3(0.0, py, 0.02)
 			gl.shaded = false
 			root.add_child(gl)
+		if pkind == "trail_lamp":
+			var tl := OmniLight3D.new()
+			tl.position = ppos + Vector3(0.0, 1.15, 0.0)
+			tl.light_color = Color(1.0, 0.72, 0.30)
+			tl.omni_range = 4.6
+			tl.light_energy = 0.85
+			root.add_child(tl)
 
 	# 5. Deterministic Resource Nodes (permanent IDs, never inside colliders!)
 	var node_vis := {}
@@ -424,10 +469,163 @@ func _load_chunk(cx: int, cz: int) -> void:
 		nroot.add_child(it)
 		node_vis[nid] = {"spr": nspr, "glow": ngl, "it": it, "max_charges": int(nd.max_charges)}
 
-	var rec := {"root": root, "spec": spec, "node_vis": node_vis}
+	# 6. Chunk-owned bounded Frontier Wildlife (strictly capped, freed on chunk unload -> zero duplication!)
+	var creatures: Array[Dictionary] = []
+	var cur_total := active_wildlife_count()
+	for wspec in spec.get("wildlife", []):
+		if cur_total >= MAX_WILDLIFE_TOTAL:
+			break
+		var c_rec := _spawn_wildlife(root, wspec)
+		creatures.append(c_rec)
+		cur_total += 1
+
+	var rec := {"root": root, "spec": spec, "node_vis": node_vis, "creatures": creatures}
 	resident[k] = rec
 	loads += 1
 	_sync_chunk_nodes(rec)
+
+
+func _spawn_wildlife(parent: Node3D, wspec: Dictionary) -> Dictionary:
+	var species := String(wspec.species)
+	var home_pos: Vector3 = wspec.home
+	var cnode := Node3D.new()
+	cnode.name = String(wspec.id)
+	cnode.position = home_pos
+	parent.add_child(cnode)
+
+	var calm_tex := _tex("wetland_moth.png")
+	var calm_glow := _tex("wetland_moth_glow.png")
+	var alert_tex := calm_tex
+	var alert_glow := calm_glow
+	var px_size := 0.011
+	var py := 0.55
+	match species:
+		"moss_shellback":
+			calm_tex = _tex("uw_shellback.png")
+			calm_glow = _tex("uw_shellback_glow.png")
+			alert_tex = _tex("uw_shellback_tuck.png")
+			alert_glow = _tex("uw_shellback_tuck_glow.png")
+			px_size = 0.013
+			py = 0.42
+		"shard_strider":
+			calm_tex = _tex("crystal_guardian_calm.png")
+			calm_glow = _tex("crystal_guardian_calm_glow.png")
+			alert_tex = _tex("crystal_guardian_warn.png")
+			alert_glow = _tex("crystal_guardian_warn_glow.png")
+			px_size = 0.014
+			py = 0.72
+
+	var spr := Sprite3D.new()
+	spr.texture = calm_tex
+	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	spr.pixel_size = px_size
+	spr.position = Vector3(0.0, py, 0.0)
+	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	cnode.add_child(spr)
+	var gl := Sprite3D.new()
+	gl.texture = calm_glow
+	gl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	gl.pixel_size = px_size
+	gl.position = Vector3(0.0, py, 0.02)
+	gl.shaded = false
+	cnode.add_child(gl)
+
+	return {
+		"id": String(wspec.id),
+		"species": species,
+		"node": cnode,
+		"spr": spr,
+		"glow": gl,
+		"calm_tex": calm_tex,
+		"calm_glow": calm_glow,
+		"alert_tex": alert_tex,
+		"alert_glow": alert_glow,
+		"home": home_pos,
+		"anchor": Vector3(wspec.anchor),
+		"phase": float(String(wspec.id).hash() % 31) * 0.2,
+		"state": "foraging",
+	}
+
+
+func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) -> void:
+	var rect: Rect2 = rec.spec.rect
+	var inner := rect.grow(-1.2)
+	for c: Dictionary in rec.get("creatures", []):
+		var node: Node3D = c.node
+		if not is_instance_valid(node):
+			continue
+		var sp := String(c.species)
+		var pos := node.position
+		var dist_p := Vector2(pos.x - player_pos.x, pos.z - player_pos.z).length()
+		var spr: Sprite3D = c.spr
+		var gl: Sprite3D = c.glow
+		var flee_r := 2.8 if sp == "wetland_moth" else (3.3 if sp == "moss_shellback" else 3.6)
+
+		if dist_p < flee_r:
+			c.state = "fleeing" if sp == "wetland_moth" else ("retreating" if sp == "moss_shellback" else "alert_retreat")
+			if spr.texture != c.alert_tex and c.alert_tex != null:
+				spr.texture = c.alert_tex
+			if gl.texture != c.alert_glow and c.alert_glow != null:
+				gl.texture = c.alert_glow
+			var away := Vector2(pos.x - player_pos.x, pos.z - player_pos.z)
+			if away.length_squared() < 0.01:
+				away = Vector2(1.0, 0.0)
+			away = away.normalized()
+			var spd := 3.2 if sp == "wetland_moth" else 2.2
+			pos.x = clampf(pos.x + away.x * spd * delta, inner.position.x, inner.end.x)
+			pos.z = clampf(pos.z + away.y * spd * delta, inner.position.y, inner.end.y)
+			if sp == "wetland_moth":
+				pos.y = 0.85 + 0.14 * sin(_elapsed * 7.0 + float(c.phase))
+			spr.flip_h = away.x < 0.0
+			gl.flip_h = spr.flip_h
+		else:
+			if spr.texture != c.calm_tex and c.calm_tex != null:
+				spr.texture = c.calm_tex
+			if gl.texture != c.calm_glow and c.calm_glow != null:
+				gl.texture = c.calm_glow
+			var target: Vector3 = c.home
+			if sp == "wetland_moth":
+				c.state = "flocking"
+				var ang := _elapsed * 1.15 + float(c.phase)
+				target = Vector3(c.anchor.x + cos(ang) * 1.4, 0.62 + 0.12 * sin(_elapsed * 3.5 + float(c.phase)), c.anchor.z + sin(ang) * 0.9)
+			elif sp == "moss_shellback":
+				c.state = "foraging"
+				var t := 0.5 + 0.5 * sin(_elapsed * 0.45 + float(c.phase))
+				target = (c.home as Vector3).lerp(c.anchor as Vector3, t)
+			else:
+				c.state = "patrolling"
+				var ang2 := _elapsed * 0.55 + float(c.phase)
+				target = Vector3(c.home.x + cos(ang2) * 1.8, 0.0, c.home.z + sin(ang2) * 1.4)
+			var step_v := target - pos
+			var move_spd := 1.8 if sp == "wetland_moth" else 1.05
+			if step_v.length() > 0.05:
+				var mv := step_v.normalized() * minf(step_v.length(), move_spd * delta)
+				pos += mv
+				spr.flip_h = mv.x < 0.0
+				gl.flip_h = spr.flip_h
+		node.position = pos
+
+
+func active_wildlife_count() -> int:
+	var n := 0
+	for k in resident:
+		n += (resident[k].get("creatures", []) as Array).size()
+	return n
+
+
+func wildlife_summary() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for k in resident:
+		for c: Dictionary in resident[k].get("creatures", []):
+			var node: Node3D = c.node
+			if is_instance_valid(node):
+				out.append({
+					"id": String(c.id),
+					"species": String(c.species),
+					"state": String(c.state),
+					"pos": [snappedf(node.position.x, 0.05), snappedf(node.position.y, 0.05), snappedf(node.position.z, 0.05)],
+				})
+	return out
 
 
 func _sync_chunk_nodes(rec: Dictionary) -> void:
@@ -487,4 +685,6 @@ func debug() -> Dictionary:
 		"discovered_count": host.state.frontier.discovered.size(),
 		"loads": loads,
 		"unloads": unloads,
+		"wildlife_count": active_wildlife_count(),
+		"wildlife": wildlife_summary(),
 	}

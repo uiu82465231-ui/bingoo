@@ -68,6 +68,7 @@ var phase2b: Phase2BController
 var guardian_ctl: GuardianController
 var outpost_ctl: OutpostController
 var frontier_ctl: FrontierController
+var cave_ctl: CaveController
 var build_sha := "local"
 var build_short_sha := "local"
 ## Phase 3 forest route (river glade, swim/climb, supplies): ForestRouteController.
@@ -170,7 +171,16 @@ func _ready() -> void:
 	frontier_ctl.name = "FrontierCtl"
 	add_child(frontier_ctl)
 	frontier_ctl.setup(self)
-	player.frontier_water_check = func(wp: Vector3) -> bool: return state.planet_id == Phase2BState.HOME and state.frontier.water_at(wp)
+	cave_ctl = CaveController.new()
+	cave_ctl.name = "CaveCtl"
+	add_child(cave_ctl)
+	cave_ctl.setup(self)
+	player.frontier_water_check = func(wp: Vector3) -> bool:
+		if state.planet_id != Phase2BState.HOME:
+			return false
+		if state.cave.in_cave:
+			return state.cave.water_at(wp)
+		return state.frontier.water_at(wp)
 	_load_build_info()
 	if load_save_on_start and saver.has_save():
 		_boot_load_pending = true
@@ -248,7 +258,10 @@ func load_game(at_boot := false) -> SaveService.Status:
 	if load_status == SaveService.Status.OK:
 		# The checkpoint is checked against the zone of the saved planet.
 		phase2b.set_zone(fresh.planet_id)
-		if frontier_ctl and fresh.planet_id == Phase2BState.HOME and fresh.frontier.world_seed > 0:
+		if cave_ctl and fresh.planet_id == Phase2BState.HOME and fresh.cave.in_cave:
+			state.cave = fresh.cave
+			cave_ctl.apply_world()
+		elif frontier_ctl and fresh.planet_id == Phase2BState.HOME and fresh.frontier.world_seed > 0:
 			if FrontierState.is_in_frontier(fresh.checkpoint_position):
 				var fc := FrontierState.world_to_chunk(fresh.checkpoint_position)
 				if fresh.frontier.discovered.has(FrontierState.chunk_key(fc.x, fc.y)):
@@ -259,8 +272,8 @@ func load_game(at_boot := false) -> SaveService.Status:
 				if fresh.frontier.discovered.has(FrontierState.chunk_key(rfc.x, rfc.y)):
 					state.frontier = fresh.frontier
 					frontier_ctl.ensure_floor_for(fresh.rover.position)
-		var recovered := not _supported_checkpoint(fresh.checkpoint_position) \
-			or (fresh.planet_id == Phase2BState.HOME and forest_route.unsafe_checkpoint(fresh.checkpoint_position))
+		var recovered := not _supported_checkpoint(fresh.checkpoint_position, fresh.cave.in_cave) \
+			or (fresh.planet_id == Phase2BState.HOME and not fresh.cave.in_cave and forest_route.unsafe_checkpoint(fresh.checkpoint_position))
 		var route_safe = forest_route.safe_point_for(fresh.checkpoint_position) if recovered and fresh.planet_id == Phase2BState.HOME else null
 		if route_safe == null and recovered and fresh.planet_id == Phase2BState.HOME:
 			# On the survey ramp (streamed) or off the ridge: nearest survey safe point.
@@ -274,6 +287,7 @@ func load_game(at_boot := false) -> SaveService.Status:
 		elif recovered:
 			fresh.checkpoint_position = spawn.global_position
 			fresh.location = "ship"
+			fresh.cave.exit()
 		_conflict_action = ""
 		state = fresh
 		save_locked = false
@@ -323,16 +337,20 @@ func stream_distance(area: Rect2) -> float:
 	return d
 
 
-func _supported_checkpoint(point: Vector3) -> bool:
+func _supported_checkpoint(point: Vector3, underground := false) -> bool:
 	# ZERO is the original SaveV1 start-of-game sentinel.
 	if point == Vector3.ZERO:
 		return true
-	# The rover never counts as floor (it may still stand where it was before a load).
-	var query := PhysicsRayQueryParameters3D.create(Vector3(point.x, 6, point.z),
-		Vector3(point.x, -1, point.z), ShotResolver.LAYER_WORLD, [rover_ctl.body.get_rid()] if rover_ctl else [])
+	# Layer-separated raycast around point.y so underground caves (y=-40) never mix with surface (y=0)!
+	var ray_from := Vector3(point.x, point.y + 4.0, point.z) if underground else Vector3(point.x, 6.0, point.z)
+	var ray_to := Vector3(point.x, point.y - 1.5, point.z) if underground else Vector3(point.x, -1.0, point.z)
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to,
+		ShotResolver.LAYER_WORLD, [rover_ctl.body.get_rid()] if rover_ctl else [])
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return false
+	if underground:
+		return cave_ctl != null and cave_ctl.is_supported_floor(hit.collider) and absf(hit.position.y - point.y) <= 0.20
 	var ok_col: bool = hit.collider in [$Level/Ground, $Level/Ship/Deck, $Level/Ship/Ramp, $Level/ForestRoute/Cliff,
 		$Level/ForestRoute/Survey/Ridge, $Level/ForestRoute/Quarry/Floor] \
 		or (frontier_ctl != null and frontier_ctl.is_supported_floor(hit.collider))
@@ -373,6 +391,8 @@ func _apply_world() -> void:
 		outpost_ctl.sync_all()
 	if frontier_ctl:
 		frontier_ctl.apply_world()
+	if cave_ctl:
+		cave_ctl.apply_world()
 	_last_hp = player.hp
 	last_safe_position = pos
 	player.set_flashlight(state.flashlight_on)
@@ -431,30 +451,35 @@ func _physics_process(delta: float) -> void:
 	rover_ctl.tick(delta)
 	drone_ctl.tick(delta)
 	var ppos := player.global_position
-	_tick_underwater(ppos)
+	var underground := state.planet_id == Phase2BState.HOME and state.cave.in_cave
+	if not underground:
+		_tick_underwater(ppos)
 	var trip_was_active: bool = state.trip.active
-	state.set_location("ship" if interior.on_ship(ppos) else "planet")
+	state.set_location("ship" if (not underground and interior.on_ship(ppos)) else "planet")
 	if not trip_was_active and state.trip.active:
 		var job := state.pet_role()
 		hud.show_toast("Trip %d started · Lumen: %s" % [state.trips.size() + 1,
 			"no job (resting on ship)" if job == "none" else job.to_upper()], 2.5)
-	for z in _route_zones:
-		if state.planet_id == Phase2BState.HOME and _in_box(z, ppos):
-			state.note_route(String(z.get_meta("route")))
-	interior.update_roof(ppos)
-
-	_tick_thorns(delta)
-	_tick_gate(delta)
+	if not underground:
+		for z in _route_zones:
+			if state.planet_id == Phase2BState.HOME and _in_box(z, ppos):
+				state.note_route(String(z.get_meta("route")))
+		interior.update_roof(ppos)
+		_tick_thorns(delta)
+		_tick_gate(delta)
 	_tick_mining(delta)
 	_tick_recover(delta)
 	phase2a.tick(delta, ev)
 	phase2b.tick(delta)
-	forest_route.tick(delta)
-	survey_route.tick(delta)
-	if guardian_ctl:
-		guardian_ctl.tick(delta)
+	if not underground:
+		forest_route.tick(delta)
+		survey_route.tick(delta)
+		if guardian_ctl:
+			guardian_ctl.tick(delta)
 	if frontier_ctl:
 		frontier_ctl.tick(delta)
+	if cave_ctl:
+		cave_ctl.tick(delta)
 	if outpost_ctl:
 		player.build_mode_active = outpost_ctl.build_mode
 		outpost_ctl.tick(delta)
@@ -895,7 +920,7 @@ func _update_interaction() -> void:
 	var best_d := INF
 	for n in get_tree().get_nodes_in_group("interactables"):
 		var it := n as Interactable
-		if it == null or not it.can_use_from(player.global_position, player.aim_dir):
+		if it == null or absf(it.global_position.y - player.global_position.y) > 4.0 or not it.can_use_from(player.global_position, player.aim_dir):
 			continue
 		if it.kind == "gate_lever" and player.global_position.z > gate.global_position.z - 0.3:
 			continue
@@ -952,6 +977,10 @@ func _prompt_text() -> String:
 		var f_prompt := frontier_ctl.prompt_for(interact_target)
 		if f_prompt != "":
 			return f_prompt
+	if cave_ctl:
+		var c_prompt := cave_ctl.prompt_for(interact_target)
+		if c_prompt != "":
+			return c_prompt
 	match interact_target.kind:
 		"station":
 			var s := state.station
@@ -1042,6 +1071,8 @@ func interact() -> void:
 	if outpost_ctl and outpost_ctl.interact(it):
 		return
 	if frontier_ctl and frontier_ctl.interact(it):
+		return
+	if cave_ctl and cave_ctl.interact(it):
 		return
 	match it.kind:
 		"ore":
@@ -1276,6 +1307,7 @@ func debug_state() -> Dictionary:
 		"outpost_ui": outpost_ctl.debug() if outpost_ctl else {},
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
+		"cave": cave_ctl.debug() if cave_ctl else {},
 		"build_sha": build_sha,
 		"build_short_sha": build_short_sha,
 		"needs": {"food": snappedf(state.route.hunger, 0.1), "water": snappedf(state.route.thirst, 0.1)},

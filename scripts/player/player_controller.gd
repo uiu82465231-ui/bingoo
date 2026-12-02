@@ -66,6 +66,7 @@ var spawn_transform: Transform3D
 ## Gameplay locks used by 1B activities (mining, down, revive). While locked
 ## the explorer does not move, dash or shoot; aim still updates.
 var movement_locked := false
+var layer_base_y := 0.0
 ## Multiplier on walk speed (1B thorns slow the explorer).
 var speed_scale := 1.0
 
@@ -285,8 +286,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = _wish.z * speed * speed_scale
 
 	if swimming:
-		# Hold the explorer at the surface: feet level with the banks.
-		velocity.y = clampf((float_y - global_position.y) * 9.0, -2.0, 3.0)
+		# Hold the explorer at the layer's water surface: feet level with the banks.
+		velocity.y = clampf(((layer_base_y + float_y) - global_position.y) * 9.0, -2.0, 3.0)
 	elif is_on_floor():
 		velocity.y = minf(velocity.y, 0.0)
 	else:
@@ -294,7 +295,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	if global_position.y < kill_height:
+	if global_position.y < layer_base_y + kill_height:
 		push_warning("Player fell below kill height at %s; respawning." % global_position)
 		respawn()
 		return

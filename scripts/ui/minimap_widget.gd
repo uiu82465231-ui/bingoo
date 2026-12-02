@@ -112,7 +112,8 @@ func _clamp_to_edge(pt: Vector2, frame: Rect2, inset := 5.0) -> Vector2:
 
 func _resolve_zone(p: Vector2) -> String:
 	if layer_name != "":
-		return "[%s] Depth Layer" % layer_name
+		var ex_dist := int(round((cave_exit_xz - p).length())) if cave_exit_xz is Vector2 else 0
+		return "[%s] Cavern · Exit %dm" % [layer_name, ex_dist]
 	if FrontierState.is_in_frontier(Vector3(p.x, 0.0, p.y)):
 		var fc := FrontierState.world_to_chunk(Vector3(p.x, 0.0, p.y))
 		var dist_m := int(round((HOME_GATE_XZ - p).length()))
@@ -231,13 +232,26 @@ func _draw() -> void:
 			if frame.has_point(opp):
 				draw_rect(Rect2(opp - Vector2(3.0, 3.0), Vector2(6.0, 6.0)), Color(0.42, 0.98, 0.82), false, 1.5)
 	elif on_forest and layer_name != "":
-		# Underground / Cave layer minimap view
+		# Underground / Cave layer minimap view: chamber, mineral pool, veins & glowing Surface Exit
+		_draw_clipped_rect(CaveState.CHAMBER_RECT, frame, Color(0.16, 0.11, 0.28, 0.78))
+		_draw_clipped_rect(CaveState.CAVE_POOL_RECT, frame, Color(0.18, 0.48, 0.76, 0.85))
 		_draw_world_grid(frame)
+		for vdef: Dictionary in CaveState.VEINS:
+			var vp := _to_px(Vector2((vdef.position as Vector3).x, (vdef.position as Vector3).z))
+			if frame.has_point(vp):
+				var vcol := Color(0.80, 0.48, 1.0) if String(vdef.item_id) == "ore_violet" else (Color(1.0, 0.80, 0.34) if String(vdef.item_id) == "ancient_alloy" else Color(0.35, 0.94, 1.0))
+				draw_circle(vp, 2.8, vcol)
 		if cave_exit_xz is Vector2:
 			var ex_px := _to_px(cave_exit_xz)
 			var ex_draw := ex_px if frame.has_point(ex_px) else _clamp_to_edge(ex_px, frame, 7.0)
 			draw_circle(ex_draw, 3.6, Color(0.42, 0.98, 0.82))
 			draw_arc(ex_draw, 5.4, 0.0, TAU, 12, Color(1.0, 0.88, 0.45, 0.85), 1.2)
+			var to_ex := (cave_exit_xz as Vector2) - Vector2(player_pos.x, player_pos.z)
+			if to_ex.length() > 3.0:
+				var edir := to_ex.normalized()
+				var etip := ep + edir * 13.0
+				draw_line(ep + edir * 4.5, etip, Color(0.42, 0.98, 0.82, 0.92), 1.7)
+				_draw_arrow_head(etip, edir, Color(0.55, 1.0, 0.88, 0.95), 4.8)
 	else:
 		_draw_world_grid(frame)
 

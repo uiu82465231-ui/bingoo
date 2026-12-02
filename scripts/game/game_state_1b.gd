@@ -70,6 +70,8 @@ var guardians: GuardianState
 var outpost: OutpostState
 ## Phase 4I seeded frontier world generation & delta persistence: SaveV3 "frontier".
 var frontier: FrontierState
+## Underground cavern layer state & vein persistence: SaveV3 "cave".
+var cave: CaveState
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -89,6 +91,7 @@ func reset_new_game() -> void:
 	guardians = GuardianState.new(db)
 	outpost = OutpostState.new(db)
 	frontier = FrontierState.new(db)
+	cave = CaveState.new(db)
 	outpost.frontier = frontier
 	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
@@ -413,6 +416,10 @@ func mine_hit(node_id: String) -> String:
 ## "ember": ""|"pod"|"recovered"|"dead"} (Phase 2A Emberling outcome).
 func die(drop_position: Vector3, pet_position: Vector3, clone_bay: Vector3, ember_position := Vector3.ZERO) -> Dictionary:
 	deaths += 1
+	if cave != null and cave.in_cave:
+		var surf_ret := cave.exit()
+		drop_position = surf_ret
+		pet_position = surf_ret
 	var result := {"beacon": "none", "kept_items": [], "pod": false, "ember": ""}
 	result.ember = p2.on_player_died(ember_position if ember_position != Vector3.ZERO else pet_position)
 	if not bag.is_empty():
@@ -760,6 +767,11 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 			errs.append("frontier block requires SaveV3")
 		else:
 			errs.append_array(s.frontier.load_dict(d.frontier))
+	if d.has("cave"):
+		if save_version != 3:
+			errs.append("cave block requires SaveV3")
+		else:
+			errs.append_array(s.cave.load_dict(d.cave))
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -774,7 +786,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self

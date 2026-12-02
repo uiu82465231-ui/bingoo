@@ -160,13 +160,11 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 				zone_name = "Seeded Frontier (%d,%d)" % [fc.x, fc.y]
 		if not inside:
 			return {"ok": false, "reason": "Outside buildable outpost ground"}
-	# Check rotated footprint against any Frontier chunk water pools across seams (SAT)
+	# Check rotated footprint against curved Frontier pond shorelines across seams (exact pond_radial)
 	if frontier != null and not frontier_chunks.is_empty():
 		for k in frontier_chunks:
 			var fc: Vector2i = frontier_chunks[k]
-			var spec := frontier.generate_chunk_spec(fc.x, fc.y)
-			var wr: Rect2 = spec.water_rect
-			if wr.size.x > 0.0 and _polys_overlap(corners, _rect_corners(wr)):
+			if frontier.water_blocks_footprint(corners, Vector2(pos.x, pos.z), fc.x, fc.y):
 				return {"ok": false, "reason": "Cannot build on Frontier wetland water"}
 	# Check rotated footprint against all protected keep-out zones (SAT)
 	for kz in defs.get("keepout_zones", []):

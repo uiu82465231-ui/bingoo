@@ -79,6 +79,9 @@ jobs:
       - name: Run Floor Seam & Scrolling Minimap QA
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_frontier_floor_minimap_qa.gd
 
+      - name: Run Frontier Wildlife & Playable Cave QA
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_frontier_wildlife_cave_qa.gd
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web
@@ -113,6 +116,7 @@ jobs:
           node tests/web/save_qa_1b.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
           node tests/web/web_playthrough_4i.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
           node tests/web/web_hotfix_floor_minimap.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
+          node tests/web/web_playthrough_cave_frontier.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
 
       - name: Deploy verified Web build to GitHub Pages (gh-pages)
         uses: peaceiris/actions-gh-pages@v4
