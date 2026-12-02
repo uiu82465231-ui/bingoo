@@ -177,8 +177,9 @@ async function fly() {
 }
 // Mine `times` ore from a node: press E again (max 3 tries per ore) until
 // the bag count really goes up, so a swing lost to CPU load is retried.
-async function mine(id, stand, times) {
-  await walk([stand], `to ${id}`);
+async function mine(id, stand, times, startAt = null) {
+  // startAt: walk there instead (QA of the step-back below: OFFSTAND=1).
+  await walk([startAt ?? stand], `to ${id}`);
   for (let i = 0; i < times; i++) {
     const before = (await S()).bag.reduce((a, s) => a + s.count, 0);
     for (let tries = 0; tries < 3; tries++) {
@@ -187,6 +188,7 @@ async function mine(id, stand, times) {
       // At ~1 FPS the explorer can coast past the 0.45 m walk stop and end
       // just outside the 1.8 m mining range (no prompt): step back in first.
       if (!at.prompt.includes('Mine')) {
+        log(`mine ${id}: no mine prompt at ${at.pos.map((v) => v.toFixed(2))} (prompt "${at.prompt}"), stepping back to ${stand}`);
         await walk([stand], `back to ${id}`);
         await aim(id);
         at = await S();
@@ -209,7 +211,9 @@ if (route === 'A') {
   s = await S();
   check(s.camp.standing === 'NEUTRAL' && !s.camp.gate_open && s.p2b.planet === 'forest_planet', 'new game: camp NEUTRAL, gate closed', JSON.stringify(s.camp));
   await walk(SHIP_OUT, 'out');
-  await mine('cyan_landing_a', [-5.6, 9.8], 1);
+  // OFFSTAND=1 starts 2.2 m from the ore (outside the 1.8 m range, no
+  // prompt) so the log proves mine() steps back in before pressing E.
+  await mine('cyan_landing_a', [-5.6, 9.8], 1, process.env.OFFSTAND === '1' ? [-5.6, 10.8] : null);
   await mine('cyan_landing_b', [6.4, 10.4], 2);
   s = await S();
   check(count(s.bag, 'ore_cyan') === 3, 'mined 3 cyan ore', JSON.stringify(s.bag));
