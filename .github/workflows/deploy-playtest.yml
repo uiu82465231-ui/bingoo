@@ -102,48 +102,77 @@ jobs:
           npm --prefix /tmp/pw install --no-save playwright
           /tmp/pw/node_modules/.bin/playwright install chromium --with-deps
 
-      - name: Web QA — boot & SaveV3 integrity
+      - name: Web QA — boot
         env:
           NODE_PATH: /tmp/pw/node_modules
         run: |
+          set -o pipefail
           mkdir -p /tmp/web_qa_out
           python3 -m http.server 8780 --bind 127.0.0.1 --directory build/web &
           SRV_PID=$!
           trap "kill $SRV_PID 2>/dev/null || true" EXIT
           sleep 2
           curl -fsS "http://127.0.0.1:8780/build-info.json" | grep -q "${GITHUB_SHA}"
-          node tests/web/web_boot.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
-          node tests/web/save_qa_1b.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out
+          if ! node tests/web/web_boot.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_boot.log; then
+            echo "::error::web_boot failed: $(tail -n 10 /tmp/qa_boot.log | tr '\n' ' ')"
+            exit 1
+          fi
+
+      - name: Web QA — SaveV3 integrity
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          set -o pipefail
+          python3 -m http.server 8784 --bind 127.0.0.1 --directory build/web &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 2
+          if ! node tests/web/save_qa_1b.mjs "http://127.0.0.1:8784/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_save.log; then
+            echo "::error::save_qa_1b failed: $(tail -n 12 /tmp/qa_save.log | tr '\n' ' ')"
+            exit 1
+          fi
 
       - name: Web QA — Phase 4I Seeded Frontier
         env:
           NODE_PATH: /tmp/pw/node_modules
         run: |
+          set -o pipefail
           python3 -m http.server 8781 --bind 127.0.0.1 --directory build/web &
           SRV_PID=$!
           trap "kill $SRV_PID 2>/dev/null || true" EXIT
           sleep 2
-          node tests/web/web_playthrough_4i.mjs "http://127.0.0.1:8781/index.html?noenemy" /tmp/web_qa_out
+          if ! node tests/web/web_playthrough_4i.mjs "http://127.0.0.1:8781/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_4i.log; then
+            echo "::error::web_playthrough_4i failed: $(tail -n 12 /tmp/qa_4i.log | tr '\n' ' ')"
+            exit 1
+          fi
 
       - name: Web QA — Hotfix Floor Seam & Scrolling Minimap
         env:
           NODE_PATH: /tmp/pw/node_modules
         run: |
+          set -o pipefail
           python3 -m http.server 8782 --bind 127.0.0.1 --directory build/web &
           SRV_PID=$!
           trap "kill $SRV_PID 2>/dev/null || true" EXIT
           sleep 2
-          node tests/web/web_hotfix_floor_minimap.mjs "http://127.0.0.1:8782/index.html?noenemy" /tmp/web_qa_out
+          if ! node tests/web/web_hotfix_floor_minimap.mjs "http://127.0.0.1:8782/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_hotfix.log; then
+            echo "::error::web_hotfix_floor_minimap failed: $(tail -n 12 /tmp/qa_hotfix.log | tr '\n' ' ')"
+            exit 1
+          fi
 
       - name: Web QA — Wave 2 Curved Pond, Wildlife & Luminous Cavern
         env:
           NODE_PATH: /tmp/pw/node_modules
         run: |
+          set -o pipefail
           python3 -m http.server 8783 --bind 127.0.0.1 --directory build/web &
           SRV_PID=$!
           trap "kill $SRV_PID 2>/dev/null || true" EXIT
           sleep 2
-          node tests/web/web_playthrough_cave_frontier.mjs "http://127.0.0.1:8783/index.html?noenemy" /tmp/web_qa_out
+          if ! node tests/web/web_playthrough_cave_frontier.mjs "http://127.0.0.1:8783/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_cave.log; then
+            echo "::error::web_playthrough_cave_frontier failed: $(tail -n 12 /tmp/qa_cave.log | tr '\n' ' ')"
+            exit 1
+          fi
 
       - name: Deploy verified Web build to GitHub Pages (gh-pages)
         uses: peaceiris/actions-gh-pages@v4

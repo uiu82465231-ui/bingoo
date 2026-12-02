@@ -38,10 +38,6 @@ var _entered_toast_shown := false
 
 func setup(p_host) -> void:
 	host = p_host
-	_ground_mat = ShaderMaterial.new()
-	_ground_mat.shader = FrontierGroundShader
-	_pond_mat = ShaderMaterial.new()
-	_pond_mat.shader = FrontierPondShader
 	_road_mat = StandardMaterial3D.new()
 	_road_mat.albedo_color = Color(0.19, 0.17, 0.19)
 	_road_mat.roughness = 0.94
@@ -49,6 +45,15 @@ func setup(p_host) -> void:
 	chunks_root.name = "FrontierChunks"
 	add_child(chunks_root)
 	_build_frontier_gate()
+
+
+func _ensure_materials() -> void:
+	if _ground_mat == null:
+		_ground_mat = ShaderMaterial.new()
+		_ground_mat.shader = FrontierGroundShader
+	if _pond_mat == null:
+		_pond_mat = ShaderMaterial.new()
+		_pond_mat.shader = FrontierPondShader
 
 
 func on_home() -> bool:
@@ -290,6 +295,7 @@ func _load_chunk(cx: int, cz: int) -> void:
 	var k := FrontierState.chunk_key(cx, cz)
 	if resident.has(k):
 		return
+	_ensure_materials()
 	var spec: Dictionary = host.state.frontier.generate_chunk_spec(cx, cz)
 	var floor_rects: Array = spec.get("floor_rects", [])
 	if floor_rects.is_empty():

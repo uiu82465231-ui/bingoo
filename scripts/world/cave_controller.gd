@@ -24,8 +24,16 @@ var _elapsed := 0.0
 
 func setup(p_host) -> void:
 	host = p_host
-	_build_surface_mouth()
-	_build_underground_cavern()
+
+
+func _ensure_mouth_built() -> void:
+	if mouth_root == null:
+		_build_surface_mouth()
+
+
+func _ensure_cavern_built() -> void:
+	if cavern_root == null:
+		_build_underground_cavern()
 
 
 func _tex(fname: String) -> Texture2D:
@@ -380,6 +388,10 @@ func apply_world() -> void:
 	var underground := in_cave()
 	if host and host.player:
 		host.player.layer_base_y = CaveState.LAYER_Y if underground else 0.0
+	if underground:
+		_ensure_cavern_built()
+	elif home and host != null and (host.state.frontier.world_seed > 0 or (host.player != null and host.player.global_position.x >= 26.0)):
+		_ensure_mouth_built()
 	if mouth_root:
 		mouth_root.visible = home and not underground
 	if cavern_root:
@@ -410,6 +422,10 @@ func tick(delta: float) -> void:
 	_elapsed += delta
 	var home := on_home()
 	var underground := in_cave()
+	if underground:
+		_ensure_cavern_built()
+	elif home and mouth_root == null and (host.state.frontier.world_seed > 0 or host.player.global_position.x >= 26.0):
+		_ensure_mouth_built()
 	if mouth_root:
 		mouth_root.visible = home and not underground
 	if cavern_root:
