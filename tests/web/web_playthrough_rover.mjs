@@ -19,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+import { makeDriver, inPassage } from './rover_driver.mjs';
 
 const url = process.argv[2] ?? 'http://localhost:8000/index.html?noenemy';
 const outDir = process.argv[3] ?? '.';
@@ -167,54 +168,7 @@ async function saveAndReloadRover(label) {
   return { before, after, saved: JSON.parse(raw) };
 }
 
-// Steer the rover with W/A/D pulses toward each point (A turns left).
-const fps = [];
-// Every stall the drive helper had to back out of (logged even though it recovers).
-const stalls = [];
-const inPassage = (st) => st.zone === 'passage' || (st.x > 8.5 && st.x < 19.5 && st.z > 2.0 && st.z < 7.0);
-async function drive(points, label, timeoutMs = 1800000) {
-  const end = Date.now() + timeoutMs;
-  let lastBody = null, stuckPolls = 0;
-  for (const [x, z] of points) {
-    while (Date.now() < end) {
-      const s = await S();
-      if (!s.rover.driving) { log(`not driving (${label})`); return false; }
-      const [bx, , bz] = s.rover.body;
-      const dx = x - bx, dz = z - bz;
-      if (Math.hypot(dx, dz) < 1.2) break;
-      let diff = Math.atan2(dx, dz) - s.rover.body_yaw;
-      while (diff > Math.PI) diff -= 2 * Math.PI;
-      while (diff < -Math.PI) diff += 2 * Math.PI;
-      const want = new Set();
-      if (diff > 0.12) want.add('KeyA');
-      if (diff < -0.12) want.add('KeyD');
-      if (Math.abs(diff) < 1.2 || s.rover.speed < 1.5) want.add('KeyW');
-      fps.push(s.fps);
-      // Stuck on a corner (no progress while W is held): back up, then go on,
-      // as a player would.
-      if (lastBody && Math.hypot(bx - lastBody[0], bz - lastBody[1]) < 0.03 && want.has('KeyW')) stuckPolls++; else stuckPolls = 0;
-      lastBody = [bx, bz];
-      if (stuckPolls > 12) {
-        log(`drive ${label}: stuck at ${bx},${bz} zone ${s.rover.zone} yaw ${s.rover.body_yaw}, reversing`);
-        stalls.push({ label, x: bx, z: bz, zone: s.rover.zone, yaw: s.rover.body_yaw });
-        await setKeys(new Set(['KeyS', diff > 0 ? 'KeyD' : 'KeyA']));
-        await ticks(1.2);
-        await setKeys(new Set());
-        await ticks(0.3);
-        stuckPolls = 0;
-        continue;
-      }
-      await setKeys(want);
-      await sleep(120);
-    }
-  }
-  await setKeys(new Set());
-  const [x, z] = points[points.length - 1];
-  const s = await S();
-  const ok = Math.hypot(x - s.rover.body[0], z - s.rover.body[2]) < 1.6;
-  if (!ok) log(`drive ${label} ended at ${s.rover.body}`);
-  return ok;
-}
+const { drive, stalls, fps } = makeDriver({ S, setKeys, ticks, log });
 async function stopRover() {
   await page.keyboard.down('ShiftLeft');
   await waitFor((s) => s.rover.speed === 0, 20000, 'rover stopped');
