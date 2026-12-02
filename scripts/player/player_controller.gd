@@ -194,10 +194,8 @@ func _physics_process(delta: float) -> void:
 
 	if _pending_click != null:
 		if not build_mode_active and traverse != "climb" and click_orders and camera and not is_down and not movement_locked and not remote_control and not use_sim_input:
-			var exclude: Array[RID] = [get_rid()]
-			var hit := AimResolver.from_camera(camera, _pending_click, get_world_3d().direct_space_state,
-				exclude, aim_height, global_position.y)
-			click_orders.place_order(hit)
+			var hit := _resolve_click_hit(_pending_click)
+			click_orders.place_order(hit, global_position)
 		_pending_click = null
 	_update_aim()
 
@@ -217,8 +215,6 @@ func _physics_process(delta: float) -> void:
 	var is_diving := traverse == "dive"
 	if swimming:
 		dash.reset()
-		if click_orders:
-			click_orders.cancel()
 
 	var move_input := Vector2.ZERO
 	var want_dash := false
@@ -229,7 +225,9 @@ func _physics_process(delta: float) -> void:
 			want_dash = _sim_dash_request
 			want_shoot = sim_shoot
 		else:
-			move_input = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+			# Main game (click_orders != null): Explorer walks & swims exclusively via RMB (WASD/Arrows disabled).
+			# Legacy 1A greybox test room (click_orders == null) retains direct keyboard movement for 1A regression.
+			move_input = Vector2.ZERO if click_orders != null else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 			want_dash = Input.is_action_just_pressed(&"dash") and not _dash_modifiers_blocked()
 			want_shoot = false if build_mode_active else Input.is_action_pressed(&"shoot")
 	_sim_dash_request = false
@@ -245,20 +243,20 @@ func _physics_process(delta: float) -> void:
 		want_dash = false
 		want_shoot = false
 
-	_wish = MovementMath.camera_relative(move_input, _camera_basis())
-	if click_orders and not use_sim_input and not is_down and not movement_locked and not remote_control and not swimming:
-		if move_input != Vector2.ZERO or want_dash:
-			click_orders.cancel()
+	var move_basis := Basis.from_euler(Vector3(deg_to_rad(-45.0), 0.0, 0.0)) if use_sim_input else _camera_basis()
+	_wish = MovementMath.camera_relative(move_input, move_basis)
+	if click_orders and not use_sim_input and not is_down and not movement_locked and not remote_control:
+		if want_dash:
+			click_orders.clear_move()
 		else:
 			_wish = click_orders.desired_direction(global_position, delta, _aim_hits_click_target)
-			want_shoot = want_shoot or (click_orders.in_attack_range(global_position) and _aim_hits_click_target)
 	if _shoot_needs_release:
 		if want_shoot:
 			want_shoot = false
 		else:
 			_shoot_needs_release = false
 	if is_diving:
-		want_shoot = false
+		# Underwater diving allows waterproof energy pulse firing (LMB vs Neravoss) & sprint swim (Space).
 		var hold_sprint := false
 		if not use_sim_input and not is_down and not movement_locked and not remote_control:
 			hold_sprint = Input.is_action_pressed(&"dash") and not _dash_modifiers_blocked()
@@ -318,10 +316,46 @@ func _physics_process(delta: float) -> void:
 	_update_visual()
 
 
+func _resolve_click_hit(screen_pos: Vector2) -> Dictionary:
+	var exclude: Array[RID] = [get_rid()]
+	var space := get_world_3d().direct_space_state
+	var hit := AimResolver.from_camera(camera, screen_pos, space, exclude, aim_height, global_position.y)
+	if hit.get("kind", "") == "enemy":
+		return hit
+	# Check swimmable water surface plane (River Glade, Wetlands, Frontier curved ponds, Cave pool)
+	# so clicking water targets the surface at layer_base_y + 0.035 instead of RiverBed (y=-1.2) or void!
+	var ray_o := camera.project_ray_origin(screen_pos)
+	var ray_n := camera.project_ray_normal(screen_pos)
+	var water_plane := Plane(Vector3.UP, layer_base_y + 0.035)
+	var wp = water_plane.intersects_ray(ray_o, ray_n)
+	if wp != null:
+		var wp3: Vector3 = wp
+		if not is_nan(water_float_y(wp3)):
+			var blocked_by_wall: bool = bool(hit.get("valid", false)) and String(hit.get("kind", "")) == "wall" \
+				and ray_o.distance_to(hit.surface as Vector3) + 0.25 < ray_o.distance_to(wp3)
+			var high_surface: bool = bool(hit.get("valid", false)) and String(hit.get("kind", "")) == "floor" \
+				and (hit.surface as Vector3).y > wp3.y + 0.25
+			if not blocked_by_wall and not high_surface:
+				return {
+					"valid": true,
+					"kind": "water",
+					"surface": wp3,
+					"point": wp3 + Vector3.UP * aim_height,
+					"normal": Vector3.UP,
+					"collider": null,
+				}
+	return hit
+
+
+func clear_orders() -> void:
+	_drop_orders()
+	_shoot_needs_release = true
+
+
 func _update_aim() -> void:
 	if use_sim_aim:
 		_apply_aim_point(sim_aim_point, sim_aim_point, "sim")
-	elif click_orders and is_instance_valid(click_orders.target) and click_orders.target.hp > 0:
+	elif click_orders and click_orders.has_locked_target():
 		var point := click_orders.aim_target()
 		_apply_aim_point(point, point, "enemy")
 	elif camera and is_inside_tree():
@@ -573,7 +607,7 @@ func _on_dash_started(direction: Vector3) -> void:
 func _layout_beam() -> void:
 	if beam == null or flashlight == null:
 		return
-	var length := minf(flashlight.spot_range, 6.5)
+	var length := minf(flashlight.spot_range, 7.2)
 	var mesh := beam.mesh as CylinderMesh
 	if mesh:
 		mesh.height = length

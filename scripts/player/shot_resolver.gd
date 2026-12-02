@@ -39,21 +39,38 @@ static func resolve(space: PhysicsDirectSpaceState3D, body_center: Vector3, muzz
 		"guard_blocked": false,
 	}
 
-	# Guard: body centre -> muzzle.
-	var guard := PhysicsRayQueryParameters3D.create(body_center, muzzle, mask, exclude)
-	guard.hit_from_inside = false
-	var g := space.intersect_ray(guard)
-	if not g.is_empty():
-		result.hit = true
-		result.guard_blocked = true
-		result.position = g.position
-		result.normal = g.normal
-		result.collider = g.collider
-		result.distance = 0.0
-		result.end = g.position
-		return result
+	# Guard: body centre -> muzzle against world walls only (enemies overlapping muzzle must be hit, not skipped).
+	var wall_mask := mask & ~LAYER_ENEMY
+	if wall_mask != 0:
+		var guard := PhysicsRayQueryParameters3D.create(body_center, muzzle, wall_mask, exclude)
+		guard.hit_from_inside = false
+		var g := space.intersect_ray(guard)
+		if not g.is_empty():
+			result.hit = true
+			result.guard_blocked = true
+			result.position = g.position
+			result.normal = g.normal
+			result.collider = g.collider
+			result.distance = 0.0
+			result.end = g.position
+			return result
+
+	# Point-blank enemy hit check when muzzle is already inside a lunging boss's collider.
+	if (mask & LAYER_ENEMY) != 0:
+		var pb := PhysicsRayQueryParameters3D.create(body_center, muzzle, LAYER_ENEMY, exclude)
+		pb.hit_from_inside = true
+		var pbh := space.intersect_ray(pb)
+		if not pbh.is_empty():
+			result.hit = true
+			result.position = pbh.position
+			result.normal = pbh.normal if pbh.normal.length_squared() > 0.01 else -dir
+			result.collider = pbh.collider
+			result.distance = 0.0
+			result.end = pbh.position
+			return result
 
 	var query := PhysicsRayQueryParameters3D.create(muzzle, muzzle + dir * max_range, mask, exclude)
+	query.hit_from_inside = true
 	var r := space.intersect_ray(query)
 	if not r.is_empty():
 		result.hit = true

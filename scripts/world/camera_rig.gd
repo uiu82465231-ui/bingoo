@@ -12,7 +12,7 @@ extends Node3D
 @export var ortho_size := 16.0
 @export var follow_speed := 7.0
 @export var vertical_follow_speed := 5.0
-## Frame the view slightly north of the player (the arena opens "up" the screen).
+## Frame the view slightly north of the player (overridden in forest_landing.tscn for 3/4 oblique).
 @export var look_offset := Vector3(0.0, 0.6, -4.0)
 
 var target: Node3D
@@ -43,6 +43,8 @@ func apply_projection() -> void:
 ## Jump straight to the target (spawn, reset, teleport). Uses the current
 ## transform, not the interpolated one, which lags one tick after a teleport.
 func snap_to_target() -> void:
+	if camera != null:
+		apply_projection()
 	if target:
 		global_position = target.global_position + look_offset
 

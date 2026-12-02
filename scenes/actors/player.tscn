@@ -19,9 +19,9 @@ cap_bottom = false
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_beam"]
 shader = ExtResource("3_beam")
-shader_parameter/beam_color = Color(1, 0.86, 0.6, 1)
-shader_parameter/intensity = 0.22
-shader_parameter/beam_length = 7.0
+shader_parameter/beam_color = Color(1, 0.80, 0.46, 1)
+shader_parameter/intensity = 0.44
+shader_parameter/beam_length = 7.2
 
 [node name="Player" type="CharacterBody3D" groups=["player"]]
 collision_layer = 2
@@ -41,18 +41,18 @@ shape = SubResource("CapsuleShape3D_body")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -0.55)
 
 [node name="FlashlightSocket" type="Node3D" parent="AimPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, -0.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.80, -0.32)
 
 [node name="Flashlight" type="SpotLight3D" parent="AimPivot/FlashlightSocket"]
-light_color = Color(1, 0.82, 0.56, 1)
-light_energy = 4.5
+light_color = Color(1, 0.78, 0.44, 1)
+light_energy = 5.6
 shadow_enabled = true
 shadow_bias = 0.05
 light_cull_mask = 4294967293
-spot_range = 13.0
-spot_attenuation = 1.0
-spot_angle = 20.0
-spot_angle_attenuation = 0.8
+spot_range = 14.0
+spot_attenuation = 0.9
+spot_angle = 24.0
+spot_angle_attenuation = 0.75
 
 [node name="Beam" type="MeshInstance3D" parent="AimPivot/FlashlightSocket"]
 layers = 2

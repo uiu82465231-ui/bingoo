@@ -83,7 +83,7 @@ func _ready() -> void:
 		sprite.shaded = false
 		sprite.double_sided = true
 		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		sprite.scale = Vector3(1.0, 1.0 / cos(deg_to_rad(45.0)), 1.0)
+		sprite.scale = Vector3(1.0, 1.0 / cos(deg_to_rad(36.0)), 1.0)
 		if _anim4d_loaded:
 			_apply_texture(_anim4d_frame("idle", 0), Vector2.ZERO)
 		else:

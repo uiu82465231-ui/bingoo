@@ -120,7 +120,8 @@ func _build_surface_mouth() -> void:
 	it.name = "EnterCave"
 	it.kind = "cave_enter"
 	it.target_id = CaveState.CAVE_ID
-	it.range_m = 2.6
+	it.range_m = 2.8
+	it.needs_facing = false
 	it.prompt = "[E] Enter Luminous Cavern"
 	it.position = Vector3(0.0, 0.0, 0.65)
 	mouth_root.add_child(it)
@@ -254,7 +255,8 @@ func _build_underground_cavern() -> void:
 	ex_it.name = "ExitCave"
 	ex_it.kind = "cave_exit"
 	ex_it.target_id = CaveState.CAVE_ID
-	ex_it.range_m = 2.6
+	ex_it.range_m = 2.8
+	ex_it.needs_facing = false
 	ex_it.prompt = "[E] Climb out to Surface"
 	exit_node.add_child(ex_it)
 
@@ -482,6 +484,7 @@ func enter_cave() -> bool:
 	host.state.frontier.ensure_seed()
 	host.state.cave.enter(CaveState.SURFACE_RETURN)
 	host.state.location = "planet"
+	host.player.clear_orders()
 	apply_world()
 	host.player.reset_to(CaveState.CAVE_SPAWN)
 	host.last_safe_position = CaveState.CAVE_SPAWN
@@ -497,6 +500,7 @@ func exit_cave() -> bool:
 		return false
 	var surface_pos: Vector3 = host.state.cave.exit()
 	host.state.location = "planet"
+	host.player.clear_orders()
 	if host.frontier_ctl:
 		host.frontier_ctl.ensure_floor_for(surface_pos)
 	apply_world()

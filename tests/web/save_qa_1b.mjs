@@ -34,11 +34,9 @@ try {
   const b = await open();
   await toast(b, 'Save loaded');
   // Move into range before A commits so the role change in B attempts an autosave.
-  const ship = await state(b);
-  const [x, y, z] = ship.pos;
-  await b.mouse.click(ship.screen[0] + 45 * (1.85 - x),
-    ship.screen[1] + 45 / Math.sqrt(2) * (15.6 - z - 0.45 + y + 0.9), { button: 'right' });
-  await b.waitForFunction(() => Math.abs(window.__starlit.pos[0] - 1.85) < 0.4 && window.__starlit.anim === 'idle');
+  const padStart = (await state(b)).points_screen.pet_pad;
+  await b.mouse.click(padStart[0], padStart[1], { button: 'right' });
+  await b.waitForFunction(() => Math.abs(window.__starlit.pos[0] - 1.9) < 0.7 && window.__starlit.anim === 'idle');
   const pad = (await state(b)).points_screen.pet_pad;
   await b.mouse.move(...pad);
   await b.waitForFunction(() => window.__starlit.prompt.includes('Set Lumen'));

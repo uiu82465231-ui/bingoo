@@ -39,7 +39,7 @@ func _ready() -> void:
 		for c in ship.find_children("*", "Label3D", true, false):
 			if c is Label3D:
 				_labels.append(c as Label3D)
-		for st_name in ["BatteryStation", "CargoLocker", "CloneBay", "PetPad"]:
+		for st_name in ["BatteryStation", "CargoLocker", "CloneBay", "PetPad", "Incubator", "Workbench"]:
 			var st := ship.get_node_or_null(st_name)
 			if st == null:
 				continue
@@ -100,21 +100,22 @@ func on_ship(pos: Vector3) -> bool:
 	return contains(pos) or (_zone != null and _inside(_zone, _zone_xf, pos))
 
 
-## Ramp & northern doorway apron where the 45-degree camera roof overlaps the explorer silhouette.
+## Ramp & northern doorway apron where the 3/4 oblique camera roof overlaps the explorer silhouette.
 func is_ramp_occluded(pos: Vector3) -> bool:
 	if contains(pos):
 		return false
-	return absf(pos.x) <= 4.0 and pos.z >= 10.35 and pos.z <= 13.6 and pos.y >= -0.4 and pos.y <= 3.0
+	return absf(pos.x) <= 4.8 and pos.z >= 10.35 and pos.z <= 13.8 and pos.y >= -0.4 and pos.y <= 3.0
 
 
 func update_roof(player_pos: Vector3, snap := false) -> void:
 	var inside := contains(player_pos)
+	var ramp_open := is_ramp_occluded(player_pos)
 	for lbl in _labels:
-		lbl.visible = inside
+		lbl.visible = inside or ramp_open
 	for vis in _station_visuals:
-		vis.visible = inside
+		vis.visible = inside or ramp_open
 	var want_state := RoofState.HIDDEN_INSIDE if inside else (
-		RoofState.TRANSLUCENT_RAMP if is_ramp_occluded(player_pos) else RoofState.OPAQUE_OUTSIDE)
+		RoofState.TRANSLUCENT_RAMP if ramp_open else RoofState.OPAQUE_OUTSIDE)
 	var want_alpha := 0.0 if want_state == RoofState.HIDDEN_INSIDE else (
 		RAMP_TRANSLUCENT_ALPHA if want_state == RoofState.TRANSLUCENT_RAMP else 1.0)
 	var teleported := _has_pos and _last_pos.distance_to(player_pos) > 2.0

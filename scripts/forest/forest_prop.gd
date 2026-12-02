@@ -69,8 +69,21 @@ func _process(delta: float) -> void:
 			return
 	var pp := _cached_player.global_position
 	var tp := global_position
-	# Camera sits south (+Z) looking north (-Z) at 45 deg: player is occluded when behind tree (smaller Z)
-	var behind := pp.z < tp.z - 0.25 and pp.z > tp.z - occlude_depth and absf(pp.x - tp.x) < occlude_half_width
+	var cam := get_viewport().get_camera_3d() if get_viewport() else null
+	var behind := false
+	if cam != null:
+		var fwd := -cam.global_basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized() if fwd.length_squared() > 1e-4 else Vector3(0.0, 0.0, -1.0)
+		var right := cam.global_basis.x
+		right.y = 0.0
+		right = right.normalized() if right.length_squared() > 1e-4 else Vector3(1.0, 0.0, 0.0)
+		var rel := pp - tp
+		var depth_along := rel.dot(fwd)
+		var lateral := absf(rel.dot(right))
+		behind = depth_along > 0.25 and depth_along < occlude_depth and lateral < occlude_half_width
+	else:
+		behind = pp.z < tp.z - 0.25 and pp.z > tp.z - occlude_depth and absf(pp.x - tp.x) < occlude_half_width
 	var target := occlude_min_alpha if behind else 1.0
 	if absf(_occlude_alpha - target) > 0.005:
 		_occlude_alpha = lerpf(_occlude_alpha, target, 1.0 - exp(-10.0 * delta))
@@ -116,8 +129,11 @@ func _rebuild() -> void:
 	sprite.modulate = tint
 	sprite.flip_h = flip
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Same 45° compensation as the characters (camera pitch is fixed in 1B).
-	sprite.scale = Vector3(1.0, 1.0 / cos(deg_to_rad(45.0)), 1.0) if upright else Vector3.ONE
+	# Dynamic camera-pitch compensation so upright 2.5D sprites match 3/4 oblique pitch cleanly.
+	var pitch_rad := deg_to_rad(36.0)
+	if not Engine.is_editor_hint() and get_viewport() and get_viewport().get_camera_3d():
+		pitch_rad = absf(get_viewport().get_camera_3d().global_basis.get_euler().x)
+	sprite.scale = Vector3(1.0, 1.0 / maxf(cos(pitch_rad), 0.2), 1.0) if upright else Vector3.ONE
 	_rebuild_glow()
 
 

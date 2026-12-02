@@ -45,7 +45,11 @@ var _t := 0.0
 var _state_t := 0.0
 var _cooldown := 1.0
 var _attack_dir := Vector3.FORWARD
+var _attack_speed := 8.0
 var _attack_hit := false
+var last_attack_name := ""
+var last_damage_taken := 0.0
+var last_damage_dealt := 0
 var _flash_t := 0.0
 var _textures := {}
 var _glows := {}
@@ -62,7 +66,8 @@ func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater :=
 	max_hp = float(def.get("max_hp", 600))
 	hp = max_hp
 	phase = 1
-	collision_layer = 4 # Enemy layer (ShotResolver hits natively!)
+	add_to_group("enemy")
+	collision_layer = 4 # Enemy layer (AimResolver & ShotResolver hit natively!)
 	collision_mask = 1
 	position = home_pos
 	_load_sprites()
@@ -70,6 +75,7 @@ func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater :=
 	boss_state = BossState.DEFEATED if host.state.guardians.is_defeated(gid) else BossState.DORMANT
 	if boss_state == BossState.DEFEATED:
 		visible = false
+		collision_layer = 0
 		set_physics_process(false)
 
 
@@ -87,10 +93,11 @@ func _build_body() -> void:
 	var cs := CollisionShape3D.new()
 	cs.name = "CollisionShape3D"
 	var cyl := CylinderShape3D.new()
-	cyl.radius = 1.15
-	cyl.height = 2.2
+	# Matches full visible boss silhouette (head + torso + base) so RMB clicks never slip to floor behind!
+	cyl.radius = 1.35
+	cyl.height = 2.8
 	cs.shape = cyl
-	cs.position.y = 1.1
+	cs.position.y = 1.4
 	add_child(cs)
 	_prop = ForestProp.new()
 	_prop.name = "Prop"
@@ -142,22 +149,44 @@ func is_engaged() -> bool:
 	return boss_state in [BossState.AWAKENING, BossState.COMBAT, BossState.TELEGRAPH, BossState.ATTACKING, BossState.RECOVERING, BossState.ENRAGED]
 
 
-## Called by PlayerController.fire_at() via existing hitscan combat!
+func aim_center() -> Vector3:
+	return global_position + Vector3.UP * 1.25
+
+
+## Called directly by PlayerController.fire_at() via ShotResolver hitscan!
+func apply_shot(raw_dmg: int, shot_res: Dictionary = {}) -> void:
+	take_hit(raw_dmg, shot_res.get("origin", Vector3.ZERO))
+
+
 func take_hit(_raw_dmg: int, _from: Vector3 = Vector3.ZERO) -> void:
 	if boss_state == BossState.DEFEATED:
 		return
+	if underwater_only and host != null and not host.state.uw.diving:
+		last_damage_taken = 0.0
+		_spawn_status_popup("DIVE [V] TO ENGAGE!", Color(0.42, 0.94, 1.0))
+		if host.hud:
+			host.hud.show_toast("Neravoss is underwater — dive [V] in Wetlands to fight!", 2.4)
+		return
 	if boss_state == BossState.DORMANT or boss_state == BossState.PATROL:
 		_enter_state(BossState.AWAKENING)
+		if host and host.hud:
+			host.hud.show_toast("Guardian Awakened: %s!" % display_name, 2.6)
 	var dmg: float = host.state.guardians.guardian_shot_damage(weak_point_open)
-	var armor := float(def.get("armor", 1.0))
-	if weak_point_open or host.state.guardians.is_scanned(guardian_id):
+	var base_armor := float(def.get("armor", 1.0))
+	var armor := base_armor
+	var scanned: bool = host.state.guardians.is_scanned(guardian_id)
+	var armored_hit := false
+	if weak_point_open or scanned:
 		armor = 1.0
+	elif base_armor < 0.99:
+		armored_hit = true
 	dmg = maxf(5.0, dmg * armor)
+	last_damage_taken = dmg
 	hp = maxf(0.0, hp - dmg)
 	_flash_t = 0.16
-	_spawn_dmg_popup(int(round(dmg)), weak_point_open)
+	_spawn_dmg_popup(int(round(dmg)), weak_point_open, armored_hit)
 	if is_inside_tree():
-		ActionJuiceScript.spawn_burst(host, global_position + Vector3(0.0, 1.1, 0.0),
+		ActionJuiceScript.spawn_burst(host, global_position + Vector3(0.0, 1.2, 0.0),
 			Color(1.0, 0.85, 0.35, 0.9) if weak_point_open else _accent_color(), 8, 2.6, 0.12, 0.30)
 	_check_phase_transition()
 	if hp <= 0.0:
@@ -197,20 +226,26 @@ func _on_defeated() -> void:
 	set_physics_process(false)
 
 
-func _spawn_dmg_popup(amount: int, crit: bool) -> void:
+func _spawn_dmg_popup(amount: int, crit: bool, armored := false) -> void:
+	var suffix := " WEAK!" if crit else (" ARMOR" if armored else "")
+	var col := Color(1.0, 0.88, 0.32) if crit else (Color(0.68, 0.86, 1.0) if armored else Color(0.95, 0.95, 1.0))
+	_spawn_status_popup("-%d%s" % [amount, suffix], col, 38 if crit else 30)
+
+
+func _spawn_status_popup(txt: String, col: Color, fsize := 30) -> void:
 	if not is_inside_tree():
 		return
 	var pop := Label3D.new()
-	pop.text = "-%d%s" % [amount, " WEAK!" if crit else ""]
+	pop.text = txt
 	pop.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	pop.font_size = 38 if crit else 30
+	pop.font_size = fsize
 	pop.outline_size = 9
 	pop.pixel_size = 0.0055
 	pop.no_depth_test = true
 	pop.render_priority = 14
-	pop.modulate = Color(1.0, 0.88, 0.32) if crit else Color(0.95, 0.95, 1.0)
+	pop.modulate = col
 	host.add_child(pop)
-	pop.global_position = global_position + Vector3(0.0, 2.2, 0.0)
+	pop.global_position = global_position + Vector3(0.0, 2.35, 0.0)
 	var tw := pop.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(pop, "global_position:y", pop.global_position.y + 0.9, 0.65)
@@ -233,7 +268,7 @@ func _enter_state(s: BossState) -> void:
 	boss_state = s
 	_state_t = 0.0
 	weak_point_open = s == BossState.RECOVERING
-	attack_warning = ""
+	attack_warning = _telegraph_label() if s == BossState.TELEGRAPH else ""
 	if s == BossState.AWAKENING:
 		host.state.guardians.mark_discovered(guardian_id)
 
@@ -285,9 +320,12 @@ func _physics_process(delta: float) -> void:
 			if _prop:
 				_prop.flip = player.global_position.x > global_position.x
 			if _cooldown <= 0.0 and dist <= float(def.get("attack_range_m", 7.0)):
-				_attack_dir = (player.global_position - global_position)
-				_attack_dir.y = 0.0
-				_attack_dir = _attack_dir.normalized() if _attack_dir.length() > 0.05 else Vector3.FORWARD
+				var flat_to := Vector3(player.global_position.x - global_position.x, 0.0, player.global_position.z - global_position.z)
+				var flat_len := flat_to.length()
+				_attack_dir = flat_to.normalized() if flat_len > 0.05 else Vector3.FORWARD
+				# Scale lunge velocity to cover the telegraphed distance cleanly (dodgeable by moving/dashing!)
+				_attack_speed = clampf(maxf(speed * 2.6, flat_len / 0.44), speed * 2.2, 14.5)
+				last_attack_name = _telegraph_label()
 				_attack_hit = false
 				_enter_state(BossState.TELEGRAPH)
 		BossState.TELEGRAPH:
@@ -303,11 +341,16 @@ func _physics_process(delta: float) -> void:
 		BossState.ATTACKING:
 			_set_pose("attack")
 			_warn_label.visible = false
-			position += _attack_dir * delta * (speed * 2.6)
+			position += _attack_dir * delta * _attack_speed
 			_clamp_to_arena()
-			if not _attack_hit and global_position.distance_to(player.global_position) <= 1.85:
+			var flat_d := Vector2(global_position.x - player.global_position.x, global_position.z - player.global_position.z).length()
+			if not _attack_hit and flat_d <= 2.25:
 				_attack_hit = true
-				player.take_hit(int(def.get("damage", 1)), global_position)
+				var dmg_out := int(def.get("damage", 1))
+				last_damage_dealt = dmg_out
+				player.take_hit(dmg_out, global_position)
+				if is_inside_tree():
+					ActionJuiceScript.spawn_burst(host, player.global_position + Vector3(0.0, 0.8, 0.0), Color(1.0, 0.30, 0.42, 0.95), 10, 3.0, 0.14, 0.35)
 			if _state_t >= 0.48:
 				_cooldown = float(def.get("attack_cooldown_s", 2.2)) * (0.82 if phase == 3 else 1.0)
 				_enter_state(BossState.RECOVERING)
@@ -345,5 +388,5 @@ func _telegraph_label() -> String:
 
 
 func _clamp_to_arena() -> void:
-	position.x = clampf(position.x, arena_rect.position.x + 1.0, arena_rect.end.x - 1.0)
-	position.z = clampf(position.z, arena_rect.position.y + 1.0, arena_rect.end.y - 1.0)
+	position.x = clampf(position.x, arena_rect.position.x + 0.6, arena_rect.end.x - 0.6)
+	position.z = clampf(position.z, arena_rect.position.y + 0.6, arena_rect.end.y - 0.6)

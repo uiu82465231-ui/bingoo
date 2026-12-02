@@ -147,9 +147,12 @@ func tick(delta: float) -> void:
 	_sync_all()
 	active_boss = null
 	var best_dist := INF
+	var locked_boss: GuardianBoss = null
+	if host.player and host.player.click_orders and host.player.click_orders.target is GuardianBoss:
+		locked_boss = host.player.click_orders.target as GuardianBoss
 	for gid in bosses:
 		var b: GuardianBoss = bosses[gid]
-		if is_instance_valid(b) and b.is_engaged():
+		if is_instance_valid(b) and (b.is_engaged() or b == locked_boss):
 			var d: float = b.global_position.distance_to(host.player.global_position)
 			if d < best_dist:
 				best_dist = d

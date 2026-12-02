@@ -105,10 +105,19 @@ func _ready() -> void:
 	state = GameState1B.new(_db)
 	saver = SaveService.new(save_path)
 	var m := SpriteManifest.load_phase_1b()
+	# Enforce 3/4 oblique orthographic camera in the main game (F5 & Web) across loads, cave & rover transitions.
+	camera_rig.pitch_deg = -36.0
+	camera_rig.yaw_deg = -18.0
+	camera_rig.distance = 28.0
+	camera_rig.ortho_size = 10.8
+	camera_rig.look_offset = Vector3(0.0, 0.75, -1.1)
+	camera_rig.apply_projection()
 	player.set_camera(camera_rig.camera)
 	var orders := ClickOrders.new()
 	orders.level = $Level
 	orders.gate = gate
+	orders.water_check = func(wp: Vector3) -> bool: return not is_nan(player.water_float_y(wp))
+	orders.feedback_cb = func(msg: String) -> void: hud.show_toast(msg, 1.8)
 	var ramp: Node3D = $Level/Ship/Ramp
 	orders.ramp_start = ramp.to_global(Vector3(0, 0, -1.2))
 	orders.ramp_end = ramp.to_global(Vector3(0, 0.45, 1.6))
@@ -632,7 +641,7 @@ func _tick_mining(delta: float) -> void:
 	# Cancel before the strike: hit by an enemy/thorns, out of range, or moving away.
 	var hurt := player.hp < _last_hp
 	var out_of_range := mining_node == null or mining_node.distance_from(player.global_position) > mining_node.range_m + 0.4
-	var moving := _move_input().length() > 0.3
+	var moving := (player.use_sim_input and _move_input().length() > 0.3) or (player.click_orders != null and player.click_orders.has_move_order)
 	if (hurt or out_of_range or moving) and mining.cancel():
 		hud.show_toast("Mining interrupted", 1.2)
 		_end_mining()
@@ -706,6 +715,7 @@ func _on_player_downed() -> void:
 		outpost_ctl.exit_build_mode()
 	if state.uw.diving:
 		state.uw.surface()
+		player.clear_orders()
 		player.diving = false
 	player.click_orders.cancel()
 	if dying:
@@ -830,11 +840,14 @@ func _move_input() -> Vector2:
 
 func _handle_input() -> void:
 	if phase2b.map_open:
+		player.clear_orders()
 		phase2b.handle_map_input(_pressed)
 		_sim_actions.clear()
 		return
 	if outpost_ctl and outpost_ctl.handle_build_input(_pressed):
 		player.build_mode_active = outpost_ctl.build_mode
+		if outpost_ctl.build_mode:
+			player.clear_orders()
 		_sim_actions.clear()
 		return
 	if _pressed(&"flashlight"):
@@ -1221,6 +1234,7 @@ func toggle_dive() -> bool:
 			hud.show_toast("Dive at the Bioluminescent Wetlands pool [V]", 2.0)
 			return false
 		state.uw.enter_dive(Vector3(52.0, 0.0, -35.5))
+		player.clear_orders()
 		player.diving = true
 		player.global_position = Vector3(52.0, 0.0, -35.5)
 		player.velocity = Vector3.ZERO
@@ -1238,6 +1252,7 @@ func toggle_dive() -> bool:
 		return true
 	else:
 		state.uw.surface()
+		player.clear_orders()
 		player.diving = false
 		player.global_position = Vector3(51.8, 0.05, -23.2)
 		player.velocity = Vector3.ZERO
@@ -1308,6 +1323,11 @@ func debug_state() -> Dictionary:
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
 		"cave": cave_ctl.debug() if cave_ctl else {},
+		"locked_target": (player.click_orders.target.name if (player.click_orders and player.click_orders.has_locked_target()) else ""),
+		"enemy_screen": _v2(cam.unproject_position(enemy.global_position + Vector3.UP * 0.7)) if (enemy and is_instance_valid(enemy)) else [],
+		"enemy_hp": enemy.hp if (enemy and is_instance_valid(enemy)) else 0,
+		"boss_rt": _boss_debug(cam),
+		"camera": {"pitch_deg": camera_rig.pitch_deg, "yaw_deg": camera_rig.yaw_deg, "ortho_size": camera_rig.ortho_size},
 		"build_sha": build_sha,
 		"build_short_sha": build_short_sha,
 		"needs": {"food": snappedf(state.route.hunger, 0.1), "water": snappedf(state.route.thirst, 0.1)},
@@ -1333,6 +1353,24 @@ func debug_state() -> Dictionary:
 		"game_time_s": snappedf(state.game_time_ms / 1000.0, 0.1),
 		"fps": Engine.get_frames_per_second(),
 	}
+
+
+func _boss_debug(cam: Camera3D) -> Dictionary:
+	var out := {}
+	if guardian_ctl == null:
+		return out
+	for gid: String in guardian_ctl.bosses:
+		var b: GuardianBoss = guardian_ctl.bosses[gid]
+		if is_instance_valid(b):
+			out[gid] = {
+				"hp": snappedf(b.hp, 0.1),
+				"max_hp": snappedf(b.max_hp, 0.1),
+				"phase": b.phase,
+				"state": b.state_name(),
+				"weak": b.weak_point_open,
+				"screen": _v2(cam.unproject_position(b.aim_center())),
+			}
+	return out
 
 
 func _vec(v: Vector3) -> Array:

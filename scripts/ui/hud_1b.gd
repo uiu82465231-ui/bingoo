@@ -194,7 +194,7 @@ func _ready() -> void:
 	help.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 0.92))
 	help.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	help.add_theme_constant_override("outline_size", 5)
-	help.text = "RMB move/attack · WASD override · Space dash/sprint · LMB shoot · E use · C craft · B build · Q cell · F light · V dive · G drone · K save · L load · F9 new"
+	help.text = "RMB walk/swim/lock target · LMB shoot · Space dash/sprint · E use · C craft · B build · Q cell · F light · V dive · G drone · K save · L load · F9 new"
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.clip_text = false
 	root.add_child(help)
@@ -377,6 +377,7 @@ func _rebuild_bag(state: GameState1B) -> void:
 		_label(_bag_row, "empty (%d slots)" % state.bag.slots, 13, Color(0.6, 0.65, 0.75))
 	for s in state.bag.stacks:
 		var tr := TextureRect.new()
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tr.texture = _icons.get(String(s.item_id))
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -400,7 +401,7 @@ func set_reticle(mouse: Vector2, blocked: bool) -> void:
 func refresh_boss(boss) -> void:
 	if _boss_panel == null:
 		return
-	if boss == null or not is_instance_valid(boss) or not boss.is_engaged():
+	if boss == null or not is_instance_valid(boss) or boss.boss_state == GuardianBoss.BossState.DEFEATED:
 		_boss_panel.visible = false
 		if _toast:
 			_toast.offset_top = 52
@@ -411,12 +412,17 @@ func refresh_boss(boss) -> void:
 	_boss_title.text = "%s  ·  %s" % [boss.display_name, boss.phase_title()]
 	_boss_hp.max_value = boss.max_hp
 	_boss_hp.value = boss.hp
+	var base_armor := float(boss.def.get("armor", 1.0))
+	var scanned: bool = boss.host != null and boss.host.state.guardians.is_scanned(boss.guardian_id)
 	if boss.weak_point_open:
-		_boss_status.text = "★ WEAK POINT EXPOSED (1.75x DMG)"
+		_boss_status.text = "HP %d / %d  ·  WEAK POINT EXPOSED (1.75x DMG)" % [int(ceil(boss.hp)), int(boss.max_hp)]
 		_boss_status.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
 	elif boss.attack_warning != "":
-		_boss_status.text = "! INCOMING: %s" % boss.attack_warning
+		_boss_status.text = "HP %d / %d  ·  ! INCOMING: %s" % [int(ceil(boss.hp)), int(boss.max_hp), boss.attack_warning]
 		_boss_status.add_theme_color_override("font_color", Color(1.0, 0.34, 0.46))
+	elif base_armor < 0.99 and not scanned:
+		_boss_status.text = "HP %d / %d  ·  ARMORED (%d%% DMG)" % [int(ceil(boss.hp)), int(boss.max_hp), int(round(base_armor * 100.0))]
+		_boss_status.add_theme_color_override("font_color", Color(0.68, 0.88, 1.0))
 	else:
 		_boss_status.text = "HP %d / %d" % [int(ceil(boss.hp)), int(boss.max_hp)]
 		_boss_status.add_theme_color_override("font_color", Color(0.85, 0.90, 1.0))

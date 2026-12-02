@@ -5,9 +5,9 @@ shader_type spatial;
 // (seen on Mesa/llvmpipe), while blend_mix renders correctly.
 render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
-uniform vec4 beam_color : source_color = vec4(1.0, 0.86, 0.6, 1.0);
-uniform float intensity : hint_range(0.0, 1.0) = 0.22;
-uniform float beam_length = 7.0;
+uniform vec4 beam_color : source_color = vec4(1.0, 0.80, 0.46, 1.0);
+uniform float intensity : hint_range(0.0, 1.0) = 0.44;
+uniform float beam_length = 7.2;
 
 varying float v_t;
 
@@ -17,7 +17,7 @@ void vertex() {
 }
 
 void fragment() {
-	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
-	ALBEDO = beam_color.rgb;
-	ALPHA = clamp(intensity * v_t * v_t * facing, 0.0, 1.0);
+	float facing = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.65);
+	ALBEDO = mix(beam_color.rgb, vec3(1.0, 0.95, 0.78), v_t * 0.45);
+	ALPHA = clamp(intensity * pow(v_t, 1.35) * facing, 0.0, 0.72);
 }

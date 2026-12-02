@@ -82,6 +82,9 @@ jobs:
       - name: Run Frontier Wildlife & Playable Cave QA
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_frontier_wildlife_cave_qa.gd
 
+      - name: Run Camera 3/4, RMB Walk/Swim & 3-Boss Combat QA
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_camera_rmb_boss_qa.gd
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web
@@ -171,6 +174,20 @@ jobs:
           sleep 2
           if ! node tests/web/web_playthrough_cave_frontier.mjs "http://127.0.0.1:8783/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_cave.log; then
             echo "::error::web_playthrough_cave_frontier failed: $(tail -n 12 /tmp/qa_cave.log | tr '\n' ' ')"
+            exit 1
+          fi
+
+      - name: Web QA — Wave 3 Camera 3/4, RMB Walk/Swim & Boss Lock-On
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          set -o pipefail
+          python3 -m http.server 8785 --bind 127.0.0.1 --directory build/web &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 2
+          if ! node tests/web/web_wave3_camera_rmb_boss.mjs "http://127.0.0.1:8785/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_wave3.log; then
+            echo "::error::web_wave3_camera_rmb_boss failed: $(tail -n 12 /tmp/qa_wave3.log | tr '\n' ' ')"
             exit 1
           fi
 

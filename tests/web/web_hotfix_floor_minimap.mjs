@@ -70,54 +70,62 @@ try {
   const s0 = await page.evaluate(() => window.__starlit);
   check(s0.pos[0] > 38.0 && s0.pos[1] >= -0.2, 'loaded cleanly in Frontier (0,0) on solid floor', JSON.stringify(s0.pos));
 
+  // Helper: real RMB click relative to Explorer in world XZ using active 3/4 camera projection
+  const rmbStep = async (dx, dz) => {
+    const s = await page.evaluate(() => window.__starlit);
+    const ppm = 720 / (s.camera?.ortho_size ?? 10.8);
+    const yaw = ((s.camera?.yaw_deg ?? -18) * Math.PI) / 180;
+    const pitch = (Math.abs(s.camera?.pitch_deg ?? -36) * Math.PI) / 180;
+    const sx = Math.max(80, Math.min(1200, s.screen[0] + (dx * Math.cos(yaw) - dz * Math.sin(yaw)) * ppm));
+    const sy = Math.max(80, Math.min(640, s.screen[1] + (dx * Math.sin(yaw) + dz * Math.cos(yaw)) * Math.sin(pitch) * ppm + 30));
+    await page.mouse.click(sx, sy, { button: 'right' });
+  };
+
   // Frame A BEFORE walking inside chunk (0,0)
   await page.screenshot({ path: `${outDir}/hotfix_minimap_subchunk_a.png` });
 
-  // Walk East (+X) ~3-4m inside SAME chunk (0,0) and capture Frame B to show continuous sub-chunk Minimap scroll
-  await page.keyboard.down('KeyD');
-  const dEnd = Date.now() + 22000;
+  // Walk East (+X) ~3-4m inside SAME chunk (0,0) using REAL RMB clicks and capture Frame B
+  const dEnd = Date.now() + 25000;
   while (Date.now() < dEnd) {
-    const x = await page.evaluate(() => window.__starlit?.pos?.[0] ?? 0);
-    if (x >= s0.pos[0] + 3.5) break;
-    await page.waitForTimeout(180);
+    const pos = await page.evaluate(() => window.__starlit?.pos ?? [0, 0, 1.5]);
+    if (pos[0] >= s0.pos[0] + 3.2) break;
+    await rmbStep(Math.min(4.0, s0.pos[0] + 4.0 - pos[0]), 1.5 - pos[2]);
+    await page.waitForTimeout(700);
   }
-  await page.keyboard.up('KeyD');
   await page.waitForTimeout(500);
   const s1 = await page.evaluate(() => window.__starlit);
   await page.screenshot({ path: `${outDir}/hotfix_minimap_subchunk_b.png` });
   check(s1.pos[0] > s0.pos[0] + 1.5 && s1.pos[0] < 52.0,
-    'walked inside chunk (0,0) for sub-chunk Minimap comparison',
+    'walked inside chunk (0,0) via RMB for sub-chunk Minimap comparison',
     `x: ${s0.pos[0].toFixed(2)} -> ${s1.pos[0].toFixed(2)}`);
 
-  // Return west to x<=40.8, then hold W (North, -Z) across z=-3 seam into (0,-1)!
-  await page.keyboard.down('KeyA');
-  const aEnd = Date.now() + 22000;
+  // Return west to x<=40.8, then RMB walk North (-Z) across z=-3 seam into (0,-1)!
+  const aEnd = Date.now() + 25000;
   while (Date.now() < aEnd) {
-    const x = await page.evaluate(() => window.__starlit?.pos?.[0] ?? 99);
-    if (x <= 40.6) break;
-    await page.waitForTimeout(180);
+    const pos = await page.evaluate(() => window.__starlit?.pos ?? [99, 0, 1.5]);
+    if (pos[0] <= 40.6) break;
+    await rmbStep(Math.max(-4.0, 40.0 - pos[0]), 1.5 - pos[2]);
+    await page.waitForTimeout(700);
   }
-  await page.keyboard.up('KeyA');
   await page.waitForTimeout(350);
 
   let minY = 99.0;
-  await page.keyboard.down('KeyW');
   const wEnd = Date.now() + 30000;
   while (Date.now() < wEnd) {
-    await page.waitForTimeout(200);
     const st = await page.evaluate(() => window.__starlit);
     if (st && st.pos) {
       if (st.pos[1] < minY) minY = st.pos[1];
       if (st.pos[2] <= -5.5) break;
+      await rmbStep(40.0 - st.pos[0], Math.max(-4.5, -7.0 - st.pos[2]));
     }
+    await page.waitForTimeout(700);
   }
-  await page.keyboard.up('KeyW');
   await page.waitForTimeout(500);
   const sNorth = await page.evaluate(() => window.__starlit);
   await page.screenshot({ path: `${outDir}/hotfix_north_walk_verified.png` });
 
   check(sNorth.pos[2] < -3.5 && minY >= -0.25 && sNorth.pos[1] >= -0.25,
-    'real W walk crossed z=-3 into (0,-1) without falling',
+    'real RMB north walk crossed z=-3 into (0,-1) without falling',
     `end=${JSON.stringify(sNorth.pos)} minY=${minY.toFixed(3)}`);
 
   // Verify far Frontier chunk (19,0) at (348, 0, 5) — centered Minimap + Home arrow

@@ -58,30 +58,30 @@ try {
   await page.reload();
   await page.waitForFunction(() => !!window.__starlit && window.__starlit.pos[0] > 18, null, { timeout: 180000 });
 
-  // Focus canvas, align north to z <= 5.5 (Frontier Gate lane), then walk east across x=36.0 using real KeyD!
+  // Focus canvas and walk east across Frontier Gate (x=36.0, z=5.0) using REAL RMB canvas clicks!
+  const rmbStep = async (dx, dz) => {
+    const s = await page.evaluate(() => window.__starlit);
+    const ppm = 720 / (s.camera?.ortho_size ?? 10.8);
+    const yaw = ((s.camera?.yaw_deg ?? -18) * Math.PI) / 180;
+    const pitch = (Math.abs(s.camera?.pitch_deg ?? -36) * Math.PI) / 180;
+    const sx = Math.max(80, Math.min(1200, s.screen[0] + (dx * Math.cos(yaw) - dz * Math.sin(yaw)) * ppm));
+    const sy = Math.max(80, Math.min(640, s.screen[1] + (dx * Math.sin(yaw) + dz * Math.cos(yaw)) * Math.sin(pitch) * ppm + 30));
+    await page.mouse.click(sx, sy, { button: 'right' });
+  };
   await page.mouse.click(640, 360);
   await page.waitForTimeout(250);
-  await page.keyboard.down('KeyW');
-  const alignEnd = Date.now() + 20000;
-  while (Date.now() < alignEnd) {
-    const curZ = await page.evaluate(() => window.__starlit?.pos?.[2] ?? 9);
-    if (curZ <= 5.3) break;
-    await page.waitForTimeout(200);
-  }
-  await page.keyboard.up('KeyW');
-  await page.keyboard.down('KeyD');
   const walkEnd = Date.now() + 30000;
   while (Date.now() < walkEnd) {
-    const curX = await page.evaluate(() => window.__starlit?.pos?.[0] ?? 0);
-    if (curX >= 37.5) break;
-    await page.waitForTimeout(200);
+    const pos = await page.evaluate(() => window.__starlit?.pos ?? [0, 0, 5]);
+    if (pos[0] >= 37.5) break;
+    await rmbStep(Math.min(4.0, 39.0 - pos[0]), 5.0 - pos[2]);
+    await page.waitForTimeout(750);
   }
-  await page.keyboard.up('KeyD');
   await page.waitForTimeout(600);
 
   const inFrontier = await page.evaluate(() => window.__starlit);
   check(inFrontier.pos[0] >= 36.0 && inFrontier.frontier.world_seed === 40291 && inFrontier.frontier_rt.active_count > 0,
-    'Real KeyD crosses Frontier Gate -> assigns seed 40291 & streams Frontier chunks',
+    'Real RMB clicks cross Frontier Gate -> assigns seed 40291 & streams Frontier chunks',
     `pos=${JSON.stringify(inFrontier.pos)} seed=${inFrontier.frontier.world_seed} chunks=${inFrontier.frontier_rt.active_count}`);
 
   // Press KeyB -> KeyZ -> LMB click to place Field Storage inside Seeded Frontier!

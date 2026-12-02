@@ -785,7 +785,22 @@ func _ship(level: Node) -> void:
 	_painted(pad, "Prop", "ship_pet_pad", Vector3(0, 0.01, 0), 1.10)
 	_interact(pad, "Use", "pet_pad", "pet_pad", "Pet pad", Vector3.ZERO, 1.4)
 	_label(pad, "Sign", "PET PAD", Vector3(0, 1.9, 0), Color(0.55, 1.0, 0.85))
-	# Outside: supply crates and amber lanterns at the landing.
+	# Outside: stepping-stone approach path, warm amber lanterns, and supply crates.
+	var stone_mat := _std(Color(0.26, 0.27, 0.34), Color(0.0, 0.0, 0.0), 0.0, 0.92)
+	for st_i in [
+		[Vector3(-0.35, 0.015, 11.1), Vector3(0.75, 0.03, 0.55), 8.0],
+		[Vector3(0.45, 0.015, 10.45), Vector3(0.68, 0.03, 0.52), -12.0],
+		[Vector3(-0.15, 0.015, 9.75), Vector3(0.82, 0.03, 0.58), 5.0],
+		[Vector3(0.70, 0.015, 9.10), Vector3(0.72, 0.03, 0.50), -9.0],
+		[Vector3(1.55, 0.015, 8.65), Vector3(0.78, 0.03, 0.54), 14.0],
+		[Vector3(-1.10, 0.015, 10.2), Vector3(0.62, 0.03, 0.48), -6.0],
+	]:
+		var slab := _box(ship, "StepStone%d" % ship.get_child_count(), st_i[0], st_i[1], stone_mat, false)
+		slab.rotation_degrees.y = float(st_i[2])
+	for lp_pos in [Vector3(-1.65, 0.0, 11.65), Vector3(1.65, 0.0, 11.55), Vector3(2.45, 0.0, 9.15)]:
+		_painted(ship, "RampLantern%d" % ship.get_child_count(), "marker_lamp", lp_pos, 1.05)
+		_shadow(ship, lp_pos, 0.38, 0.28)
+		_omni(ship, "RampLanternGlow%d" % ship.get_child_count(), lp_pos + Vector3(0.0, 0.72, 0.0), Color(1.0, 0.66, 0.24), 1.35, 4.4)
 	_prop(ship, "CrateW", "forest/drop_crate", Vector3(-5.2, 0, 13.6), 0.0031)
 	_shadow(ship, Vector3(-5.2, 0, 13.6), 0.60, 0.45)
 	_prop(ship, "CrateE", "forest/drop_crate", Vector3(5.0, 0, 14.4), 0.0031, true)
@@ -1634,6 +1649,18 @@ func _painted_glade(vis: Node3D, river_c: Vector2) -> void:
 		["clover_patch", Vector3(-8.5, 0, 7.7), 0.3, true],
 		["grass_tuft", Vector3(-10.6, 0, 12.0), 0.32, false],
 		["grass_tuft", Vector3(-8.4, 0, 9.6), 0.3, true],
+		# Crisp shoreline rocks, glowing reeds & floating lilies clarifying walk-bank vs swim-water!
+		["boulder_mossy", Vector3(-9.15, 0.0, 6.2), 0.58, false],
+		["boulder_mossy", Vector3(-9.15, 0.0, 10.7), 0.55, true],
+		["boulder_mossy", Vector3(-13.85, 0.0, 6.4), 0.60, true],
+		["boulder_mossy", Vector3(-13.85, 0.0, 10.6), 0.58, false],
+		["wetland_reed_glow", Vector3(-9.2, 0.0, 7.2), 0.92, false],
+		["wetland_reed_glow", Vector3(-9.25, 0.0, 9.9), 0.88, true],
+		["wetland_reed_glow", Vector3(-13.75, 0.0, 7.5), 0.90, true],
+		["wetland_reed_glow", Vector3(-13.75, 0.0, 9.7), 0.86, false],
+		["pond_lily_glow", Vector3(-10.6, 0.06, 7.1), 0.58, false],
+		["pond_lily_glow", Vector3(-12.2, 0.06, 9.4), 0.62, true],
+		["pond_lily_glow", Vector3(-11.1, 0.06, 10.9), 0.56, false],
 		# West glade wall top: bushes only (a tree here would hide the camp).
 		["bush_round", Vector3(-20.6, 1.4, 11.6), 0.8, false],
 		# South block: tall trees deep enough to hide nothing new.
@@ -1679,6 +1706,20 @@ func _camp_art(level: Node) -> void:
 	_painted(camp, "WallEast", "alien_wall", Vector3(3.5, 0, -1.75), 0.95, true)
 	_omni(camp, "GeneratorGlow", Vector3(-3.0, 1.2, 1.4), Color(0.35, 0.95, 1.0), 1.1, 4.0)
 	_omni(camp, "CacheGlow", Vector3(3.0, 0.6, 1.5), Color(1.0, 0.65, 0.25), 0.85, 3.5)
+	# Separated purple thorny brood-egg cluster on the east rock border (distinct from camp hearth/tent).
+	for nv in [
+		[Vector3(4.5, 0.2, -0.8), 2.15, false],
+		[Vector3(5.3, 0.5, 0.8), 2.35, true],
+		[Vector3(4.7, 0.2, 2.4), 2.05, false],
+	]:
+		_painted(camp, "CampNestVines%d" % camp.get_child_count(), "nest_vines", nv[0], nv[1], nv[2])
+	for ne in [
+		["nest_egg", Vector3(4.4, 0.0, 0.1), 1.08, false],
+		["nest_egg", Vector3(5.1, 0.1, 1.5), 1.02, true],
+		["nest_egg_cyan", Vector3(4.6, 0.0, 2.7), 0.94, false],
+	]:
+		_painted(camp, "CampNestEgg%d" % camp.get_child_count(), ne[0], ne[1], ne[2], ne[3])
+	_omni(camp, "CampNestGlow", Vector3(4.8, 1.0, 1.1), Color(0.86, 0.26, 0.94), 1.75, 5.8)
 
 
 ## Landing, Rover Bay and the glade edges: the night-forest decor sprites
@@ -2553,7 +2594,7 @@ func _actors() -> void:
 	var cam := Camera3D.new()
 	cam.name = "Camera3D"
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 16.0
+	cam.size = 10.8
 	cam.current = true
 	rig.add_child(cam)
 	var hud := CanvasLayer.new()

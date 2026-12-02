@@ -123,8 +123,9 @@ func _swim_west() -> void:
 	t.check(scene.interact_target == null, "no E target while swimming")
 	var d := await _dash_distance(Vector2(0, -1))
 	t.check(not player.dash.is_active() and d < 0.6 and player.traverse == "swim", "dash does nothing in water (%.2f m in 12 frames)" % d)
-	var c := await _click_to(Vector3(-12.2, 0, 11.5), 60)
-	t.check(c < 0.05, "right-click orders are ignored while swimming (moved %.3f m)" % c)
+	var c := await _click_to(Vector3(-12.2, 0, 10.6), 60)
+	player.clear_orders()
+	t.check(c > 0.5 and player.traverse == "swim", "right-click orders swim while in water (moved %.3f m)" % c)
 	var depth := 0.0
 	var a := player.global_position
 	player.sim_move = Vector2(-1, 0)
