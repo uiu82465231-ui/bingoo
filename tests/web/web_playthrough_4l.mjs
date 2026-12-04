@@ -36,6 +36,7 @@ const browser = await chromium.launch({
   ...(findBrowser() ? { executablePath: findBrowser() } : {}),
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
+const capsules = (st) => (st.bag ?? []).filter((x) => x.item_id === 'capture_capsule_basic').reduce((a, x) => a + x.count, 0);
 const S = (page) => page.evaluate(() => window.__starlit);
 const waitFor = async (page, fn, arg, timeout = 15000) => {
   try { await page.waitForFunction(fn, arg, { timeout }); return true; } catch { return false; }
@@ -82,15 +83,19 @@ try {
   await page.keyboard.press('KeyK');
   await page.waitForTimeout(800);
   await editSave(page, `obj.checkpoint_position = [58.0, 0.0, 5.5]; obj.location = 'planet';
+    obj.frontier = { world_seed: 40291, generator_version: 1, discovered: ['0,0', '1,0', '2,0'], node_deltas: {} };
     obj.bag = (obj.bag || []).filter((s) => s.item_id !== 'capture_capsule_basic');
-    obj.bag.push({ item_id: 'capture_capsule_basic', count: 10 });`);
+    obj.bag.push({ item_id: 'capture_capsule_basic', count: 5 }, { item_id: 'capture_capsule_basic', count: 5 });`);
   await reloadAt(page);
+  await waitFor(page, () => window.__starlit.pos[0] > 55.0, null, 60000);
+  const sP = await S(page);
+  check(sP.pos[0] > 50.0 && sP.companions_4l.eggs === 1, 'Edited save loads at the frontier pond (egg kept)', `pos=${JSON.stringify(sP.pos)} eggs=${sP.companions_4l.eggs}`);
   await waitFor(page, () => !!window.__starlit.companions_4l.wild?.screen, null, 60000);
   let locked = '';
   let scanned = false;
   let captured = false;
   let spent = 0;
-  for (let round = 0; round < 6 && !captured; round++) {
+  for (let round = 0; round < 8 && !captured; round++) {
     const cur = await S(page);
     const w = cur.companions_4l.wild;
     if (!w || !w.screen) { await page.waitForTimeout(1500); continue; }
@@ -107,19 +112,23 @@ try {
     const sid = w.species;
     await page.mouse.move(640, 690);
     scanned = scanned || await waitFor(page, (s) => window.__starlit.companions_4l.discovery[s] === 'scanned', sid, 60000);
-    const before = (await S(page)).bag.find((s) => s.item_id === 'capture_capsule_basic')?.count ?? 0;
-    await page.keyboard.press('KeyY');
-    await page.waitForTimeout(1500);
-    const after = await S(page);
-    const left = after.bag.find((s) => s.item_id === 'capture_capsule_basic')?.count ?? 0;
-    spent += before - left;
-    captured = after.companions_4l.roster >= 1;
+    // Several throws while it stays locked (a failed try makes it wary: lower odds).
+    for (let k = 0; k < 4 && !captured; k++) {
+      const st = await S(page);
+      if (st.locked_target !== w.name) break;
+      const before = capsules(st);
+      await page.keyboard.press('KeyY');
+      await waitFor(page, (n) => { const b = (window.__starlit.bag ?? []).filter((x) => x.item_id === 'capture_capsule_basic').reduce((a, x) => a + x.count, 0); return b < n; }, before, 8000);
+      const after = await S(page);
+      spent += before - capsules(after);
+      captured = after.companions_4l.roster >= 1;
+    }
   }
   const sC = await S(page);
   await page.screenshot({ path: `${outDir}/web_4l_capture.png` });
   check(locked !== '', 'Real RMB locks a frontier creature', `locked=${locked}`);
   check(scanned, 'Held lock scans the species (SCANNED)', JSON.stringify(sC.companions_4l.discovery));
-  check(captured && spent >= 1, 'Real [Y] captures it with Capture Capsules', `roster=${sC.companions_4l.roster} spent=${spent}`);
+  check(captured && spent >= 1, 'Real [Y] captures it with Capture Capsules', `roster=${sC.companions_4l.roster} spent=${spent} last=${sC.companions_4l.last_capture} locked=${sC.locked_target}`);
 
   // 5. Companion UI with real H and a real mouse click.
   await page.keyboard.press('KeyH');

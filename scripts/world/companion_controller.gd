@@ -46,6 +46,7 @@ var hits_taken := 0
 var skill_uses := 0
 var teleports := 0
 var captures := 0
+var last_capture := ""   # last Y result (debug / Web QA)
 var _lock_target: Node3D
 var _lock_ms := 0.0
 var _scan_done: Dictionary = {}    # wild key -> true (this session)
@@ -394,6 +395,7 @@ func capture_preview() -> Dictionary:
 func try_capture() -> Dictionary:
 	var w := _locked_wild()
 	if w == null:
+		last_capture = "nothing locked"
 		return {"ok": false, "reason": "Lock a creature first (RMB)"}
 	var pp: Vector3 = host.player.global_position
 	if not _same_layer(pp, w.global_position):
@@ -410,6 +412,7 @@ func try_capture() -> Dictionary:
 	var r := comp().attempt_capture(key, w.species_id, dev, w.hp, w.max_hp, host.state.bag, _layer_now(), host.player.diving, int(host.state.game_time_ms))
 	if not bool(r.ok):
 		return _say({"ok": false, "reason": String(r.reason)})
+	last_capture = "captured" if bool(r.captured) else "broke free"
 	_capsule_fx(w.aim_center(), bool(r.captured))
 	if bool(r.captured):
 		captures += 1
@@ -428,6 +431,7 @@ func try_capture() -> Dictionary:
 
 
 func _say(r: Dictionary) -> Dictionary:
+	last_capture = String(r.get("reason", ""))
 	host.hud.show_toast(String(r.reason), 2.4)
 	return r
 
@@ -771,7 +775,7 @@ func debug() -> Dictionary:
 	var c := comp().active()
 	return {"active": comp().active_uid, "actor": actor != null, "actor_pos": [snappedf(actor.global_position.x, 0.01), snappedf(actor.global_position.y, 0.01), snappedf(actor.global_position.z, 0.01)] if actor else null,
 		"mode": mode, "engaged": engaged != null, "kills": kills, "hits": hits, "hits_taken": hits_taken, "skill_uses": skill_uses,
-		"captures": captures, "waiting": waiting_reason, "roster": comp().roster.size(), "capacity": comp().capacity(),
+		"captures": captures, "last_capture": last_capture, "waiting": waiting_reason, "roster": comp().roster.size(), "capacity": comp().capacity(),
 		"nests": nest_nodes.keys(), "hud": hud_line.text if hud_line.visible else "", "status": String(c.get("active_status", "")),
 		"discovery": comp().discovery.duplicate(), "eggs": comp().eggs.size(), "wild": _nearest_wild_debug(),
 		"actor_dist": snappedf(actor.global_position.distance_to(host.player.global_position), 0.01) if actor else -1.0}

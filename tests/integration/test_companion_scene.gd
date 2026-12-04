@@ -198,6 +198,14 @@ func _ui_and_follow() -> void:
 		await t.process_frame
 		frame = ui._frame.get_global_rect()
 		btn = ui.find_child("Roster_" + uid, true, false) as Control
+		var narrow := PackedStringArray()
+		for b in ui._body_host.find_children("Act_*", "Button", true, false):
+			var bb := b as Button
+			if bb.is_visible_in_tree() and (bb.get_global_rect().size.x < bb.get_theme_font("font").get_string_size(bb.text, HORIZONTAL_ALIGNMENT_LEFT, -1, bb.get_theme_font_size("font_size")).x or bb.text == ""):
+				narrow.append(String(bb.name))
+		t.check(narrow.is_empty(), "action buttons show their full label at %dx%d" % [res.x, res.y], ", ".join(narrow))
+		var title := ui._body_host.find_children("*", "Label", true, false).filter(func(l): return (l as Label).text.begins_with(String(cs().find(uid).nickname)) and (l as Label).get_theme_font_size("font_size") == 15)
+		t.check(not title.is_empty() and (title[0] as Label).get_line_count() <= 2, "creature title is not squeezed at %dx%d" % [res.x, res.y])
 		t.check(vis.encloses(frame) and btn != null and frame.encloses(btn.get_global_rect()), "UI fits at %dx%d" % [res.x, res.y], "%s in %s" % [frame, vis])
 	await _press(&"star_map_close")
 	t.check(not ui.is_open(), "Esc closes")

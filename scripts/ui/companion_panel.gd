@@ -103,8 +103,6 @@ static func _btn(ui, parent: Control, label: String, action: String, uid := "", 
 		Color(0.45, 0.98, 0.84) if enabled else Color(0.32, 0.36, 0.44), 12)
 	b.name = "Act_%s_%s" % [action, str(arg) if arg != null else ""]
 	b.disabled = not enabled
-	b.clip_text = true
-	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.pressed.connect(func() -> void: ui.companion_action(action, uid, arg))
 	parent.add_child(b)
 	return b
@@ -126,8 +124,10 @@ static func _details(ui, ctl: CompanionController, cs: CompanionState, reg: Crea
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	top.add_child(tr)
 	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(tv)
-	tv.add_child(_L(ui, "%s · %s" % [String(c.nickname), reg.form_name(sid, int(c.evolution_stage))], 15, Color(0.95, 0.98, 1.0)))
+	var form := reg.form_name(sid, int(c.evolution_stage))
+	tv.add_child(_L(ui, String(c.nickname) if form == String(c.nickname) else "%s · %s" % [String(c.nickname), form], 15, Color(0.95, 0.98, 1.0)))
 	tv.add_child(_L(ui, "%s · %s · %s" % [STATUS_LABEL.get(st, st), String(s.get("rarity", "")).capitalize(), String(s.get("family", "")).capitalize()], 12, STATUS_COLOR.get(st, Color.WHITE)))
 	var need := cs.xp_to_next(int(c.level))
 	v.add_child(_L(ui, "Level %d · XP %d/%s · Bond %d/100" % [int(c.level), int(c.experience), str(need) if need > 0 else "MAX", int(c.bond)], 12))
@@ -139,7 +139,7 @@ static func _details(ui, ctl: CompanionController, cs: CompanionState, reg: Crea
 	v.add_child((_L(ui, "Traits: %s · Roles: %s" % ["none" if traits.is_empty() else ", ".join(traits), ", ".join(PackedStringArray(s.get("companion_roles", [])))], 11, Color(0.75, 0.85, 0.95))))
 	var sk = s.get("skill")
 	if sk is Dictionary:
-		v.add_child((_L(ui, "Skill: %s (%s, %ds cooldown, %d stamina)" % [String(sk.name), String(sk.kind), int(sk.cooldown), int(sk.get("stamina", 0))], 11, Color(1.0, 0.88, 0.55))))
+		v.add_child((_L(ui, "Skill: %s (%s, %ds cooldown, %d stamina)" % [String(sk.name), String(sk.kind), int(sk.cooldown), int(sk.get("stamina", reg.tune("skill_stamina_cost", 20)))], 11, Color(1.0, 0.88, 0.55))))
 	if String(c.assigned_role) != "":
 		v.add_child(_L(ui, "Job: %s" % String(c.assigned_role).replace("_", " ").to_upper(), 12, Color(1.0, 0.85, 0.45)))
 	var gear := String(c.equipped_gear)
@@ -176,7 +176,7 @@ static func _details(ui, ctl: CompanionController, cs: CompanionState, reg: Crea
 		var r2 := _row(v)
 		for r in work_roles:
 			var wr := reg.work_role(r)
-			_btn(ui, r2, "%s → %s" % [r.replace("_", " ").capitalize(), String(ui.host._db.item(String(wr.get("item_id", ""))).get("name", wr.get("item_id", "")))], "work", uid, r, st not in ["downed", "breeding"])
+			_btn(ui, r2, "%s -> %s" % [r.replace("_", " ").capitalize(), String(ui.host._db.item(String(wr.get("item_id", ""))).get("name", wr.get("item_id", "")))], "work", uid, r, st not in ["downed", "breeding"])
 
 	v.add_child(_L(ui, "Environment gear", 12, Color(0.55, 0.95, 1.0)))
 	var r3 := _row(v)
@@ -195,7 +195,7 @@ static func _details(ui, ctl: CompanionController, cs: CompanionState, reg: Crea
 		var cost := PackedStringArray()
 		for cst in ev.cost:
 			cost.append("%d %s (%d)" % [int(cst.count), String(ui.host._db.item(String(cst.item_id)).get("name", cst.item_id)), ui.host.state.bag.count(String(cst.item_id))])
-		v.add_child((_L(ui, "→ %s · cost %s" % [String(ev.to_name), ", ".join(cost)], 11)))
+		v.add_child((_L(ui, "-> %s · cost %s" % [String(ev.to_name), ", ".join(cost)], 11)))
 		if not (ev.reasons as Array).is_empty():
 			v.add_child((_L(ui, "Needs: " + ", ".join(PackedStringArray(ev.reasons)), 11, Color(1.0, 0.7, 0.5))))
 		_btn(ui, _row(v), "Evolve (ship)", "evolve", uid, null, bool(ev.ready) and ctl.at_ship())
