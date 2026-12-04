@@ -307,7 +307,7 @@ func _spawn(s: Dictionary) -> Dictionary:
 	it.name = "Use"
 	it.kind = "industry"
 	it.target_id = sid
-	it.range_m = maxf(1.35, float(cells) * 0.5 + 1.0)
+	it.range_m = maxf(1.5, float(cells) * 0.5 + 1.4)   # past the explorer's body at the footprint edge
 	it.prompt = String(b.get("name", mid))
 	root.add_child(it)
 	rec["it"] = it
@@ -967,7 +967,15 @@ func debug() -> Dictionary:
 		drones.append({"id": String(id), "state": String(d.state), "x": float(d.x_mm) / 1000.0, "z": float(d.z_mm) / 1000.0, "energy_j": int(d.energy_j), "flying": bool(d.flying)})
 	var done := I.research_done.keys()
 	done.sort()
-	return {"buildings": I.ent.size(), "kinds": kinds, "nodes_shown": _nodes.size(), "status": _status_counts.duplicate(),
+	var ents := {}
+	for sid in I._sorted_sids():
+		if not I.ent.has(sid):
+			continue
+		var e: Dictionary = I.ent[sid]
+		var p: Vector3 = I.outpost.structures[sid].position
+		ents[sid] = {"mid": String(I.outpost.structures[sid].module_id), "kind": I.kind_of(sid), "pos": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)],
+			"status": _status_of(sid, e), "items": I.contents_of(sid), "enabled": bool(e.get("enabled", true))}
+	return {"ents": ents, "buildings": I.ent.size(), "kinds": kinds, "nodes_shown": _nodes.size(), "status": _status_counts.duplicate(),
 		"networks": I.net_stats().duplicate(true), "research_done": done, "research_active": I.research_active,
 		"research_ms": I.research_ms, "drones": drones, "workers": I.labor.workers.size(), "crafted": int(I.stats.crafted),
 		"step": I.step, "items": I.total_items()}

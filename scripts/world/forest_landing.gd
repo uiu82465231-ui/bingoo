@@ -924,6 +924,12 @@ func _handle_input() -> void:
 		phase2b.handle_map_input(_pressed)
 		_sim_actions.clear()
 		return
+	# Typing in the Build Mode search box: letters are text, not hotkeys (H, I, U, C...).
+	if outpost_ctl and outpost_ctl.search_active:
+		outpost_ctl.handle_build_input(_pressed)
+		player.clear_orders()
+		_sim_actions.clear()
+		return
 	if phase4j_ui and phase4j_ui.handle_input(_pressed):
 		_sim_actions.clear()
 		return

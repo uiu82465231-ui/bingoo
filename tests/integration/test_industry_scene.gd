@@ -149,6 +149,11 @@ func _categories_and_search() -> void:
 		await _press(&"build_category")
 	await _press(&"build_search")
 	t.check(oc.search_active, "[0] opens the search box")
+	var n_struct: int = state.outpost.structures.size()
+	for a in [&"toggle_companions", &"toggle_inventory", &"interact", &"build_mode"]:
+		await _press(a)
+	t.check(oc.search_active and oc.build_mode and not scene.phase4j_ui.is_open() and state.outpost.structures.size() == n_struct,
+		"while typing a search, H / I / E / B are text, not hotkeys")
 	oc.set_search("crush")
 	var found: Array = oc.active_module_order()
 	t.check(found == ["ore_crusher"], "search 'crush' finds the Ore Crusher only", str(found))
@@ -250,7 +255,9 @@ func _run_line() -> void:
 	t.check(scene.interact_target != null and scene.interact_target.target_id == gen, "generator is the E target",
 		str(scene.interact_target.target_id) if scene.interact_target else "none")
 	await _press(&"interact")
-	t.check((I().ent[gen].fuel as Inventory).count("bio_fuel_cell") == 3, "E fuels the Bio-Fuel Generator")
+	# The running crusher may already be burning one cell (taken into burn_j) by the time we look.
+	var in_gen := (I().ent[gen].fuel as Inventory).count("bio_fuel_cell") + (1 if int(I().ent[gen].burn_j) > 0 else 0)
+	t.check(state.bag.count("bio_fuel_cell") == 0 and in_gen == 3, "E fuels the Bio-Fuel Generator", "in generator %d" % in_gen)
 	var before := I().total_items()
 	var gen0 := int(I().stats.gen_j)
 	var used0 := int(I().stats.used_j)

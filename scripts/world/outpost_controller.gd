@@ -103,7 +103,8 @@ func active_module_order() -> Array:
 	var q := search_text.strip_edges().to_lower()
 	var out: Array = []
 	for mid in full_module_order():
-		if cat != "all" and module_category(String(mid)) != cat:
+		# A search looks through every category (the category only narrows browsing).
+		if q == "" and cat != "all" and module_category(String(mid)) != cat:
 			continue
 		if q != "" and not String(host.state.outpost.module_def(String(mid)).get("name", mid)).to_lower().contains(q) and not String(mid).contains(q):
 			continue
@@ -1293,4 +1294,8 @@ func debug() -> Dictionary:
 		"bag_slots": host.state.bag.slots,
 		"structure_count": host.state.outpost.structures.size(),
 		"locker_recipe": String(selected_locker_recipe().get("id", "")),
+		"category": current_category(),
+		"search": search_text,
+		"search_active": search_active,
+		"list_size": active_module_order().size(),
 	}
