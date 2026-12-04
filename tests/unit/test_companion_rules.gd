@@ -171,27 +171,30 @@ func _levels() -> void:
 func _evolution() -> void:
 	var s := _st()
 	var c := s.comp
-	var u := c.create_instance("hollow_grazer", "test")
+	# Linear (Phase 4L) evolution path. Hollow Grazer gained a branching tree in
+	# Phase 4L-II, so this test uses Crystal Burrower, which keeps the linear
+	# 3-stage path; the branching rules are in test_companion_advanced.gd.
+	var u := c.create_instance("crystal_burrower", "test")
 	c.rename(u, "Moss")
 	var st := c.evolution_status(u)
-	t.check(bool(st.available) and not bool(st.ready) and String(st.to_name) == "Rootstride Grazer", "evolution shows target and missing requirements")
+	t.check(bool(st.available) and not bool(st.ready) and String(st.to_name) == "Deepcore Burrower", "evolution shows target and missing requirements")
 	c.find(u).level = 10
 	c.find(u).bond = 45
-	c.discover("hollow_grazer", "scanned")
+	c.discover("crystal_burrower", "scanned")
 	t.check(c.evolve(u, s.bag, true).begins_with("Need"), "missing cost: nothing changes")
 	t.check(int(c.find(u).evolution_stage) == 0, "still base form")
-	s.bag.add("lumina_sap", 3)
+	s.bag.add("deep_cavern_prism", 2)
 	t.check(c.evolve(u, s.bag, false) != "", "must be at the chamber")
-	t.check(c.evolve(u, s.bag, true) == "" and int(c.find(u).evolution_stage) == 1 and s.bag.count("lumina_sap") == 0, "evolved: cost taken once")
+	t.check(c.evolve(u, s.bag, true) == "" and int(c.find(u).evolution_stage) == 1 and s.bag.count("deep_cavern_prism") == 0, "evolved: cost taken once")
 	t.check(c.find(u).unique_creature_id == u and c.find(u).nickname == "Moss" and int(c.find(u).bond) == 45, "same id, name and bond after evolving")
 	t.check(c.evolve(u, s.bag, true) != "" and int(c.find(u).evolution_stage) == 1, "pressing again does not evolve twice")
 	c.find(u).level = 20
 	c.find(u).bond = 75
-	c.discover("hollow_grazer", "bonded")
-	s.bag.add("root_fiber", 4)
+	c.discover("crystal_burrower", "bonded")
+	s.bag.add("void_alloy", 1)
 	t.check(c.evolve(u, s.bag, true).contains("Time in"), "final form needs time in its home region")
-	c.find(u).exposure_ms["underground_l2"] = 90000
-	t.check(c.evolve(u, s.bag, true) == "" and int(c.find(u).evolution_stage) == 2 and c.discovery_of("hollow_grazer") == "evolved", "final form")
+	c.find(u).exposure_ms["underground_l4"] = 90000
+	t.check(c.evolve(u, s.bag, true) == "" and int(c.find(u).evolution_stage) == 2 and c.discovery_of("crystal_burrower") == "evolved", "final form")
 	t.check(not bool(c.evolution_status(u).available), "no stage past final")
 
 

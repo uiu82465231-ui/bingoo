@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "_note": "Phase 4L creature registry. species_id values are the ids the game spawns (WildlifeBody.species_id) and content_1b creatures (glow_pet = Lumen, ember_beetle = Emberling). Tuning lives in 'tuning'.",
  "species": {
   "glow_pet": {
@@ -93,6 +93,9 @@
     "range": 3.5,
     "power": 0
    },
+   "evolution_tree": null,
+   "work_roles": [],
+   "habitat_kind": "forest",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "glow_pet"
@@ -198,6 +201,9 @@
     "range": 4.0,
     "power": 3
    },
+   "evolution_tree": null,
+   "work_roles": [],
+   "habitat_kind": "forest",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "ember_beetle"
@@ -318,6 +324,12 @@
     "range": 3.0,
     "power": 1
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "harvester",
+    "research_assistant"
+   ],
+   "habitat_kind": "forest",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "wetland_moth"
@@ -439,6 +451,286 @@
     "range": 2.5,
     "power": 2
    },
+   "evolution_tree": {
+    "combat": [
+     {
+      "form_id": "armored_shellback",
+      "display_name": "Armored Shellback",
+      "role": "combat",
+      "min_level": 8,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "shed_shell",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.45,
+       "attack": 1.15,
+       "defense": 1.6,
+       "speed": 0.9,
+       "work": 0.8,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "shell_shield",
+       "name": "Shell Shield",
+       "kind": "guard",
+       "cooldown": 12.0,
+       "range": 2.5,
+       "power": 3
+      },
+      "perks": [
+       "guard_player",
+       "taunt"
+      ],
+      "work_roles": [],
+      "mount": null
+     },
+     {
+      "form_id": "bastion_shellback",
+      "display_name": "Bastion Shellback",
+      "role": "combat",
+      "min_level": 16,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "chitin_plate",
+        "count": 2
+       },
+       {
+        "item_id": "ancient_alloy",
+        "count": 1
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 2.0,
+       "attack": 1.3,
+       "defense": 2.2,
+       "speed": 0.85,
+       "work": 0.8,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "bastion_slam",
+       "name": "Bastion Slam",
+       "kind": "damage",
+       "cooldown": 9.0,
+       "range": 3.0,
+       "power": 5
+      },
+      "perks": [
+       "guard_player",
+       "taunt",
+       "knockback"
+      ],
+      "work_roles": [],
+      "mount": null
+     }
+    ],
+    "worker": [
+     {
+      "form_id": "terra_shellback",
+      "display_name": "Terra Shellback",
+      "role": "worker",
+      "min_level": 8,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "basalt_core",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.25,
+       "attack": 0.9,
+       "defense": 1.3,
+       "speed": 0.95,
+       "work": 1.35,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "mining_sense",
+       "name": "Mining Sense",
+       "kind": "utility",
+       "cooldown": 14.0,
+       "range": 8.0,
+       "power": 0
+      },
+      "perks": [
+       "dig",
+       "carry_plus"
+      ],
+      "work_roles": [
+       "miner",
+       "transporter"
+      ],
+      "mount": {
+       "type": "ground",
+       "speed": 5.2,
+       "stamina_per_s": 1.5,
+       "aquatic": false,
+       "dive": false
+      }
+     },
+     {
+      "form_id": "titan_excavator",
+      "display_name": "Titan Excavator",
+      "role": "worker",
+      "min_level": 16,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "refined_alloy",
+        "count": 2
+       },
+       {
+        "item_id": "dense_mineral_core",
+        "count": 1
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.6,
+       "attack": 1.0,
+       "defense": 1.5,
+       "speed": 0.9,
+       "work": 1.8,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "seismic_dig",
+       "name": "Seismic Dig",
+       "kind": "utility",
+       "cooldown": 18.0,
+       "range": 4.0,
+       "power": 0
+      },
+      "perks": [
+       "dig",
+       "carry_plus",
+       "heavy_load"
+      ],
+      "work_roles": [
+       "miner",
+       "transporter",
+       "processor_assistant"
+      ],
+      "mount": {
+       "type": "ground",
+       "speed": 5.6,
+       "stamina_per_s": 1.2,
+       "aquatic": false,
+       "dive": false
+      }
+     }
+    ],
+    "exploration": [
+     {
+      "form_id": "aquatic_shellback",
+      "display_name": "Aquatic Shellback",
+      "role": "exploration",
+      "min_level": 8,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "luminescent_pearl",
+        "count": 2
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.2,
+       "attack": 1.0,
+       "defense": 1.2,
+       "speed": 1.15,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "water_scout",
+       "name": "Water Scout",
+       "kind": "utility",
+       "cooldown": 12.0,
+       "range": 10.0,
+       "power": 0
+      },
+      "perks": [
+       "swim_fast",
+       "aquatic"
+      ],
+      "work_roles": [
+       "water_carrier"
+      ],
+      "mount": {
+       "type": "aquatic",
+       "speed": 5.0,
+       "stamina_per_s": 1.8,
+       "aquatic": true,
+       "dive": false
+      }
+     },
+     {
+      "form_id": "tideback",
+      "display_name": "Tideback",
+      "role": "exploration",
+      "min_level": 16,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "deepwater_fiber",
+        "count": 2
+       },
+       {
+        "item_id": "pressure_shell",
+        "count": 1
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.45,
+       "attack": 1.05,
+       "defense": 1.35,
+       "speed": 1.3,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "tide_surge",
+       "name": "Tide Surge",
+       "kind": "support",
+       "cooldown": 14.0,
+       "range": 4.0,
+       "power": 2
+      },
+      "perks": [
+       "swim_fast",
+       "aquatic",
+       "dive_carry"
+      ],
+      "work_roles": [
+       "water_carrier",
+       "research_assistant"
+      ],
+      "mount": {
+       "type": "aquatic",
+       "speed": 6.4,
+       "stamina_per_s": 1.4,
+       "aquatic": true,
+       "dive": true
+      }
+     }
+    ]
+   },
+   "work_roles": [
+    "transporter",
+    "guard"
+   ],
+   "habitat_kind": "forest",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "moss_shellback"
@@ -559,6 +851,269 @@
     "range": 2.4,
     "power": 3
    },
+   "evolution_tree": {
+    "combat": [
+     {
+      "form_id": "blade_strider",
+      "display_name": "Blade Strider",
+      "role": "combat",
+      "min_level": 10,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "crystal_fragment",
+        "count": 4
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.2,
+       "attack": 1.45,
+       "defense": 1.15,
+       "speed": 1.05,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "shard_kick",
+       "name": "Shard Kick",
+       "kind": "damage",
+       "cooldown": 5.0,
+       "range": 2.6,
+       "power": 5
+      },
+      "perks": [
+       "pierce"
+      ],
+      "work_roles": [],
+      "mount": null
+     },
+     {
+      "form_id": "crown_blade",
+      "display_name": "Crown Blade",
+      "role": "combat",
+      "min_level": 18,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "crystal_plate",
+        "count": 2
+       },
+       {
+        "item_id": "titan_shard",
+        "count": 1
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.5,
+       "attack": 1.8,
+       "defense": 1.35,
+       "speed": 1.1,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "crown_rend",
+       "name": "Crown Rend",
+       "kind": "damage",
+       "cooldown": 6.0,
+       "range": 3.0,
+       "power": 7
+      },
+      "perks": [
+       "pierce",
+       "bleed"
+      ],
+      "work_roles": [],
+      "mount": null
+     }
+    ],
+    "worker": [
+     {
+      "form_id": "quarry_strider",
+      "display_name": "Quarry Strider",
+      "role": "worker",
+      "min_level": 10,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "basalt_core",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.15,
+       "attack": 1.0,
+       "defense": 1.15,
+       "speed": 1.0,
+       "work": 1.35,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "mining_sense",
+       "name": "Mining Sense",
+       "kind": "utility",
+       "cooldown": 14.0,
+       "range": 8.0,
+       "power": 0
+      },
+      "perks": [
+       "dig"
+      ],
+      "work_roles": [
+       "miner",
+       "transporter"
+      ],
+      "mount": null
+     },
+     {
+      "form_id": "lode_strider",
+      "display_name": "Lode Strider",
+      "role": "worker",
+      "min_level": 18,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "refined_alloy",
+        "count": 2
+       },
+       {
+        "item_id": "deep_cavern_prism",
+        "count": 1
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.35,
+       "attack": 1.05,
+       "defense": 1.3,
+       "speed": 1.0,
+       "work": 1.75,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "lode_sense",
+       "name": "Lode Sense",
+       "kind": "utility",
+       "cooldown": 16.0,
+       "range": 10.0,
+       "power": 0
+      },
+      "perks": [
+       "dig",
+       "rich_vein"
+      ],
+      "work_roles": [
+       "miner",
+       "transporter",
+       "processor_assistant"
+      ],
+      "mount": null
+     }
+    ],
+    "exploration": [
+     {
+      "form_id": "swift_strider",
+      "display_name": "Swift Strider",
+      "role": "exploration",
+      "min_level": 10,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "bio_filament",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.05,
+       "attack": 1.0,
+       "defense": 1.0,
+       "speed": 1.35,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "dash_leap",
+       "name": "Dash Leap",
+       "kind": "utility",
+       "cooldown": 8.0,
+       "range": 6.0,
+       "power": 0
+      },
+      "perks": [
+       "scout",
+       "sprinter"
+      ],
+      "work_roles": [
+       "research_assistant"
+      ],
+      "mount": {
+       "type": "ground",
+       "speed": 6.6,
+       "stamina_per_s": 2.0,
+       "aquatic": false,
+       "dive": false
+      }
+     },
+     {
+      "form_id": "wind_strider",
+      "display_name": "Wind Strider",
+      "role": "exploration",
+      "min_level": 18,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "crystal_plate",
+        "count": 1
+       },
+       {
+        "item_id": "luminous_tissue",
+        "count": 2
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.25,
+       "attack": 1.1,
+       "defense": 1.1,
+       "speed": 1.6,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "gale_run",
+       "name": "Gale Run",
+       "kind": "utility",
+       "cooldown": 10.0,
+       "range": 8.0,
+       "power": 0
+      },
+      "perks": [
+       "scout",
+       "sprinter",
+       "path_sense"
+      ],
+      "work_roles": [
+       "research_assistant"
+      ],
+      "mount": {
+       "type": "ground",
+       "speed": 7.4,
+       "stamina_per_s": 1.6,
+       "aquatic": false,
+       "dive": false
+      }
+     }
+    ]
+   },
+   "work_roles": [
+    "miner",
+    "guard"
+   ],
+   "habitat_kind": "forest",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "shard_strider"
@@ -624,6 +1179,9 @@
     "count": 1
    },
    "skill": null,
+   "evolution_tree": null,
+   "work_roles": [],
+   "habitat_kind": "forest",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "crystal_guardian"
@@ -712,6 +1270,12 @@
     "range": 3.0,
     "power": 1
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "harvester",
+    "research_assistant"
+   ],
+   "habitat_kind": "cavern",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "cavern_moth"
@@ -786,6 +1350,11 @@
     "range": 3.0,
     "power": 4
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "guard"
+   ],
+   "habitat_kind": "cavern",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "cave_stalker"
@@ -873,6 +1442,11 @@
     "range": 4.0,
     "power": 0
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "water_carrier"
+   ],
+   "habitat_kind": "aquatic",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "glowfin"
@@ -961,6 +1535,12 @@
     "range": 2.5,
     "power": 2
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "transporter",
+    "guard"
+   ],
+   "habitat_kind": "forest",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "shellback"
@@ -1053,6 +1633,261 @@
     "range": 3.0,
     "power": 4
    },
+   "evolution_tree": {
+    "combat": [
+     {
+      "form_id": "luminous_hunter",
+      "display_name": "Luminous Hunter",
+      "role": "combat",
+      "min_level": 10,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "abyssal_resin",
+        "count": 2
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.25,
+       "attack": 1.45,
+       "defense": 1.1,
+       "speed": 1.1,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "luminous_pounce",
+       "name": "Luminous Pounce",
+       "kind": "damage",
+       "cooldown": 6.0,
+       "range": 3.5,
+       "power": 6
+      },
+      "perks": [
+       "ambush"
+      ],
+      "work_roles": [],
+      "mount": null
+     },
+     {
+      "form_id": "radiant_predator",
+      "display_name": "Radiant Predator",
+      "role": "combat",
+      "min_level": 18,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "leviathan_scale",
+        "count": 1
+       },
+       {
+        "item_id": "abyssal_resin",
+        "count": 2
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.6,
+       "attack": 1.8,
+       "defense": 1.3,
+       "speed": 1.15,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "radiant_lunge",
+       "name": "Radiant Lunge",
+       "kind": "damage",
+       "cooldown": 7.0,
+       "range": 4.0,
+       "power": 8
+      },
+      "perks": [
+       "ambush",
+       "blind"
+      ],
+      "work_roles": [],
+      "mount": null
+     }
+    ],
+    "worker": [
+     {
+      "form_id": "energy_weaver",
+      "display_name": "Energy Weaver",
+      "role": "worker",
+      "min_level": 10,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "luminous_tissue",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.1,
+       "attack": 1.0,
+       "defense": 1.0,
+       "speed": 1.0,
+       "work": 1.3,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "energy_thread",
+       "name": "Energy Thread",
+       "kind": "support",
+       "cooldown": 14.0,
+       "range": 4.0,
+       "power": 0
+      },
+      "perks": [
+       "power_boost"
+      ],
+      "work_roles": [
+       "processor_assistant",
+       "research_assistant"
+      ],
+      "mount": null
+     },
+     {
+      "form_id": "current_weaver",
+      "display_name": "Current Weaver",
+      "role": "worker",
+      "min_level": 18,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "deepwater_crystal",
+        "count": 1
+       },
+       {
+        "item_id": "bio_fuel_cell",
+        "count": 2
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.25,
+       "attack": 1.0,
+       "defense": 1.1,
+       "speed": 1.0,
+       "work": 1.7,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "current_loop",
+       "name": "Current Loop",
+       "kind": "support",
+       "cooldown": 16.0,
+       "range": 5.0,
+       "power": 0
+      },
+      "perks": [
+       "power_boost",
+       "overclock"
+      ],
+      "work_roles": [
+       "processor_assistant",
+       "research_assistant"
+      ],
+      "mount": null
+     }
+    ],
+    "exploration": [
+     {
+      "form_id": "depth_guide",
+      "display_name": "Depth Guide",
+      "role": "exploration",
+      "min_level": 10,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "luminescent_pearl",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.1,
+       "attack": 1.0,
+       "defense": 1.0,
+       "speed": 1.25,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "bioluminescent_guide",
+       "name": "Bioluminescent Guide",
+       "kind": "utility",
+       "cooldown": 12.0,
+       "range": 12.0,
+       "power": 0
+      },
+      "perks": [
+       "cave_light",
+       "aquatic"
+      ],
+      "work_roles": [
+       "research_assistant"
+      ],
+      "mount": null
+     },
+     {
+      "form_id": "abyss_guide",
+      "display_name": "Abyss Guide",
+      "role": "exploration",
+      "min_level": 18,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "deepwater_fiber",
+        "count": 2
+       },
+       {
+        "item_id": "alien_memory_crystal",
+        "count": 1
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.3,
+       "attack": 1.1,
+       "defense": 1.15,
+       "speed": 1.45,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "deep_beacon",
+       "name": "Deep Beacon",
+       "kind": "utility",
+       "cooldown": 14.0,
+       "range": 16.0,
+       "power": 0
+      },
+      "perks": [
+       "cave_light",
+       "aquatic",
+       "path_sense"
+      ],
+      "work_roles": [
+       "research_assistant"
+      ],
+      "mount": {
+       "type": "aquatic",
+       "speed": 5.8,
+       "stamina_per_s": 1.6,
+       "aquatic": true,
+       "dive": true
+      }
+     }
+    ]
+   },
+   "work_roles": [
+    "guard"
+   ],
+   "habitat_kind": "aquatic",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "lantern_stalker"
@@ -1120,6 +1955,9 @@
     "count": 1
    },
    "skill": null,
+   "evolution_tree": null,
+   "work_roles": [],
+   "habitat_kind": "forest",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "abyss_manta"
@@ -1240,6 +2078,258 @@
     "range": 5.0,
     "power": 3
    },
+   "evolution_tree": {
+    "combat": [
+     {
+      "form_id": "crystal_defender",
+      "display_name": "Crystal Defender",
+      "role": "combat",
+      "min_level": 8,
+      "min_bond": 30,
+      "cost": [
+       {
+        "item_id": "cavern_prism",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.35,
+       "attack": 1.25,
+       "defense": 1.4,
+       "speed": 1.0,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "crystal_pulse",
+       "name": "Crystal Pulse",
+       "kind": "damage",
+       "cooldown": 8.0,
+       "range": 4.5,
+       "power": 4
+      },
+      "perks": [
+       "guard_player"
+      ],
+      "work_roles": [],
+      "mount": null
+     },
+     {
+      "form_id": "crystal_citadel",
+      "display_name": "Crystal Citadel",
+      "role": "combat",
+      "min_level": 16,
+      "min_bond": 55,
+      "cost": [
+       {
+        "item_id": "deep_cavern_prism",
+        "count": 2
+       },
+       {
+        "item_id": "crystal_plate",
+        "count": 1
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.8,
+       "attack": 1.45,
+       "defense": 1.9,
+       "speed": 1.0,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "prism_barrage",
+       "name": "Prism Barrage",
+       "kind": "damage",
+       "cooldown": 10.0,
+       "range": 5.5,
+       "power": 6
+      },
+      "perks": [
+       "guard_player",
+       "reflect"
+      ],
+      "work_roles": [],
+      "mount": null
+     }
+    ],
+    "worker": [
+     {
+      "form_id": "gem_prospector",
+      "display_name": "Gem Prospector",
+      "role": "worker",
+      "min_level": 8,
+      "min_bond": 30,
+      "cost": [
+       {
+        "item_id": "crystal_fragment",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.1,
+       "attack": 0.9,
+       "defense": 1.1,
+       "speed": 1.0,
+       "work": 1.4,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "mining_sense",
+       "name": "Mining Sense",
+       "kind": "utility",
+       "cooldown": 14.0,
+       "range": 8.0,
+       "power": 0
+      },
+      "perks": [
+       "dig",
+       "gem_finder"
+      ],
+      "work_roles": [
+       "miner",
+       "research_assistant"
+      ],
+      "mount": null
+     },
+     {
+      "form_id": "geode_harvester",
+      "display_name": "Geode Harvester",
+      "role": "worker",
+      "min_level": 16,
+      "min_bond": 55,
+      "cost": [
+       {
+        "item_id": "deep_cavern_prism",
+        "count": 2
+       },
+       {
+        "item_id": "refined_alloy",
+        "count": 1
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.3,
+       "attack": 1.0,
+       "defense": 1.3,
+       "speed": 1.0,
+       "work": 1.85,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "geode_crack",
+       "name": "Geode Crack",
+       "kind": "utility",
+       "cooldown": 16.0,
+       "range": 3.0,
+       "power": 0
+      },
+      "perks": [
+       "dig",
+       "gem_finder",
+       "rich_vein"
+      ],
+      "work_roles": [
+       "miner",
+       "processor_assistant"
+      ],
+      "mount": null
+     }
+    ],
+    "exploration": [
+     {
+      "form_id": "prism_scout",
+      "display_name": "Prism Scout",
+      "role": "exploration",
+      "min_level": 8,
+      "min_bond": 30,
+      "cost": [
+       {
+        "item_id": "cave_crystal_dust",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.0,
+       "attack": 1.0,
+       "defense": 1.0,
+       "speed": 1.3,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "prism_flare",
+       "name": "Prism Flare",
+       "kind": "utility",
+       "cooldown": 10.0,
+       "range": 9.0,
+       "power": 0
+      },
+      "perks": [
+       "cave_light",
+       "scout"
+      ],
+      "work_roles": [
+       "research_assistant"
+      ],
+      "mount": null
+     },
+     {
+      "form_id": "prism_pathfinder",
+      "display_name": "Prism Pathfinder",
+      "role": "exploration",
+      "min_level": 16,
+      "min_bond": 55,
+      "cost": [
+       {
+        "item_id": "alien_memory_crystal",
+        "count": 1
+       },
+       {
+        "item_id": "cavern_prism",
+        "count": 2
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.15,
+       "attack": 1.1,
+       "defense": 1.1,
+       "speed": 1.5,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "bioluminescent_guide",
+       "name": "Bioluminescent Guide",
+       "kind": "utility",
+       "cooldown": 12.0,
+       "range": 12.0,
+       "power": 0
+      },
+      "perks": [
+       "cave_light",
+       "scout",
+       "path_sense"
+      ],
+      "work_roles": [
+       "research_assistant"
+      ],
+      "mount": null
+     }
+    ]
+   },
+   "work_roles": [
+    "harvester",
+    "research_assistant"
+   ],
+   "habitat_kind": "cavern",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "prism_crawler"
@@ -1360,6 +2450,259 @@
     "range": 3.5,
     "power": 2
    },
+   "evolution_tree": {
+    "combat": [
+     {
+      "form_id": "thorn_weaver",
+      "display_name": "Thorn Weaver",
+      "role": "combat",
+      "min_level": 8,
+      "min_bond": 30,
+      "cost": [
+       {
+        "item_id": "root_fiber",
+        "count": 4
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.2,
+       "attack": 1.35,
+       "defense": 1.1,
+       "speed": 1.0,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "root_binding",
+       "name": "Root Binding",
+       "kind": "control",
+       "cooldown": 9.0,
+       "range": 4.0,
+       "power": 3
+      },
+      "perks": [
+       "snare"
+      ],
+      "work_roles": [],
+      "mount": null
+     },
+     {
+      "form_id": "briar_sovereign",
+      "display_name": "Briar Sovereign",
+      "role": "combat",
+      "min_level": 16,
+      "min_bond": 55,
+      "cost": [
+       {
+        "item_id": "mycelium_cluster",
+        "count": 3
+       },
+       {
+        "item_id": "venom_sac",
+        "count": 1
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.55,
+       "attack": 1.6,
+       "defense": 1.3,
+       "speed": 1.0,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "bramble_cage",
+       "name": "Bramble Cage",
+       "kind": "control",
+       "cooldown": 11.0,
+       "range": 5.0,
+       "power": 5
+      },
+      "perks": [
+       "snare",
+       "poison"
+      ],
+      "work_roles": [],
+      "mount": null
+     }
+    ],
+    "worker": [
+     {
+      "form_id": "fiber_weaver",
+      "display_name": "Fiber Weaver",
+      "role": "worker",
+      "min_level": 8,
+      "min_bond": 30,
+      "cost": [
+       {
+        "item_id": "bio_filament",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.1,
+       "attack": 0.9,
+       "defense": 1.0,
+       "speed": 1.0,
+       "work": 1.4,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "silk_bundle",
+       "name": "Silk Bundle",
+       "kind": "utility",
+       "cooldown": 14.0,
+       "range": 3.0,
+       "power": 0
+      },
+      "perks": [
+       "weave"
+      ],
+      "work_roles": [
+       "harvester",
+       "lumber_worker",
+       "farmer"
+      ],
+      "mount": null
+     },
+     {
+      "form_id": "loom_matriarch",
+      "display_name": "Loom Matriarch",
+      "role": "worker",
+      "min_level": 16,
+      "min_bond": 55,
+      "cost": [
+       {
+        "item_id": "fiber_weave",
+        "count": 2
+       },
+       {
+        "item_id": "treated_timber",
+        "count": 2
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.3,
+       "attack": 1.0,
+       "defense": 1.2,
+       "speed": 1.0,
+       "work": 1.8,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "canopy_harvest",
+       "name": "Canopy Harvest",
+       "kind": "utility",
+       "cooldown": 16.0,
+       "range": 4.0,
+       "power": 0
+      },
+      "perks": [
+       "weave",
+       "bumper_crop"
+      ],
+      "work_roles": [
+       "harvester",
+       "lumber_worker",
+       "farmer",
+       "processor_assistant"
+      ],
+      "mount": null
+     }
+    ],
+    "exploration": [
+     {
+      "form_id": "canopy_weaver",
+      "display_name": "Canopy Weaver",
+      "role": "exploration",
+      "min_level": 8,
+      "min_bond": 30,
+      "cost": [
+       {
+        "item_id": "alien_wood",
+        "count": 4
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.0,
+       "attack": 1.0,
+       "defense": 1.0,
+       "speed": 1.3,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "web_line",
+       "name": "Web Line",
+       "kind": "utility",
+       "cooldown": 10.0,
+       "range": 8.0,
+       "power": 0
+      },
+      "perks": [
+       "climb",
+       "scout"
+      ],
+      "work_roles": [
+       "research_assistant"
+      ],
+      "mount": null
+     },
+     {
+      "form_id": "canopy_strider",
+      "display_name": "Canopy Strider",
+      "role": "exploration",
+      "min_level": 16,
+      "min_bond": 55,
+      "cost": [
+       {
+        "item_id": "treated_timber",
+        "count": 2
+       },
+       {
+        "item_id": "luminous_tissue",
+        "count": 2
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.2,
+       "attack": 1.1,
+       "defense": 1.1,
+       "speed": 1.5,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "treetop_survey",
+       "name": "Treetop Survey",
+       "kind": "utility",
+       "cooldown": 14.0,
+       "range": 14.0,
+       "power": 0
+      },
+      "perks": [
+       "climb",
+       "scout",
+       "path_sense"
+      ],
+      "work_roles": [
+       "research_assistant"
+      ],
+      "mount": null
+     }
+    ]
+   },
+   "work_roles": [
+    "harvester",
+    "lumber_worker"
+   ],
+   "habitat_kind": "cavern",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "root_weaver"
@@ -1461,6 +2804,12 @@
     "range": 3.0,
     "power": 1
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "harvester",
+    "research_assistant"
+   ],
+   "habitat_kind": "cavern",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "spore_mite"
@@ -1581,6 +2930,284 @@
     "range": 0.0,
     "power": 0
    },
+   "evolution_tree": {
+    "combat": [
+     {
+      "form_id": "bulwark_grazer",
+      "display_name": "Bulwark Grazer",
+      "role": "combat",
+      "min_level": 8,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "root_fiber",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.5,
+       "attack": 1.2,
+       "defense": 1.4,
+       "speed": 0.95,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "horn_charge",
+       "name": "Horn Charge",
+       "kind": "damage",
+       "cooldown": 9.0,
+       "range": 3.0,
+       "power": 4
+      },
+      "perks": [
+       "guard_player",
+       "knockback"
+      ],
+      "work_roles": [],
+      "mount": null
+     },
+     {
+      "form_id": "ironhide_grazer",
+      "display_name": "Ironhide Grazer",
+      "role": "combat",
+      "min_level": 16,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "obsidian_alloy",
+        "count": 1
+       },
+       {
+        "item_id": "chitin_plate",
+        "count": 2
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 2.0,
+       "attack": 1.35,
+       "defense": 1.9,
+       "speed": 0.95,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "stampede",
+       "name": "Stampede",
+       "kind": "damage",
+       "cooldown": 12.0,
+       "range": 4.0,
+       "power": 6
+      },
+      "perks": [
+       "guard_player",
+       "knockback"
+      ],
+      "work_roles": [],
+      "mount": null
+     }
+    ],
+    "worker": [
+     {
+      "form_id": "pack_grazer",
+      "display_name": "Pack Grazer",
+      "role": "worker",
+      "min_level": 8,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "lumina_sap",
+        "count": 4
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.3,
+       "attack": 0.9,
+       "defense": 1.2,
+       "speed": 1.0,
+       "work": 1.35,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "pack_haul",
+       "name": "Pack Haul",
+       "kind": "utility",
+       "cooldown": 0.0,
+       "range": 0.0,
+       "power": 0
+      },
+      "perks": [
+       "carry_plus"
+      ],
+      "work_roles": [
+       "transporter",
+       "harvester",
+       "farmer"
+      ],
+      "mount": {
+       "type": "ground",
+       "speed": 5.0,
+       "stamina_per_s": 1.3,
+       "aquatic": false,
+       "dive": false
+      }
+     },
+     {
+      "form_id": "caravan_titan",
+      "display_name": "Caravan Titan",
+      "role": "worker",
+      "min_level": 16,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "treated_timber",
+        "count": 3
+       },
+       {
+        "item_id": "refined_alloy",
+        "count": 1
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.7,
+       "attack": 1.0,
+       "defense": 1.4,
+       "speed": 1.0,
+       "work": 1.75,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "caravan_march",
+       "name": "Caravan March",
+       "kind": "utility",
+       "cooldown": 0.0,
+       "range": 0.0,
+       "power": 0
+      },
+      "perks": [
+       "carry_plus",
+       "heavy_load"
+      ],
+      "work_roles": [
+       "transporter",
+       "harvester",
+       "farmer",
+       "water_carrier"
+      ],
+      "mount": {
+       "type": "ground",
+       "speed": 5.4,
+       "stamina_per_s": 1.0,
+       "aquatic": false,
+       "dive": false
+      }
+     }
+    ],
+    "exploration": [
+     {
+      "form_id": "trail_grazer",
+      "display_name": "Trail Grazer",
+      "role": "exploration",
+      "min_level": 8,
+      "min_bond": 35,
+      "cost": [
+       {
+        "item_id": "mycelium_cluster",
+        "count": 3
+       }
+      ],
+      "requires_module": "",
+      "stat_mult": {
+       "health": 1.2,
+       "attack": 1.0,
+       "defense": 1.1,
+       "speed": 1.25,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "trail_sense",
+       "name": "Trail Sense",
+       "kind": "utility",
+       "cooldown": 12.0,
+       "range": 10.0,
+       "power": 0
+      },
+      "perks": [
+       "scout",
+       "sure_footed"
+      ],
+      "work_roles": [
+       "research_assistant"
+      ],
+      "mount": {
+       "type": "cave",
+       "speed": 5.4,
+       "stamina_per_s": 1.6,
+       "aquatic": false,
+       "dive": false
+      }
+     },
+     {
+      "form_id": "cavern_strider",
+      "display_name": "Cavern Strider",
+      "role": "exploration",
+      "min_level": 16,
+      "min_bond": 60,
+      "cost": [
+       {
+        "item_id": "cave_crystal_dust",
+        "count": 3
+       },
+       {
+        "item_id": "luminous_tissue",
+        "count": 2
+       }
+      ],
+      "requires_module": "creature_habitat",
+      "stat_mult": {
+       "health": 1.4,
+       "attack": 1.05,
+       "defense": 1.2,
+       "speed": 1.45,
+       "work": 1.0,
+       "stamina": 1.0
+      },
+      "skill": {
+       "id": "bioluminescent_guide",
+       "name": "Bioluminescent Guide",
+       "kind": "utility",
+       "cooldown": 12.0,
+       "range": 12.0,
+       "power": 0
+      },
+      "perks": [
+       "scout",
+       "sure_footed",
+       "cave_light"
+      ],
+      "work_roles": [
+       "research_assistant"
+      ],
+      "mount": {
+       "type": "cave",
+       "speed": 6.2,
+       "stamina_per_s": 1.3,
+       "aquatic": false,
+       "dive": false
+      }
+     }
+    ]
+   },
+   "work_roles": [
+    "transporter",
+    "farmer"
+   ],
+   "habitat_kind": "cavern",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "hollow_grazer"
@@ -1701,6 +3328,11 @@
     "range": 4.0,
     "power": 0
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "water_carrier"
+   ],
+   "habitat_kind": "aquatic",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "cave_glowfin"
@@ -1802,6 +3434,12 @@
     "range": 2.5,
     "power": 2
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "transporter",
+    "guard"
+   ],
+   "habitat_kind": "aquatic",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "pale_shellback"
@@ -1903,6 +3541,11 @@
     "range": 3.0,
     "power": 4
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "guard"
+   ],
+   "habitat_kind": "aquatic",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "blind_stalker"
@@ -2004,6 +3647,12 @@
     "range": 3.5,
     "power": 2
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "water_carrier",
+    "research_assistant"
+   ],
+   "habitat_kind": "aquatic",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "subterranean_jelly"
@@ -2105,6 +3754,12 @@
     "range": 2.5,
     "power": 2
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "transporter",
+    "guard"
+   ],
+   "habitat_kind": "thermal",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "magma_shellback"
@@ -2206,6 +3861,12 @@
     "range": 2.0,
     "power": 3
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "harvester",
+    "research_assistant"
+   ],
+   "habitat_kind": "thermal",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "obsidian_crawler"
@@ -2326,6 +3987,11 @@
     "range": 2.4,
     "power": 4
    },
+   "evolution_tree": null,
+   "work_roles": [
+    "miner"
+   ],
+   "habitat_kind": "thermal",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "crystal_burrower"
@@ -2391,6 +4057,9 @@
     "count": 1
    },
    "skill": null,
+   "evolution_tree": null,
+   "work_roles": [],
+   "habitat_kind": "cavern",
    "sprite_manifest": {
     "source": "existing_wildlife_sprite",
     "species_id": "defense_drone"
@@ -2466,6 +4135,19 @@
    "breathes": [
     "spore_haze"
    ]
+  },
+  "spore_filter_collar": {
+   "toxic": 2,
+   "breathes": [
+    "spore_haze"
+   ]
+  },
+  "oxygen_support_module": {
+   "aquatic": true,
+   "pressure": 2
+  },
+  "cave_navigation_light": {
+   "light": 3.0
   }
  },
  "regions": {
@@ -2663,6 +4345,49 @@
   },
   "low_oxygen_tolerance": {
    "toxic": 1
+  },
+  "brave": {
+   "attack": 0.1,
+   "label": "Brave"
+  },
+  "gentle": {
+   "bond_gain": 0.3,
+   "label": "Gentle"
+  },
+  "industrious": {
+   "work": 0.15,
+   "label": "Industrious"
+  },
+  "nimble": {
+   "speed": 0.1,
+   "label": "Nimble"
+  },
+  "hardy": {
+   "heat": 1,
+   "cold": 1,
+   "health": 0.05,
+   "label": "Hardy"
+  },
+  "curious": {
+   "xp_gain": 0.15,
+   "label": "Curious"
+  },
+  "adaptable": {
+   "hunger_rate": -0.2,
+   "label": "Adaptable"
+  },
+  "efficient": {
+   "work_stamina": -0.25,
+   "label": "Efficient"
+  },
+  "luminous": {
+   "light": 2.5,
+   "label": "Luminous"
+  },
+  "territorial": {
+   "guard_defense": 0.2,
+   "defense": 0.05,
+   "label": "Territorial"
   }
  },
  "work_roles": {
@@ -2721,6 +4446,131 @@
    "families": []
   }
  },
+ "base_jobs": {
+  "_note": "Phase 4L-II base jobs (CompanionAdvanced). target = outpost module the creature works at; yields round-robin into the nearest Field Storage on the same layer within work_radius_m.",
+  "miner": {
+   "label": "Miner",
+   "target": "field_storage",
+   "cycle_s": 40,
+   "stamina": 12,
+   "yields": [
+    "ore_cyan",
+    "ore_cyan",
+    "basalt_core"
+   ]
+  },
+  "harvester": {
+   "label": "Harvester",
+   "target": "field_storage",
+   "cycle_s": 40,
+   "stamina": 10,
+   "yields": [
+    "lumina_sap",
+    "bio_filament"
+   ]
+  },
+  "lumber_worker": {
+   "label": "Lumber Worker",
+   "target": "field_storage",
+   "cycle_s": 45,
+   "stamina": 12,
+   "yields": [
+    "alien_wood"
+   ]
+  },
+  "transporter": {
+   "label": "Transporter",
+   "target": "processor",
+   "cycle_s": 20,
+   "stamina": 8,
+   "yields": []
+  },
+  "processor_assistant": {
+   "label": "Processor Assistant",
+   "target": "processor",
+   "cycle_s": 0,
+   "stamina": 4,
+   "speedup": 0.35,
+   "yields": []
+  },
+  "farmer": {
+   "label": "Farmer",
+   "target": "grow_bed",
+   "cycle_s": 30,
+   "stamina": 8,
+   "yields": []
+  },
+  "water_carrier": {
+   "label": "Water Carrier",
+   "target": "water_condenser",
+   "cycle_s": 30,
+   "stamina": 8,
+   "yields": [
+    "water_clean"
+   ]
+  },
+  "guard": {
+   "label": "Guard",
+   "target": "creature_habitat",
+   "cycle_s": 0,
+   "stamina": 2,
+   "yields": []
+  },
+  "research_assistant": {
+   "label": "Research Assistant",
+   "target": "creature_habitat",
+   "cycle_s": 90,
+   "stamina": 6,
+   "yields": []
+  }
+ },
+ "habitat_modules": {
+  "feeding_station": {
+   "label": "Feeding Station",
+   "radius_m": 9.0,
+   "food_slots": 4
+  },
+  "companion_rest_pad": {
+   "label": "Companion Rest Pad",
+   "radius_m": 6.0,
+   "stamina_regen_mult": 2.0
+  },
+  "creature_habitat": {
+   "label": "Creature Habitat",
+   "radius_m": 9.0,
+   "capacity": 4
+  },
+  "breeding_habitat": {
+   "label": "Breeding Habitat",
+   "radius_m": 6.0
+  },
+  "advanced_incubator": {
+   "label": "Advanced Incubator",
+   "extra_slots": 2,
+   "modules": [
+    "aquatic",
+    "thermal"
+   ]
+  },
+  "creature_medical_station": {
+   "label": "Creature Medical Station",
+   "radius_m": 8.0,
+   "recover_mult": 3.0
+  }
+ },
+ "mount_gear": {
+  "riding_saddle": {
+   "types": [
+    "ground",
+    "cave"
+   ]
+  },
+  "aquatic_saddle": {
+   "types": [
+    "aquatic"
+   ]
+  }
+ },
  "tuning": {
   "roster_base_capacity": 6,
   "roster_per_module": 2,
@@ -2771,6 +4621,22 @@
   "capture_wary_penalty": 0.15,
   "capture_hp_weight": 0.45,
   "capture_bond_weight": 0.2,
+  "branch_stage_bonus": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "max_trait_bonus_per_key": 0.35,
+  "work_radius_m": 14.0,
+  "carry_per_trip": 2,
+  "carry_per_trip_plus": 4,
+  "habitat_bond_per_min": 1,
+  "feed_station_hunger_refill": 40,
+  "medkit_revive_hp_fraction": 0.75,
+  "breeding_generation_max": 99,
+  "mount_mount_range_m": 2.5,
+  "mount_stamina_regen_per_s": 3.0,
+  "mount_min_stamina": 10,
   "scan_lock_s": 1.4,
   "scan_range_m": 12.0,
   "feed_range_m": 3.0,

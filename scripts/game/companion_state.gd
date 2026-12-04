@@ -26,6 +26,15 @@ const STATUS_DOWNED := "downed"          # DOWNED (recoverable)
 const STATUS_DEAD := "dead"              # DECEASED (permanent; Hardcore)
 const STATUSES := [STATUS_ACTIVE, STATUS_WORKER, STATUS_RESTING, STATUS_STORAGE, STATUS_BREEDING, STATUS_DOWNED, STATUS_DEAD]
 const WORK_ROLES := ["mining", "logging", "farming", "energy_production"]
+## Phase 4L-II base jobs (CompanionAdvanced); stored in `job`, not `assigned_role`.
+const BASE_JOBS := ["miner", "harvester", "lumber_worker", "transporter", "processor_assistant", "farmer",
+	"water_carrier", "guard", "research_assistant"]
+const BRANCHES := ["combat", "worker", "exploration"]
+## Phase 4L-II instance fields. Optional in saves (4L saves lack them); filled
+## with these defaults on load and written by this build.
+const OPT_INSTANCE_DEFAULTS := {"evolution_branch": "", "generation": 0, "saddle": "", "job": "", "variant": 0, "history": []}
+## Traits a new wild/nest creature can be born with (Phase 4L-II).
+const NATURE_TRAITS := ["brave", "gentle", "industrious", "nimble", "hardy", "curious", "adaptable", "efficient", "luminous", "territorial"]
 const RARITY_SCORE := {"common": 0, "uncommon": 1, "rare": 2, "epic": 3, "legendary": 4}
 const INSTANCE_KEYS := ["unique_creature_id", "species_id", "nickname", "level", "experience", "evolution_stage",
 	"health", "hunger", "stamina", "morale", "bond", "traits", "equipped_gear", "active_status", "assigned_role",
@@ -49,6 +58,7 @@ var captured_wild: Dictionary = {}   # wild key -> unique_creature_id (never twi
 var xp_claims: Dictionary = {}       # source key -> true (no repeat XP)
 var breeding: Dictionary = {}        # {} or {parents, species_id, remaining_ms, seed}
 var has_breeding_habitat := false
+var outpost_modules: Array = []      # runtime only (4L-II): built habitat modules (CompanionAdvanced.apply_module_effects)
 var next_egg := 1
 var _hunger_acc: Dictionary = {}    # runtime only: fractional hunger per creature
 
@@ -190,6 +200,22 @@ func create_instance(sid: String, source: String, traits: Array = [], parentage:
 		"permanent_death_status": false, "parentage": parentage.duplicate(), "source": source,
 		"exposure_ms": {}, "regions_seen": [], "work_ms": 0, "downed_ms": 0,
 	}
+	for k: String in OPT_INSTANCE_DEFAULTS:
+		inst[k] = OPT_INSTANCE_DEFAULTS[k].duplicate() if OPT_INSTANCE_DEFAULTS[k] is Array else OPT_INSTANCE_DEFAULTS[k]
+	# Wild-born creatures get one nature trait from their own id (no RNG draw,
+	# so capture odds and seeded sequences are unchanged; reload-stable).
+	if parentage.is_empty() and traits.is_empty() and source in ["captured", "tamed", "nest", "hatched"]:
+		var h := absi(("%s|%s" % [uid, sid]).hash())
+		if h % 10 < 7:
+			inst.traits = [NATURE_TRAITS[(h / 10) % NATURE_TRAITS.size()]]
+	if not parentage.is_empty():
+		var gen := 0
+		for pid in parentage:
+			var par := find(String(pid))
+			if not par.is_empty():
+				gen = maxi(gen, int(par.get("generation", 0)) + 1)
+		inst.generation = maxi(1, gen)
+	note_history(inst, "%s (%s)" % [source.capitalize(), layer])
 	inst.health = max_health(inst)
 	roster.append(inst)
 	discover(sid, "captured")
@@ -218,12 +244,85 @@ func _trait_sum(c: Dictionary, key: String) -> float:
 	var total := 0.0
 	for t in c.get("traits", []):
 		total += float(reg.trait_effect(String(t)).get(key, 0.0)) if not (reg.trait_effect(String(t)).get(key) is bool) else 0.0
-	return minf(total, float(reg.tune("max_trait_bonus", 0.35)))
+	var cap := float(reg.tune("max_trait_bonus", 0.35))
+	return clampf(total, -cap, cap)
+
+
+## Short event log per creature (Creature History), newest last, capped.
+func note_history(c: Dictionary, text: String) -> void:
+	if not c.has("history"):
+		c["history"] = []
+	(c.history as Array).append(text.left(48))
+	while (c.history as Array).size() > 12:
+		(c.history as Array).pop_front()
+
+
+# --- Branching evolution (Phase 4L-II) ------------------------------------------------
+
+func tree_of(sid: String) -> Dictionary:
+	var t = reg.species(sid).get("evolution_tree")
+	return t if t is Dictionary else {}
+
+
+## The branch tier this creature is in now ({} = base form or legacy linear).
+func branch_tier(c: Dictionary) -> Dictionary:
+	var br := String(c.get("evolution_branch", ""))
+	var st := int(c.get("evolution_stage", 0))
+	if br == "" or st <= 0:
+		return {}
+	var tiers = tree_of(String(c.species_id)).get(br, [])
+	return tiers[st - 1] if tiers is Array and st - 1 < tiers.size() else {}
+
+
+func form_name(c: Dictionary) -> String:
+	var t := branch_tier(c)
+	if not t.is_empty():
+		return String(t.display_name)
+	return reg.form_name(String(c.species_id), int(c.get("evolution_stage", 0)))
+
+
+## Active skill: the branch tier's skill, else the species skill.
+func skill_of(c: Dictionary) -> Variant:
+	var t := branch_tier(c)
+	if not t.is_empty() and t.get("skill") is Dictionary:
+		return t.skill
+	return reg.species(String(c.species_id)).get("skill")
+
+
+## Base jobs this creature can take: species roles plus every tier reached.
+func jobs_of(c: Dictionary) -> Array:
+	var out: Array = (reg.species(String(c.species_id)).get("work_roles", []) as Array).duplicate()
+	var br := String(c.get("evolution_branch", ""))
+	if br != "":
+		var tiers = tree_of(String(c.species_id)).get(br, [])
+		for i in mini(int(c.evolution_stage), (tiers as Array).size()):
+			for r in tiers[i].get("work_roles", []):
+				if not out.has(r):
+					out.append(r)
+	return out
+
+
+func perks_of(c: Dictionary) -> Array:
+	var t := branch_tier(c)
+	return (t.get("perks", []) as Array).duplicate() if not t.is_empty() else []
+
+
+## Mount ability of the current form ({} = cannot be ridden).
+func mount_of(c: Dictionary) -> Dictionary:
+	var t := branch_tier(c)
+	if not t.is_empty() and t.get("mount") is Dictionary:
+		return t.mount
+	return {}
+
+
+func role_of(c: Dictionary) -> String:
+	var t := branch_tier(c)
+	return String(t.get("role", "")) if not t.is_empty() else ""
 
 
 func _stage_bonus(c: Dictionary) -> float:
 	var st := int(c.get("evolution_stage", 0))
-	if st <= 0:
+	if st <= 0 or String(c.get("evolution_branch", "")) != "":
 		return 0.0
 	return float(reg.evolution_to_stage(String(c.species_id), st).get("stat_bonus", 0.0))
 
@@ -231,7 +330,9 @@ func _stage_bonus(c: Dictionary) -> float:
 func _grow(c: Dictionary, base: float, key: String, trait_key: String) -> float:
 	var g: Dictionary = reg.tune("growth_per_level", {})
 	var lvl_mult := 1.0 + float(g.get(key, 0.0)) * float(int(c.level) - 1)
-	return base * lvl_mult * (1.0 + _stage_bonus(c)) * (1.0 + _trait_sum(c, trait_key))
+	var t := branch_tier(c)
+	var form_mult := float((t.get("stat_mult", {}) as Dictionary).get(key, 1.0)) if not t.is_empty() else 1.0 + _stage_bonus(c)
+	return base * lvl_mult * form_mult * (1.0 + _trait_sum(c, trait_key))
 
 
 func max_health(c: Dictionary) -> int:
@@ -282,6 +383,7 @@ func add_xp(uid: String, amount: int, source_key: String) -> int:
 	if int(c.level) >= max_lvl:
 		return 0
 	var old_max := max_health(c)
+	amount = int(round(float(amount) * (1.0 + _trait_sum(c, "xp_gain"))))
 	c.experience = int(c.experience) + amount
 	var gained := 0
 	while int(c.level) < max_lvl and int(c.experience) >= xp_to_next(int(c.level)):
@@ -574,10 +676,33 @@ func unequip_gear(uid: String, bag: Inventory) -> String:
 
 # --- Evolution (Stage 10) -------------------------------------------------------------------
 
-func evolution_status(uid: String) -> Dictionary:
+## Options for the next evolution. Species with a tree branch at stage 0
+## ({"branching": true, "options": [...]}, one per branch) and continue in the
+## chosen branch; others (and creatures evolved linearly by a 4L build) keep
+## the linear path. ctx.modules = built outpost module ids (habitat needs).
+func evolution_status(uid: String, ctx: Dictionary = {}) -> Dictionary:
 	var c := find(uid)
 	if c.is_empty():
 		return {"available": false, "reasons": ["No such creature"]}
+	var tree := tree_of(String(c.species_id))
+	var br := String(c.get("evolution_branch", ""))
+	if not tree.is_empty() and (br != "" or int(c.evolution_stage) == 0):
+		var opts: Array = []
+		var branches: Array = BRANCHES if br == "" else [br]
+		for b in branches:
+			var tiers: Array = tree.get(b, [])
+			var idx := int(c.evolution_stage) if br != "" else 0
+			if idx >= tiers.size():
+				continue
+			opts.append(_tier_option(c, String(b), idx + 1, tiers[idx], ctx))
+		if opts.is_empty():
+			return {"available": false, "final": true, "branching": true, "reasons": ["Final form"], "options": []}
+		var ready_any := false
+		for o in opts:
+			ready_any = ready_any or bool(o.ready)
+		return {"available": true, "branching": true, "choose": br == "", "options": opts, "ready": ready_any,
+			"reasons": [] if ready_any else (opts[0].reasons as Array), "to_stage": int(c.evolution_stage) + 1,
+			"to_name": String(opts[0].to_name), "cost": opts[0].cost}
 	var nxt := int(c.evolution_stage) + 1
 	var o := reg.evolution_to_stage(String(c.species_id), nxt)
 	if o.is_empty():
@@ -602,11 +727,56 @@ func evolution_status(uid: String) -> Dictionary:
 		"to_name": String(o.display_name), "cost": o.get("cost", [])}
 
 
+func _tier_option(c: Dictionary, b: String, to_stage: int, t: Dictionary, ctx: Dictionary) -> Dictionary:
+	var reasons: Array = []
+	if bool(c.permanent_death_status):
+		reasons.append("Must be alive")
+	if int(c.level) < int(t.min_level):
+		reasons.append("Level %d/%d" % [int(c.level), int(t.min_level)])
+	if int(c.bond) < int(t.min_bond):
+		reasons.append("Bond %d/%d" % [int(c.bond), int(t.min_bond)])
+	var need_mod := String(t.get("requires_module", ""))
+	if need_mod != "" and not (ctx.get("modules", outpost_modules) as Array).has(need_mod):
+		reasons.append("Build a %s" % need_mod.replace("_", " ").capitalize())
+	return {"branch": b, "role": String(t.role), "to_stage": to_stage, "form_id": String(t.form_id), "to_name": String(t.display_name),
+		"cost": t.get("cost", []), "ready": reasons.is_empty(), "reasons": reasons, "stat_mult": t.get("stat_mult", {}),
+		"skill": (t.skill as Dictionary).get("name", "") if t.get("skill") is Dictionary else "", "perks": t.get("perks", []),
+		"work_roles": t.get("work_roles", []), "mount": t.get("mount")}
+
+
 ## Atomic: checks everything, removes the cost, then updates the same instance
 ## (same id, nickname, bond, XP, parentage). HP is restored to the new maximum.
-func evolve(uid: String, bag: Inventory, at_station: bool) -> String:
+## `branch` picks the branch on a branching species (required at stage 0;
+## must match the chosen branch afterwards).
+func evolve(uid: String, bag: Inventory, at_station: bool, branch := "", ctx: Dictionary = {}) -> String:
 	var c := find(uid)
-	var st := evolution_status(uid)
+	var st := evolution_status(uid, ctx)
+	if bool(st.get("branching", false)) and bool(st.get("available", false)):
+		var opt: Dictionary = {}
+		for o in st.options:
+			if String(o.branch) == branch or (branch == "" and not bool(st.choose)):
+				opt = o
+		if opt.is_empty():
+			return "Choose a branch: Combat, Worker or Exploration" if bool(st.choose) else "This creature is on the %s branch" % String(c.evolution_branch).capitalize()
+		if not at_station:
+			return "Evolve at the ship's Evolution Chamber (incubator bay)"
+		if not bool(opt.ready):
+			return "Not ready: " + ", ".join(opt.reasons)
+		var needb := {}
+		for cst in opt.cost:
+			needb[String(cst.item_id)] = int(needb.get(String(cst.item_id), 0)) + int(cst.count)
+		if not bag.can_remove(needb):
+			var partsb := PackedStringArray()
+			for k: String in needb:
+				partsb.append("%d %s (have %d)" % [needb[k], String(db.item(k).get("name", k)) if db else k, bag.count(k)])
+			return "Need " + ", ".join(partsb)
+		bag.remove(needb)
+		c.evolution_branch = String(opt.branch)
+		c.evolution_stage = int(opt.to_stage)
+		c.health = max_health(c)
+		note_history(c, "Evolved: %s" % String(opt.to_name))
+		discover(String(c.species_id), "evolved")
+		return ""
 	if not bool(st.get("available", false)):
 		return String((st.get("reasons", ["Cannot evolve"]) as Array)[0])
 	if not at_station:
@@ -624,6 +794,7 @@ func evolve(uid: String, bag: Inventory, at_station: bool) -> String:
 	bag.remove(need)
 	c.evolution_stage = int(st.to_stage)
 	c.health = max_health(c)
+	note_history(c, "Evolved: %s" % String(st.to_name))
 	discover(String(c.species_id), "evolved")
 	return ""
 
@@ -635,7 +806,9 @@ func _new_egg(sid: String, source: String, parentage: Array = [], traits: Array 
 	var inc: Dictionary = s.get("incubation_requirements", {})
 	var egg := {"egg_id": "egg4l_%d" % next_egg, "species_id": sid, "rarity": String(s.get("rarity", "common")),
 		"parentage": parentage.duplicate(), "traits": traits.duplicate(), "habitat": String(inc.get("habitat", "standard")),
-		"hatch_ms": int(inc.get("hatch_s", 90)) * 1000, "progress_ms": 0, "source": source}
+		"hatch_ms": int(inc.get("hatch_s", 90)) * 1000, "progress_ms": 0, "source": source,
+		# Phase 4L-II: fixed at laying (reload cannot re-roll).
+		"variant": absi(("egg4l_%d|%s" % [next_egg, sid]).hash()) % 4}
 	next_egg += 1
 	return egg
 
@@ -661,7 +834,12 @@ func take_nest_egg(nest_id: String) -> Dictionary:
 
 
 func has_module(m: String) -> bool:
-	return (incubator.modules as Array).has(m)
+	# An Advanced Incubator (outpost module) carries the aquatic and thermal modules.
+	return (incubator.modules as Array).has(m) or (outpost_modules.has("advanced_incubator") and m in ["aquatic", "thermal"])
+
+
+func breeding_ready() -> bool:
+	return has_breeding_habitat or outpost_modules.has("breeding_habitat")
 
 
 func install_incubator_module(item_id: String, bag: Inventory) -> String:
@@ -726,6 +904,7 @@ func claim_hatch(slot: int, at_ms := 0) -> Dictionary:
 	if not has_room():
 		return {"ok": false, "reason": "Companion roster full (%d/%d): the hatchling waits in the incubator" % [living_count(), capacity()]}
 	var uid := create_instance(String(egg.species_id), "hatched", egg.traits, egg.parentage, at_ms)
+	find(uid)["variant"] = int(egg.get("variant", 0))
 	slots[slot] = null
 	add_bond(uid, 25)
 	return {"ok": true, "uid": uid, "reason": ""}
@@ -751,8 +930,8 @@ func breeding_check(a_uid: String, b_uid: String, bag: Inventory, at_ship: bool)
 		return {"ok": false, "reasons": ["Pick two different creatures"]}
 	if not breeding.is_empty():
 		reasons.append("The Breeding Habitat is busy")
-	if not has_breeding_habitat:
-		reasons.append("Build a Breeding Habitat (workbench)")
+	if not breeding_ready():
+		reasons.append("Build a Breeding Habitat (workbench kit or outpost module)")
 	if not at_ship:
 		reasons.append("Breed at the ship")
 	var ra = reg.species(String(a.species_id)).get("breeding_rules")
@@ -886,6 +1065,7 @@ func tick_ms(dt_ms: int, ctx: Dictionary = {}) -> Dictionary:
 			rate = float(t.get("hunger_per_min_worker", 4.0))
 		elif status == STATUS_STORAGE:
 			rate = 0.0
+		rate *= 1.0 + _trait_sum(c, "hunger_rate")
 		# Whole hunger points; the fraction carries over in memory (not saved).
 		var uidk := String(c.unique_creature_id)
 		var acc := float(_hunger_acc.get(uidk, 0.0)) + rate * minutes
@@ -1030,8 +1210,10 @@ func restore(d: Variant) -> bool:
 		if not c is Dictionary:
 			return false
 		for k in c:
-			if not INSTANCE_KEYS.has(k):
+			if not INSTANCE_KEYS.has(k) and not OPT_INSTANCE_DEFAULTS.has(k):
 				return false
+		if not _valid_opt_fields(c):
+			return false
 		for k in INSTANCE_KEYS:
 			if not c.has(k):
 				return false
@@ -1047,7 +1229,8 @@ func restore(d: Variant) -> bool:
 				return false
 		if int(c.level) < 1 or int(c.level) > int(reg.tune("max_level", 30)) or int(c.bond) > 100 or int(c.hunger) > 100 or int(c.morale) > 100:
 			return false
-		if int(c.evolution_stage) > 0 and reg.evolution_to_stage(String(c.species_id), int(c.evolution_stage)).is_empty():
+		if int(c.evolution_stage) > 0 and String(c.get("evolution_branch", "")) == "" \
+				and reg.evolution_to_stage(String(c.species_id), int(c.evolution_stage)).is_empty():
 			return false
 		if not (c.traits is Array and c.parentage is Array and c.exposure_ms is Dictionary and c.regions_seen is Array
 				and c.permanent_death_status is bool and c.equipped_gear is String and c.nickname is String):
@@ -1110,6 +1293,11 @@ func restore(d: Variant) -> bool:
 	discovery = d.discovery.duplicate()
 	roster = d.roster.duplicate(true)
 	for c in roster:
+		for k: String in OPT_INSTANCE_DEFAULTS:
+			if not c.has(k):
+				c[k] = OPT_INSTANCE_DEFAULTS[k].duplicate() if OPT_INSTANCE_DEFAULTS[k] is Array else OPT_INSTANCE_DEFAULTS[k]
+		c.generation = int(c.generation)
+		c.variant = int(c.variant)
 		for k in ["level", "experience", "evolution_stage", "health", "hunger", "stamina", "morale", "bond", "discovered_at", "work_ms", "downed_ms"]:
 			c[k] = int(c[k])
 		var ex := {}
@@ -1147,6 +1335,34 @@ func restore(d: Variant) -> bool:
 	if not breeding.is_empty():
 		breeding.remaining_ms = int(breeding.remaining_ms)
 	has_breeding_habitat = bool(d.has_breeding_habitat)
+	return true
+
+
+## Phase 4L-II optional instance fields: absent is fine (4L save), present
+## must be well-formed.
+func _valid_opt_fields(c: Dictionary) -> bool:
+	if c.has("evolution_branch"):
+		var br = c.evolution_branch
+		if not br is String or (br != "" and not BRANCHES.has(br)):
+			return false
+		if br != "":
+			var tiers = tree_of(String(c.species_id)).get(br, [])
+			if not tiers is Array or int(c.evolution_stage) < 1 or int(c.evolution_stage) > (tiers as Array).size():
+				return false
+	if c.has("generation") and (not _is_int(c.generation) or int(c.generation) < 0 or int(c.generation) > int(reg.tune("breeding_generation_max", 99))):
+		return false
+	if c.has("variant") and (not _is_int(c.variant) or int(c.variant) < 0 or int(c.variant) > 3):
+		return false
+	if c.has("saddle") and (not c.saddle is String or (c.saddle != "" and not (reg.data.get("mount_gear", {}) as Dictionary).has(c.saddle))):
+		return false
+	if c.has("job") and (not c.job is String or (c.job != "" and not BASE_JOBS.has(c.job))):
+		return false
+	if c.has("history"):
+		if not c.history is Array or (c.history as Array).size() > 12:
+			return false
+		for h in c.history:
+			if not h is String:
+				return false
 	return true
 
 

@@ -151,8 +151,94 @@ sp(species_id="defense_drone", display_name="Defense Drone", family="construct",
    description="Aethron's summoned escort. A machine, not a creature: cannot be captured.", stats=stats(4, 2, 1, 4.0, 4.0, 1.5), env=prof(o2=False),
    roles=[], mountable=False, evolution=[], breeding=None, loot="ancient_circuit", skill=None, boss_summon=True)
 
+# --- Phase 4L-II: branching evolution trees ------------------------------------------
+# Each species with a tree evolves from stage 0 into ONE of three branches
+# (combat / worker / exploration), then to that branch's second tier. A branch
+# tier sets multipliers on the base stats, a branch skill, perks, the work
+# roles it adds, an optional mount ability and its requirements (level, bond,
+# items, a built habitat module). Species without a tree keep the Phase 4L
+# linear evolution_options; old saves with a linear stage stay valid.
+def tier(form_id, name, role, lvl, bond, cost, mult, skill, perks, work=(), mount=None, habitat=""):
+    return {"form_id": form_id, "display_name": name, "role": role, "min_level": lvl, "min_bond": bond,
+            "cost": [{"item_id": i, "count": c} for i, c in cost], "requires_module": habitat,
+            "stat_mult": mult, "skill": skill, "perks": list(perks), "work_roles": list(work), "mount": mount}
+
+def M(hp=1.0, atk=1.0, df=1.0, spd=1.0, work=1.0, sta=1.0):
+    return {"health": hp, "attack": atk, "defense": df, "speed": spd, "work": work, "stamina": sta}
+
+def sk(i, n, kind, cd, rng, pw):
+    return {"id": i, "name": n, "kind": kind, "cooldown": cd, "range": rng, "power": pw}
+
+def mount(kind, speed, stamina_per_s=2.0, aquatic=False, dive=False):
+    return {"type": kind, "speed": speed, "stamina_per_s": stamina_per_s, "aquatic": aquatic, "dive": dive}
+
+SHELL_GUARD = sk("shell_shield", "Shell Shield", "guard", 12.0, 2.5, 3)
+TREES = {
+ "moss_shellback": {
+  "combat": [tier("armored_shellback", "Armored Shellback", "combat", 8, 35, [("shed_shell", 3)], M(1.45, 1.15, 1.6, 0.9, 0.8), SHELL_GUARD, ["guard_player", "taunt"]),
+             tier("bastion_shellback", "Bastion Shellback", "combat", 16, 60, [("chitin_plate", 2), ("ancient_alloy", 1)], M(2.0, 1.3, 2.2, 0.85, 0.8),
+                  sk("bastion_slam", "Bastion Slam", "damage", 9.0, 3.0, 5), ["guard_player", "taunt", "knockback"], habitat="creature_habitat")],
+  "worker": [tier("terra_shellback", "Terra Shellback", "worker", 8, 35, [("basalt_core", 3)], M(1.25, 0.9, 1.3, 0.95, 1.35), sk("mining_sense", "Mining Sense", "utility", 14.0, 8.0, 0),
+                  ["dig", "carry_plus"], work=["miner", "transporter"], mount=mount("ground", 5.2, 1.5)),
+             tier("titan_excavator", "Titan Excavator", "worker", 16, 60, [("refined_alloy", 2), ("dense_mineral_core", 1)], M(1.6, 1.0, 1.5, 0.9, 1.8),
+                  sk("seismic_dig", "Seismic Dig", "utility", 18.0, 4.0, 0), ["dig", "carry_plus", "heavy_load"], work=["miner", "transporter", "processor_assistant"],
+                  mount=mount("ground", 5.6, 1.2), habitat="creature_habitat")],
+  "exploration": [tier("aquatic_shellback", "Aquatic Shellback", "exploration", 8, 35, [("luminescent_pearl", 2)], M(1.2, 1.0, 1.2, 1.15, 1.0), sk("water_scout", "Water Scout", "utility", 12.0, 10.0, 0),
+                  ["swim_fast", "aquatic"], work=["water_carrier"], mount=mount("aquatic", 5.0, 1.8, aquatic=True)),
+                  tier("tideback", "Tideback", "exploration", 16, 60, [("deepwater_fiber", 2), ("pressure_shell", 1)], M(1.45, 1.05, 1.35, 1.3, 1.0),
+                  sk("tide_surge", "Tide Surge", "support", 14.0, 4.0, 2), ["swim_fast", "aquatic", "dive_carry"], work=["water_carrier", "research_assistant"],
+                  mount=mount("aquatic", 6.4, 1.4, aquatic=True, dive=True), habitat="creature_habitat")],
+ },
+ "prism_crawler": {
+  "combat": [tier("crystal_defender", "Crystal Defender", "combat", 8, 30, [("cavern_prism", 3)], M(1.35, 1.25, 1.4), sk("crystal_pulse", "Crystal Pulse", "damage", 8.0, 4.5, 4), ["guard_player"]),
+             tier("crystal_citadel", "Crystal Citadel", "combat", 16, 55, [("deep_cavern_prism", 2), ("crystal_plate", 1)], M(1.8, 1.45, 1.9), sk("prism_barrage", "Prism Barrage", "damage", 10.0, 5.5, 6), ["guard_player", "reflect"], habitat="creature_habitat")],
+  "worker": [tier("gem_prospector", "Gem Prospector", "worker", 8, 30, [("crystal_fragment", 3)], M(1.1, 0.9, 1.1, 1.0, 1.4), sk("mining_sense", "Mining Sense", "utility", 14.0, 8.0, 0), ["dig", "gem_finder"], work=["miner", "research_assistant"]),
+             tier("geode_harvester", "Geode Harvester", "worker", 16, 55, [("deep_cavern_prism", 2), ("refined_alloy", 1)], M(1.3, 1.0, 1.3, 1.0, 1.85), sk("geode_crack", "Geode Crack", "utility", 16.0, 3.0, 0), ["dig", "gem_finder", "rich_vein"], work=["miner", "processor_assistant"], habitat="creature_habitat")],
+  "exploration": [tier("prism_scout", "Prism Scout", "exploration", 8, 30, [("cave_crystal_dust", 3)], M(1.0, 1.0, 1.0, 1.3), sk("prism_flare", "Prism Flare", "utility", 10.0, 9.0, 0), ["cave_light", "scout"], work=["research_assistant"]),
+                  tier("prism_pathfinder", "Prism Pathfinder", "exploration", 16, 55, [("alien_memory_crystal", 1), ("cavern_prism", 2)], M(1.15, 1.1, 1.1, 1.5), sk("bioluminescent_guide", "Bioluminescent Guide", "utility", 12.0, 12.0, 0), ["cave_light", "scout", "path_sense"], work=["research_assistant"], habitat="creature_habitat")],
+ },
+ "root_weaver": {
+  "combat": [tier("thorn_weaver", "Thorn Weaver", "combat", 8, 30, [("root_fiber", 4)], M(1.2, 1.35, 1.1), sk("root_binding", "Root Binding", "control", 9.0, 4.0, 3), ["snare"]),
+             tier("briar_sovereign", "Briar Sovereign", "combat", 16, 55, [("mycelium_cluster", 3), ("venom_sac", 1)], M(1.55, 1.6, 1.3), sk("bramble_cage", "Bramble Cage", "control", 11.0, 5.0, 5), ["snare", "poison"], habitat="creature_habitat")],
+  "worker": [tier("fiber_weaver", "Fiber Weaver", "worker", 8, 30, [("bio_filament", 3)], M(1.1, 0.9, 1.0, 1.0, 1.4), sk("silk_bundle", "Silk Bundle", "utility", 14.0, 3.0, 0), ["weave"], work=["harvester", "lumber_worker", "farmer"]),
+             tier("loom_matriarch", "Loom Matriarch", "worker", 16, 55, [("fiber_weave", 2), ("treated_timber", 2)], M(1.3, 1.0, 1.2, 1.0, 1.8), sk("canopy_harvest", "Canopy Harvest", "utility", 16.0, 4.0, 0), ["weave", "bumper_crop"], work=["harvester", "lumber_worker", "farmer", "processor_assistant"], habitat="creature_habitat")],
+  "exploration": [tier("canopy_weaver", "Canopy Weaver", "exploration", 8, 30, [("alien_wood", 4)], M(1.0, 1.0, 1.0, 1.3), sk("web_line", "Web Line", "utility", 10.0, 8.0, 0), ["climb", "scout"], work=["research_assistant"]),
+                  tier("canopy_strider", "Canopy Strider", "exploration", 16, 55, [("treated_timber", 2), ("luminous_tissue", 2)], M(1.2, 1.1, 1.1, 1.5), sk("treetop_survey", "Treetop Survey", "utility", 14.0, 14.0, 0), ["climb", "scout", "path_sense"], work=["research_assistant"], habitat="creature_habitat")],
+ },
+ "lantern_stalker": {
+  "combat": [tier("luminous_hunter", "Luminous Hunter", "combat", 10, 35, [("abyssal_resin", 2)], M(1.25, 1.45, 1.1, 1.1), sk("luminous_pounce", "Luminous Pounce", "damage", 6.0, 3.5, 6), ["ambush"]),
+             tier("radiant_predator", "Radiant Predator", "combat", 18, 60, [("leviathan_scale", 1), ("abyssal_resin", 2)], M(1.6, 1.8, 1.3, 1.15), sk("radiant_lunge", "Radiant Lunge", "damage", 7.0, 4.0, 8), ["ambush", "blind"], habitat="creature_habitat")],
+  "worker": [tier("energy_weaver", "Energy Weaver", "worker", 10, 35, [("luminous_tissue", 3)], M(1.1, 1.0, 1.0, 1.0, 1.3), sk("energy_thread", "Energy Thread", "support", 14.0, 4.0, 0), ["power_boost"], work=["processor_assistant", "research_assistant"]),
+             tier("current_weaver", "Current Weaver", "worker", 18, 60, [("deepwater_crystal", 1), ("bio_fuel_cell", 2)], M(1.25, 1.0, 1.1, 1.0, 1.7), sk("current_loop", "Current Loop", "support", 16.0, 5.0, 0), ["power_boost", "overclock"], work=["processor_assistant", "research_assistant"], habitat="creature_habitat")],
+  "exploration": [tier("depth_guide", "Depth Guide", "exploration", 10, 35, [("luminescent_pearl", 3)], M(1.1, 1.0, 1.0, 1.25), sk("bioluminescent_guide", "Bioluminescent Guide", "utility", 12.0, 12.0, 0), ["cave_light", "aquatic"], work=["research_assistant"]),
+                  tier("abyss_guide", "Abyss Guide", "exploration", 18, 60, [("deepwater_fiber", 2), ("alien_memory_crystal", 1)], M(1.3, 1.1, 1.15, 1.45), sk("deep_beacon", "Deep Beacon", "utility", 14.0, 16.0, 0), ["cave_light", "aquatic", "path_sense"], work=["research_assistant"], mount=mount("aquatic", 5.8, 1.6, aquatic=True, dive=True), habitat="creature_habitat")],
+ },
+ "hollow_grazer": {
+  "combat": [tier("bulwark_grazer", "Bulwark Grazer", "combat", 8, 35, [("root_fiber", 3)], M(1.5, 1.2, 1.4, 0.95), sk("horn_charge", "Horn Charge", "damage", 9.0, 3.0, 4), ["guard_player", "knockback"]),
+             tier("ironhide_grazer", "Ironhide Grazer", "combat", 16, 60, [("obsidian_alloy", 1), ("chitin_plate", 2)], M(2.0, 1.35, 1.9, 0.95), sk("stampede", "Stampede", "damage", 12.0, 4.0, 6), ["guard_player", "knockback"], habitat="creature_habitat")],
+  "worker": [tier("pack_grazer", "Pack Grazer", "worker", 8, 35, [("lumina_sap", 4)], M(1.3, 0.9, 1.2, 1.0, 1.35), sk("pack_haul", "Pack Haul", "utility", 0.0, 0.0, 0), ["carry_plus"], work=["transporter", "harvester", "farmer"], mount=mount("ground", 5.0, 1.3)),
+             tier("caravan_titan", "Caravan Titan", "worker", 16, 60, [("treated_timber", 3), ("refined_alloy", 1)], M(1.7, 1.0, 1.4, 1.0, 1.75), sk("caravan_march", "Caravan March", "utility", 0.0, 0.0, 0), ["carry_plus", "heavy_load"], work=["transporter", "harvester", "farmer", "water_carrier"], mount=mount("ground", 5.4, 1.0), habitat="creature_habitat")],
+  "exploration": [tier("trail_grazer", "Trail Grazer", "exploration", 8, 35, [("mycelium_cluster", 3)], M(1.2, 1.0, 1.1, 1.25), sk("trail_sense", "Trail Sense", "utility", 12.0, 10.0, 0), ["scout", "sure_footed"], work=["research_assistant"], mount=mount("cave", 5.4, 1.6)),
+                  tier("cavern_strider", "Cavern Strider", "exploration", 16, 60, [("cave_crystal_dust", 3), ("luminous_tissue", 2)], M(1.4, 1.05, 1.2, 1.45), sk("bioluminescent_guide", "Bioluminescent Guide", "utility", 12.0, 12.0, 0), ["scout", "sure_footed", "cave_light"], work=["research_assistant"], mount=mount("cave", 6.2, 1.3), habitat="creature_habitat")],
+ },
+ "shard_strider": {
+  "combat": [tier("blade_strider", "Blade Strider", "combat", 10, 35, [("crystal_fragment", 4)], M(1.2, 1.45, 1.15, 1.05), sk("shard_kick", "Shard Kick", "damage", 5.0, 2.6, 5), ["pierce"]),
+             tier("crown_blade", "Crown Blade", "combat", 18, 60, [("crystal_plate", 2), ("titan_shard", 1)], M(1.5, 1.8, 1.35, 1.1), sk("crown_rend", "Crown Rend", "damage", 6.0, 3.0, 7), ["pierce", "bleed"], habitat="creature_habitat")],
+  "worker": [tier("quarry_strider", "Quarry Strider", "worker", 10, 35, [("basalt_core", 3)], M(1.15, 1.0, 1.15, 1.0, 1.35), sk("mining_sense", "Mining Sense", "utility", 14.0, 8.0, 0), ["dig"], work=["miner", "transporter"]),
+             tier("lode_strider", "Lode Strider", "worker", 18, 60, [("refined_alloy", 2), ("deep_cavern_prism", 1)], M(1.35, 1.05, 1.3, 1.0, 1.75), sk("lode_sense", "Lode Sense", "utility", 16.0, 10.0, 0), ["dig", "rich_vein"], work=["miner", "transporter", "processor_assistant"], habitat="creature_habitat")],
+  "exploration": [tier("swift_strider", "Swift Strider", "exploration", 10, 35, [("bio_filament", 3)], M(1.05, 1.0, 1.0, 1.35), sk("dash_leap", "Dash Leap", "utility", 8.0, 6.0, 0), ["scout", "sprinter"], work=["research_assistant"], mount=mount("ground", 6.6, 2.0)),
+                  tier("wind_strider", "Wind Strider", "exploration", 18, 60, [("crystal_plate", 1), ("luminous_tissue", 2)], M(1.25, 1.1, 1.1, 1.6), sk("gale_run", "Gale Run", "utility", 10.0, 8.0, 0), ["scout", "sprinter", "path_sense"], work=["research_assistant"], mount=mount("ground", 7.4, 1.6), habitat="creature_habitat")],
+ },
+}
+
 TAME = {"wetland_moth": 30, "moss_shellback": 40, "hollow_grazer": 40, "spore_mite": 30, "cave_glowfin": 30, "pale_shellback": 45, "subterranean_jelly": 35,
         "cavern_moth": 30, "glowfin": 30, "shellback": 40}
+# Base (stage 0) work roles by family; branches add more (Phase 4L-II).
+WORK_BY_FAMILY = {"insect": ["harvester", "research_assistant"], "shellback": ["transporter", "guard"], "crystalline": ["miner", "guard"],
+                  "stalker": ["guard"], "fish": ["water_carrier"], "arachnid": ["harvester", "lumber_worker"], "grazer": ["transporter", "farmer"],
+                  "jelly": ["water_carrier", "research_assistant"], "burrower": ["miner"]}
+# Habitat kind a species needs to rest and breed comfortably.
+HABITAT_KIND = {"surface": "forest", "underground_l1": "cavern", "underground_l2": "cavern", "underground_l3": "aquatic", "underground_l4": "thermal", "underground_l5": "cavern"}
 species = {}
 for s in S:
     sid = s["species_id"]
@@ -168,13 +254,16 @@ for s in S:
         **s["stats"], "environment_tolerance": s["env"], "companion_roles": s["roles"], "mountable": s["mountable"],
         "evolution_options": s["evolution"], "breeding_rules": s["breeding"], "loot_table": ({"item_id": s["loot"], "count": 1} if s["loot"] else None),
         "skill": s["skill"],
+        "evolution_tree": TREES.get(sid),
+        "work_roles": WORK_BY_FAMILY.get(s["family"], []) if not s.get("legacy") and s.get("capturable") else [],
+        "habitat_kind": HABITAT_KIND.get(s["layer_ids"][0], "forest") if not s.get("aquatic_only") else "aquatic",
         "sprite_manifest": {"source": "existing_wildlife_sprite", "species_id": sid},
         "animation_manifest": {"states": ["idle", "move", "attack", "downed"], "driver": "procedural_bob"},
     }
     species[sid] = rec
 
 data = {
-  "version": 1,
+  "version": 2,
   "_note": "Phase 4L creature registry. species_id values are the ids the game spawns (WildlifeBody.species_id) and content_1b creatures (glow_pet = Lumen, ember_beetle = Emberling). Tuning lives in 'tuning'.",
   "species": species,
   "capture_devices": {
@@ -191,7 +280,10 @@ data = {
     "companion_cooling_module": {"heat": 1},
     "adaptive_harness": {"heat": 1, "cold": 1, "pressure": 1, "toxic": 1},
     "companion_aquatic_harness": {"aquatic": True, "pressure": 1},
-    "spore_rebreather": {"toxic": 2, "breathes": ["spore_haze"]}
+    "spore_rebreather": {"toxic": 2, "breathes": ["spore_haze"]},
+    "spore_filter_collar": {"toxic": 2, "breathes": ["spore_haze"]},
+    "oxygen_support_module": {"aquatic": True, "pressure": 2},
+    "cave_navigation_light": {"light": 3.0}
   },
   "regions": {
     "surface": {"heat": 0, "cold": 0, "pressure": 0, "toxic": 0, "aquatic": False, "label": "Forest surface"},
@@ -217,7 +309,12 @@ data = {
   "traits": {
     "strong": {"attack": 0.12}, "swift": {"speed": 0.12}, "enduring": {"health": 0.12, "stamina": 0.10},
     "efficient_worker": {"work": 0.20}, "calm": {"bond_gain": 0.25}, "aggressive": {"attack": 0.08, "defense": -0.04},
-    "heat_adapted": {"heat": 1}, "aquatic_adapted": {"aquatic": True}, "low_oxygen_tolerance": {"toxic": 1}
+    "heat_adapted": {"heat": 1}, "aquatic_adapted": {"aquatic": True}, "low_oxygen_tolerance": {"toxic": 1},
+    "brave": {"attack": 0.10, "label": "Brave"}, "gentle": {"bond_gain": 0.30, "label": "Gentle"},
+    "industrious": {"work": 0.15, "label": "Industrious"}, "nimble": {"speed": 0.10, "label": "Nimble"},
+    "hardy": {"heat": 1, "cold": 1, "health": 0.05, "label": "Hardy"}, "curious": {"xp_gain": 0.15, "label": "Curious"},
+    "adaptable": {"hunger_rate": -0.20, "label": "Adaptable"}, "efficient": {"work_stamina": -0.25, "label": "Efficient"},
+    "luminous": {"light": 2.5, "label": "Luminous"}, "territorial": {"guard_defense": 0.20, "defense": 0.05, "label": "Territorial"}
   },
   "work_roles": {
     "mining": {"item_id": "ore_cyan", "cycle_s": 150, "families": ["insect", "burrower", "crystalline"]},
@@ -231,6 +328,30 @@ data = {
     "combat": {"item_id": "", "cycle_s": 0, "families": []},
     "aquatic_exploration": {"item_id": "", "cycle_s": 0, "families": []}
   },
+  "base_jobs": {
+    "_note": "Phase 4L-II base jobs (CompanionAdvanced). target = outpost module the creature works at; yields round-robin into the nearest Field Storage on the same layer within work_radius_m.",
+    "miner": {"label": "Miner", "target": "field_storage", "cycle_s": 40, "stamina": 12, "yields": ["ore_cyan", "ore_cyan", "basalt_core"]},
+    "harvester": {"label": "Harvester", "target": "field_storage", "cycle_s": 40, "stamina": 10, "yields": ["lumina_sap", "bio_filament"]},
+    "lumber_worker": {"label": "Lumber Worker", "target": "field_storage", "cycle_s": 45, "stamina": 12, "yields": ["alien_wood"]},
+    "transporter": {"label": "Transporter", "target": "processor", "cycle_s": 20, "stamina": 8, "yields": []},
+    "processor_assistant": {"label": "Processor Assistant", "target": "processor", "cycle_s": 0, "stamina": 4, "speedup": 0.35, "yields": []},
+    "farmer": {"label": "Farmer", "target": "grow_bed", "cycle_s": 30, "stamina": 8, "yields": []},
+    "water_carrier": {"label": "Water Carrier", "target": "water_condenser", "cycle_s": 30, "stamina": 8, "yields": ["water_clean"]},
+    "guard": {"label": "Guard", "target": "creature_habitat", "cycle_s": 0, "stamina": 2, "yields": []},
+    "research_assistant": {"label": "Research Assistant", "target": "creature_habitat", "cycle_s": 90, "stamina": 6, "yields": []}
+  },
+  "habitat_modules": {
+    "feeding_station": {"label": "Feeding Station", "radius_m": 9.0, "food_slots": 4},
+    "companion_rest_pad": {"label": "Companion Rest Pad", "radius_m": 6.0, "stamina_regen_mult": 2.0},
+    "creature_habitat": {"label": "Creature Habitat", "radius_m": 9.0, "capacity": 4},
+    "breeding_habitat": {"label": "Breeding Habitat", "radius_m": 6.0},
+    "advanced_incubator": {"label": "Advanced Incubator", "extra_slots": 2, "modules": ["aquatic", "thermal"]},
+    "creature_medical_station": {"label": "Creature Medical Station", "radius_m": 8.0, "recover_mult": 3.0}
+  },
+  "mount_gear": {
+    "riding_saddle": {"types": ["ground", "cave"]},
+    "aquatic_saddle": {"types": ["aquatic"]}
+  },
   "tuning": {
     "roster_base_capacity": 6, "roster_per_module": 2, "roster_max_modules": 3,
     "max_level": 30, "xp_base": 40, "xp_exponent": 1.35,
@@ -243,6 +364,10 @@ data = {
     "incubator_base_slots": 2, "incubator_energy_per_cell_s": 180,
     "breeding_s": 120, "trait_mutation_chance": 0.15, "max_traits": 3, "max_trait_bonus": 0.35,
     "capture_wary_s": 20, "capture_wary_penalty": 0.15, "capture_hp_weight": 0.45, "capture_bond_weight": 0.20,
+    "branch_stage_bonus": [0.0, 0.0, 0.0], "max_trait_bonus_per_key": 0.35, "work_radius_m": 14.0,
+    "carry_per_trip": 2, "carry_per_trip_plus": 4, "habitat_bond_per_min": 1, "feed_station_hunger_refill": 40,
+    "medkit_revive_hp_fraction": 0.75, "breeding_generation_max": 99,
+    "mount_mount_range_m": 2.5, "mount_stamina_regen_per_s": 3.0, "mount_min_stamina": 10,
     "scan_lock_s": 1.4, "scan_range_m": 12.0, "feed_range_m": 3.0, "capture_range_m": 9.0, "trust_per_feed": 10, "tame_trust_default": 30
   }
 }
