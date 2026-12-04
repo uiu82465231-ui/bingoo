@@ -20,7 +20,9 @@ const shot = async (p, name) => { await p.waitForTimeout(500); await p.screensho
 const tab = async (p, id) => {
   try { await p.waitForFunction((n) => !!window.__starlit.phase4j_ui?.comp_buttons?.[n], `Act_tab_${id}`, { timeout: 8000 }); } catch { return; }
   const b = (await S(p)).phase4j_ui.comp_buttons[`Act_tab_${id}`];
-  await p.mouse.click(b[0], b[1]);
+  // Button centres are in the 1280x720 logical canvas (canvas_items stretch, keep aspect).
+  const k = p.viewportSize().width / 1280;
+  await p.mouse.click(b[0] * k, b[1] * k);
   await p.waitForTimeout(500);
 };
 const open = async (w, h) => {
@@ -74,6 +76,12 @@ try {
   await shot(p, '4l2_11_feeding_station_prompt');
   await p.keyboard.press('KeyB');
   await p.waitForTimeout(900);
+  // Tab cycles modules; the habitat modules come after the outpost modules.
+  for (let i = 0; i < 14; i++) {
+    if (((await S(p)).outpost_ui?.selected_module ?? '') === 'creature_habitat') break;
+    await p.keyboard.press('Tab');
+    await p.waitForTimeout(250);
+  }
   await shot(p, '4l2_12_build_mode_habitats');
   await p.keyboard.press('KeyB');
   await ctx.close();

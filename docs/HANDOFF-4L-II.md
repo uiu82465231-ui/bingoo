@@ -45,12 +45,12 @@ listed after the outpost modules), and C on a Creature Habitat houses the active
 | Phase 4L-II QA (new) | — | 312 / 0 |
 | 4K, 4J, Explorer, Camera/Boss, Wildlife/Cave, Floor/Minimap, 4I, 4H, 4G, 4F, 4E, 4D, Overhaul, Wetland | 235, 25, 23, 42, 21, 19, 23, 29, 24, 37, 35, 44, 31, pass | identical |
 | Web 4L-II playthrough (new) | — | 13 / 0 |
-| Web: boot, save 1B, 4I, Floor/Minimap, Cave frontier, Camera/Boss, 4J, 4K, 4L | (see WEB_RESULTS) | WEB_RESULTS |
+| Web: boot, save 1B, 4I, Floor/Minimap, Cave frontier, Camera/Boss, 4J, 4K, 4L | all pass in CI at 3a6356d | 4/0, pass (exit 0, no FAIL), 6/0, 5/0, 6/0, 5/0, 5/0, 6/0, 12/0 (local SwiftShader run of this build) |
 
 ## 5. Performance
 
 `tools/qa/benchmark_4l2.gd` (habitat full, 2 workers, mount active), headless in the cloud container:
-BENCH_RESULT. This is **NOT a GPU benchmark**: it is the CPU frame cost only, measured with no rendering.
+2898 frames in 20 s = 144.9 fps, mean 6.90 ms, p95 9.16 ms, physics 7.80 ms/frame (renderer gl_compatibility, display headless, no adapter; 9 creatures, 4 shown at the habitat, 2 jobs). This is **NOT a GPU benchmark**: it is the CPU frame cost only, measured with no rendering.
 For a real GPU result, run this on a machine with a GPU:
 
 ```bash
@@ -61,3 +61,10 @@ godot --path . -s res://tools/qa/benchmark_4l2.gd -- 30
 
 Split by system: evolution/traits → habitats/labor/saddles/medical → script uids → art → riding/modes/workers →
 UI tabs → breeding at the habitat → QA fixtures/suites → docs/CI.
+
+## 7. Screenshots
+
+`docs/screenshots/4l2_01..18_*.jpg` (Web build, SwiftShader), captured by `tools/qa/capture_4l2_screens.mjs`:
+01 habitat camp with workers · 02 Overview · 03–09 Evolution Tree, Breeding, Habitat, Work, Equipment, History,
+Codex at 1280×720 · 10 riding the Terra Shellback · 11 Feeding Station prompt · 12 Build Mode on Creature Habitat ·
+13–15 Evolution / Habitat / Work at 960×540 · 16–18 the same at 1920×1080.

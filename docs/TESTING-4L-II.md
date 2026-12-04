@@ -55,7 +55,7 @@ CI (`.github/workflows/deploy-playtest.yml`) runs the headless 4L-II QA after th
 | Main headless suite | 1833 passed, 0 failed (baseline 3a6356d: 1612) |
 | Phase 4L-II QA | 312 passed, 0 failed |
 | 14 earlier QA suites | 4K 235, 4J 25, Explorer 23, Camera/Boss 42, Wildlife/Cave 21, Floor/Minimap 19, 4I 23, 4H 29, 4G 24, 4F 37, 4E 35, 4D 44, Overhaul 31, Wetland ecology pass: all identical to the baseline |
-| Web (10 suites incl. 4L and 4L-II) | see `docs/HANDOFF-4L-II.md` §4 |
+| Web (10 suites incl. 4L and 4L-II) | all 10 pass on the local export (4L-II 13/0, 4L 12/0); per-suite counts in `docs/HANDOFF-4L-II.md` §4 |
 
 ## Changes to existing tests (on purpose)
 
