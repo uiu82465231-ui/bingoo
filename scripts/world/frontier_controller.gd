@@ -493,6 +493,30 @@ func _load_chunk(cx: int, cz: int) -> void:
 		nroot.add_child(it)
 		node_vis[nid] = {"spr": nspr, "glow": ngl, "it": it, "max_charges": int(nd.max_charges)}
 
+	# 5b. Deterministic Phase 4J Biome HarvestNodes (owned by chunk root -> freed cleanly on unload!)
+	var reg: ResourceRegistry = host._db.registry if (host and host._db) else null
+	for hnd in spec.get("harvest_nodes", []):
+		var hnid := String(hnd.id)
+		var hiid := String(hnd.item_id)
+		var rdef := reg.resource(hiid) if reg != null else {}
+		var hn := HarvestNode.new()
+		hn.name = hnid
+		hn.position = hnd.position as Vector3
+		hn.configure_node(
+			hnid,
+			String(hnd.type),
+			hiid,
+			String(rdef.get("display_name", hiid.replace("_", " ").capitalize())),
+			int(hnd.max_charges),
+			String(rdef.get("required_tool", "mining")),
+			int(rdef.get("required_tool_tier", 1))
+		)
+		root.add_child(hn)
+		if host != null and host.state != null and host.state.res4j != null:
+			var left: int = host.state.res4j.node_charges_left(hnid, int(hnd.max_charges))
+			var chk: Dictionary = host.state.res4j.check_tool_requirement(hiid)
+			hn.show_state(left, bool(chk.ok), String(chk.get("reason", "")))
+
 	# 6. Chunk-owned bounded Frontier Wildlife (strictly capped, freed on chunk unload -> zero duplication!)
 	var creatures: Array[Dictionary] = []
 	var cur_total := active_wildlife_count()
@@ -514,6 +538,7 @@ func _spawn_wildlife(parent: Node3D, wspec: Dictionary) -> Dictionary:
 	var home_pos: Vector3 = wspec.home
 	var cnode := WildlifeBody.new()
 	cnode.name = String(wspec.id)
+	cnode.stable_loot_id = "loot_fw_" + String(wspec.id)
 	cnode.position = home_pos
 	match species:
 		"moss_shellback":

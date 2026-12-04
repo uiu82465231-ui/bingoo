@@ -94,6 +94,7 @@ var _shoot_needs_release := false
 ## point (visible, physics on) and takes no input; the drone reads WASD.
 var remote_control := false
 var build_mode_active := false
+var ui_modal_open := false
 var frontier_water_check: Callable
 ## After the drone returns, held movement keys must be released first.
 var _move_needs_release := false
@@ -178,7 +179,7 @@ static func dash_event_allowed(event: InputEvent) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if build_mode_active:
+	if build_mode_active or ui_modal_open:
 		return
 	if click_orders and event is InputEventMouseButton and event.is_action_pressed(&"click_order"):
 		_pending_click = event.position
@@ -194,7 +195,7 @@ func _physics_process(delta: float) -> void:
 	_shoot_anim_left = maxf(0.0, _shoot_anim_left - delta)
 
 	if _pending_click != null:
-		if not build_mode_active and traverse != "climb" and click_orders and camera and not is_down and not movement_locked and not remote_control and not use_sim_input:
+		if not build_mode_active and not ui_modal_open and traverse != "climb" and click_orders and camera and not is_down and not movement_locked and not remote_control and not use_sim_input:
 			var hit := _resolve_click_hit(_pending_click)
 			click_orders.clear_move()
 			click_orders.clear_target()
@@ -227,7 +228,7 @@ func _physics_process(delta: float) -> void:
 	var move_input := Vector2.ZERO
 	var want_dash := false
 	var want_shoot := false
-	if not is_down and not movement_locked and not remote_control:
+	if not is_down and not movement_locked and not remote_control and not ui_modal_open:
 		if use_sim_input:
 			move_input = sim_move
 			want_dash = _sim_dash_request
@@ -346,7 +347,7 @@ func _has_ground_support(foot_pos: Vector3) -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(support).is_empty()
 
 
-const LOCKABLE_RESOURCE_KINDS := ["ore", "frontier_ore", "cave_vein", "uw_resource", "frontier_gather", "wetland_pollen", "route_fruit"]
+const LOCKABLE_RESOURCE_KINDS := ["ore", "frontier_ore", "cave_vein", "uw_resource", "frontier_gather", "wetland_pollen", "route_fruit", "harvest_node", "creature_loot"]
 
 func _pick_mineral(screen_pos: Vector2, hit: Dictionary) -> Interactable:
 	var nearest: Interactable

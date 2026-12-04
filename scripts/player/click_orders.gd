@@ -160,11 +160,24 @@ func _process(delta: float) -> void:
 		if mat:
 			mat.albedo_color = Color(ring_col.r, ring_col.g, ring_col.b, 0.76 + 0.20 * sin(_ring_t * 6.0))
 		if _target_overhead:
-			var head_y := 2.95 if is_boss else (1.45 if is_ore else 1.65)
+			var head_y := 2.95 if is_boss else (1.75 if (target is HarvestNode and (target as HarvestNode).node_type == "tree") else (1.45 if is_ore else 1.65))
 			if is_ore:
-				var it_kind := String((target as Interactable).kind)
-				_target_overhead.text = "[ MINE ]" if it_kind in ["ore", "frontier_ore", "cave_vein"] else "[ HARVEST ]"
-				_target_overhead.modulate = Color(0.36, 0.98, 1.0)
+				var it_target := target as Interactable
+				if it_target is HarvestNode:
+					var hn := it_target as HarvestNode
+					var sc := get_tree().current_scene if is_inside_tree() else null
+					var res4j: HarvestState = sc.state.res4j if (sc != null and sc.get("state") != null and sc.state.get("res4j") != null) else null
+					var linfo := hn.lock_label(res4j)
+					_target_overhead.text = String(linfo.text)
+					_target_overhead.modulate = linfo.color as Color
+				elif String(it_target.kind) == "creature_loot":
+					var dname := String(it_target.get_meta("display_name", "Loot"))
+					_target_overhead.text = "[ LOOT · %s ]" % dname
+					_target_overhead.modulate = Color(0.45, 1.0, 0.82)
+				else:
+					var it_kind := String(it_target.kind)
+					_target_overhead.text = "[ MINE ]" if it_kind in ["ore", "frontier_ore", "cave_vein"] else "[ HARVEST ]"
+					_target_overhead.modulate = Color(0.36, 0.98, 1.0)
 			else:
 				_target_overhead.text = "[ LOCKED ]"
 				_target_overhead.modulate = Color(1.0, 0.36, 0.32)

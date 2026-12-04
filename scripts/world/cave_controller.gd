@@ -328,12 +328,13 @@ func _build_underground_cavern() -> void:
 func _spawn_cave_creature(cid: String, species: String, home: Vector3, anchor: Vector3) -> void:
 	var n := WildlifeBody.new()
 	n.name = cid
+	n.stable_loot_id = "loot_cave_" + cid
 	n.position = home
 	var is_moth := species == "cavern_moth"
 	if is_moth:
 		n.configure(species, "Cavern Moth", 2, 0.58, 1.05, 0.55, Color(0.84, 0.72, 1.0, 0.92))
 	else:
-		n.configure(species, "Lantern Stalker", 4, 0.82, 1.65, 0.80, Color(1.0, 0.48, 0.58, 0.92))
+		n.configure("cave_stalker", "Lantern Stalker", 4, 0.82, 1.65, 0.80, Color(1.0, 0.48, 0.58, 0.92))
 	cavern_root.add_child(n)
 	var calm_tex := _tex("wetland_moth.png" if is_moth else "uw_lantern_stalker_calm.png")
 	var calm_glow := _tex("wetland_moth_glow.png" if is_moth else "uw_lantern_stalker_calm_glow.png")

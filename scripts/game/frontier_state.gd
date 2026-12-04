@@ -384,6 +384,75 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 				"anchor": Vector3(sx + 2.4, 0.0, sz - 1.2),
 			})
 
+	# Deterministic Phase 4J biome harvestable trees, rocks & glowing flora (permanent IDs, freed on chunk unload)
+	var harvest_nodes: Array[Dictionary] = []
+	if not is_partial:
+		var hcount := 2 + (_hash_i(cx, cz, s, 919) % 2)   # 2..3 per full chunk
+		for hi in range(hcount):
+			var hx := 0.0
+			var hz := 0.0
+			var placed := false
+			for attempt in range(8):
+				var salt_u := 941 + hi * 17 + attempt * 31
+				var salt_v := 977 + hi * 19 + attempt * 37
+				var hu := 0.12 + _hash_f(cx * 13 + hi + attempt, cz * 7 + hi, s, salt_u) * 0.76
+				var hv := 0.12 + _hash_f(cx * 5 + hi, cz * 17 + hi + attempt, s, salt_v) * 0.76
+				hx = snappedf(rect.position.x + hu * CHUNK_SIZE, 0.1)
+				hz = snappedf(rect.position.y + hv * CHUNK_SIZE, 0.1)
+				if has_road and hz > 2.0 and hz < 8.0:
+					hz = rect.position.y + (1.2 if (hi + attempt) % 2 == 0 else 11.8)
+				if water_rect.size.x > 0.0 and pond_radial(Vector2(hx, hz), water_rect) <= 1.18:
+					continue
+				if cx == 0 and cz == 0 and Vector2(hx, hz).distance_to(Vector2(CAVE_ENTRANCE_POS.x, CAVE_ENTRANCE_POS.z)) < 3.4:
+					continue
+				if cx == 0 and cz == 0 and hx > 38.5 and hx < 43.5 and hz < 3.0:
+					continue
+				var h_clear := true
+				for nd in nodes:
+					if Vector2(hx, hz).distance_to(Vector2(nd.position.x, nd.position.z)) < 1.8:
+						h_clear = false
+						break
+				if h_clear:
+					for pr in props:
+						if Vector2(hx, hz).distance_to(Vector2(pr.position.x, pr.position.z)) < 1.5:
+							h_clear = false
+							break
+				if h_clear:
+					for prev_h in harvest_nodes:
+						if Vector2(hx, hz).distance_to(Vector2(prev_h.position.x, prev_h.position.z)) < 2.0:
+							h_clear = false
+							break
+				if h_clear:
+					placed = true
+					break
+			if not placed:
+				continue
+			var h_item := "alien_wood"
+			var h_type := "tree"
+			var h_charges := 3
+			if b == "giant_root_forest":
+				match hi % 3:
+					0: h_item = "alien_wood"; h_type = "tree"; h_charges = 3
+					1: h_item = "lumina_sap"; h_type = "tree"; h_charges = 3
+					_: h_item = "spore_dust"; h_type = "flora"; h_charges = 2
+			elif b == "biolum_wetlands":
+				match hi % 3:
+					0: h_item = "bio_filament"; h_type = "flora"; h_charges = 3
+					1: h_item = "lumina_sap"; h_type = "tree"; h_charges = 3
+					_: h_item = "shed_shell"; h_type = "flora"; h_charges = 2
+			else:
+				match hi % 3:
+					0: h_item = "basalt_core"; h_type = "rock"; h_charges = 3
+					1: h_item = "crystal_fragment"; h_type = "vein"; h_charges = 3
+					_: h_item = "alien_wood"; h_type = "tree"; h_charges = 2
+			harvest_nodes.append({
+				"id": "fh_%d_%d_%d" % [cx, cz, hi],
+				"item_id": h_item,
+				"type": h_type,
+				"position": Vector3(hx, 0.0, hz),
+				"max_charges": h_charges,
+			})
+
 	return {
 		"key": chunk_key(cx, cz),
 		"cx": cx,
@@ -395,6 +464,7 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 		"has_road": has_road,
 		"water_rect": water_rect,
 		"nodes": nodes,
+		"harvest_nodes": harvest_nodes,
 		"props": props,
 		"wildlife": wildlife,
 	}

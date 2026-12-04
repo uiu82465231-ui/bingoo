@@ -20,6 +20,7 @@ const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 @export var hit_color := Color(0.55, 0.96, 1.0, 0.9)
 @export var drop_item_id := ""
 @export var drop_count := 1
+@export var stable_loot_id := ""
 
 var hp := 3
 var _col: CollisionShape3D
@@ -32,6 +33,30 @@ func _ready() -> void:
 	collision_layer = ShotResolver.LAYER_ENEMY
 	collision_mask = 0
 	_ensure_collider()
+	_check_persisted_defeat()
+
+
+func _host_scene() -> Node:
+	if not is_inside_tree():
+		return null
+	var sc := get_tree().current_scene
+	if sc != null:
+		return sc
+	for ch in get_tree().root.get_children():
+		if ch.get("harvest_ctl") != null or ch.get("state") != null:
+			return ch
+	return null
+
+
+func _check_persisted_defeat() -> void:
+	var sc := _host_scene()
+	if sc == null or sc.get("state") == null or sc.state.get("res4j") == null:
+		return
+	var lid := stable_loot_id if stable_loot_id != "" else "loot_%s_%s" % [species_id, name]
+	if sc.state.res4j.is_creature_defeated(lid):
+		hp = 0
+		collision_layer = 0
+		hide()
 
 
 func configure(p_species: String, p_name: String, p_hp: int, p_radius := 0.68, p_height := 1.35, p_center_y := -1.0, p_color := Color(0.55, 0.96, 1.0, 0.9)) -> void:
@@ -133,6 +158,10 @@ func apply_shot(damage: int, _result: Dictionary = {}) -> void:
 	_grant_optional_drop()
 	collision_layer = 0
 	hide()
+	if is_inside_tree():
+		var sc := _host_scene()
+		if sc != null and sc.get("harvest_ctl") != null and sc.harvest_ctl.has_method("on_wildlife_defeated"):
+			sc.harvest_ctl.on_wildlife_defeated(self)
 	defeated.emit(self)
 
 

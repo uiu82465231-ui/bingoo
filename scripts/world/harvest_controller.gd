@@ -1,0 +1,447 @@
+class_name HarvestController
+extends Node3D
+## Unified Phase 4J World Resource, Harvesting & Creature Loot Controller owned by ForestLanding.
+## Manages:
+##   1. Handcrafted biome resource nodes & environmental landmarks across Surface, Cave & Underwater
+##   2. Timed harvesting loop (scaled by tool tier speed, cancelled cleanly on WASD / hit / out-of-range)
+##   3. Persistent Creature Loot / Corpse interactables synced with HarvestState (SaveV3, zero duplication)
+##   4. Visual VFX bursts, floating popups, SFX, and one-time Resource Codex discovery toasts.
+
+const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
+const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
+const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
+const TEX_LOOT_POD := preload("res://assets/sprites/resources_4j/harvest_loot_pod.png")
+
+## Handcrafted biome resource placements carefully cleared of Ship, Ramp, Rover lanes,
+## Pond, Drone Cradle, Relay Camp, Cave Mouth, and Guardian Boss Arenas.
+const WORLD_NODES := [
+	# Landing Clearing / Starter Woods (harvestable from minute 1 with Tier 1 starter tools)
+	{"id": "hn_start_tree_a",   "type": "tree",  "item_id": "alien_wood",       "charges": 3, "pos": Vector3(-7.2, 0.0, -1.8),    "layer": "surface"},
+	{"id": "hn_start_tree_b",   "type": "tree",  "item_id": "alien_wood",       "charges": 3, "pos": Vector3(-9.2, 0.0, -3.5),    "layer": "surface"},
+	{"id": "hn_start_lumina_a", "type": "tree",  "item_id": "lumina_sap",       "charges": 3, "pos": Vector3(-5.8, 0.0, -7.8),    "layer": "surface"},
+	{"id": "hn_start_basalt_a", "type": "rock",  "item_id": "basalt_core",      "charges": 3, "pos": Vector3(10.6, 0.0, -3.4),    "layer": "surface"},
+	{"id": "hn_start_basalt_b", "type": "rock",  "item_id": "basalt_core",      "charges": 3, "pos": Vector3(14.8, 0.0, -4.2),    "layer": "surface"},
+	{"id": "hn_start_flora_a",  "type": "flora", "item_id": "bio_filament",     "charges": 3, "pos": Vector3(5.6, 0.0, -4.6),     "layer": "surface"},
+	{"id": "hn_start_spore_a",  "type": "flora", "item_id": "spore_dust",       "charges": 3, "pos": Vector3(-3.8, 0.0, -8.5),    "layer": "surface"},
+
+	# Giant Root Forest — "Root Hollow Grove" landmark
+	{"id": "hn_root_tree_a",    "type": "tree",  "item_id": "alien_wood",       "charges": 3, "pos": Vector3(31.2, 0.0, -22.5),   "layer": "surface"},
+	{"id": "hn_root_lumina_a",  "type": "tree",  "item_id": "lumina_sap",       "charges": 3, "pos": Vector3(35.8, 0.0, -25.4),   "layer": "surface"},
+	{"id": "hn_root_spore_a",   "type": "flora", "item_id": "spore_dust",       "charges": 3, "pos": Vector3(33.4, 0.0, -23.6),   "layer": "surface"},
+	{"id": "hn_root_flora_a",   "type": "flora", "item_id": "bio_filament",     "charges": 3, "pos": Vector3(39.2, 0.0, -21.8),   "layer": "surface"},
+
+	# Bioluminescent Wetlands — "Glow-Moss Pool" landmark
+	{"id": "hn_wet_flora_a",    "type": "flora", "item_id": "bio_filament",     "charges": 3, "pos": Vector3(47.2, 0.0, -21.2),   "layer": "surface"},
+	{"id": "hn_wet_lumina_a",   "type": "tree",  "item_id": "lumina_sap",       "charges": 3, "pos": Vector3(57.4, 0.0, -26.8),   "layer": "surface"},
+	{"id": "hn_wet_shell_a",    "type": "flora", "item_id": "shed_shell",       "charges": 2, "pos": Vector3(54.2, 0.0, -19.6),   "layer": "surface"},
+
+	# Crystal Highlands — "Crystal Spire Outcrop" landmark
+	{"id": "hn_high_basalt_a",  "type": "rock",  "item_id": "basalt_core",      "charges": 3, "pos": Vector3(46.8, 0.0, -13.8),   "layer": "surface"},
+	{"id": "hn_high_crys_a",    "type": "vein",  "item_id": "crystal_fragment", "charges": 3, "pos": Vector3(49.2, 0.0, -14.4),   "layer": "surface"},
+	{"id": "hn_high_crys_b",    "type": "vein",  "item_id": "crystal_fragment", "charges": 3, "pos": Vector3(57.2, 0.0, -8.4),    "layer": "surface"},
+
+	# Luminous Cavern (y = -40.0) — "Prism Cavern Shelf" landmark (Tier 2 Mining required for Cavern Prism!)
+	{"id": "hn_cave_prism_a",   "type": "vein",  "item_id": "cavern_prism",     "charges": 3, "pos": Vector3(-6.4, -40.0, -4.6),  "layer": "cave"},
+	{"id": "hn_cave_prism_b",   "type": "vein",  "item_id": "cavern_prism",     "charges": 3, "pos": Vector3(9.4, -40.0, -6.2),   "layer": "cave"},
+	{"id": "hn_cave_basalt_a",  "type": "rock",  "item_id": "basalt_core",      "charges": 3, "pos": Vector3(4.2, -40.0, -2.4),   "layer": "cave"},
+	{"id": "hn_cave_chitin_a",  "type": "flora", "item_id": "chitin_plate",     "charges": 2, "pos": Vector3(-1.8, -40.0, -10.8), "layer": "cave"},
+
+	# Underwater Regions (Shallow Glow Reef / Abyssal Root Caverns / Crystal Abyss)
+	{"id": "hn_uw_shell_a",     "type": "flora", "item_id": "shed_shell",       "charges": 2, "pos": Vector3(48.8, 0.0, -41.2),   "layer": "surface"},
+	{"id": "hn_uw_resin_a",     "type": "flora", "item_id": "abyssal_resin",    "charges": 2, "pos": Vector3(56.4, 0.0, -56.0),   "layer": "surface"},
+	{"id": "hn_uw_tissue_a",    "type": "flora", "item_id": "luminous_tissue",  "charges": 2, "pos": Vector3(51.5, 0.0, -70.5),   "layer": "surface"},
+]
+
+const LANDMARK_SIGNS := [
+	{"name": "Root Hollow Grove",     "pos": Vector3(34.5, 2.35, -24.0), "color": Color(0.45, 0.96, 0.78), "layer": "surface"},
+	{"name": "Glow-Moss Pool",        "pos": Vector3(51.8, 2.35, -20.0), "color": Color(0.42, 0.96, 0.98), "layer": "surface"},
+	{"name": "Crystal Spire Outcrop", "pos": Vector3(50.2, 2.40, -14.2), "color": Color(0.68, 0.78, 1.00), "layer": "surface"},
+	{"name": "Prism Cavern Shelf",    "pos": Vector3(-6.2, -37.6, -4.6), "color": Color(0.84, 0.56, 1.00), "layer": "cave"},
+]
+
+var host              # ForestLanding
+var surface_root: Node3D
+var cave_root: Node3D
+var loot_root: Node3D
+var world_nodes: Dictionary = {}      # node_id -> HarvestNode
+var loot_nodes: Dictionary = {}       # loot_id -> Interactable
+var active_action: MiningAction
+var active_node: HarvestNode
+var _t := 0.0
+
+
+func setup(p_host) -> void:
+	host = p_host
+	surface_root = Node3D.new()
+	surface_root.name = "HarvestSurfaceNodes"
+	add_child(surface_root)
+
+	cave_root = Node3D.new()
+	cave_root.name = "HarvestCaveNodes"
+	add_child(cave_root)
+
+	loot_root = Node3D.new()
+	loot_root.name = "CreatureLootDrops"
+	add_child(loot_root)
+
+	_build_world_nodes()
+	_build_landmarks()
+	_connect_codex_signal()
+
+
+func _connect_codex_signal() -> void:
+	if host != null and host.state != null and host.state.res4j != null:
+		if not host.state.res4j.codex_discovered_new.is_connected(_on_codex_discovered):
+			host.state.res4j.codex_discovered_new.connect(_on_codex_discovered)
+
+
+func _on_codex_discovered(_item_id: String, display_name: String) -> void:
+	if host != null and host.hud != null:
+		host.hud.show_toast("Resource Codex Unlocked: %s · Press [J] to view" % display_name, 3.0)
+
+
+func on_home() -> bool:
+	return host != null and host.state.planet_id == Phase2BState.HOME
+
+
+func in_cave() -> bool:
+	return on_home() and host.state.cave.in_cave
+
+
+func _build_world_nodes() -> void:
+	var reg: ResourceRegistry = host._db.registry if (host and host._db) else null
+	for spec: Dictionary in WORLD_NODES:
+		var nid := String(spec.id)
+		var iid := String(spec.item_id)
+		var rdef := reg.resource(iid) if reg != null else {}
+		var dname := String(rdef.get("display_name", iid.replace("_", " ").capitalize()))
+		var rtool := String(rdef.get("required_tool", "mining"))
+		var rtier := int(rdef.get("required_tool_tier", 1))
+		var hn := HarvestNode.new()
+		hn.name = nid
+		hn.position = spec.pos as Vector3
+		hn.configure_node(nid, String(spec.type), iid, dname, int(spec.charges), rtool, rtier)
+		var parent_root := cave_root if String(spec.layer) == "cave" else surface_root
+		parent_root.add_child(hn)
+		world_nodes[nid] = hn
+
+
+func _build_landmarks() -> void:
+	for lm: Dictionary in LANDMARK_SIGNS:
+		var lbl := Label3D.new()
+		lbl.text = String(lm.name)
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lbl.pixel_size = 0.0085
+		lbl.font_size = 24
+		lbl.outline_size = 7
+		lbl.modulate = lm.color as Color
+		lbl.position = lm.pos as Vector3
+		lbl.no_depth_test = false
+		var parent_root := cave_root if String(lm.layer) == "cave" else surface_root
+		parent_root.add_child(lbl)
+
+
+func apply_world() -> void:
+	cancel_harvest()
+	_connect_codex_signal()
+	_sync_layer_visibility()
+	sync_all_nodes()
+	sync_loot_nodes()
+
+
+func _sync_layer_visibility() -> void:
+	var home := on_home()
+	var underground := in_cave()
+	if surface_root:
+		surface_root.visible = home and not underground
+		surface_root.process_mode = Node.PROCESS_MODE_INHERIT if (home and not underground) else Node.PROCESS_MODE_DISABLED
+	if cave_root:
+		cave_root.visible = underground
+		cave_root.process_mode = Node.PROCESS_MODE_INHERIT if underground else Node.PROCESS_MODE_DISABLED
+	if loot_root:
+		loot_root.visible = home
+		loot_root.process_mode = Node.PROCESS_MODE_INHERIT if home else Node.PROCESS_MODE_DISABLED
+
+
+func is_harvesting() -> bool:
+	return active_action != null
+
+
+func cancel_harvest(show_msg := false) -> void:
+	if active_action != null:
+		active_action.cancel()
+		active_action = null
+	active_node = null
+	if host != null and host.player != null and not host.dying and host.mining == null:
+		host.player.movement_locked = false
+		host.player.visual.set_override(&"")
+	if show_msg and host != null and host.hud != null:
+		host.hud.show_toast("Harvesting interrupted", 1.2)
+
+
+func start_harvest(node: HarvestNode) -> bool:
+	if node == null or active_action != null or host.mining != null:
+		return false
+	var res4j: HarvestState = host.state.res4j
+	var chk := res4j.can_harvest_node(node.target_id, node.item_id, node.max_charges, host.state.bag)
+	if not chk.ok:
+		host.hud.show_toast(String(chk.reason), 2.4)
+		return false
+	var dur_ms := res4j.harvest_duration_ms(node.item_id)
+	var hit_ms := maxf(140.0, dur_ms * 0.52)
+	active_action = MiningAction.new(node.target_id, hit_ms, dur_ms)
+	active_node = node
+	host.player.movement_locked = true
+	host.player.velocity = Vector3.ZERO
+	host.player.visual.set_override(&"mine")
+	return true
+
+
+func tick(delta: float) -> void:
+	_t += delta
+	_sync_layer_visibility()
+	if not on_home():
+		return
+	sync_all_nodes()
+	_tick_harvest(delta)
+	_tick_loot_visuals()
+
+
+func _tick_harvest(delta: float) -> void:
+	if active_action == null:
+		return
+	var hurt: bool = host.player.hp < host._last_hp
+	var out_of_range := active_node == null or not is_instance_valid(active_node) \
+		or active_node.distance_from(host.player.global_position) > active_node.range_m + 0.55
+	var moving: bool = (host._move_input().length() > 0.3) or (host.player.click_orders != null and host.player.click_orders.has_move_order)
+	if (hurt or out_of_range or moving) and active_action.cancel():
+		cancel_harvest(true)
+		return
+	var r := active_action.tick(delta)
+	if r == MiningAction.Result.HIT and active_node != null and is_instance_valid(active_node):
+		var res: Dictionary = host.state.res4j.harvest_node(active_node.target_id, active_node.item_id, active_node.max_charges, host.state.bag)
+		if res.ok:
+			active_node.play_hit_shake()
+			var burst_pos := active_node.aim_center() + Vector3(0.0, 0.05, 0.25)
+			var burst_col := _burst_color_for(active_node.item_id)
+			ActionJuiceScript.spawn_burst(host, burst_pos, burst_col, 11, 2.5, 0.12, 0.38)
+			SfxSynthScript.play_tone(self, &"ore_hit" if active_node.node_type in ["rock", "vein"] else &"deposit")
+			var msg := "+%d %s" % [int(res.quantity), active_node.display_name]
+			active_node.play_pickup_pop(msg)
+			if not bool(res.get("newly_discovered", false)):
+				host.hud.show_toast("%s (%d left)" % [msg, int(res.charges_left)], 1.6)
+			if int(res.charges_left) <= 0 and host.player.click_orders and host.player.click_orders.target == active_node:
+				host.player.click_orders.clear_target()
+			host._autosave("harvest_4j")
+		else:
+			host.hud.show_toast(String(res.reason), 2.2)
+		sync_all_nodes()
+	if active_action != null and active_action.finished:
+		cancel_harvest(false)
+
+
+func _burst_color_for(item_id: String) -> Color:
+	match item_id:
+		"alien_wood":
+			return Color(0.55, 0.88, 0.72, 0.92)
+		"lumina_sap":
+			return Color(1.0, 0.82, 0.30, 0.95)
+		"basalt_core":
+			return Color(1.0, 0.56, 0.24, 0.92)
+		"bio_filament":
+			return Color(0.32, 0.98, 0.86, 0.92)
+		"spore_dust":
+			return Color(0.78, 0.48, 1.0, 0.92)
+		"crystal_fragment":
+			return Color(0.45, 0.92, 1.0, 0.95)
+		"cavern_prism":
+			return Color(0.86, 0.52, 1.0, 0.96)
+		_:
+			return Color(0.42, 0.96, 0.92, 0.90)
+
+
+func sync_all_nodes() -> void:
+	if host == null or host.state == null or host.state.res4j == null:
+		return
+	var res4j: HarvestState = host.state.res4j
+	for n in get_tree().get_nodes_in_group("harvest_nodes"):
+		var hn := n as HarvestNode
+		if hn == null or not is_instance_valid(hn):
+			continue
+		var left := res4j.node_charges_left(hn.target_id, hn.max_charges)
+		var chk := res4j.check_tool_requirement(hn.item_id)
+		hn.show_state(left, bool(chk.ok), String(chk.get("reason", "")))
+
+
+# --- Creature Loot & Corpse Drop Integration -------------------------------
+
+func on_wildlife_defeated(body: WildlifeBody) -> void:
+	if host == null or host.state == null or host.state.res4j == null or body == null:
+		return
+	var lid := body.stable_loot_id if body.stable_loot_id != "" else "loot_%s_%s" % [body.species_id, body.name]
+	var pos := body.global_position
+	var reg_res: Dictionary = host.state.res4j.register_creature_loot(lid, body.species_id, pos)
+	if not reg_res.ok:
+		return
+	if host.player and host.player.click_orders and host.player.click_orders.target == body:
+		host.player.click_orders.clear_target()
+	sync_loot_nodes()
+	var drop: Dictionary = reg_res.drop
+	var iname := String(host._db.item(String(drop.item_id)).get("name", String(drop.item_id)))
+	if not bool(reg_res.get("existing", false)):
+		host.hud.show_toast("%s dropped %s · Press [E] or [RMB+LMB] to loot" % [body.display_name, iname], 2.6)
+		host._autosave("creature_loot_drop")
+
+
+func sync_loot_nodes() -> void:
+	if host == null or host.state == null or host.state.res4j == null or loot_root == null:
+		return
+	var drops: Dictionary = host.state.res4j.loot_drops
+	var underground := in_cave()
+	# Remove claimed or erased loot nodes
+	var to_del: Array[String] = []
+	for lid: String in loot_nodes:
+		var rec = drops.get(lid, null)
+		if rec == null or bool(rec.get("claimed", false)):
+			to_del.append(lid)
+	for lid in to_del:
+		var node: Node = loot_nodes[lid]
+		if is_instance_valid(node):
+			if host.player and host.player.click_orders and host.player.click_orders.target == node:
+				host.player.click_orders.clear_target()
+			node.queue_free()
+		loot_nodes.erase(lid)
+	# Spawn or update unclaimed loot pods
+	for lid: String in drops:
+		var d: Dictionary = drops[lid]
+		if bool(d.get("claimed", false)):
+			continue
+		var is_cave_drop: bool = (d.position as Vector3).y < -15.0
+		if not loot_nodes.has(lid):
+			loot_nodes[lid] = _spawn_loot_node(lid, d)
+		var it: Interactable = loot_nodes[lid]
+		var vis := on_home() and (is_cave_drop == underground)
+		it.visible = vis
+		it.enabled = vis
+		it.process_mode = Node.PROCESS_MODE_INHERIT if vis else Node.PROCESS_MODE_DISABLED
+
+
+func _spawn_loot_node(lid: String, d: Dictionary) -> Interactable:
+	var iid := String(d.item_id)
+	var cnt := int(d.count)
+	var iname := String(host._db.item(iid).get("name", iid))
+	var it := Interactable.new()
+	it.name = "Loot_" + lid
+	it.kind = "creature_loot"
+	it.target_id = lid
+	it.range_m = 2.25
+	it.needs_facing = false
+	it.prompt = "Loot %s x%d" % [iname, cnt]
+	it.set_meta("item_id", iid)
+	it.set_meta("count", cnt)
+	it.set_meta("display_name", iname)
+	var p: Vector3 = d.position
+	# Keep loot cleanly on ground/water floor level
+	it.position = Vector3(p.x, CaveState.LAYER_Y if p.y < -15.0 else 0.0, p.z)
+	loot_root.add_child(it)
+
+	var spr := Sprite3D.new()
+	spr.name = "Sprite"
+	spr.texture = TEX_LOOT_POD
+	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	spr.pixel_size = 0.0155
+	spr.position = Vector3(0.0, 0.50, 0.0)
+	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	it.add_child(spr)
+
+	it.add_child(ClickFeedbackScript.make_contact_shadow(0.50, 0.36))
+
+	var light := OmniLight3D.new()
+	light.name = "Glow"
+	light.position = Vector3(0.0, 0.65, 0.0)
+	light.light_color = Color(0.45, 0.98, 0.88)
+	light.omni_range = 3.2
+	light.light_energy = 1.05
+	it.add_child(light)
+
+	var lbl := Label3D.new()
+	lbl.name = "LootLabel"
+	lbl.text = "%s x%d" % [iname, cnt]
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.pixel_size = 0.0052
+	lbl.font_size = 30
+	lbl.outline_size = 8
+	lbl.modulate = Color(0.52, 1.0, 0.86)
+	lbl.position = Vector3(0.0, 1.05, 0.0)
+	lbl.no_depth_test = true
+	it.add_child(lbl)
+	return it
+
+
+func _tick_loot_visuals() -> void:
+	for lid: String in loot_nodes:
+		var it: Interactable = loot_nodes[lid]
+		if not is_instance_valid(it) or not it.visible:
+			continue
+		var spr := it.get_node_or_null("Sprite") as Sprite3D
+		if spr:
+			spr.position.y = 0.50 + 0.06 * sin(_t * 3.4 + it.position.x)
+
+
+# --- Prompts & Interactions ------------------------------------------------
+
+func prompt_for(it: Interactable) -> String:
+	if it == null:
+		return ""
+	if it is HarvestNode:
+		var hn := it as HarvestNode
+		var res4j: HarvestState = host.state.res4j
+		var left := res4j.node_charges_left(hn.target_id, hn.max_charges)
+		if left <= 0:
+			return "%s (Depleted · regenerating)" % hn.display_name
+		var chk := res4j.check_tool_requirement(hn.item_id)
+		if not chk.ok:
+			return "%s — %s" % [hn.display_name, String(chk.reason)]
+		return "[E / LMB] %s %s (%d/%d)" % [hn.action_verb(), hn.display_name, left, hn.max_charges]
+	if it.kind == "creature_loot":
+		var iname := String(it.get_meta("display_name", "Loot"))
+		var cnt := int(it.get_meta("count", 1))
+		return "[E / LMB] Loot %s x%d" % [iname, cnt]
+	return ""
+
+
+func interact(it: Interactable) -> bool:
+	if it == null:
+		return false
+	if it is HarvestNode:
+		start_harvest(it as HarvestNode)
+		return true
+	if it.kind == "creature_loot":
+		var res: Dictionary = host.state.res4j.collect_loot(it.target_id, host.state.bag)
+		if not res.ok:
+			host.hud.show_toast(String(res.reason), 2.5)
+			return true
+		SfxSynthScript.play_tone(self, &"lumen_chime")
+		ActionJuiceScript.spawn_burst(host, it.global_position + Vector3(0.0, 0.55, 0.0), Color(0.45, 1.0, 0.86, 0.94), 12, 2.4, 0.11, 0.42)
+		var iname := String(host._db.item(String(res.item_id)).get("name", String(res.item_id)))
+		if not bool(res.get("newly_discovered", false)):
+			host.hud.show_toast("Looted +%d %s" % [int(res.count), iname], 2.0)
+		sync_loot_nodes()
+		host._autosave("creature_loot_collect")
+		return true
+	return false
+
+
+func debug() -> Dictionary:
+	var unclaimed := 0
+	for lid: String in host.state.res4j.loot_drops:
+		if not bool(host.state.res4j.loot_drops[lid].get("claimed", false)):
+			unclaimed += 1
+	return {
+		"harvesting": active_action != null,
+		"world_node_count": get_tree().get_nodes_in_group("harvest_nodes").size(),
+		"unclaimed_loot": unclaimed,
+		"owned_tools": host.state.res4j.owned_tools.duplicate(),
+		"codex_count": host.state.res4j.discovered_count(),
+	}

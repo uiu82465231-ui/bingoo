@@ -54,6 +54,7 @@ func _ready() -> void:
 		var moth_body := WildlifeBody.new()
 		moth_body.configure("wetland_moth", "Wetland Moth", 2, 0.56, 0.95, 0.0, Color(0.55, 1.0, 0.86, 0.9))
 		moth_body.name = "WetlandMoth%d" % i
+		moth_body.stable_loot_id = "loot_wetland_moth_%d" % i
 		var moth := Sprite3D.new()
 		moth.name = "Sprite"
 		moth.texture = moth_tex

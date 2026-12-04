@@ -61,6 +61,7 @@ func _spawn_glowfins(center: Vector3, count: int) -> void:
 		var n := WildlifeBody.new()
 		n.configure("glowfin", "Glowfin", 2, 0.56, 0.90, 0.05, Color(0.42, 0.96, 1.0, 0.9))
 		n.name = "Glowfin%d" % i
+		n.stable_loot_id = "loot_uw_%s_glowfin_%d" % [name, i]
 		n.position = center + Vector3(cos(i * 1.6) * 1.4, 0.0, sin(i * 1.6) * 1.4)
 		add_child(n)
 		var fp := ForestProp.new()
@@ -81,6 +82,7 @@ func _spawn_shellback(pos: Vector3) -> void:
 	var n := WildlifeBody.new()
 	n.configure("shellback", "Shellback", 4, 0.72, 1.10, 0.55, Color(0.65, 0.85, 1.0, 0.9))
 	n.name = "Shellback%d" % shellbacks.size()
+	n.stable_loot_id = "loot_uw_%s_shellback_%d" % [name, shellbacks.size()]
 	n.position = pos
 	add_child(n)
 	var fp := ForestProp.new()
@@ -103,6 +105,7 @@ func _spawn_stalker(pos: Vector3) -> void:
 			stalker.state = StalkerState.WARN
 			stalker.warn_t = 0.0)
 	n.name = "LanternStalker"
+	n.stable_loot_id = "loot_uw_%s_stalker" % name
 	n.position = pos
 	add_child(n)
 	var fp := ForestProp.new()
@@ -142,6 +145,7 @@ func _spawn_manta(center: Vector3) -> void:
 	var n := WildlifeBody.new()
 	n.configure("abyss_manta", "Abyss Manta", 6, 1.05, 1.35, 0.15, Color(0.38, 0.90, 1.0, 0.92))
 	n.name = "AbyssManta"
+	n.stable_loot_id = "loot_uw_%s_manta" % name
 	n.position = center
 	add_child(n)
 	var fp := ForestProp.new()
