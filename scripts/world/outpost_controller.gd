@@ -123,7 +123,7 @@ func _build_hud() -> void:
 	_build_title = _mk_label(vb, "BUILD MODE", 14, Color(0.55, 0.98, 0.88))
 	_build_mats = _mk_label(vb, "Materials", 12, Color(0.92, 0.95, 1.0))
 	_build_status = _mk_label(vb, "Ready", 12, Color(0.45, 0.96, 0.72))
-	_build_hint = _mk_label(vb, "[1-4 / Tab] Module · [Z] Rotate 45° · [LMB / E] Place · [RMB / B / Esc] Cancel", 11, Color(0.75, 0.84, 0.95))
+	_build_hint = _mk_label(vb, "[1-7 / Tab] Module · [Z] Rotate 45° · [LMB / E] Place · [RMB / B / Esc] Cancel", 11, Color(0.75, 0.84, 0.95))
 	_build_panel.visible = false
 	root.add_child(_build_panel)
 
@@ -212,6 +212,15 @@ func handle_build_input(pressed: Callable) -> bool:
 	elif pressed.call(&"fixture_4"):
 		selected_module_idx = 3
 		_refresh_ghost()
+	elif pressed.call(&"fixture_5"):
+		selected_module_idx = 4
+		_refresh_ghost()
+	elif pressed.call(&"fixture_6"):
+		selected_module_idx = 5
+		_refresh_ghost()
+	elif pressed.call(&"fixture_7"):
+		selected_module_idx = 6
+		_refresh_ghost()
 	if pressed.call(&"build_rotate"):
 		ghost_rot_deg = fmod(ghost_rot_deg + 45.0, 360.0)
 		_refresh_ghost()
@@ -271,13 +280,16 @@ func _refresh_ghost() -> void:
 	bm.size = Vector3(float(fp_arr[0]), 0.14, float(fp_arr[1]))
 	_ghost_root.global_position = Vector3(ghost_pos.x, 0.0, ghost_pos.z)
 	_ghost_box.rotation_degrees.y = -ghost_rot_deg
-	_ghost_ring.visible = mid in ["power_unit", "water_condenser"]
+	_ghost_ring.visible = mid in ["power_unit", "water_condenser", "material_processor", "alloy_furnace", "bio_reactor"]
 
 	var sprite_name: String = String({
 		"field_storage": "outpost_storage_idle.png",
 		"power_unit": "outpost_power_active.png",
 		"water_condenser": "outpost_condenser_active.png",
 		"grow_bed": "outpost_grow_empty.png",
+		"material_processor": "material_processor.png",
+		"alloy_furnace": "alloy_furnace.png",
+		"bio_reactor": "bio_reactor.png",
 	}.get(mid, "outpost_storage_idle.png"))
 	_ghost_sprite.texture = _tex(sprite_name)
 
@@ -288,7 +300,7 @@ func _refresh_ghost() -> void:
 	_ghost_mat.albedo_color = Color(0.28, 0.96, 0.72, 0.50) if good else Color(1.0, 0.28, 0.34, 0.55)
 	_ghost_sprite.modulate = Color(0.78, 1.0, 0.92, 0.80) if good else Color(1.0, 0.45, 0.48, 0.72)
 
-	_build_title.text = "BUILD [%d/4]: %s  ·  Rot %d°" % [selected_module_idx + 1, String(mdef.get("name", mid)), int(ghost_rot_deg)]
+	_build_title.text = "BUILD [%d/%d]: %s  ·  Rot %d°" % [selected_module_idx + 1, OutpostState.MODULE_ORDER.size(), String(mdef.get("name", mid)), int(ghost_rot_deg)]
 	var mparts := PackedStringArray()
 	for e in mb.entries:
 		var iname := String(host._db.item(e.item_id).get("name", e.item_id)).split(" ")[0]
@@ -489,6 +501,36 @@ func _update_structure_visual(s: Dictionary, rec: Dictionary) -> void:
 				col = Color(0.48, 0.98, 0.84)
 				lcol = Color(0.40, 0.98, 0.82)
 				lenergy = 0.90 + 0.20 * sin(_t * 4.0)
+		"material_processor", "alloy_furnace", "bio_reactor":
+			pose = mid
+			var op_m: OutpostState = host.state.outpost
+			var mdef := op_m.module_def(mid)
+			var mshort := String(mdef.get("short", mid)).to_upper()
+			var rec_d := op_m.machine_recipe(s)
+			var cyc := maxi(1000, int(rec_d.get("cycle_ms", 12000)))
+			var ou := int(s.get("output_units", 0))
+			var ib := int(s.get("input_batches", 0))
+			var st_m := String(s.get("status", "idle"))
+			lcol = Color(1.0, 0.54, 0.18) if mid == "alloy_furnace" else (Color(0.32, 0.98, 0.84) if mid == "bio_reactor" else Color(0.38, 0.88, 1.0))
+			if st_m == "working":
+				var pct := int(round(100.0 * float(s.get("progress_ms", 0)) / float(cyc)))
+				text = "%s · %s %d%% (Q:%d · Out:%d)" % [mshort, String(rec_d.get("label", "Work")), pct, ib, ou]
+				col = Color(1.0, 0.84, 0.36) if mid == "alloy_furnace" else Color(0.45, 0.98, 0.88)
+				lenergy = 1.05 + 0.28 * sin(_t * 6.5)
+				if fmod(_t + float(String(s.id).hash() % 11) * 0.17, 0.55) < 0.03 and is_inside_tree():
+					ActionJuiceScript.spawn_burst(self, (s.position as Vector3) + Vector3(0.0, 1.05, 0.15), lcol, 3, 1.2, 0.08, 0.35)
+			elif ou > 0:
+				text = "%s · READY x%d (%s)" % [mshort, ou, String(rec_d.get("label", ""))]
+				col = Color(0.48, 1.0, 0.84)
+				lenergy = 0.88
+			elif st_m == "no_power":
+				text = "%s · NEEDS POWER (Q:%d)" % [mshort, ib]
+				col = Color(1.0, 0.45, 0.42)
+				lenergy = 0.15
+			else:
+				text = "%s · IDLE (%s)" % [mshort, String(rec_d.get("label", ""))]
+				col = Color(0.74, 0.82, 0.92)
+				lenergy = 0.22
 
 	if rec.pose != pose:
 		rec.pose = pose
@@ -541,6 +583,19 @@ func prompt_for(it: Interactable) -> String:
 			if st < 4:
 				return "Grow Bed (Growing...) · [U] Dismantle"
 			return "Grow Bed (Ready x%d) · [E] Harvest Forest fruit" % int(s.produce_pending)
+		"material_processor", "alloy_furnace", "bio_reactor":
+			var op_p2: OutpostState = host.state.outpost
+			var mname := String(op_p2.module_def(String(s.module_id)).get("name", s.module_id))
+			var rec_p := op_p2.machine_recipe(s)
+			var in_parts := PackedStringArray()
+			for k in rec_p.get("inputs", {}):
+				var iname := String(host._db.item(String(k)).get("name", String(k)))
+				in_parts.append("%d %s" % [int(rec_p.inputs[k]), iname])
+			var ou := int(s.get("output_units", 0))
+			var ib := int(s.get("input_batches", 0))
+			if ou > 0:
+				return "%s (%s · Out %d · Q %d) · [E] Collect  [C] Load (%s)  [U] Dismantle" % [mname, String(rec_p.get("label", "")), ou, ib, "+".join(in_parts)]
+			return "%s (%s · Q %d) · [E/C] Load (%s)  [Tab] Recipe  [U] Dismantle" % [mname, String(rec_p.get("label", "")), ib, "+".join(in_parts)]
 	return ""
 
 
@@ -607,6 +662,25 @@ func interact(it: Interactable) -> bool:
 					host.hud.show_toast(String(r.reason), 2.2)
 			else:
 				host.hud.show_toast("Crop is still growing...", 1.6)
+		"material_processor", "alloy_furnace", "bio_reactor":
+			if int(s.get("output_units", 0)) > 0:
+				var col_r: Dictionary = op.collect_machine_output(sid, host.state.bag, host.state.res4j)
+				if col_r.ok:
+					SfxSynthScript.play_tone(self, &"lumen_chime")
+					var out_name := String(host._db.item(String(col_r.item_id)).get("name", String(col_r.item_id)))
+					var rem_s := " (%d still in output)" % int(col_r.remaining) if int(col_r.remaining) > 0 else ""
+					host.hud.show_toast("Collected +%d %s%s" % [int(col_r.moved), out_name, rem_s], 2.4)
+					host._autosave("outpost_collect")
+				else:
+					host.hud.show_toast(String(col_r.reason), 2.2)
+			else:
+				var ld_r: Dictionary = op.load_machine_input(sid, host.state.bag, host.state.locker)
+				if ld_r.ok:
+					SfxSynthScript.play_tone(self, &"deposit")
+					host.hud.show_toast("Loaded batch (%d/4): %s" % [int(ld_r.input_batches), String(ld_r.recipe.get("label", ""))], 2.2)
+					host._autosave("outpost_load")
+				else:
+					host.hud.show_toast(String(ld_r.reason), 2.4)
 	sync_all()
 	return true
 
@@ -641,7 +715,34 @@ func secondary_action(it: Interactable) -> bool:
 				host.hud.show_toast(String(r.reason), 2.2)
 			sync_all()
 			return true
+		"material_processor", "alloy_furnace", "bio_reactor":
+			var ld_r: Dictionary = op.load_machine_input(sid, host.state.bag, host.state.locker)
+			if ld_r.ok:
+				SfxSynthScript.play_tone(self, &"deposit")
+				host.hud.show_toast("Loaded batch (%d/4): %s" % [int(ld_r.input_batches), String(ld_r.recipe.get("label", ""))], 2.2)
+				host._autosave("outpost_load")
+			else:
+				host.hud.show_toast(String(ld_r.reason), 2.4)
+			sync_all()
+			return true
 	return false
+
+
+func cycle_machine_target(it: Interactable) -> bool:
+	if it == null or not it.kind.begins_with("outpost_"):
+		return false
+	var sid := it.target_id
+	var op: OutpostState = host.state.outpost
+	if not op.structures.has(sid) or not OutpostState.is_processor(String(op.structures[sid].module_id)):
+		return false
+	var r: Dictionary = op.cycle_machine_recipe(sid)
+	if r.ok:
+		host.hud.show_toast("Machine recipe: %s" % String(r.recipe.get("label", "")), 2.0)
+		sync_all()
+		host._autosave("outpost_recipe")
+	else:
+		host.hud.show_toast(String(r.reason), 2.2)
+	return true
 
 
 func dismantle_target(it: Interactable) -> bool:

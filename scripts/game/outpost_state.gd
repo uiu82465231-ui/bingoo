@@ -5,7 +5,11 @@ extends RefCounted
 ## simulation, partial stack transfers, and SaveV3 serialization are 100% unit-testable.
 
 const DEF_PATH := "res://data/definitions/outpost_4h.json"
-const MODULE_ORDER := ["field_storage", "power_unit", "water_condenser", "grow_bed"]
+const MODULE_ORDER := [
+	"field_storage", "power_unit", "water_condenser", "grow_bed",
+	"material_processor", "alloy_furnace", "bio_reactor",
+]
+const PROCESSOR_MODULES := ["material_processor", "alloy_furnace", "bio_reactor"]
 
 var _db: ContentDB
 var frontier: FrontierState = null
@@ -280,7 +284,34 @@ func _make_structure(sid: String, module_id: String, pos: Vector3, rot_deg: floa
 			s["watered"] = false
 			s["grow_ms"] = 0
 			s["produce_pending"] = 0
+		"material_processor", "alloy_furnace", "bio_reactor":
+			var recs := machine_recipes(module_id)
+			var out_item := String(recs[0].get("output", "")) if not recs.is_empty() else ""
+			s["recipe_idx"] = 0
+			s["input_batches"] = 0
+			s["output_units"] = 0
+			s["output_item"] = out_item
+			s["progress_ms"] = 0
+			s["powered"] = false
+			s["status"] = "idle"
 	return s
+
+
+static func is_processor(module_id: String) -> bool:
+	return PROCESSOR_MODULES.has(module_id)
+
+
+func machine_recipes(module_id: String) -> Array:
+	var r = module_def(module_id).get("recipes", [])
+	return r if typeof(r) == TYPE_ARRAY else []
+
+
+func machine_recipe(s: Dictionary) -> Dictionary:
+	var recs := machine_recipes(String(s.module_id))
+	if recs.is_empty():
+		return {}
+	var idx := clampi(int(s.get("recipe_idx", 0)), 0, recs.size() - 1)
+	return recs[idx]
 
 
 # --- Module Interactions ---------------------------------------------------
@@ -346,13 +377,18 @@ func insert_battery(sid: String, bag: Inventory, locker: Inventory) -> Dictionar
 	var mdef := module_def("power_unit")
 	var max_ms := int(mdef.get("max_power_ms", 180000))
 	var add_ms := int(mdef.get("cell_power_ms", 60000))
+	var bio_ms := int(mdef.get("bio_fuel_power_ms", 90000))
 	if int(s.power_ms) >= max_ms:
 		return {"ok": false, "reason": "Power Unit is already full (%ds)" % int(max_ms / 1000)}
 	var ded := _deduct_combined({"battery": 1}, bag, locker)
-	if not ded.ok:
-		return {"ok": false, "reason": "Need 1 Battery cell (Bag or Ship Locker)"}
-	s.power_ms = mini(max_ms, int(s.power_ms) + add_ms)
-	return {"ok": true, "power_ms": int(s.power_ms)}
+	if ded.ok:
+		s.power_ms = mini(max_ms, int(s.power_ms) + add_ms)
+		return {"ok": true, "power_ms": int(s.power_ms), "fuel": "battery"}
+	var ded_bio := _deduct_combined({"bio_fuel_cell": 1}, bag, locker)
+	if ded_bio.ok:
+		s.power_ms = mini(max_ms, int(s.power_ms) + bio_ms)
+		return {"ok": true, "power_ms": int(s.power_ms), "fuel": "bio_fuel_cell"}
+	return {"ok": false, "reason": "Need 1 Battery cell or Bio-Fuel Cell (Bag or Ship Locker)"}
 
 
 func connected_machines(power_sid: String) -> Array[String]:
@@ -363,12 +399,74 @@ func connected_machines(power_sid: String) -> Array[String]:
 	var rad := float(module_def("power_unit").get("radius_m", 7.5))
 	for sid in structures:
 		var m: Dictionary = structures[sid]
-		if String(m.module_id) != "water_condenser":
+		var mmid := String(m.module_id)
+		if mmid != "water_condenser" and not is_processor(mmid):
 			continue
 		if Vector2(pu.position.x, pu.position.z).distance_to(Vector2(m.position.x, m.position.z)) <= rad + 0.01:
 			out.append(sid)
 	out.sort()
 	return out
+
+
+func cycle_machine_recipe(sid: String) -> Dictionary:
+	if not structures.has(sid) or not is_processor(String(structures[sid].module_id)):
+		return {"ok": false, "reason": "Not a processing machine"}
+	var s: Dictionary = structures[sid]
+	if int(s.input_batches) > 0 or int(s.output_units) > 0 or int(s.progress_ms) > 0:
+		return {"ok": false, "reason": "Finish & collect current batch before switching recipe"}
+	var recs := machine_recipes(String(s.module_id))
+	if recs.size() <= 1:
+		return {"ok": false, "reason": "Only one recipe on this machine"}
+	s.recipe_idx = (int(s.recipe_idx) + 1) % recs.size()
+	var rec: Dictionary = recs[int(s.recipe_idx)]
+	s.output_item = String(rec.get("output", ""))
+	return {"ok": true, "recipe": rec}
+
+
+func load_machine_input(sid: String, bag: Inventory, locker: Inventory) -> Dictionary:
+	if not structures.has(sid) or not is_processor(String(structures[sid].module_id)):
+		return {"ok": false, "reason": "Not a processing machine"}
+	var s: Dictionary = structures[sid]
+	if int(s.input_batches) >= 4:
+		return {"ok": false, "reason": "Input hopper full (4/4 batches queued)"}
+	var rec := machine_recipe(s)
+	if rec.is_empty():
+		return {"ok": false, "reason": "No recipe selected"}
+	var req := {}
+	for k in rec.get("inputs", {}):
+		req[String(k)] = int(rec.inputs[k])
+	var ded := _deduct_combined(req, bag, locker)
+	if not ded.ok:
+		var miss := PackedStringArray()
+		for iid: String in req:
+			var need := int(req[iid])
+			var have := (bag.count(iid) if bag != null else 0) + (locker.count(iid) if locker != null else 0)
+			if have < need:
+				var iname := String(_db.item(iid).get("name", iid)) if _db != null else iid
+				miss.append("%d %s" % [need - have, iname])
+		return {"ok": false, "reason": "Need: %s" % ", ".join(miss)}
+	s.input_batches = int(s.input_batches) + 1
+	s.output_item = String(rec.get("output", s.output_item))
+	return {"ok": true, "input_batches": int(s.input_batches), "recipe": rec}
+
+
+func collect_machine_output(sid: String, bag: Inventory, res4j = null) -> Dictionary:
+	if not structures.has(sid) or not is_processor(String(structures[sid].module_id)):
+		return {"ok": false, "moved": 0, "reason": "Not a processing machine"}
+	var s: Dictionary = structures[sid]
+	var units := int(s.output_units)
+	if units <= 0:
+		return {"ok": false, "moved": 0, "reason": "No finished output yet"}
+	var out_id := String(s.output_item)
+	var room := bag.space_for(out_id) if bag != null else 0
+	if room <= 0:
+		return {"ok": false, "moved": 0, "remaining": units, "reason": "Bag full: make space to collect %s" % out_id}
+	var take := mini(units, room)
+	bag.add(out_id, take)
+	s.output_units = units - take
+	if res4j != null and res4j.has_method("discover_resource"):
+		res4j.discover_resource(out_id)
+	return {"ok": true, "moved": take, "remaining": int(s.output_units), "item_id": out_id}
 
 
 func drink_water(sid: String, route) -> Dictionary:
@@ -478,6 +576,8 @@ func dismantle(sid: String, bag: Inventory, locker: Inventory) -> Dictionary:
 		return {"ok": false, "reason": "Collect %d water ([E]/[C]) before dismantling" % int(s.water_units)}
 	if mid == "grow_bed" and (int(s.produce_pending) > 0 or int(s.grow_stage) == 4):
 		return {"ok": false, "reason": "Harvest Grow Bed ([E]) before dismantling"}
+	if is_processor(mid) and (int(s.output_units) > 0 or int(s.input_batches) > 0):
+		return {"ok": false, "reason": "Collect output & finish active batches before dismantling"}
 	var cost := module_cost(mid)
 	for iid: String in cost:
 		var amt := int(cost[iid])
@@ -509,16 +609,18 @@ func tick_ms(dt_ms: int, on_home_planet: bool) -> void:
 	var grow_total := int(module_def("grow_bed").get("grow_ms", 30000))
 	var pyield := int(module_def("grow_bed").get("produce_yield", 2))
 
-	# Reset powered flags; determine how many ms each condenser gets from Power Units
-	var run_ms_by_condenser := {}
+	# Reset powered flags; determine how many ms each powered machine gets from Power Units
+	var run_ms_by_machine := {}
+	var boosted_reactors := {}
 	var sids := structures.keys()
 	sids.sort()
 	for sid in sids:
-		if String(structures[sid].module_id) == "water_condenser":
+		var mmid := String(structures[sid].module_id)
+		if mmid == "water_condenser" or is_processor(mmid):
 			structures[sid].powered = false
-			run_ms_by_condenser[sid] = 0
+			run_ms_by_machine[sid] = 0
 
-	# Fair power distribution per Power Unit: 2 active condensers split/double drain cleanly
+	# Fair power distribution per Power Unit: active condensers & powered processors share drain cleanly
 	for sid in sids:
 		var pu: Dictionary = structures[sid]
 		if String(pu.module_id) != "power_unit" or int(pu.power_ms) <= 0:
@@ -527,8 +629,18 @@ func tick_ms(dt_ms: int, on_home_planet: bool) -> void:
 		var needing: Array[String] = []
 		for cid in linked:
 			var c: Dictionary = structures[cid]
-			if int(c.water_units) < wcap and int(run_ms_by_condenser.get(cid, 0)) < dt_ms:
-				needing.append(cid)
+			var cmid := String(c.module_id)
+			if cmid == "water_condenser":
+				if int(c.water_units) < wcap and int(run_ms_by_machine.get(cid, 0)) < dt_ms:
+					needing.append(cid)
+			elif is_processor(cmid):
+				var req_pwr: bool = bool(module_def(cmid).get("requires_power", true))
+				var ocap := int(module_def(cmid).get("output_capacity", 4))
+				if not req_pwr:
+					boosted_reactors[cid] = true
+					c.powered = true
+				elif int(c.input_batches) > 0 and int(c.output_units) < ocap and int(run_ms_by_machine.get(cid, 0)) < dt_ms:
+					needing.append(cid)
 		if needing.is_empty():
 			continue
 		var n := needing.size()
@@ -538,27 +650,61 @@ func tick_ms(dt_ms: int, on_home_planet: bool) -> void:
 		if per_machine > 0:
 			pu.power_ms = maxi(0, int(pu.power_ms) - per_machine * n)
 			for cid in needing:
-				run_ms_by_condenser[cid] = mini(dt_ms, int(run_ms_by_condenser[cid]) + per_machine)
+				run_ms_by_machine[cid] = mini(dt_ms, int(run_ms_by_machine[cid]) + per_machine)
 				structures[cid].powered = true
 		else:
 			# Less than n ms left: deplete cleanly
 			pu.power_ms = 0
 
-	# Advance Water Condensers
-	for cid in run_ms_by_condenser:
+	# Advance Water Condensers & Processing Machines
+	for cid in run_ms_by_machine:
 		var c: Dictionary = structures[cid]
-		var r_ms := int(run_ms_by_condenser[cid])
-		if r_ms <= 0 or int(c.water_units) >= wcap:
+		var cmid := String(c.module_id)
+		if cmid == "water_condenser":
+			var r_ms := int(run_ms_by_machine[cid])
+			if r_ms <= 0 or int(c.water_units) >= wcap:
+				if int(c.water_units) >= wcap:
+					c.progress_ms = 0
+					c.powered = false
+				continue
+			c.progress_ms = int(c.progress_ms) + r_ms
+			while int(c.progress_ms) >= cycle_ms and int(c.water_units) < wcap:
+				c.progress_ms = int(c.progress_ms) - cycle_ms
+				c.water_units = int(c.water_units) + 1
 			if int(c.water_units) >= wcap:
 				c.progress_ms = 0
-				c.powered = false
-			continue
-		c.progress_ms = int(c.progress_ms) + r_ms
-		while int(c.progress_ms) >= cycle_ms and int(c.water_units) < wcap:
-			c.progress_ms = int(c.progress_ms) - cycle_ms
-			c.water_units = int(c.water_units) + 1
-		if int(c.water_units) >= wcap:
-			c.progress_ms = 0
+		elif is_processor(cmid):
+			var mdef := module_def(cmid)
+			var ocap := int(mdef.get("output_capacity", 4))
+			var req_pwr := bool(mdef.get("requires_power", true))
+			var rec := machine_recipe(c)
+			var pcycle := maxi(1000, int(rec.get("cycle_ms", 12000)))
+			var oqty := maxi(1, int(rec.get("output_qty", 1)))
+			if int(c.output_units) >= ocap:
+				c.status = "output_full"
+				continue
+			if int(c.input_batches) <= 0:
+				c.status = "idle"
+				c.progress_ms = 0
+				continue
+			var step_ms := int(run_ms_by_machine[cid])
+			if not req_pwr:
+				step_ms = int(dt_ms * 3 / 2) if boosted_reactors.has(cid) else dt_ms
+			if step_ms <= 0:
+				c.status = "no_power"
+				continue
+			c.status = "working"
+			c.progress_ms = int(c.progress_ms) + step_ms
+			while int(c.progress_ms) >= pcycle and int(c.input_batches) > 0 and int(c.output_units) < ocap:
+				c.progress_ms = int(c.progress_ms) - pcycle
+				c.input_batches = int(c.input_batches) - 1
+				c.output_units = mini(ocap, int(c.output_units) + oqty)
+			if int(c.output_units) >= ocap:
+				c.status = "output_full"
+				c.progress_ms = 0
+			elif int(c.input_batches) <= 0:
+				c.status = "idle"
+				c.progress_ms = 0
 
 	# Advance Grow Beds
 	for sid in sids:
@@ -603,6 +749,12 @@ func to_dict() -> Dictionary:
 				entry["watered"] = s.watered == true
 				entry["grow_ms"] = int(s.grow_ms)
 				entry["produce_pending"] = int(s.produce_pending)
+			"material_processor", "alloy_furnace", "bio_reactor":
+				entry["recipe_idx"] = int(s.recipe_idx)
+				entry["input_batches"] = int(s.input_batches)
+				entry["output_units"] = int(s.output_units)
+				entry["output_item"] = String(s.output_item)
+				entry["progress_ms"] = int(s.progress_ms)
 		list.append(entry)
 	return {
 		"next_id": int(next_id),
@@ -693,6 +845,25 @@ func load_dict(d) -> PackedStringArray:
 				s.watered = entry.get("watered", false) == true
 				s.grow_ms = int(gm)
 				s.produce_pending = int(pp)
+			"material_processor", "alloy_furnace", "bio_reactor":
+				var ri = entry.get("recipe_idx", 0)
+				var ib = entry.get("input_batches", 0)
+				var ou = entry.get("output_units", 0)
+				var pm2 = entry.get("progress_ms", 0)
+				if not _is_whole_int(ri) or int(ri) < 0:
+					errs.append("outpost: bad recipe_idx for %s" % sid)
+				if not _is_whole_int(ib) or int(ib) < 0:
+					errs.append("outpost: bad input_batches for %s" % sid)
+				if not _is_whole_int(ou) or int(ou) < 0:
+					errs.append("outpost: bad output_units for %s" % sid)
+				if not _is_whole_int(pm2) or int(pm2) < 0:
+					errs.append("outpost: bad progress_ms for %s" % sid)
+				var recs2 := machine_recipes(mid)
+				s.recipe_idx = clampi(int(ri), 0, maxi(0, recs2.size() - 1))
+				s.input_batches = int(ib)
+				s.output_units = int(ou)
+				s.output_item = String(entry.get("output_item", String(machine_recipe(s).get("output", ""))))
+				s.progress_ms = int(pm2)
 		rebuilt[sid] = s
 
 	if errs.is_empty():

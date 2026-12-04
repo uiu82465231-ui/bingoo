@@ -64,6 +64,11 @@
       "id": "neravoss_arena",
       "reason": "Blocks Crystal Abyss boss arena",
       "rect": [44.5, -80.5, 19.0, 15.0]
+    },
+    {
+      "id": "cave_mouth",
+      "reason": "Blocks Luminous Cavern entrance",
+      "rect": [43.8, -2.6, 4.4, 4.0]
     }
   ],
   "cargo_expansion": {
@@ -101,6 +106,7 @@
       },
       "radius_m": 7.5,
       "cell_power_ms": 60000,
+      "bio_fuel_power_ms": 90000,
       "max_power_ms": 180000
     },
     "water_condenser": {
@@ -133,6 +139,100 @@
       "grow_ms": 30000,
       "fruit_hunger_restore": 30.0,
       "fruit_thirst_restore": 15.0
+    },
+    "material_processor": {
+      "id": "material_processor",
+      "name": "Material Processor",
+      "short": "Processor",
+      "description": "Powered mill converting Alien Wood into Treated Timber and Bio Filament into Fiber Weave.",
+      "footprint": [1.4, 1.1],
+      "cost": {
+        "alien_wood": 3,
+        "basalt_core": 2
+      },
+      "requires_power": true,
+      "output_capacity": 4,
+      "recipes": [
+        {
+          "id": "proc_timber",
+          "label": "Treated Timber",
+          "inputs": { "alien_wood": 2 },
+          "output": "treated_timber",
+          "output_qty": 1,
+          "cycle_ms": 12000
+        },
+        {
+          "id": "proc_weave",
+          "label": "Fiber Weave",
+          "inputs": { "bio_filament": 2 },
+          "output": "fiber_weave",
+          "output_qty": 1,
+          "cycle_ms": 12000
+        }
+      ]
+    },
+    "alloy_furnace": {
+      "id": "alloy_furnace",
+      "name": "Alloy Furnace",
+      "short": "Furnace",
+      "description": "Powered smelter forging Raw Ore & Basalt Core into aerospace Refined Alloy ingots.",
+      "footprint": [1.5, 1.2],
+      "cost": {
+        "basalt_core": 4,
+        "ore_cyan": 2
+      },
+      "requires_power": true,
+      "output_capacity": 4,
+      "recipes": [
+        {
+          "id": "smelt_alloy_cyan",
+          "label": "Refined Alloy (Cyan)",
+          "inputs": { "ore_cyan": 2, "basalt_core": 1 },
+          "output": "refined_alloy",
+          "output_qty": 1,
+          "cycle_ms": 15000
+        },
+        {
+          "id": "smelt_alloy_violet",
+          "label": "Refined Alloy (Violet)",
+          "inputs": { "ore_violet": 1, "basalt_core": 1 },
+          "output": "refined_alloy",
+          "output_qty": 1,
+          "cycle_ms": 15000
+        }
+      ]
+    },
+    "bio_reactor": {
+      "id": "bio_reactor",
+      "name": "Bio Reactor",
+      "short": "Bio Reactor",
+      "description": "Synthesizes Bio-Fuel Cells from Lumina Sap & Spore Dust (autonomous; 1.5x speed with Power Unit).",
+      "footprint": [1.4, 1.1],
+      "cost": {
+        "alien_wood": 2,
+        "lumina_sap": 2,
+        "bio_filament": 2
+      },
+      "requires_power": false,
+      "output_capacity": 4,
+      "recipes": [
+        {
+          "id": "bio_cell_sap",
+          "label": "Bio-Fuel Cell (Sap)",
+          "inputs": { "lumina_sap": 1, "spore_dust": 1 },
+          "output": "bio_fuel_cell",
+          "output_qty": 1,
+          "cycle_ms": 14000
+        },
+        {
+          "id": "bio_cell_tissue",
+          "label": "Bio-Fuel Cell (Tissue)",
+          "inputs": { "luminous_tissue": 1, "bio_filament": 1 },
+          "output": "bio_fuel_cell",
+          "output_qty": 1,
+          "cycle_ms": 14000
+        }
+      ]
     }
   }
 }
