@@ -914,6 +914,460 @@
         "ancient",
         "progression"
       ]
+    },
+    {
+      "item_id": "copper_conductor",
+      "display_name": "Copper Conductor",
+      "description": "Drawn conductor wire from alloy and crystal fragments. Carries power and signals.",
+      "category": "industrial",
+      "rarity": "uncommon",
+      "max_stack": 12,
+      "icon_path": "res://assets/sprites/industry_4m/icon_copper_conductor.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "steel_plate",
+      "display_name": "Steel Plate",
+      "description": "Rolled structural plate from Refined Alloy hardened with Basalt Core.",
+      "category": "industrial",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/industry_4m/icon_steel_plate.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "mechanical_gear",
+      "display_name": "Mechanical Gear",
+      "description": "Cut steel gear for drives, arms and lifts.",
+      "category": "industrial",
+      "rarity": "uncommon",
+      "max_stack": 12,
+      "icon_path": "res://assets/sprites/industry_4m/icon_mechanical_gear.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "electronic_circuit",
+      "display_name": "Electronic Circuit",
+      "description": "Printed control board: copper traces on a Cavern Prism substrate.",
+      "category": "industrial",
+      "rarity": "rare",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/industry_4m/icon_electronic_circuit.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "reinforced_glass",
+      "display_name": "Reinforced Glass",
+      "description": "Fused crystal glass in an alloy mesh. Used for sensors and panels.",
+      "category": "industrial",
+      "rarity": "uncommon",
+      "max_stack": 8,
+      "icon_path": "res://assets/sprites/industry_4m/icon_reinforced_glass.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "motor_unit",
+      "display_name": "Motor Unit",
+      "description": "Electric motor from steel plate and gears. Drives conveyors, inserters and drones.",
+      "category": "industrial",
+      "rarity": "rare",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/industry_4m/icon_motor_unit.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "industrial_bearing",
+      "display_name": "Industrial Bearing",
+      "description": "Rolling bearing for anything that turns.",
+      "category": "industrial",
+      "rarity": "uncommon",
+      "max_stack": 12,
+      "icon_path": "res://assets/sprites/industry_4m/icon_industrial_bearing.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "bio_polymer",
+      "display_name": "Bio Polymer",
+      "description": "Synthetic resin cured from bio filament and Lumina sap.",
+      "category": "industrial",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/industry_4m/icon_bio_polymer.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "energy_capacitor",
+      "display_name": "Energy Capacitor",
+      "description": "Dense charge store. Burns in the Advanced Power Core.",
+      "category": "industrial",
+      "rarity": "rare",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/industry_4m/icon_energy_capacitor.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "crystal_processor",
+      "display_name": "Crystal Processor",
+      "description": "Processor grown in Cavern Prism around an electronic circuit.",
+      "category": "industrial",
+      "rarity": "epic",
+      "max_stack": 5,
+      "icon_path": "res://assets/sprites/industry_4m/icon_crystal_processor.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "advanced_composite",
+      "display_name": "Advanced Composite",
+      "description": "Steel, polymer and glass laminated into a light, hard panel.",
+      "category": "industrial",
+      "rarity": "rare",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/industry_4m/icon_advanced_composite.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "drone_component",
+      "display_name": "Drone Component",
+      "description": "Motor, circuit and composite airframe module for cargo drones.",
+      "category": "industrial",
+      "rarity": "rare",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/industry_4m/icon_drone_component.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed",
+        "drone"
+      ]
+    },
+    {
+      "item_id": "ancient_tech_module",
+      "display_name": "Ancient Tech Module",
+      "description": "A module rebuilt from the Forgotten Civilization's designs.",
+      "category": "industrial",
+      "rarity": "legendary",
+      "max_stack": 3,
+      "icon_path": "res://assets/sprites/industry_4m/icon_ancient_tech_module.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "transport_container",
+      "display_name": "Transport Container",
+      "description": "Sealed crate for drones and the cargo lift.",
+      "category": "industrial",
+      "rarity": "uncommon",
+      "max_stack": 8,
+      "icon_path": "res://assets/sprites/industry_4m/icon_transport_container.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "industrial_fuel",
+      "display_name": "Industrial Fuel",
+      "description": "Refined bio fuel for generators.",
+      "category": "industrial",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/industry_4m/icon_industrial_fuel.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed"
+      ]
+    },
+    {
+      "item_id": "light_cargo_drone",
+      "display_name": "Light Cargo Drone",
+      "description": "Tier 1 cargo drone airframe. Register it at a Cargo Drone Station.",
+      "category": "industrial",
+      "rarity": "rare",
+      "max_stack": 1,
+      "icon_path": "res://assets/sprites/industry_4m/icon_light_cargo_drone.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed",
+        "drone"
+      ]
+    },
+    {
+      "item_id": "industrial_cargo_drone",
+      "display_name": "Industrial Cargo Drone",
+      "description": "Tier 2 cargo drone: more cargo, longer range.",
+      "category": "industrial",
+      "rarity": "epic",
+      "max_stack": 1,
+      "icon_path": "res://assets/sprites/industry_4m/icon_industrial_cargo_drone.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed",
+        "drone"
+      ]
+    },
+    {
+      "item_id": "heavy_transport_drone",
+      "display_name": "Heavy Transport Drone",
+      "description": "Tier 3 heavy lifter.",
+      "category": "industrial",
+      "rarity": "legendary",
+      "max_stack": 1,
+      "icon_path": "res://assets/sprites/industry_4m/icon_heavy_transport_drone.png",
+      "source": "Industrial production (Phase 4M)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "processed",
+        "drone"
+      ]
     }
   ],
   "creature_loot": {

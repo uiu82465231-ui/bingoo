@@ -82,6 +82,9 @@ var comp: CompanionState
 ## Phase 4L-II habitats, creature labor, saddles: SaveV3 "companions_4l2".
 var compx: CompanionAdvanced
 var _comp_ms_acc := 0.0
+## Phase 4M industrial automation (machines, logistics, power, drones, lifts,
+## research, creature factory labor): SaveV3 "industry_4m".
+var ind: IndustryState
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -111,6 +114,17 @@ func protected_areas(layer_id: String) -> Array:
 	return out
 
 
+## Phase 4M: connect the industrial rules to the outpost, underground and companions.
+func _wire_industry() -> void:
+	ind.outpost = outpost
+	ind.ug = ug
+	ind.labor.comp = comp
+	ind.labor.compx = compx
+	outpost.placement_hook = ind.placement_block
+	outpost.dismantle_hook = ind.on_dismantle
+	outpost.dismantle_block_hook = ind.dismantle_block
+
+
 func reset_new_game() -> void:
 	p2 = Phase2AState.new(db, self)
 	camp = ForestCamp.new()
@@ -128,9 +142,11 @@ func reset_new_game() -> void:
 	ug = UndergroundState.new(db)
 	comp = CompanionState.new(db)
 	compx = CompanionAdvanced.new(comp, outpost, db)
+	ind = IndustryState.new(outpost, db)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
+	_wire_industry()
 	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
 	locker = Inventory.new(db, 0)
@@ -181,6 +197,7 @@ func tick(delta: float) -> Dictionary:
 	route.tick(delta)
 	eco.tick(delta, planet_id == Phase2BState.HOME)
 	outpost.tick(delta, planet_id == Phase2BState.HOME)
+	ind.tick(delta, planet_id == Phase2BState.HOME)
 	frontier.tick(delta, planet_id == Phase2BState.HOME)
 	res4j.tick(delta, planet_id == Phase2BState.HOME)
 	var uwev := uw.tick(delta, planet_id == Phase2BState.HOME)
@@ -894,6 +911,12 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	# Phase 4L-II block (optional: 4L saves have none). Needs the roster and outpost restored first.
 	if d.has("companions_4l2") and (save_version != 3 or not s.compx.restore(d.companions_4l2)):
 		errs.append("invalid companions_4l2 record")
+	# Phase 4M block (optional: older saves have none). Needs outpost + roster + jobs restored first.
+	if d.has("industry_4m"):
+		if save_version != 3:
+			errs.append("industry_4m block requires SaveV3")
+		elif errs.is_empty():
+			errs.append_array(s.ind.load_dict(d.industry_4m))
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -908,7 +931,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
@@ -918,6 +941,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	compx.comp = comp
 	compx.outpost = outpost
 	compx.apply_module_effects()
+	_wire_industry()
 	# Older saves can hold a structure on a nest: move it aside, contents untouched.
 	relocated_on_load = outpost.relocate_blocking()
 	changed.emit("load")

@@ -80,6 +80,7 @@ func snapshot(state: GameState1B) -> Dictionary:
 	body["underground_4k"] = state.ug.to_dict()
 	body["companions_4l"] = state.comp.to_dict()
 	body["companions_4l2"] = state.compx.to_dict()
+	body["industry_4m"] = state.ind.to_dict()
 	body["phase2b"] = state.p2b.to_dict()
 	return body
 

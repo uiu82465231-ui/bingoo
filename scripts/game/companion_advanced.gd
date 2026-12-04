@@ -279,6 +279,8 @@ func assign_job(uid: String, job: String) -> String:
 		return "It is in the Breeding Habitat"
 	if st == CompanionState.STATUS_ACTIVE:
 		return "Recall it first: an active companion cannot work"
+	if String(c.get("job", "")) != "" and not jobs.has(uid):
+		return "It works in the factory (Industrial > Workers): recall it first"
 	if not can_do(uid, job):
 		return "%s cannot work as %s" % [comp.form_name(c), String(job_def(job).get("label", job))]
 	if home_of(uid).is_empty():

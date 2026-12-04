@@ -575,6 +575,114 @@
       "name": "Cave Navigation Light",
       "kind": "tool",
       "max_stack": 1
+    },
+    {
+      "id": "copper_conductor",
+      "name": "Copper Conductor",
+      "kind": "resource",
+      "max_stack": 12
+    },
+    {
+      "id": "steel_plate",
+      "name": "Steel Plate",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "mechanical_gear",
+      "name": "Mechanical Gear",
+      "kind": "resource",
+      "max_stack": 12
+    },
+    {
+      "id": "electronic_circuit",
+      "name": "Electronic Circuit",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "reinforced_glass",
+      "name": "Reinforced Glass",
+      "kind": "resource",
+      "max_stack": 8
+    },
+    {
+      "id": "motor_unit",
+      "name": "Motor Unit",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "industrial_bearing",
+      "name": "Industrial Bearing",
+      "kind": "resource",
+      "max_stack": 12
+    },
+    {
+      "id": "bio_polymer",
+      "name": "Bio Polymer",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "energy_capacitor",
+      "name": "Energy Capacitor",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "crystal_processor",
+      "name": "Crystal Processor",
+      "kind": "resource",
+      "max_stack": 5
+    },
+    {
+      "id": "advanced_composite",
+      "name": "Advanced Composite",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "drone_component",
+      "name": "Drone Component",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "ancient_tech_module",
+      "name": "Ancient Tech Module",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "transport_container",
+      "name": "Transport Container",
+      "kind": "resource",
+      "max_stack": 8
+    },
+    {
+      "id": "industrial_fuel",
+      "name": "Industrial Fuel",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "light_cargo_drone",
+      "name": "Light Cargo Drone",
+      "kind": "resource",
+      "max_stack": 1
+    },
+    {
+      "id": "industrial_cargo_drone",
+      "name": "Industrial Cargo Drone",
+      "kind": "resource",
+      "max_stack": 1
+    },
+    {
+      "id": "heavy_transport_drone",
+      "name": "Heavy Transport Drone",
+      "kind": "resource",
+      "max_stack": 1
     }
   ],
   "recipes": [
