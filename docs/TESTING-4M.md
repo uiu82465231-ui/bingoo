@@ -1,0 +1,44 @@
+# STARLiT Phase 4M — Testing
+
+All tests use `user://test_saves/...`, never the player save. Software-renderer (headless) timings are
+**not** a GPU benchmark.
+
+## Suites
+
+| Suite | File | What it covers | Result |
+|---|---|---|---|
+| Unit: industry rules | `tests/unit/test_industry_rules.gd` | Machines, belts, flow parts, inserter race, storage filters/reserves, power (no phantom energy, fuel = energy, battery, controller), creature labor (supplier + hauler + operator together, reservations, downed, recall, save), drones (3 tiers, emergency return, save while flying), lift, research DAG and the Ancient core milestone, SaveV3 round trip + strict rejects | 134 passed |
+| Unit: protected footprints | `tests/unit/test_outpost_protect.gd` | M0: nests and protected areas refuse buildings | in the main run |
+| Integration: nests in every region | `tests/integration/test_nest_regions_scene.gd` | M0 nest playthroughs | in the main run |
+| Integration: industry in the scene | `tests/integration/test_industry_scene.gd` | F5 scene, real physics: Build Mode `[9]`/`[0]` (typing is not hotkeys), research through the window buttons, Build Mode places a powered crusher line, ore → fragments, 8 tabs at 960/1280/1920 with no click-through, save + reload | 91 passed |
+| QA 4M, sections A–M | `tests/qa/test_phase4m_qa.gd` | A data/DAG, B machines, C logistics, D power, E labor, F drones, G lift, H research + Ancient core, K UI, L saves (V1/V2/V3 fixtures, damaged blocks), M stress | 301 passed |
+| Stress | `tools/qa/stress_industry_4m.gd` | small / medium (80 buildings) / large (240): conservation (counts ore inside running cycles), energy balance, determinism (two runs equal), save-resume equal to an unbroken run | PASS ×3 |
+| Benchmark | `tools/qa/benchmark_4m.gd <seconds> <small\|medium\|large>` | frame time / physics / industry step; prints "NOT a GPU benchmark" when headless | see HANDOFF-4M |
+| Web 4M | `tests/web/web_playthrough_4m.mjs` + fixture `tests/fixtures/saves/save_v3_4m_web.json` (`tools/qa/make_save_fixture_4m.gd`) | Real keys and clicks in the Web build: window `[8]` tabs, Build Mode category and search, E/C on machines, research, drone route, F3 SHA, save/load | 16 passed |
+
+Run:
+
+```
+godot --headless --path . --script res://tests/run_tests.gd
+STARLIT_TEST_ONLY=industry godot --headless --path . --script res://tests/run_tests.gd
+godot --headless --path . -s res://tests/qa/test_phase4m_qa.gd
+godot --headless --path . -s res://tools/qa/stress_industry_4m.gd -- 120 large
+godot --headless --path . -s res://tools/qa/benchmark_4m.gd -- 30 large
+node tests/web/web_playthrough_4m.mjs "http://127.0.0.1:8790/index.html?noenemy" out/
+```
+
+CI (`deploy-playtest.yml`) runs the 4M QA suite after 4L-II and the Web 4M playthrough after the 4L-II one.
+The job timeout stays at 50 min. The last full run took about 36 min (main suite 555 s; the longest Web step was 4L-II at 348 s).
+
+## Changes to existing tests (reason, before → after)
+
+All of these follow from the M0 rule that wildlife nests have a 1.0 m keep-out, and from the new reef nest.
+None of them weakens an assertion.
+
+| Test | Before | After | Reason |
+|---|---|---|---|
+| `tests/qa/test_phase4h_qa.gd` outpost loop | Power Unit at (3.4, 5.8), condenser at (5.0, 5.8) | (2.6, 5.8) and (4.0, 5.8) | the condenser's edge was 0.55 m from the Crystal nest (6.2, 6.4) |
+| `tests/qa/test_phase4j_qa.gd` processors | Alloy Furnace at (6.2, 7.6) | (6.2, 8.2) | edge 0.6 m from the same nest; still inside the Power Unit radius |
+| `tests/integration/test_companion_scene.gd` | 3 surface nests | 4 (3 on land + the reef) | Phase 4M adds the Shallow Glow Reef nest on the surface layer |
+| `tests/web/web_playthrough_4l.mjs` | 3 nests | 4, includes `nest_reef_a` | same |
+| `tools/qa/make_save_fixture_4l.gd` (4L-II fixture) | habitat (4.6, 7.8), storage (8.0, 7.6) | (4.6, 8.8), (8.5, 7.6) | inside the new keep-out; fixture regenerated |
