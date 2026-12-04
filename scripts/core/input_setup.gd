@@ -20,6 +20,9 @@ const KEY_ACTIONS := {
 	"fixture_2": [KEY_2],
 	"fixture_3": [KEY_3],
 	"fixture_4": [KEY_4],
+	"fixture_5": [KEY_5],
+	"fixture_6": [KEY_6],
+	"fixture_7": [KEY_7],
 	"toggle_enemy_ai": [KEY_P],
 	# Phase 1B
 	"interact": [KEY_E],
@@ -44,6 +47,10 @@ const KEY_ACTIONS := {
 	"build_rotate": [KEY_Z],
 	"cycle_recipe": [KEY_TAB],
 	"dismantle": [KEY_U],
+	# Phase 4J
+	"toggle_inventory": [KEY_I],
+	"toggle_crafting": [KEY_O],
+	"toggle_codex": [KEY_J],
 }
 
 const MOUSE_ACTIONS := {

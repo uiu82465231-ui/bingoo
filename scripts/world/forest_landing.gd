@@ -69,6 +69,8 @@ var guardian_ctl: GuardianController
 var outpost_ctl: OutpostController
 var frontier_ctl: FrontierController
 var cave_ctl: CaveController
+var harvest_ctl: HarvestController
+var phase4j_ui: Phase4JUI
 var build_sha := "local"
 var build_short_sha := "local"
 ## Phase 3 forest route (river glade, swim/climb, supplies): ForestRouteController.
@@ -185,6 +187,14 @@ func _ready() -> void:
 	cave_ctl.name = "CaveCtl"
 	add_child(cave_ctl)
 	cave_ctl.setup(self)
+	harvest_ctl = HarvestController.new()
+	harvest_ctl.name = "HarvestCtl"
+	add_child(harvest_ctl)
+	harvest_ctl.setup(self)
+	phase4j_ui = Phase4JUI.new()
+	phase4j_ui.name = "Phase4JUI"
+	add_child(phase4j_ui)
+	phase4j_ui.setup(self)
 	player.frontier_water_check = func(wp: Vector3) -> bool:
 		if state.planet_id != Phase2BState.HOME:
 			return false
@@ -403,6 +413,10 @@ func _apply_world() -> void:
 		frontier_ctl.apply_world()
 	if cave_ctl:
 		cave_ctl.apply_world()
+	if harvest_ctl:
+		harvest_ctl.apply_world()
+	if phase4j_ui:
+		phase4j_ui.close()
 	_last_hp = player.hp
 	last_safe_position = pos
 	player.set_flashlight(state.flashlight_on)
@@ -490,6 +504,8 @@ func _physics_process(delta: float) -> void:
 		frontier_ctl.tick(delta)
 	if cave_ctl:
 		cave_ctl.tick(delta)
+	if harvest_ctl:
+		harvest_ctl.tick(delta)
 	if outpost_ctl:
 		player.build_mode_active = outpost_ctl.build_mode
 		outpost_ctl.tick(delta)
@@ -724,6 +740,10 @@ func _on_player_downed() -> void:
 	if mining:
 		mining.cancel()
 		_end_mining()
+	if harvest_ctl:
+		harvest_ctl.cancel_harvest(false)
+	if phase4j_ui:
+		phase4j_ui.close()
 	dying = true
 	_down_left = float(_db.tune("death.down_s", 1.2))
 	player.movement_locked = true
@@ -845,6 +865,9 @@ func _handle_input() -> void:
 		phase2b.handle_map_input(_pressed)
 		_sim_actions.clear()
 		return
+	if phase4j_ui and phase4j_ui.handle_input(_pressed):
+		_sim_actions.clear()
+		return
 	if outpost_ctl and outpost_ctl.handle_build_input(_pressed):
 		player.build_mode_active = outpost_ctl.build_mode
 		if outpost_ctl.build_mode:
@@ -878,8 +901,11 @@ func _handle_input() -> void:
 		craft_at_station()
 	if _pressed(&"dive"):
 		toggle_dive()
-	if _pressed(&"cycle_recipe") and interact_target and interact_target.kind == "locker" and outpost_ctl:
-		outpost_ctl.cycle_locker_recipe()
+	if _pressed(&"cycle_recipe") and interact_target and outpost_ctl:
+		if interact_target.kind == "locker":
+			outpost_ctl.cycle_locker_recipe()
+		else:
+			outpost_ctl.cycle_machine_target(interact_target)
 	if _pressed(&"dismantle") and interact_target and outpost_ctl:
 		outpost_ctl.dismantle_target(interact_target)
 	drone_ctl.handle_input(_pressed)
@@ -926,7 +952,7 @@ func craft_at_station() -> void:
 
 
 func _on_mine_requested(ore: Interactable) -> void:
-	if not is_instance_valid(ore) or mining != null or dying or player.in_vehicle or player.remote_control or player.movement_locked or player.is_down or player.traverse not in ["walk", "dive"]:
+	if not is_instance_valid(ore) or mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or dying or player.in_vehicle or player.remote_control or player.movement_locked or player.is_down or player.traverse not in ["walk", "dive"]:
 		return
 	if ore.can_use_from(player.global_position, player.aim_dir):
 		interact_target = ore
@@ -940,7 +966,7 @@ func _update_interaction() -> void:
 	interact_target = null
 	# Swimming and climbing: no E targets (the ladder is used from either end).
 	# Driving: E means "get out".
-	if mining != null or player.movement_locked or not (player.traverse in ["walk", "dive"]) or player.in_vehicle or player.remote_control:
+	if mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or player.movement_locked or not (player.traverse in ["walk", "dive"]) or player.in_vehicle or player.remote_control:
 		return
 	if player.click_orders and player.click_orders.has_locked_target() and player.click_orders.target is Interactable:
 		var ore := player.click_orders.target as Interactable
@@ -972,8 +998,8 @@ func _prompt_text() -> String:
 		return rover_ctl.drive_prompt()
 	if drone_ctl.flying():
 		return drone_ctl.drive_prompt()
-	if mining != null:
-		return "Mining..."
+	if mining != null or (harvest_ctl and harvest_ctl.is_harvesting()):
+		return "Harvesting..." if (harvest_ctl and harvest_ctl.is_harvesting()) else "Mining..."
 	if interact_target == null:
 		return ""
 	if interact_target.kind.begins_with("camp_"):
@@ -1012,6 +1038,10 @@ func _prompt_text() -> String:
 		var c_prompt := cave_ctl.prompt_for(interact_target)
 		if c_prompt != "":
 			return c_prompt
+	if harvest_ctl:
+		var h_prompt := harvest_ctl.prompt_for(interact_target)
+		if h_prompt != "":
+			return h_prompt
 	match interact_target.kind:
 		"station":
 			var s := state.station
@@ -1104,6 +1134,8 @@ func interact() -> void:
 	if frontier_ctl and frontier_ctl.interact(it):
 		return
 	if cave_ctl and cave_ctl.interact(it):
+		return
+	if harvest_ctl and harvest_ctl.interact(it):
 		return
 	match it.kind:
 		"ore":
@@ -1341,6 +1373,9 @@ func debug_state() -> Dictionary:
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
 		"cave": cave_ctl.debug() if cave_ctl else {},
+		"resources_4j": state.res4j.to_dict(),
+		"harvest_rt": harvest_ctl.debug() if harvest_ctl else {},
+		"phase4j_ui": phase4j_ui.debug() if phase4j_ui else {},
 		"locked_target": (player.click_orders.target.name if (player.click_orders and player.click_orders.has_locked_target()) else ""),
 		"enemy_screen": _v2(cam.unproject_position(enemy.global_position + Vector3.UP * 0.7)) if (enemy and is_instance_valid(enemy)) else [],
 		"enemy_hp": enemy.hp if (enemy and is_instance_valid(enemy)) else 0,

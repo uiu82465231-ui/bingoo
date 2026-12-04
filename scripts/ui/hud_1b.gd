@@ -194,7 +194,7 @@ func _ready() -> void:
 	help.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 0.92))
 	help.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	help.add_theme_constant_override("outline_size", 5)
-	help.text = "WASD move/swim · RMB lock target (enemy/ore) · LMB shoot/mine · Space dash/sprint · E use · C craft · B build · Q cell · F light · V dive · G drone · K save · L load · F9 new"
+	help.text = "WASD move/swim · RMB lock target · LMB shoot/harvest · E use · I bag · O craft · J codex · B build · C station · Q cell · F light · V dive · G drone · K save · L load"
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.clip_text = false
 	root.add_child(help)
@@ -222,6 +222,16 @@ func _ready() -> void:
 		var ip := "res://assets/sprites/starlit_night/icon_%s.png" % uw_id
 		if ResourceLoader.exists(ip):
 			_icons[uw_id] = load(ip)
+	for r4j_id in [
+		"alien_wood", "basalt_core", "bio_filament", "lumina_sap", "cavern_prism",
+		"shed_shell", "chitin_plate", "spore_dust", "luminous_tissue", "crystal_fragment",
+		"abyssal_resin", "refined_alloy", "treated_timber", "fiber_weave", "bio_fuel_cell",
+		"cutting_tool", "basic_harvester", "reinforced_mining_tool", "energy_cutter",
+		"plasma_extractor", "advanced_bio_harvester",
+	]:
+		var rp := "res://assets/sprites/resources_4j/icon_%s.png" % r4j_id
+		if ResourceLoader.exists(rp):
+			_icons[r4j_id] = load(rp)
 
 
 func _panel(parent: Control, n: String) -> PanelContainer:
