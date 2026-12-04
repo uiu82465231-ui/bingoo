@@ -45,7 +45,8 @@ ground, and a checkpoint there is sent back to the ship on load. Locally the pla
 If the spawn ever moves, `web_playthrough_4m.mjs` approaches the input storage with presses of at least
 300 ms until the storage's own prompt shows (inside its 2.4 m range). It also waits for conditions rather than fixed
 sleeps (category, search, Esc, the save toast) and gives the game-time loops more room (crafting 240 s, drone 120 s).
-Both loops stop as soon as their condition holds. The shared helper is unchanged.
+Both loops stop as soon as their condition holds. The shared helper is unchanged. The crusher off/on check clicks the button again (up to 3 times) until the state changes. Once, on a
+slow runner, the first click after the tab switch landed while the window was still laying out.
 
 ## Changes to existing tests (reason, before → after)
 

@@ -157,13 +157,19 @@ try {
   }
   check(tabsOk === tabs.length, 'Real clicks open all 8 Industry tabs', `${tabsOk}/8 ${tabBad.join(' ')}`);
   await clickBtn(page, 'Act_ind_tab_production');
-  const offOk = await clickBtn(page, `Act_ind_toggle_${dash(crusher.sid)}`);
-  // Wait for the state (and the redrawn window) instead of a fixed 700 ms: slow runners run at ~2 fps.
-  await waitFor(page, (sid) => window.__starlit.industry_4m.ents[sid]?.enabled === false, crusher.sid, 10000);
+  // Real clicks, retried until the state changes: right after a tab switch the window may still be laying out
+  // and a click can land on the previous layout (seen once on a slow CI runner). Waits are for state, not time.
+  const toggleTo = async (want) => {
+    for (let i = 0; i < 3; i++) {
+      await page.waitForTimeout(1500);
+      if (!(await clickBtn(page, `Act_ind_toggle_${dash(crusher.sid)}`))) continue;
+      if (await waitFor(page, ([sid, w]) => window.__starlit.industry_4m.ents[sid]?.enabled === w, [crusher.sid, want], 10000)) return true;
+    }
+    return false;
+  };
+  const offOk = await toggleTo(false);
   const off = (await IND(page)).ents[crusher.sid];
-  await page.waitForTimeout(1500);
-  await clickBtn(page, `Act_ind_toggle_${dash(crusher.sid)}`);
-  await waitFor(page, (sid) => window.__starlit.industry_4m.ents[sid]?.enabled === true, crusher.sid, 10000);
+  await toggleTo(true);
   const on = (await IND(page)).ents[crusher.sid];
   check(offOk && off.enabled === false && on.enabled === true, 'Production tab: real clicks turn the crusher off and on', `off=${off.enabled} on=${on.enabled}`);
   await clickBtn(page, 'Act_ind_tab_research');

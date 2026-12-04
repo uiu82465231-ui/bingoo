@@ -127,7 +127,7 @@ Expect the target of 60 fps or more on the large layout. Record the fps and p95 
 | c8c09d9 | Docs; CI runs the 4M QA suite and Web playthrough |
 | 79989bc | 4L-II fixture habitat moved off the spawn point (Web 4L-II) |
 | a84ba88 | 28 Web screenshots (`docs/screenshots/4m/`) |
-| d500149, d8cfa1a, 403bcef, bd9aa44 | CI on slow runners: timeout 50 → 75 min, wider wall-clock waits, 4M fixture spawn inside the storage's range (see TESTING-4M) |
+| d500149, d8cfa1a, 403bcef, bd9aa44, and the commit after 0df2aeb | CI on slow runners: timeout 50 → 75 min, wider wall-clock waits, 4M fixture spawn inside the storage's range (see TESTING-4M) |
 
 The CI runs on playtest for a84ba88..403bcef failed or were cancelled only on wall-clock limits on slow
 GitHub runners. Each cause was measured and fixed; TESTING-4M lists every test change with its reason.
@@ -136,3 +136,7 @@ Run **47428952103 (bd9aa44) passed every step and deployed** in 42 min. `gh-page
 `sha bd9aa44` on F3 (checked by serving the `gh-pages` files in Chromium). The github.io URL itself could not
 be opened from the agent's container (its network proxy refuses that host). A playtester should open
 https://uiu82465231-ui.github.io/bingoo/ and check F3.
+
+The next docs-only run (0df2aeb) failed one Web 4M check: the first click on the crusher's Turn-off button after
+the tab switch did not register. The check now clicks again until the state changes (see TESTING-4M), and that
+commit is the one CI verifies and deploys next.
