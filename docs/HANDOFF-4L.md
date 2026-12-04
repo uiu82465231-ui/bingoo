@@ -57,7 +57,7 @@ Hooks into existing code:
 
 ## 5. QA results (final branch build)
 
-- Headless main suite: **1612/1612**. That is the 1394 baseline plus the 4L rules and scene suites, 218 together (four of those are the rules suite's own load checks).
+- Headless main suite: **1612/1612**. That is the 1394 baseline plus the 4L rules and scene suites, 218 together.
 - The 14 QA suites show the same counts as the baseline: 4K 235, 4J 25, Explorer 23, Camera/Boss 42, Wildlife/Cave 21, Floor/Minimap 19, 4I 23, 4H 29, 4G 24, 4F 37, 4E 35, 4D 44, Overhaul 31, and Wetland ecology exits 0. None failed.
 - Web (SwiftShader, export of this branch): boot 4/4, save QA pass, 4I 6/6, floor/minimap 5/5, cave/frontier 6/6, wave3 5/5, 4J 5/5, 4K 6/6, **4L 12/12**. There were no console errors.
 - Bugs found and fixed during QA:
