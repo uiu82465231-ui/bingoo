@@ -104,7 +104,19 @@ try {
   // 3. Real E at the input storage.
   const stores = byMid(i1, 'industrial_storage').sort((a, b) => a.pos[0] - b.pos[0]);
   const src = stores[0];
-  await walkTo(page, src.pos[0] - 1.6, src.pos[2], 0.3);
+  // Approach until the storage's prompt shows. Presses last at least 300 ms: at ~2 fps (slow CI runner,
+  // SwiftShader) a shorter press starts and ends inside one frame and the explorer never moves.
+  // Within 0.6 m of a point 1.6 m west of the centre is inside the 2.4 m interact range.
+  for (let i = 0; i < 60; i++) {
+    const s = await S(page);
+    const dx = src.pos[0] - 1.6 - s.pos[0];
+    const dz = src.pos[2] - s.pos[2];
+    if (Math.hypot(dx, dz) < 0.6 && (s.prompt ?? '').includes('Industrial Storage')) break;
+    const d = Math.hypot(dx, dz);
+    const k = d > 0.01 ? Math.max(1, 1.6 / d) : 1;
+    await walkStep(page, dx * k, dz * k);
+    await page.waitForTimeout(250);
+  }
   await page.waitForTimeout(400);
   const pr = (await S(page)).prompt ?? '';
   await page.keyboard.press('KeyE');
@@ -117,7 +129,7 @@ try {
   // 4. Game time: fragments crafted (6 s per craft; SwiftShader runs game time slower).
   const states = new Set();
   let crafted = 0;
-  for (let i = 0; i < 90 && crafted < 2; i++) {
+  for (let i = 0; i < 240 && crafted < 2; i++) {
     await page.waitForTimeout(1000);
     const ii = await IND(page);
     crafted = ii.crafted;
@@ -167,25 +179,25 @@ try {
   await waitFor(page, () => window.__starlit.outpost_ui?.build_mode === true, null, 5000);
   const c0 = (await S(page)).outpost_ui.category;
   await page.keyboard.press('Digit9');
-  await page.waitForTimeout(300);
+  await waitFor(page, (c) => window.__starlit.outpost_ui?.category !== c, c0, 5000);
   const c1 = (await S(page)).outpost_ui.category;
   check(c0 !== c1, 'Real [9] changes the Build Mode category', `${c0} -> ${c1}`);
   await page.keyboard.press('Digit0');
   await waitFor(page, () => window.__starlit.outpost_ui?.search_active === true, null, 5000);
   await page.keyboard.type('crush', { delay: 80 });
-  await page.waitForTimeout(500);
+  await waitFor(page, () => window.__starlit.outpost_ui?.search === 'crush' && window.__starlit.outpost_ui?.selected_module === 'ore_crusher', null, 8000);
   const sS = await S(page);
   check(sS.outpost_ui.search === 'crush' && sS.outpost_ui.selected_module === 'ore_crusher' && sS.phase4j_ui.open === false,
     'Typed search "crush" finds the Ore Crusher (letters are not hotkeys)', JSON.stringify(sS.outpost_ui));
   await page.screenshot({ path: `${outDir}/web_4m_build_search.png` });
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
+  await waitFor(page, () => window.__starlit.outpost_ui?.search === '', null, 5000);
   check((await S(page)).outpost_ui.search === '', 'Esc clears the search');
   await page.keyboard.press('KeyB');
   await waitFor(page, () => window.__starlit.outpost_ui?.build_mode === false, null, 5000);
 
   // Drone: it has flown by now, or is waiting at the station for fragments.
-  for (let i = 0; i < 40 && !states.has('Flying') && !states.has('Loading'); i++) {
+  for (let i = 0; i < 120 && !states.has('Flying') && !states.has('Loading'); i++) {
     await page.waitForTimeout(1000);
     for (const d of (await IND(page)).drones ?? []) states.add(d.state);
   }
@@ -194,7 +206,8 @@ try {
   // 7. Save -> reload.
   const pre = await IND(page);
   await page.keyboard.press('KeyK');
-  await page.waitForTimeout(1500);
+  await waitFor(page, () => (window.__starlit.toast ?? '').includes('Game saved'), null, 20000);
+  await page.waitForTimeout(500);
   await reloadAt(page);
   await waitFor(page, () => (window.__starlit.industry_4m.buildings ?? 0) >= 13, null, 30000);
   const post = await IND(page);
