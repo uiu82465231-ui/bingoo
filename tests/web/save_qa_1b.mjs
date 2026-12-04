@@ -11,7 +11,8 @@ const browser = await chromium.launch({
 });
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 0.375 });
-  context.setDefaultTimeout(120000);
+  // Wall clock: on a slow CI runner a second game tab (opened while the first runs) took 130 s to load.
+  context.setDefaultTimeout(240000);
   const state = page => page.evaluate(() => window.__starlit);
   const boot = async page => {
     await page.waitForFunction(() => !!window.__starlit);
