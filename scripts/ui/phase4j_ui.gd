@@ -45,6 +45,8 @@ var craft_cat := "tools"
 var codex_selected_id := "alien_wood"
 var map_selected_layer := "underground_l1"
 var comp_selected := ""       # Phase 4L Companion tab selection
+var comp_tab := "overview"    # Phase 4L-II Companion sub-tab
+var comp_structure := ""      # Phase 4L-II habitat opened with [E] (outpost id)
 var comp_msg := ""
 var comp_msg_bad := false
 
@@ -1034,6 +1036,12 @@ func select_companion(uid: String) -> void:
 
 ## Companion tab button: run the action, show the result line, redraw.
 func companion_action(action: String, uid := "", arg: Variant = null) -> String:
+	if action == "tab":
+		comp_tab = String(arg)
+		comp_msg = ""
+		if is_open() and active_tab == "companions":
+			refresh()
+		return ""
 	var err: String = host.companion_ctl.ui_action(action, uid, arg)
 	comp_msg = err if err != "" else "Done: %s" % action.replace("_", " ")
 	comp_msg_bad = err != ""
@@ -1059,6 +1067,7 @@ func debug() -> Dictionary:
 	return {
 		"comp_buttons": _comp_button_points(),
 		"comp_selected": comp_selected,
+		"comp_tab": comp_tab,
 		"comp_msg": comp_msg,
 		"open": is_open(),
 		"tab": active_tab,

@@ -9,6 +9,8 @@ const STATUS_LABEL := {
 	"active": "ACTIVE COMPANION", "worker": "BASE WORKER", "resting": "RESTING", "storage": "IN STORAGE",
 	"breeding": "BREEDING", "downed": "DOWNED", "dead": "DECEASED",
 }
+const TABS := [["overview", "Overview"], ["evolution", "Evolution Tree"], ["breeding", "Breeding"], ["habitat", "Habitat"],
+	["work", "Work"], ["equipment", "Equipment"], ["history", "History"], ["codex", "Codex"]]
 const STATUS_COLOR := {
 	"active": Color(0.45, 1.0, 0.7), "worker": Color(1.0, 0.85, 0.45), "resting": Color(0.7, 0.85, 1.0),
 	"storage": Color(0.6, 0.65, 0.75), "breeding": Color(1.0, 0.65, 0.9), "downed": Color(1.0, 0.5, 0.4),
@@ -28,6 +30,16 @@ static func render(ui) -> void:
 	if ui.comp_msg != "":
 		ui._body_host.add_child(_L(ui, ui.comp_msg, 13, Color(1.0, 0.75, 0.5) if ui.comp_msg_bad else Color(0.55, 1.0, 0.75)))
 
+	var tabs := _row(ui._body_host)
+	for tb in TABS:
+		var on: bool = String(ui.comp_tab) == String(tb[0])
+		var b: Button = ui._styled_button(String(tb[1]), Color(0.14, 0.32, 0.40) if on else Color(0.07, 0.11, 0.19),
+			Color(0.55, 1.0, 0.9) if on else Color(0.7, 0.8, 0.92), 12)
+		b.name = "Act_tab_%s" % String(tb[0])
+		var tid := String(tb[0])
+		b.pressed.connect(func() -> void: ui.companion_action("tab", "", tid))
+		tabs.add_child(b)
+
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 10)
@@ -41,7 +53,9 @@ static func render(ui) -> void:
 	for c in cs.roster:
 		var uid := String(c.unique_creature_id)
 		var st := String(c.active_status)
-		var b: Button = ui._styled_button("%s  Lv%d\n%s" % [String(c.nickname), int(c.level), STATUS_LABEL.get(st, st)],
+		var jst: String = ui.host.state.compx.job_state(uid)
+		var b: Button = ui._styled_button("%s  Lv%d\n%s" % [String(c.nickname) if String(c.nickname) != reg.display_name(String(c.species_id)) else cs.form_name(c), int(c.level),
+			STATUS_LABEL.get(st, st) + ("" if jst == "" else " · " + jst)],
 			Color(0.14, 0.30, 0.40) if uid == ui.comp_selected else Color(0.07, 0.11, 0.19),
 			STATUS_COLOR.get(st, Color.WHITE), 12)
 		b.name = "Roster_" + uid
@@ -50,6 +64,28 @@ static func render(ui) -> void:
 		b.custom_minimum_size.x = 40
 		b.pressed.connect(func() -> void: ui.select_companion(uid))
 		left.add_child(b)
+
+	if String(ui.comp_tab) != "overview":
+		var body := _column(ui, cols, 2.5)
+		var sel := cs.find(ui.comp_selected)
+		match String(ui.comp_tab):
+			"evolution":
+				CompanionPanel2.evolution_tab(ui, ctl, cs, body, sel)
+			"breeding":
+				CompanionPanel2.breeding_tab(ui, ctl, cs, body, sel)
+				body.add_child(HSeparator.new())
+				_facilities(ui, ctl, cs, reg, body)
+			"habitat":
+				CompanionPanel2.habitat_tab(ui, ctl, cs, body, sel)
+			"work":
+				CompanionPanel2.work_tab(ui, ctl, cs, body, sel)
+			"equipment":
+				CompanionPanel2.equipment_tab(ui, ctl, cs, body, sel)
+			"history":
+				CompanionPanel2.history_tab(ui, ctl, cs, body, sel)
+			"codex":
+				CompanionPanel2.codex_tab(ui, ctl, cs, body)
+		return
 
 	# --- Column 2: details ---
 	var mid := _column(ui, cols, 1.4)
@@ -126,7 +162,7 @@ static func _details(ui, ctl: CompanionController, cs: CompanionState, reg: Crea
 	var tv := VBoxContainer.new()
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(tv)
-	var form := reg.form_name(sid, int(c.evolution_stage))
+	var form := cs.form_name(c)
 	tv.add_child(_L(ui, String(c.nickname) if form == String(c.nickname) else "%s · %s" % [String(c.nickname), form], 15, Color(0.95, 0.98, 1.0)))
 	tv.add_child(_L(ui, "%s · %s · %s" % [STATUS_LABEL.get(st, st), String(s.get("rarity", "")).capitalize(), String(s.get("family", "")).capitalize()], 12, STATUS_COLOR.get(st, Color.WHITE)))
 	var need := cs.xp_to_next(int(c.level))
@@ -137,7 +173,7 @@ static func _details(ui, ctl: CompanionController, cs: CompanionState, reg: Crea
 	for t in c.get("traits", []):
 		traits.append(String(reg.trait_effect(String(t)).get("name", t)))
 	v.add_child((_L(ui, "Traits: %s · Roles: %s" % ["none" if traits.is_empty() else ", ".join(traits), ", ".join(PackedStringArray(s.get("companion_roles", [])))], 11, Color(0.75, 0.85, 0.95))))
-	var sk = s.get("skill")
+	var sk = cs.skill_of(c)
 	if sk is Dictionary:
 		v.add_child((_L(ui, "Skill: %s (%s, %ds cooldown, %d stamina)" % [String(sk.name), String(sk.kind), int(sk.cooldown), int(sk.get("stamina", reg.tune("skill_stamina_cost", 20)))], 11, Color(1.0, 0.88, 0.55))))
 	if String(c.assigned_role) != "":
@@ -189,7 +225,10 @@ static func _details(ui, ctl: CompanionController, cs: CompanionState, reg: Crea
 
 	var ev := cs.evolution_status(uid)
 	v.add_child(_L(ui, "Evolution", 12, Color(0.55, 0.95, 1.0)))
-	if bool(ev.get("final", false)) or not bool(ev.get("available", false)):
+	if bool(ev.get("branching", false)) and bool(ev.get("available", false)):
+		v.add_child(_L(ui, "Branching: %d path(s) open · see the Evolution Tree tab" % (ev.options as Array).size(), 11, Color(0.85, 0.92, 1.0)))
+		_btn(ui, _row(v), "Open Evolution Tree", "tab", "", "evolution")
+	elif bool(ev.get("final", false)) or not bool(ev.get("available", false)):
 		v.add_child(_L(ui, ", ".join(PackedStringArray(ev.get("reasons", []))), 11, Color(0.75, 0.82, 0.92)))
 	else:
 		var cost := PackedStringArray()
