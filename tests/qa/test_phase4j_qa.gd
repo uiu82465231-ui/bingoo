@@ -237,7 +237,9 @@ func _run() -> void:
 	scene.state.locker.add("battery", 2)
 
 	var r_pu := scene.state.outpost.place_module("power_unit", Vector3(4.2, 0.0, 3.6), 0.0, scene.state.bag, scene.state.locker)
-	var r_af := scene.state.outpost.place_module("alloy_furnace", Vector3(6.2, 0.0, 7.6), 0.0, scene.state.bag, scene.state.locker)
+	# Phase 4M: nests are protected (1.0 m keep-out). The furnace stood at (6.2, 7.6), its edge 0.6 m from
+	# the Crystal nest at (6.2, 6.4); moved 0.6 m north (still inside the Power Unit's 7.5 m radius).
+	var r_af := scene.state.outpost.place_module("alloy_furnace", Vector3(6.2, 0.0, 8.2), 0.0, scene.state.bag, scene.state.locker)
 	var r_mp := scene.state.outpost.place_module("material_processor", Vector3(3.8, 0.0, 7.6), 0.0, scene.state.bag, scene.state.locker)
 	var r_br := scene.state.outpost.place_module("bio_reactor", Vector3(1.8, 0.0, 3.6), 0.0, scene.state.bag, scene.state.locker)
 	scene.outpost_ctl.sync_all()

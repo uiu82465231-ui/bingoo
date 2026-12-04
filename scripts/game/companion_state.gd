@@ -274,6 +274,24 @@ func branch_tier(c: Dictionary) -> Dictionary:
 	return tiers[st - 1] if tiers is Array and st - 1 < tiers.size() else {}
 
 
+## World position of a nest: its data position, or (underground) a spot in the layer's
+## entry/main/descent room from the seeded CaveGenerator layout. null when the layer has no room.
+static func nest_world_position(n: Dictionary, world_seed: int) -> Variant:
+	if n.get("position") is Array:
+		var a: Array = n.position
+		return Vector3(float(a[0]), float(a[1]), float(a[2]))
+	var lid := String(n.get("layer_id", ""))
+	var spec := CaveGenerator.generate_layer(world_seed, lid)
+	var y := CaveGenerator.layer_y(lid)
+	var rooms: Array = spec.get("rooms", [])
+	for want_kind in ["entry", "main", "descent"]:
+		for r in rooms:
+			if String(r.kind) == want_kind:
+				var rect: Rect2 = r.rect
+				return Vector3(rect.get_center().x + 2.5, y, rect.get_center().y + 2.0)
+	return null
+
+
 func form_name(c: Dictionary) -> String:
 	var t := branch_tier(c)
 	if not t.is_empty():

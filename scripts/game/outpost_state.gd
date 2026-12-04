@@ -31,6 +31,19 @@ var next_id := 1
 var cargo_level := 0                       # 0 = 3 bag slots, 1 = 5 bag slots
 var structures: Dictionary = {}            # id -> Dictionary
 var _ms_accum := 0.0                       # fractional ms carryover for tick(delta)
+## Phase 4M protected placement: provider(layer_id) -> Array of {x, z, r, reason}
+## (creature nests and their E access circle). Set by GameState1B; empty when unset.
+var protect_provider: Callable = Callable()
+## Phase 4M industrial hooks (set by GameState1B; unset in plain unit tests):
+## placement_hook(module_id, pos, rot_deg, layer_id) -> "" or a refusal reason,
+## dismantle_hook(sid) -> {item_id: count} held inside (refunded to the player),
+## dismantle_block_hook(sid) -> "" or why it cannot be dismantled now.
+var placement_hook: Callable = Callable()
+var dismantle_hook: Callable = Callable()
+var dismantle_block_hook: Callable = Callable()
+## Bumped on every place / dismantle / relocate / load so caches (industrial grid, power) rebuild.
+var rev := 0
+const INDUSTRY_DEF_PATH := "res://data/definitions/industry_4m.json"
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -44,9 +57,20 @@ func _load_defs() -> void:
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(DEF_PATH))
 		if typeof(parsed) == TYPE_DICTIONARY:
 			defs = parsed
+	# Phase 4M: industrial buildings are outpost modules too (same placement, cost, dismantle, save).
+	if FileAccess.file_exists(INDUSTRY_DEF_PATH) and defs.has("modules"):
+		var ind: Variant = JSON.parse_string(FileAccess.get_file_as_string(INDUSTRY_DEF_PATH))
+		if ind is Dictionary:
+			var mods: Dictionary = defs.modules
+			for bid in (ind.get("buildings", {}) as Dictionary):
+				var b: Dictionary = (ind.buildings[bid] as Dictionary).duplicate(true)
+				b["id"] = String(bid)
+				b["short"] = String(b.get("name", bid)).get_slice(" ", 0)
+				mods[String(bid)] = b
 
 
 func reset() -> void:
+	rev += 1
 	next_id = 1
 	cargo_level = 0
 	structures.clear()
@@ -155,8 +179,12 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 	var fp := Vector2(float(fp_arr[0]), float(fp_arr[1]))
 	var corners := _footprint_corners(pos, fp, rot_deg)
 	var zone_name := ""
+	if placement_hook.is_valid():
+		var why := String(placement_hook.call(module_id, pos, rot_deg, layer_id))
+		if why != "":
+			return {"ok": false, "reason": why}
 	if layer_id != "surface":
-		if not is_underground_module(module_id) and not is_habitat_module(module_id):
+		if not is_underground_module(module_id) and not is_habitat_module(module_id) and not is_industrial_module(module_id):
 			return {"ok": false, "reason": "Use Underground modules [1-7] below surface"}
 		var spec: Dictionary = ug.spec_for(layer_id) if ug != null else CaveGenerator.generate_layer(FrontierState.DEFAULT_SEED, layer_id)
 		if spec.is_empty():
@@ -214,6 +242,9 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 			var kr := _rect_from_arr(kz.rect)
 			if _polys_overlap(corners, _rect_corners(kr)):
 				return {"ok": false, "reason": String(kz.get("reason", "Blocked area"))}
+	var blocked := protected_hit(corners, layer_id)
+	if blocked != "":
+		return {"ok": false, "reason": blocked}
 	# Check rotated footprint against all existing structures on the SAME layer (SAT with 0.15m margin)
 	var margin_fp := fp + Vector2(0.15, 0.15)
 	var my_poly := _footprint_corners(pos, margin_fp, rot_deg)
@@ -229,6 +260,95 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 		if _polys_overlap(my_poly, other_poly):
 			return {"ok": false, "reason": "Overlaps existing %s" % String(module_def(String(s.module_id)).get("name", s.module_id))}
 	return {"ok": true, "reason": "", "zone": zone_name}
+
+
+# --- Phase 4M: protected areas (nests, egg access) ---------------------------
+
+func protected_circles(layer_id: String) -> Array:
+	if not protect_provider.is_valid():
+		return []
+	var out = protect_provider.call(layer_id)
+	return out if out is Array else []
+
+
+## True when the convex polygon touches the circle (centre inside, or any edge closer than r).
+static func poly_touches_circle(poly: Array[Vector2], c: Vector2, r: float) -> bool:
+	var inside := true
+	var sign_ref := 0.0
+	for i in poly.size():
+		var a: Vector2 = poly[i]
+		var b: Vector2 = poly[(i + 1) % poly.size()]
+		var cr := (b - a).cross(c - a)
+		if absf(cr) > 1e-6:
+			if sign_ref == 0.0:
+				sign_ref = signf(cr)
+			elif signf(cr) != sign_ref:
+				inside = false
+		var ab := b - a
+		var t := clampf((c - a).dot(ab) / maxf(ab.length_squared(), 1e-8), 0.0, 1.0)
+		if (a + ab * t).distance_to(c) < r:
+			return true
+	return inside
+
+
+## Reason text when the rotated footprint touches a protected circle on this layer, else "".
+func protected_hit(corners: Array[Vector2], layer_id: String) -> String:
+	for p in protected_circles(layer_id):
+		if poly_touches_circle(corners, Vector2(float(p.x), float(p.z)), float(p.r)):
+			return String(p.get("reason", "Protected area"))
+	return ""
+
+
+## Structures (any layer) whose footprint touches a protected circle: older saves can have these.
+func blocking_structures() -> Array[String]:
+	var out: Array[String] = []
+	var ids := structures.keys()
+	ids.sort()
+	for sid in ids:
+		var s: Dictionary = structures[sid]
+		var fp_arr: Array = module_def(String(s.module_id)).get("footprint", [1.2, 1.0])
+		var corners := _footprint_corners(s.position, Vector2(float(fp_arr[0]), float(fp_arr[1])), float(s.rotation_deg))
+		if protected_hit(corners, String(s.get("layer_id", "surface"))) != "":
+			out.append(String(sid))
+	return out
+
+
+## Move a structure (contents, timers, links untouched) when the new spot is valid.
+func relocate(sid: String, pos: Vector3, rot_deg: float) -> Dictionary:
+	if not structures.has(sid):
+		return {"ok": false, "reason": "Structure not found"}
+	var s: Dictionary = structures[sid]
+	var layer := String(s.get("layer_id", "surface"))
+	var v := validate_placement(String(s.module_id), pos, rot_deg, sid, layer)
+	if not bool(v.ok):
+		return v
+	s.position = pos
+	s.rotation_deg = rot_deg
+	rev += 1
+	return {"ok": true}
+
+
+## Move every blocking structure to the nearest valid spot (rings of 0.5 m up to 9 m, same layer
+## and rotation). Returns [{id, module_id, from, to}] for those moved; the rest stay where they are.
+func relocate_blocking() -> Array:
+	var moved: Array = []
+	for sid in blocking_structures():
+		var s: Dictionary = structures[sid]
+		var from: Vector3 = s.position
+		var done := false
+		for ring in range(1, 19):
+			var rad := ring * 0.5
+			var steps := 8 + ring * 2
+			for k in steps:
+				var a := TAU * float(k) / float(steps)
+				var p := from + Vector3(cos(a) * rad, 0.0, sin(a) * rad)
+				if bool(relocate(sid, p, float(s.rotation_deg)).ok):
+					moved.append({"id": sid, "module_id": String(s.module_id), "from": from, "to": p})
+					done = true
+					break
+			if done:
+				break
+	return moved
 
 
 # --- Multi-Source Material Accounting & Placement --------------------------
@@ -301,6 +421,7 @@ func place_module(module_id: String, pos: Vector3, rot_deg: float, bag: Inventor
 	var ly := CaveGenerator.layer_y(layer_id)
 	var s := _make_structure(sid, module_id, Vector3(snappedf(pos.x, 0.01), ly, snappedf(pos.z, 0.01)), snapped_rot, layer_id)
 	structures[sid] = s
+	rev += 1
 	if module_id == "mining_elevator" and ug != null:
 		ug.unlock_elevator(layer_id)
 	return {"ok": true, "id": sid, "structure": s, "from_bag": ded.from_bag, "from_locker": ded.from_locker}
@@ -342,6 +463,10 @@ func _make_structure(sid: String, module_id: String, pos: Vector3, rot_deg: floa
 			s["powered"] = false
 			s["status"] = "idle"
 	return s
+
+
+func is_industrial_module(module_id: String) -> bool:
+	return bool(module_def(module_id).get("industrial", false))
 
 
 static func is_processor(module_id: String) -> bool:
@@ -674,14 +799,25 @@ func dismantle(sid: String, bag: Inventory, locker: Inventory) -> Dictionary:
 		return {"ok": false, "reason": "Harvest Grow Bed ([E]) before dismantling"}
 	if is_processor(mid) and (int(s.output_units) > 0 or int(s.input_batches) > 0):
 		return {"ok": false, "reason": "Collect output & finish active batches before dismantling"}
+	if dismantle_block_hook.is_valid():
+		var why := String(dismantle_block_hook.call(sid))
+		if why != "":
+			return {"ok": false, "reason": why}
 	var cost := module_cost(mid)
+	var inside: Dictionary = dismantle_hook.call(sid) if dismantle_hook.is_valid() else {}
+	for iid: String in inside:
+		var amt2 := int(inside[iid])
+		var left2 := bag.add(iid, amt2) if bag != null else amt2
+		if left2 > 0 and locker != null:
+			locker.add(iid, left2)
 	for iid: String in cost:
 		var amt := int(cost[iid])
 		var left := bag.add(iid, amt) if bag != null else amt
 		if left > 0 and locker != null:
 			locker.add(iid, left)
 	structures.erase(sid)
-	return {"ok": true, "module_id": mid, "refunded": cost}
+	rev += 1
+	return {"ok": true, "module_id": mid, "refunded": cost, "contents": inside}
 
 
 # --- Deterministic Integer-ms Simulation (Off-Chunk Safe) ------------------
@@ -976,4 +1112,5 @@ func load_dict(d) -> PackedStringArray:
 		cargo_level = int(d.cargo_level)
 		structures = rebuilt
 		_ms_accum = 0.0
+		rev += 1
 	return errs

@@ -4314,6 +4314,20 @@
    "eggs_max": 1,
    "regen_s": 480,
    "guardian_species": "magma_shellback"
+  },
+  {
+   "nest_id": "nest_reef_a",
+   "kind": "reef",
+   "species_id": "glowfin",
+   "layer_id": "surface",
+   "position": [
+    51.0,
+    0.0,
+    -46.4
+   ],
+   "eggs_max": 1,
+   "regen_s": 360,
+   "guardian_species": ""
   }
  ],
  "traits": {

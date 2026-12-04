@@ -332,6 +332,9 @@ func load_game(at_boot := false) -> SaveService.Status:
 			else ("Save loaded: unsafe checkpoint, returned to ship" if recovered else "Save loaded")
 		if rover_ctl.recovered:
 			msg += " · Rover recovered to the ship bay"
+		if not state.relocated_on_load.is_empty():
+			msg += " · %d structure%s moved off a creature nest (contents kept)" % [state.relocated_on_load.size(),
+				"" if state.relocated_on_load.size() == 1 else "s"]
 		hud.show_toast(msg, 3.0)
 	else:
 		_conflict_action = ""

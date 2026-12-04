@@ -250,19 +250,7 @@ func _layer_now() -> String:
 
 
 func nest_position(n: Dictionary) -> Variant:
-	if n.get("position") is Array:
-		var a: Array = n.position
-		return Vector3(float(a[0]), float(a[1]), float(a[2]))
-	var lid := String(n.layer_id)
-	var spec := CaveGenerator.generate_layer(host.state.ug.world_seed, lid)
-	var y := CaveGenerator.layer_y(lid)
-	var rooms: Array = spec.get("rooms", [])
-	for want_kind in ["entry", "main", "descent"]:
-		for r in rooms:
-			if String(r.kind) == want_kind:
-				var rect: Rect2 = r.rect
-				return Vector3(rect.get_center().x + 2.5, y, rect.get_center().y + 2.0)
-	return null
+	return CompanionState.nest_world_position(n, host.state.ug.world_seed)
 
 
 func _sync_nests(force := false) -> void:

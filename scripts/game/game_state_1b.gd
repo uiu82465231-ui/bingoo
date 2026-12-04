@@ -89,6 +89,28 @@ func _init(p_db: ContentDB = null) -> void:
 	reset_new_game()
 
 
+## Phase 4M: structures moved off protected areas by the last load (shown as a toast).
+var relocated_on_load: Array = []
+## Nest keep-out radius: the nest ring (0.55 m) plus room for the explorer's feet; E reaches 1.8 m,
+## so the egg stays reachable from the open sides. (The 4H yard layout keeps 1.07 m from the Crystal nest.)
+const NEST_KEEPOUT_M := 1.0
+
+
+## Protected placement circles for a layer: every creature nest (eggs are taken with E there).
+func protected_areas(layer_id: String) -> Array:
+	var out: Array = []
+	if comp == null or comp.reg == null:
+		return out
+	for n in comp.reg.nests():
+		if String(n.get("layer_id", "")) != layer_id:
+			continue
+		var p = CompanionState.nest_world_position(n, ug.world_seed if ug != null else FrontierState.DEFAULT_SEED)
+		if p is Vector3:
+			out.append({"x": (p as Vector3).x, "z": (p as Vector3).z, "r": NEST_KEEPOUT_M, "id": String(n.nest_id),
+				"reason": "Keep clear of the %s nest (eggs are collected here)" % String(n.kind).capitalize()})
+	return out
+
+
 func reset_new_game() -> void:
 	p2 = Phase2AState.new(db, self)
 	camp = ForestCamp.new()
@@ -108,6 +130,7 @@ func reset_new_game() -> void:
 	compx = CompanionAdvanced.new(comp, outpost, db)
 	outpost.frontier = frontier
 	outpost.ug = ug
+	outpost.protect_provider = protected_areas
 	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
 	locker = Inventory.new(db, 0)
@@ -891,8 +914,11 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	p2b.host = self
 	outpost.frontier = frontier
 	outpost.ug = ug
+	outpost.protect_provider = protected_areas
 	compx.comp = comp
 	compx.outpost = outpost
 	compx.apply_module_effects()
+	# Older saves can hold a structure on a nest: move it aside, contents untouched.
+	relocated_on_load = outpost.relocate_blocking()
 	changed.emit("load")
 	return errs

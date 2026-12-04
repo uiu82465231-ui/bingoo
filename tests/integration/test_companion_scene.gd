@@ -60,7 +60,8 @@ func _lock(w: Node3D) -> void:
 
 func _nests() -> void:
 	var names: Array = C().nest_nodes.keys()
-	t.check(names.size() == 3, "three surface nests placed", str(names))
+	# Phase 4M adds the Shallow Glow Reef nest (underwater, surface layer): 3 -> 4 by design.
+	t.check(names.size() == 4, "four surface-layer nests placed (3 on land + the reef)", str(names))
 	for nid: String in names:
 		var it: Interactable = C().nest_nodes[nid]
 		var p := it.global_position

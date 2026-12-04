@@ -223,9 +223,11 @@ func _run() -> void:
 	# Full 4-module Outpost loop: Power -> Water Condenser -> Grow Bed -> Harvest -> Ration
 	scene2.player.global_position = Vector3(3.2, 0.0, 5.2)
 	scene2.outpost_ctl.toggle_build_mode()
-	scene2.outpost_ctl.set_ghost_for_test("power_unit", Vector3(3.4, 0.0, 5.8), 0.0)
+	# Phase 4M: wildlife nests are protected (1.0 m keep-out). The condenser used to stand at (5.0, 5.8),
+	# its edge 0.55 m from the Crystal nest at (6.2, 6.4); power unit and condenser moved 0.8 / 1.0 m west.
+	scene2.outpost_ctl.set_ghost_for_test("power_unit", Vector3(2.6, 0.0, 5.8), 0.0)
 	var pu_res := scene2.outpost_ctl.confirm_placement()
-	scene2.outpost_ctl.set_ghost_for_test("water_condenser", Vector3(5.0, 0.0, 5.8), 0.0)
+	scene2.outpost_ctl.set_ghost_for_test("water_condenser", Vector3(4.0, 0.0, 5.8), 0.0)
 	var wc_res := scene2.outpost_ctl.confirm_placement()
 	scene2.outpost_ctl.set_ghost_for_test("grow_bed", Vector3(4.6, 0.0, 7.6), 0.0)
 	var gb_res := scene2.outpost_ctl.confirm_placement()

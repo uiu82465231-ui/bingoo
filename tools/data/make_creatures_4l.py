@@ -304,7 +304,9 @@ data = {
     {"nest_id": "nest_cavern_a", "kind": "cavern", "species_id": "prism_crawler", "layer_id": "underground_l1", "position": None, "eggs_max": 1, "regen_s": 360, "guardian_species": "prism_crawler"},
     {"nest_id": "nest_root_a", "kind": "root", "species_id": "hollow_grazer", "layer_id": "underground_l2", "position": None, "eggs_max": 2, "regen_s": 300, "guardian_species": ""},
     {"nest_id": "nest_aquatic_a", "kind": "aquatic", "species_id": "cave_glowfin", "layer_id": "underground_l3", "position": None, "eggs_max": 2, "regen_s": 300, "guardian_species": ""},
-    {"nest_id": "nest_thermal_a", "kind": "thermal", "species_id": "magma_shellback", "layer_id": "underground_l4", "position": None, "eggs_max": 1, "regen_s": 480, "guardian_species": "magma_shellback"}
+    {"nest_id": "nest_thermal_a", "kind": "thermal", "species_id": "magma_shellback", "layer_id": "underground_l4", "position": None, "eggs_max": 1, "regen_s": 480, "guardian_species": "magma_shellback"},
+    # Phase 4M: one nest in the underwater regions (Shallow Glow Reef floor, reached by diving).
+    {"nest_id": "nest_reef_a", "kind": "reef", "species_id": "glowfin", "layer_id": "surface", "position": [51.0, 0.0, -46.4], "eggs_max": 1, "regen_s": 360, "guardian_species": ""}
   ],
   "traits": {
     "strong": {"attack": 0.12}, "swift": {"speed": 0.12}, "enduring": {"health": 0.12, "stamina": 0.10},

@@ -64,7 +64,9 @@ try {
   await page.mouse.click(640, 690);
   await page.waitForTimeout(300);
   const s0 = await S(page);
-  check(s0.companions_4l.roster === 0 && s0.companions_4l.nests.length === 3, 'Phase 4L companions booted on Web (3 surface nests)',
+  // Phase 4M adds the Shallow Glow Reef nest (underwater, surface layer): 3 -> 4 by design.
+  check(s0.companions_4l.roster === 0 && s0.companions_4l.nests.length === 4 && s0.companions_4l.nests.includes('nest_reef_a'),
+    'Phase 4L companions booted on Web (3 land nests + the reef nest)',
     `roster=${s0.companions_4l.roster} nests=${JSON.stringify(s0.companions_4l.nests)}`);
 
   // 2. Nest egg with a real E.

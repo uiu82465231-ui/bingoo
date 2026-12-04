@@ -26,7 +26,7 @@ func _initialize() -> void:
 	if mode == "4l2":
 		var op := s.outpost
 		var built := {}
-		for pair in [["creature_habitat", Vector3(4.6, 0, 7.8)], ["field_storage", Vector3(8.0, 0, 7.6)], ["feeding_station", Vector3(2.6, 0, 5.6)],
+		for pair in [["creature_habitat", Vector3(4.6, 0, 8.8)], ["field_storage", Vector3(8.5, 0, 7.6)], ["feeding_station", Vector3(2.6, 0, 5.6)],
 				["alloy_furnace", Vector3(8.5, 0, 9.2)], ["power_unit", Vector3(10.4, 0, 7.6)], ["companion_rest_pad", Vector3(4.6, 0, 4.2)]]:
 			var mid := String(pair[0])
 			var pos: Vector3 = pair[1]
