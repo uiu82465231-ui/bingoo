@@ -70,7 +70,7 @@ jobs:
       - name: Import project resources
         run: ~/.cache/godot-ci/godot --headless --path . --editor --import --quit-after 30
 
-      - name: Run Main Headless Suite (1393 tests)
+      - name: Run Main Headless Suite
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/run_tests.gd
 
       - name: Run Phase 4I Seeded Frontier QA
@@ -93,6 +93,9 @@ jobs:
 
       - name: Run Phase 4K Underground World, Procedural Caves & Vertical Exploration QA
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4k_qa.gd
+
+      - name: Run Phase 4L-II Advanced Companions QA
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4l_advanced_qa.gd
 
       - name: Export Web Release (single artifact)
         run: |
@@ -239,6 +242,20 @@ jobs:
           sleep 2
           if ! node tests/web/web_playthrough_4l.mjs "http://127.0.0.1:8788/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_4l.log; then
             echo "::error::web_playthrough_4l failed: $(tail -n 12 /tmp/qa_4l.log | tr '\n' ' ')"
+            exit 1
+          fi
+
+      - name: Web QA — 4L-II advanced companions
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          set -o pipefail
+          python3 -m http.server 8789 --bind 127.0.0.1 --directory build/web &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 2
+          if ! node tests/web/web_playthrough_4l_advanced.mjs "http://127.0.0.1:8789/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_4l2.log; then
+            echo "::error::web_playthrough_4l_advanced failed: $(tail -n 12 /tmp/qa_4l2.log | tr '\n' ' ')"
             exit 1
           fi
 
