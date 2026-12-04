@@ -104,14 +104,14 @@ try {
   // 3. Real E at the input storage.
   const stores = byMid(i1, 'industrial_storage').sort((a, b) => a.pos[0] - b.pos[0]);
   const src = stores[0];
-  // Approach until the storage's prompt shows. Presses last at least 300 ms: at ~2 fps (slow CI runner,
+  // The fixture spawns the explorer inside the storage's range; otherwise approach until its prompt shows. Presses last at least 300 ms: at ~2 fps (slow CI runner,
   // SwiftShader) a shorter press starts and ends inside one frame and the explorer never moves.
   // Within 0.6 m of a point 1.6 m west of the centre is inside the 2.4 m interact range.
   for (let i = 0; i < 60; i++) {
     const s = await S(page);
     const dx = src.pos[0] - 1.6 - s.pos[0];
     const dz = src.pos[2] - s.pos[2];
-    if (Math.hypot(dx, dz) < 0.6 && (s.prompt ?? '').includes('Industrial Storage')) break;
+    if ((s.prompt ?? '').startsWith('Industrial Storage')) break;
     const d = Math.hypot(dx, dz);
     const k = d > 0.01 ? Math.max(1, 1.6 / d) : 1;
     await walkStep(page, dx * k, dz * k);
@@ -158,10 +158,12 @@ try {
   check(tabsOk === tabs.length, 'Real clicks open all 8 Industry tabs', `${tabsOk}/8 ${tabBad.join(' ')}`);
   await clickBtn(page, 'Act_ind_tab_production');
   const offOk = await clickBtn(page, `Act_ind_toggle_${dash(crusher.sid)}`);
-  await page.waitForTimeout(700);
+  // Wait for the state (and the redrawn window) instead of a fixed 700 ms: slow runners run at ~2 fps.
+  await waitFor(page, (sid) => window.__starlit.industry_4m.ents[sid]?.enabled === false, crusher.sid, 10000);
   const off = (await IND(page)).ents[crusher.sid];
+  await page.waitForTimeout(1500);
   await clickBtn(page, `Act_ind_toggle_${dash(crusher.sid)}`);
-  await page.waitForTimeout(700);
+  await waitFor(page, (sid) => window.__starlit.industry_4m.ents[sid]?.enabled === true, crusher.sid, 10000);
   const on = (await IND(page)).ents[crusher.sid];
   check(offOk && off.enabled === false && on.enabled === true, 'Production tab: real clicks turn the crusher off and on', `off=${off.enabled} on=${on.enabled}`);
   await clickBtn(page, 'Act_ind_tab_research');

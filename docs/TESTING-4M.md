@@ -28,7 +28,7 @@ node tests/web/web_playthrough_4m.mjs "http://127.0.0.1:8790/index.html?noenemy"
 ```
 
 CI (`deploy-playtest.yml`) runs the 4M QA suite after 4L-II and the Web 4M playthrough after the 4L-II one.
-The job timeout was raised from 50 to 65 min after measuring. GitHub's `ubuntu-latest` runners come in a fast group
+The job timeout was raised from 50 to 75 min after measuring (65 was tried first; on a slow runner the job reached the 4M Web step after about 45 min and the step itself needs 10–15 min). GitHub's `ubuntu-latest` runners come in a fast group
 and a slow group: on a slow runner every Web step takes about 35–40% longer (Web 4I 97–101 s instead of 65–77 s;
 the same on 3a6356d and 81b5b08 before 4M). A pre-4M and a 4M build at spawn have the same frame cost (headless
 medians, three rounds each, and the same SwiftShader fps), so this comes from the runner, not from 4M. On a slow runner the
@@ -38,7 +38,11 @@ job reached the end of Web 4L-II after about 45 min, so the 4M Web step and the 
 
 On a slow CI runner SwiftShader drops to about 2 fps. `walkStep` (`tests/web/wasd_step.mjs`) holds a key for a wall-clock
 time that shrinks with distance (down to 80 ms), so near a target a press can start and end inside one frame and the
-explorer stops about 1 m short. `web_playthrough_4m.mjs` therefore approaches the input storage with presses of at least
+explorer stops about 1 m short. The input storage also stands behind the low SouthEdge fence (z 18.5–19), so the walk had to go round
+the fence's east end. The 4M fixture now spawns the explorer 2.0 m north of the storage's centre, on the landing
+side of the fence and inside its 2.4 m range, so the first `E` needs no walk. The floor behind the fence is not static
+ground, and a checkpoint there is sent back to the ship on load. Locally the playthrough now takes about 195 s instead of about 13 min.
+If the spawn ever moves, `web_playthrough_4m.mjs` approaches the input storage with presses of at least
 300 ms until the storage's own prompt shows (inside its 2.4 m range). It also waits for conditions rather than fixed
 sleeps (category, search, Esc, the save toast) and gives the game-time loops more room (crafting 240 s, drone 120 s).
 Both loops stop as soon as their condition holds. The shared helper is unchanged.

@@ -63,6 +63,11 @@ func _initialize() -> void:
 		ids["%s@%s" % [mid, str(e[1])]] = String(r.id)
 	s.locker.stacks.clear()
 	I.refresh()
+	# Spawn 2.0 m north of the input storage's centre, inside its 2.4 m interact range, on the landing side of the
+	# low SouthEdge fence (z 18.5..19). The floor behind the fence is not static ground, so a checkpoint there is
+	# sent back to the ship on load; the old spawn (6, 9.4) needed a walk round the fence's east end that a slow
+	# CI runner (~2 fps) did not finish. [E] reaches the storage over the fence.
+	s.checkpoint_position = (op.structures[ids["industrial_storage@0.0"]].position as Vector3) + Vector3(0.0, 0.0, -2.0)
 	op.structures[ids["power_unit@1.0"]].power_ms = 900000
 	var gen := String(ids["biofuel_generator@6.0"])
 	for i in 4:
