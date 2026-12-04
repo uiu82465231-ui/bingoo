@@ -249,7 +249,7 @@ static func _details(ui, ctl: CompanionController, cs: CompanionState, reg: Crea
 			if ouid == uid or bool(o.permanent_death_status) or not (br.compatible as Array).has(String(o.species_id)):
 				continue
 			any = true
-			var chk := cs.breeding_check(uid, ouid, ui.host.state.bag, ctl.at_ship())
+			var chk := cs.breeding_check(uid, ouid, ui.host.state.bag, ctl.can_breed_here())
 			var b := _btn(ui, r4, "Breed with %s" % String(o.nickname), "breed", uid, ouid, bool(chk.ok))
 			if not bool(chk.ok):
 				b.tooltip_text = ", ".join(PackedStringArray(chk.reasons))

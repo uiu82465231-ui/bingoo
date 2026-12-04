@@ -30,6 +30,7 @@ func run(runner) -> void:
 	await _house_and_work()
 	await _ride()
 	await _guard_and_return()
+	await _breed_at_habitat()
 	await _ui_tabs()
 	await _save_reload()
 	scene.saver.delete_save()
@@ -271,6 +272,31 @@ func _guard_and_return() -> void:
 			break
 	t.check(cs().active_uid == "" and String(cs().find(uid).active_status) == CompanionState.STATUS_RESTING, "RETURN sends it home to rest")
 	t.check(C().mode == "assist", "mode resets after the return")
+
+
+## Breeding starts beside a built Breeding Habitat away from the ship (not only at the ship).
+func _breed_at_habitat() -> void:
+	cs().roster_modules = 3
+	var a := cs().create_instance("moss_shellback", "captured")
+	var b := cs().create_instance("moss_shellback", "captured")
+	for uid in [a, b]:
+		cs().find(uid).level = 6
+	await _place(Vector3(14.0, 0.0, 2.0), Vector3(14.0, 0.9, 6.0))
+	await t.physics_frames(2)
+	t.check(not C().at_ship() and not C().can_breed_here(), "away from the ship and habitat: breeding is locked")
+	t.check(C().ui_action("breed", a, b) != "" and cs().breeding.is_empty(), "breed refused in the open field")
+	var hab := await _build("breeding_habitat", Vector3(14.0, 0, 4.0))
+	if scene.outpost_ctl.build_mode:
+		await _press(&"build_mode")
+	var hp: Vector3 = state.outpost.structures[hab].position if hab != "" else Vector3.ZERO
+	state.bag.remove({"lumina_sap": state.bag.count("lumina_sap")})
+	state.bag.add("lumina_sap", 2)
+	await _place(hp + Vector3(0, 0, 2.2), hp)
+	await t.physics_frames(2)
+	t.check(not C().at_ship() and C().can_breed_here(), "beside the Breeding Habitat module: breeding allowed")
+	var err := C().ui_action("breed", a, b)
+	t.check(err == "" and not cs().breeding.is_empty() and state.bag.count("lumina_sap") == 0, "breed starts at the habitat and pays food", err)
+	cs().cancel_breeding()
 
 
 func _ui_tabs() -> void:

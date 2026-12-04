@@ -872,6 +872,21 @@ func at_ship() -> bool:
 	return on_forest() and host.state.location == "ship"
 
 
+## Breeding starts at the ship (workbench kit) or beside a built Breeding Habitat module.
+func can_breed_here() -> bool:
+	if at_ship():
+		return true
+	if host.player == null:
+		return false
+	var cx: CompanionAdvanced = host.state.compx
+	var p: Vector3 = host.player.global_position
+	for st in cx.structures_of("breeding_habitat"):
+		var sp: Vector3 = st.position
+		if Vector2(p.x - sp.x, p.z - sp.z).length() <= 4.0 and absf(p.y - sp.y) < 3.0:
+			return true
+	return false
+
+
 ## One entry point for every roster/incubator/evolution/breeding button.
 ## Returns "" on success or the reason shown to the player.
 func ui_action(action: String, uid := "", arg: Variant = null) -> String:
@@ -951,7 +966,7 @@ func ui_action(action: String, uid := "", arg: Variant = null) -> String:
 		"habitat":
 			err = cs.install_breeding_habitat(bag)
 		"breed":
-			err = cs.start_breeding(uid, String(arg), bag, at_ship())
+			err = cs.start_breeding(uid, String(arg), bag, can_breed_here())
 		"cancel_breed":
 			err = cs.cancel_breeding()
 		_:

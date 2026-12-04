@@ -145,7 +145,7 @@ static func breeding_tab(ui, ctl: CompanionController, cs: CompanionState, v: VB
 		if ouid == uid or bool(o.permanent_death_status) or not (br.compatible as Array).has(String(o.species_id)):
 			continue
 		any = true
-		var chk := cs.breeding_check(uid, ouid, ui.host.state.bag, ctl.at_ship() or cs.outpost_modules.has("breeding_habitat"))
+		var chk := cs.breeding_check(uid, ouid, ui.host.state.bag, ctl.can_breed_here())
 		var pool := PackedStringArray()
 		for t in c.get("traits", []) + o.get("traits", []):
 			if not pool.has(String(t)):

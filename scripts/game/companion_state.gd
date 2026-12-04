@@ -933,7 +933,7 @@ func breeding_check(a_uid: String, b_uid: String, bag: Inventory, at_ship: bool)
 	if not breeding_ready():
 		reasons.append("Build a Breeding Habitat (workbench kit or outpost module)")
 	if not at_ship:
-		reasons.append("Breed at the ship")
+		reasons.append("Breed at the ship or beside a Breeding Habitat")
 	var ra = reg.species(String(a.species_id)).get("breeding_rules")
 	if not (ra is Dictionary) or not (ra.compatible as Array).has(String(b.species_id)):
 		reasons.append("%s and %s are not compatible" % [String(a.nickname), String(b.nickname)])
