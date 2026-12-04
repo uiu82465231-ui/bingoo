@@ -41,4 +41,4 @@ None of them weakens an assertion.
 | `tests/qa/test_phase4j_qa.gd` processors | Alloy Furnace at (6.2, 7.6) | (6.2, 8.2) | edge 0.6 m from the same nest; still inside the Power Unit radius |
 | `tests/integration/test_companion_scene.gd` | 3 surface nests | 4 (3 on land + the reef) | Phase 4M adds the Shallow Glow Reef nest on the surface layer |
 | `tests/web/web_playthrough_4l.mjs` | 3 nests | 4, includes `nest_reef_a` | same |
-| `tools/qa/make_save_fixture_4l.gd` (4L-II fixture) | habitat (4.6, 7.8), storage (8.0, 7.6) | (4.6, 8.8), (8.5, 7.6) | inside the new keep-out; fixture regenerated |
+| `tools/qa/make_save_fixture_4l.gd` + `save_v3_4l2_web.json` (4L-II fixture) | habitat (4.6, 7.8), storage (8.0, 7.6) | habitat (4.0, 8.2), storage (8.5, 7.6) | inside the new keep-out. A first move to (4.6, 8.8) put the habitat 1.5 m from the fixture's spawn (6.0, 9.4), so in the Web 4L-II run E beside the mount opened the habitat instead (3 of 13 failed); at (4.0, 8.2) it is 2.3 m away and Web 4L-II passes 13/13. Only the position was edited in the JSON, so the fixture stays a pre-4M save. |

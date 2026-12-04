@@ -368,9 +368,9 @@
 				"id": "op_1",
 				"module_id": "creature_habitat",
 				"position": [
-					4.6,
+					4.0,
 					0.0,
-					8.8
+					8.2
 				],
 				"rotation_deg": 0
 			},
