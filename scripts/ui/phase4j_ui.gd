@@ -624,7 +624,7 @@ func _render_crafting() -> void:
 
 func _render_construction_catalog(list: VBoxContainer, st: GameState1B) -> void:
 	var ug_mode: bool = st.ug != null and st.ug.is_underground()
-	var order: Array = OutpostState.UG_MODULE_ORDER if ug_mode else OutpostState.MODULE_ORDER
+	var order: Array = OutpostState.build_order(ug_mode)
 	for idx in range(order.size()):
 		var mid: String = String(order[idx])
 		var mdef := st.outpost.module_def(mid)
@@ -834,7 +834,7 @@ func _render_codex() -> void:
 		var mcost := st.outpost.module_cost(mid)
 		if mcost.has(codex_selected_id):
 			uses.append("Build " + String(st.outpost.module_def(mid).get("name", mid)))
-	for mid: String in OutpostState.UG_MODULE_ORDER:
+	for mid: String in OutpostState.UG_MODULE_ORDER + OutpostState.HABITAT_ORDER:
 		var mcost := st.outpost.module_cost(mid)
 		if mcost.has(codex_selected_id):
 			uses.append("Build " + String(st.outpost.module_def(mid).get("name", mid)))

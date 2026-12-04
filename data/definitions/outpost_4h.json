@@ -461,6 +461,111 @@
       "cell_power_ms": 60000,
       "bio_fuel_power_ms": 90000,
       "max_power_ms": 180000
+    },
+    "feeding_station": {
+      "id": "feeding_station",
+      "name": "Feeding Station",
+      "short": "Feeder",
+      "description": "Holds 4 stacks of creature food. Creatures living within 9 m eat from it (preferred food first).",
+      "footprint": [
+        1.2,
+        1.0
+      ],
+      "cost": {
+        "alien_wood": 2,
+        "ore_cyan": 1
+      },
+      "underground_allowed": true,
+      "habitat": true,
+      "radius_m": 9.0
+    },
+    "companion_rest_pad": {
+      "id": "companion_rest_pad",
+      "name": "Companion Rest Pad",
+      "short": "Rest Pad",
+      "description": "Resting creatures housed within 6 m recover stamina twice as fast.",
+      "footprint": [
+        1.6,
+        1.6
+      ],
+      "cost": {
+        "fiber_weave": 2,
+        "alien_wood": 1
+      },
+      "underground_allowed": true,
+      "habitat": true,
+      "radius_m": 6.0
+    },
+    "creature_habitat": {
+      "id": "creature_habitat",
+      "name": "Creature Habitat",
+      "short": "Habitat",
+      "description": "Home and work area for up to 4 creatures. Forest / cavern / aquatic / thermal by where it stands.",
+      "footprint": [
+        2.2,
+        1.8
+      ],
+      "cost": {
+        "treated_timber": 2,
+        "fiber_weave": 2,
+        "ore_cyan": 2
+      },
+      "underground_allowed": true,
+      "habitat": true,
+      "radius_m": 9.0,
+      "capacity": 4
+    },
+    "breeding_habitat": {
+      "id": "breeding_habitat",
+      "name": "Breeding Habitat",
+      "short": "Breeding",
+      "description": "Lets two compatible mature creatures breed here (no workbench kit needed).",
+      "footprint": [
+        2.0,
+        1.6
+      ],
+      "cost": {
+        "treated_timber": 2,
+        "fiber_weave": 2,
+        "lumina_sap": 2
+      },
+      "underground_allowed": true,
+      "habitat": true
+    },
+    "advanced_incubator": {
+      "id": "advanced_incubator",
+      "name": "Advanced Incubator",
+      "short": "Adv. Incubator",
+      "description": "+2 incubator slots with built-in aquatic and thermal modules.",
+      "footprint": [
+        1.2,
+        1.2
+      ],
+      "cost": {
+        "refined_alloy": 2,
+        "battery": 1,
+        "lumina_sap": 1
+      },
+      "underground_allowed": true,
+      "habitat": true
+    },
+    "creature_medical_station": {
+      "id": "creature_medical_station",
+      "name": "Creature Medical Station",
+      "short": "Medical",
+      "description": "Heals housed creatures over time; [E] treats every creature and revives the downed (1 Lumina sap).",
+      "footprint": [
+        1.4,
+        1.2
+      ],
+      "cost": {
+        "refined_alloy": 1,
+        "lumina_sap": 2,
+        "bio_filament": 1
+      },
+      "underground_allowed": true,
+      "habitat": true,
+      "radius_m": 8.0
     }
   }
 }

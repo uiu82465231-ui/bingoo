@@ -54,7 +54,7 @@ func active_layer() -> String:
 
 
 func active_module_order() -> Array:
-	return OutpostState.UG_MODULE_ORDER if active_layer() != "surface" else OutpostState.MODULE_ORDER
+	return OutpostState.build_order(active_layer() != "surface")
 
 
 func selected_module_id() -> String:
@@ -301,7 +301,8 @@ func _refresh_ghost() -> void:
 	ghost_pos.y = ly
 	_ghost_root.global_position = Vector3(ghost_pos.x, ly, ghost_pos.z)
 	_ghost_box.rotation_degrees.y = -ghost_rot_deg
-	_ghost_ring.visible = mid in ["power_unit", "water_condenser", "material_processor", "alloy_furnace", "bio_reactor", "underground_power_relay", "air_purifier", "portable_light_beacon"]
+	_ghost_ring.visible = mid in ["power_unit", "water_condenser", "material_processor", "alloy_furnace", "bio_reactor", "underground_power_relay", "air_purifier", "portable_light_beacon",
+		"feeding_station", "companion_rest_pad", "creature_habitat", "creature_medical_station"]
 
 	var sprite_name: String = String({
 		"field_storage": "outpost_storage_idle.png",
@@ -318,7 +319,7 @@ func _refresh_ghost() -> void:
 		"mining_elevator": "mining_elevator.png",
 		"emergency_supply_locker": "emergency_supply_locker.png",
 		"underground_power_relay": "underground_power_relay.png",
-	}.get(mid, "outpost_storage_idle.png"))
+	}.get(mid, "habitat_%s.png" % mid if OutpostState.is_habitat_module(mid) else "outpost_storage_idle.png"))
 	_ghost_sprite.texture = _tex(sprite_name)
 
 	var v: Dictionary = op.validate_placement(mid, ghost_pos, ghost_rot_deg, "", lid)
@@ -621,6 +622,14 @@ func _update_structure_visual(s: Dictionary, rec: Dictionary) -> void:
 			lcol = Color(1.0, 0.72, 0.26)
 			lenergy = (1.15 + 0.22 * sin(_t * 5.0)) if rpms > 0 else 0.18
 			(rec.light as OmniLight3D).omni_range = 9.0
+		"feeding_station", "companion_rest_pad", "creature_habitat", "breeding_habitat", "advanced_incubator", "creature_medical_station":
+			var hv := habitat_view(s)
+			pose = "habitat_" + mid
+			text = String(hv.label)
+			col = hv.col
+			lcol = hv.col
+			lenergy = float(hv.energy) + 0.12 * sin(_t * 2.2)
+			(rec.light as OmniLight3D).omni_range = 6.0
 
 	if rec.pose != pose:
 		rec.pose = pose
@@ -707,7 +716,57 @@ func prompt_for(it: Interactable) -> String:
 			var op_rl: OutpostState = host.state.outpost
 			var rcnt: int = op_rl.connected_machines(sid).size()
 			return "Underground Power Relay (%ds · %d linked) · [E] Insert cell (+60s)  [U] Dismantle" % [rsec, rcnt]
+		"feeding_station":
+			return "Feeding Station (%s) · [E] Stock creature food from bag  [U] Dismantle" % String(habitat_view(s).detail)
+		"companion_rest_pad":
+			return "Companion Rest Pad (%s) · [E] Open Habitat  [U] Dismantle" % String(habitat_view(s).detail)
+		"creature_habitat":
+			return "Creature Habitat (%s) · [E] Open Habitat  [C] House active companion here  [U] Dismantle" % String(habitat_view(s).detail)
+		"breeding_habitat":
+			return "Breeding Habitat (%s) · [E] Open Breeding  [U] Dismantle" % String(habitat_view(s).detail)
+		"advanced_incubator":
+			return "Advanced Incubator (%s) · [E] Open Breeding & eggs  [U] Dismantle" % String(habitat_view(s).detail)
+		"creature_medical_station":
+			return "Creature Medical Station (%s) · [E] Treat all (1 Lumina sap)  [U] Dismantle" % String(habitat_view(s).detail)
 	return ""
+
+
+## Label / prompt data for a Phase 4L-II habitat module.
+func habitat_view(s: Dictionary) -> Dictionary:
+	var cx: CompanionAdvanced = host.state.compx
+	var sid := String(s.id)
+	var mid := String(s.module_id)
+	match mid:
+		"feeding_station":
+			var food: Inventory = cx._rec(sid).food
+			var n := food.total()
+			return {"label": "FEEDER · %d FOOD" % n if n > 0 else "FEEDER · EMPTY", "detail": "%d food" % n,
+				"col": Color(0.62, 0.98, 0.56) if n > 0 else Color(1.0, 0.62, 0.42), "energy": 0.6 if n > 0 else 0.2}
+		"creature_habitat":
+			var a: Array = cx._rec(sid).assigned
+			var kind := cx.habitat_kind(sid).to_upper()
+			return {"label": "HABITAT %s · %d/%d" % [kind, a.size(), cx.capacity_of(sid)], "detail": "%s · %d/%d" % [kind.to_lower(), a.size(), cx.capacity_of(sid)],
+				"col": Color(0.52, 0.96, 0.86), "energy": 0.75}
+		"breeding_habitat":
+			var busy: bool = not host.state.comp.breeding.is_empty()
+			return {"label": "BREEDING · %s" % ("IN USE" if busy else "READY"), "detail": "in use" if busy else "ready",
+				"col": Color(1.0, 0.72, 0.86), "energy": 0.9 if busy else 0.45}
+		"advanced_incubator":
+			var slots: Array = host.state.comp.incubator.slots
+			var used := 0
+			for e in slots:
+				if e != null:
+					used += 1
+			return {"label": "ADV. INCUBATOR · %d/%d EGGS" % [used, slots.size()], "detail": "%d/%d eggs" % [used, slots.size()],
+				"col": Color(1.0, 0.82, 0.46), "energy": 0.9 if used > 0 else 0.35}
+		"creature_medical_station":
+			var hurt := 0
+			for c in host.state.comp.roster:
+				if not bool(c.permanent_death_status) and (String(c.active_status) == CompanionState.STATUS_DOWNED or int(c.health) < host.state.comp.max_health(c)):
+					hurt += 1
+			return {"label": "MEDICAL · %d NEED CARE" % hurt if hurt > 0 else "MEDICAL · ALL WELL", "detail": "%d need care" % hurt,
+				"col": Color(1.0, 0.52, 0.56) if hurt > 0 else Color(0.62, 0.96, 0.92), "energy": 0.8}
+	return {"label": "REST PAD", "detail": "stamina x2 for resting creatures", "col": Color(0.64, 0.84, 1.0), "energy": 0.5}
 
 
 func interact(it: Interactable) -> bool:
@@ -827,6 +886,26 @@ func interact(it: Interactable) -> bool:
 			if host.ug_ctl:
 				host.ug_ctl.travel_to_layer(dest)
 			return true
+		"feeding_station":
+			var fr: Dictionary = host.state.compx.stock_food(sid, host.state.bag)
+			if fr.ok:
+				SfxSynthScript.play_tone(self, &"deposit")
+				host.hud.show_toast("Stocked %d creature food in the Feeding Station" % int(fr.moved), 2.2)
+				host._autosave("habitat_feed")
+			else:
+				host.hud.show_toast(String(fr.reason), 2.4)
+		"creature_medical_station":
+			var mr: Dictionary = host.state.compx.treat_all(host.state.bag)
+			if mr.ok:
+				SfxSynthScript.play_tone(self, &"deposit")
+				host.hud.show_toast("Treated %d creature(s), revived %d" % [int(mr.healed), int(mr.revived)], 2.4)
+				host._autosave("habitat_medical")
+			else:
+				host.hud.show_toast(String(mr.reason), 2.4)
+		"companion_rest_pad", "creature_habitat", "breeding_habitat", "advanced_incubator":
+			var tab := "breeding" if String(s.module_id) in ["breeding_habitat", "advanced_incubator"] else "habitat"
+			if host.get("companion_ctl") != null and host.companion_ctl.has_method("open_tab"):
+				host.companion_ctl.open_tab(tab, sid)
 		"portable_light_beacon", "air_purifier", "reinforced_support":
 			host.hud.show_toast("%s operating normally" % String(op.module_def(String(s.module_id)).get("name", s.module_id)), 1.8)
 	sync_all()
@@ -871,6 +950,20 @@ func secondary_action(it: Interactable) -> bool:
 				host._autosave("outpost_load")
 			else:
 				host.hud.show_toast(String(ld_r.reason), 2.4)
+			sync_all()
+			return true
+		"creature_habitat":
+			var cc: CompanionState = host.state.comp
+			var uid: String = cc.active_uid
+			if uid == "":
+				host.hud.show_toast("No active companion to house here (assign others in the Habitat tab, [H])", 2.4)
+				return true
+			var why: String = host.state.compx.assign_habitat(uid, sid)
+			if why == "" and host.get("companion_ctl") != null:
+				host.companion_ctl.recall_active()
+			host.hud.show_toast(why if why != "" else "%s now lives in this habitat" % cc.form_name(cc.find(uid)), 2.4)
+			if why == "":
+				host._autosave("habitat_assign")
 			sync_all()
 			return true
 	return false

@@ -1098,6 +1098,13 @@
     "craft_pressure_pet_armor": "pet_gear",
     "craft_companion_cooling_module": "pet_gear",
     "craft_adaptive_harness": "pet_gear",
-    "craft_companion_aquatic_harness": "pet_gear"
+    "craft_companion_aquatic_harness": "pet_gear",
+    "craft_creature_feed_pellet": "companions",
+    "craft_creature_medkit": "companions",
+    "craft_riding_saddle": "pet_gear",
+    "craft_aquatic_saddle": "pet_gear",
+    "craft_spore_filter_collar": "pet_gear",
+    "craft_oxygen_support_module": "pet_gear",
+    "craft_cave_navigation_light": "pet_gear"
   }
 }

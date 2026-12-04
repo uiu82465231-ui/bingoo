@@ -533,6 +533,48 @@
       "name": "Breeding Habitat Kit",
       "kind": "tool",
       "max_stack": 1
+    },
+    {
+      "id": "creature_feed_pellet",
+      "name": "Creature Feed Pellet",
+      "kind": "consumable",
+      "max_stack": 20
+    },
+    {
+      "id": "creature_medkit",
+      "name": "Creature Medkit",
+      "kind": "consumable",
+      "max_stack": 5
+    },
+    {
+      "id": "riding_saddle",
+      "name": "Riding Saddle",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "aquatic_saddle",
+      "name": "Aquatic Saddle",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "spore_filter_collar",
+      "name": "Spore Filter Collar",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "oxygen_support_module",
+      "name": "Oxygen Support Module",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "cave_navigation_light",
+      "name": "Cave Navigation Light",
+      "kind": "tool",
+      "max_stack": 1
     }
   ],
   "recipes": [
@@ -1469,6 +1511,159 @@
       ],
       "output": {
         "item_id": "breeding_habitat_kit",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_creature_feed_pellet",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "fruit_forest",
+          "count": 1
+        },
+        {
+          "item_id": "fiber_weave",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "creature_feed_pellet",
+        "count": 3
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_creature_medkit",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "lumina_sap",
+          "count": 2
+        },
+        {
+          "item_id": "bio_filament",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "creature_medkit",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_riding_saddle",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "treated_timber",
+          "count": 2
+        },
+        {
+          "item_id": "fiber_weave",
+          "count": 3
+        },
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "riding_saddle",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_aquatic_saddle",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "fiber_weave",
+          "count": 2
+        },
+        {
+          "item_id": "deepwater_fiber",
+          "count": 2
+        },
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "aquatic_saddle",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_spore_filter_collar",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "fiber_weave",
+          "count": 1
+        },
+        {
+          "item_id": "spore_dust",
+          "count": 2
+        },
+        {
+          "item_id": "bio_filament",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "spore_filter_collar",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_oxygen_support_module",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        },
+        {
+          "item_id": "aqua_crystal",
+          "count": 1
+        },
+        {
+          "item_id": "battery",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "oxygen_support_module",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_cave_navigation_light",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "cavern_prism",
+          "count": 1
+        },
+        {
+          "item_id": "battery",
+          "count": 1
+        },
+        {
+          "item_id": "fiber_weave",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "cave_navigation_light",
         "count": 1
       },
       "duration_ms": 1000

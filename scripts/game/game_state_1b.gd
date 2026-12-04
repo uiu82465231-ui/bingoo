@@ -79,6 +79,8 @@ var ug: UndergroundState
 ## Phase 4L creature collection, taming, eggs, evolution, breeding, companion
 ## gear and needs: SaveV3 "companions_4l".
 var comp: CompanionState
+## Phase 4L-II habitats, creature labor, saddles: SaveV3 "companions_4l2".
+var compx: CompanionAdvanced
 var _comp_ms_acc := 0.0
 
 
@@ -103,6 +105,7 @@ func reset_new_game() -> void:
 	res4j = HarvestState.new(db)
 	ug = UndergroundState.new(db)
 	comp = CompanionState.new(db)
+	compx = CompanionAdvanced.new(comp, outpost, db)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	p2b = Phase2BState.new(db, self)
@@ -163,9 +166,11 @@ func tick(delta: float) -> Dictionary:
 	_comp_ms_acc += delta * 1000.0
 	var comp_ms := int(floor(_comp_ms_acc))
 	_comp_ms_acc -= float(comp_ms)
+	compx.apply_module_effects()
 	var compev := comp.tick_ms(comp_ms, {"region": companion_region(), "hardcore": p2.difficulty == "hardcore"})
 	if not (compev.work as Array).is_empty():
 		comp.deliver_work(compev.work, locker)
+	compev["jobs"] = compx.tick_ms(comp_ms)
 	return {"produced": produced, "flashlight_empty": emptied, "auto_cell": auto_cell, "comp": compev,
 		"hatch_ready": p2ev.hatch_ready, "critical_expired": p2ev.critical_expired,
 		"oxygen_dmg": uwev.oxygen_dmg, "pressure_dmg": uwev.pressure_dmg}
@@ -863,6 +868,9 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("invalid companions_4l record")
 	elif s.comp.active_uid != "" and (s.pet_status == STATUS_FOLLOWING or s.p2.ember_following()):
 		errs.append("a Phase 4L companion and Lumen/Emberling both following")
+	# Phase 4L-II block (optional: 4L saves have none). Needs the roster and outpost restored first.
+	if d.has("companions_4l2") and (save_version != 3 or not s.compx.restore(d.companions_4l2)):
+		errs.append("invalid companions_4l2 record")
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -877,11 +885,14 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
 	outpost.frontier = frontier
 	outpost.ug = ug
+	compx.comp = comp
+	compx.outpost = outpost
+	compx.apply_module_effects()
 	changed.emit("load")
 	return errs

@@ -14,6 +14,11 @@ const UG_MODULE_ORDER := [
 	"reinforced_support", "mining_elevator", "emergency_supply_locker",
 	"underground_power_relay",
 ]
+## Phase 4L-II creature habitat modules: buildable on the surface and below.
+const HABITAT_ORDER := [
+	"feeding_station", "companion_rest_pad", "creature_habitat", "breeding_habitat",
+	"advanced_incubator", "creature_medical_station",
+]
 const PROCESSOR_MODULES := ["material_processor", "alloy_furnace", "bio_reactor"]
 const STORAGE_MODULES := ["field_storage", "underground_shelter", "emergency_supply_locker"]
 const POWER_MODULES := ["power_unit", "underground_power_relay"]
@@ -151,7 +156,7 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 	var corners := _footprint_corners(pos, fp, rot_deg)
 	var zone_name := ""
 	if layer_id != "surface":
-		if not is_underground_module(module_id):
+		if not is_underground_module(module_id) and not is_habitat_module(module_id):
 			return {"ok": false, "reason": "Use Underground modules [1-7] below surface"}
 		var spec: Dictionary = ug.spec_for(layer_id) if ug != null else CaveGenerator.generate_layer(FrontierState.DEFAULT_SEED, layer_id)
 		if spec.is_empty():
@@ -345,6 +350,15 @@ static func is_processor(module_id: String) -> bool:
 
 static func is_underground_module(module_id: String) -> bool:
 	return UG_MODULE_ORDER.has(module_id)
+
+
+static func is_habitat_module(module_id: String) -> bool:
+	return HABITAT_ORDER.has(module_id)
+
+
+## Build Mode list for a layer (habitats come last on both lists).
+static func build_order(underground: bool) -> Array:
+	return (UG_MODULE_ORDER if underground else MODULE_ORDER) + HABITAT_ORDER
 
 
 static func is_storage_module(module_id: String) -> bool:
