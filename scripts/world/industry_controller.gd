@@ -38,6 +38,9 @@ var _links_mesh: MeshInstance3D
 var _links_im: ImmediateMesh
 var _links_dirty := true
 var _status_counts: Dictionary = {}
+var _slow_t := -1.0
+var _links_t := -1.0
+const NEAR_M := 45.0
 
 
 func setup(p_host) -> void:
@@ -320,29 +323,50 @@ func tick(delta: float) -> void:
 	if not visible:
 		return
 	var I := ind()
-	_status_counts = {}
+	# Status lamps, labels and icons: 5 times a second, written only when they change
+	# (re-setting a Label3D text re-shapes it). Belts, arms and rotors animate every
+	# frame, but only near the explorer (or the flying drone).
+	var slow := _t - _slow_t >= 0.2
+	if slow:
+		_slow_t = _t
+		_status_counts = {}
+	var focus: Vector3 = host.player.global_position if host.player else Vector3.ZERO
+	var dp = host.drone_ctl.stream_point() if host.drone_ctl else null
 	for sid in _nodes:
 		var rec: Dictionary = _nodes[sid]
 		if not I.ent.has(sid):
 			continue
 		var e: Dictionary = I.ent[sid]
+		var at: Vector3 = (rec.root as Node3D).global_position
+		var near := at.distance_squared_to(focus) < NEAR_M * NEAR_M or (dp != null and at.distance_squared_to(dp) < NEAR_M * NEAR_M)
+		if near:
+			match String(rec.kind):
+				"conveyor", "conveyor_link":
+					_draw_belt(String(sid), rec, e)
+				"inserter":
+					_draw_inserter(String(sid), rec, e, delta)
+			if rec.rotor != null and bool(rec.get("spin", false)):
+				(rec.rotor as Node3D).rotation.y += delta * (5.0 if String(rec.get("st", "")) != "Low Power" else 1.8)
+			if rec.has("cage"):
+				var moving := not (e.transit as Array).is_empty()
+				(rec.cage as Node3D).position.y = 0.6 + (absf(sin(_t * 1.2)) * 1.6 if moving else 0.0)
+		if not slow:
+			continue
 		var st := _status_of(String(sid), e)
 		_status_counts[st] = int(_status_counts.get(st, 0)) + 1
+		rec.st = st
+		rec.spin = st in ["Working", "Low Power", "Researching", "Running"]
 		var col := status_color(st)
-		var lamp: MeshInstance3D = rec.light
-		var key := "lamp_%s" % col.to_html(false)
-		lamp.material_override = _mat(key, col, 2.2 if col != COL_DIM else 0.3, true)
-		match String(rec.kind):
-			"conveyor", "conveyor_link":
-				_draw_belt(String(sid), rec, e)
-			"inserter":
-				_draw_inserter(String(sid), rec, e, delta)
-			"flow":
-				if rec.has("filter_icon"):
-					var f := String(e.get("filter", ""))
-					(rec.filter_icon as Sprite3D).texture = icon(f) if f != "" else null
-		if rec.rotor != null and st in ["Working", "Low Power", "Researching", "Running"]:
-			(rec.rotor as Node3D).rotation.y += delta * (5.0 if st != "Low Power" else 1.8)
+		if rec.get("col", Color(-1, -1, -1)) != col:
+			rec.col = col
+			(rec.light as MeshInstance3D).material_override = _mat("lamp_%s" % col.to_html(false), col, 2.2 if col != COL_DIM else 0.3, true)
+			if rec.lbl != null:
+				(rec.lbl as Label3D).modulate = col.lerp(Color(0.9, 0.95, 1.0), 0.45)
+		if String(rec.kind) == "flow" and rec.has("filter_icon"):
+			var f := String(e.get("filter", ""))
+			if String(rec.get("fi", "?")) != f:
+				rec.fi = f
+				(rec.filter_icon as Sprite3D).texture = icon(f) if f != "" else null
 		if rec.has("out_icon"):
 			var oi := ""
 			if e.has("outb"):
@@ -354,19 +378,22 @@ func tick(delta: float) -> void:
 				for k in r.get("outputs", {}):
 					oi = String(k)
 					break
-			(rec.out_icon as Sprite3D).texture = icon(oi) if oi != "" else null
-			(rec.out_icon as Sprite3D).modulate.a = 1.0 if (e.has("outb") and not (e.outb as Dictionary).is_empty()) else 0.45
+			var full := e.has("outb") and not (e.outb as Dictionary).is_empty()
+			if String(rec.get("oi", "?")) != oi or bool(rec.get("of", false)) != full:
+				rec.oi = oi
+				rec.of = full
+				(rec.out_icon as Sprite3D).texture = icon(oi) if oi != "" else null
+				(rec.out_icon as Sprite3D).modulate.a = 1.0 if full else 0.45
 		if rec.has("gauge"):
 			var cap := float(I.bdef(String(rec.mid)).get("capacity_j", 1))
 			(rec.gauge as Node3D).scale.x = clampf(float(e.get("charge_j", 0)) / cap, 0.02, 1.0)
-		if rec.has("cage"):
-			var moving := not (e.transit as Array).is_empty()
-			(rec.cage as Node3D).position.y = 0.6 + (absf(sin(_t * 1.2)) * 1.6 if moving else 0.0)
 		if rec.lbl != null:
-			(rec.lbl as Label3D).text = _label_text(String(sid), e, st)
-			(rec.lbl as Label3D).modulate = col.lerp(Color(0.9, 0.95, 1.0), 0.45)
+			var txt := _label_text(String(sid), e, st)
+			if (rec.lbl as Label3D).text != txt:
+				(rec.lbl as Label3D).text = txt
 	_draw_drones()
-	if _links_dirty or int(_t * 4.0) % 4 == 0:
+	if _links_dirty or _t - _links_t >= 1.0:
+		_links_t = _t
 		_draw_links()
 
 

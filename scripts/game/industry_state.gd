@@ -97,6 +97,17 @@ func is_industrial(mid: String) -> bool:
 
 
 func kind_of(sid: String) -> String:
+	_check_cache()
+	var k = _kind_cache.get(sid)
+	if k != null:
+		return k
+	k = _kind_uncached(sid)
+	if k != "":
+		_kind_cache[sid] = k
+	return k
+
+
+func _kind_uncached(sid: String) -> String:
 	if not outpost.structures.has(sid):
 		return ""
 	var mid := String(outpost.structures[sid].module_id)
@@ -324,10 +335,32 @@ func layer_of(sid: String) -> String:
 	return String(outpost.structures[sid].get("layer_id", "surface")) if outpost.structures.has(sid) else ""
 
 
+## Structure ids in creation order. Cached per outpost revision (and size, for
+## loads that replace the dictionary): sorting every call cost ~3 us per building.
+## Callers must not modify the returned array.
 func _sorted_sids() -> Array:
+	_check_cache()
+	if _sids_cache_ok:
+		return _sids_cache
 	var ids := outpost.structures.keys()
 	ids.sort_custom(func(a, b): return _sid_num(String(a)) < _sid_num(String(b)))
+	_sids_cache = ids
+	_sids_cache_ok = true
 	return ids
+
+
+var _cache_key := ""
+var _sids_cache: Array = []
+var _sids_cache_ok := false
+var _kind_cache: Dictionary = {}
+
+
+func _check_cache() -> void:
+	var key := "%d:%d" % [outpost.rev, outpost.structures.size()]
+	if key != _cache_key or _topo_rev == -1:
+		_cache_key = key
+		_sids_cache_ok = false
+		_kind_cache = {}
 
 
 static func _sid_num(sid: String) -> int:
