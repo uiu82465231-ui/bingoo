@@ -61,7 +61,8 @@ Every letter key was already taken, so 4M uses the number row.
 | Existing QA suites | all green and unchanged in count: 4L-II 312, 4K 235, 4J 25, Explorer 23, Camera 42, Wildlife 21, Floor 19, 4I 23, 4H 29, 4G 24, 4F 37, 4E 35, 4D 44, Overhaul 31, wetland 0 exit, traverse 21 |
 | Web 4M | 16 / 0 |
 
-The final-commit totals are in the Phase 4M report and the CI run.
+On the final code (c8c09d9 + fixture/test fixes): main 2148 / 0, QA 4M 302 / 0, all other QA suites unchanged
+(see above), traverse 21 / 0, Web 4M 16 / 0 and the other 10 Web suites green (CI run 47428952103).
 
 ## 4. Stress (2 min game time, headless CPU)
 
@@ -111,3 +112,27 @@ Expect the target of 60 fps or more on the large layout. Record the fps and p95 
 - Factory statistics graphs (the `stats` block already counts produced and consumed items).
 - Drone routes across layers via the lift.
 - Use the rules layer's determinism (fixed steps, integers) for multiplayer or replays if those come up.
+
+## 8. Commits, CI and deploy
+
+| Commit | What |
+|---|---|
+| ce34c03 | M0: nests protected from building, nest playthroughs in every region |
+| 76c2248 | Industrial rules: machines, logistics, power, labor, drones, lift, research |
+| b662f0a | Industry in the scene: visuals, Build Mode categories/search, Industry window [8] |
+| e52f441 | Performance: caches + throttled visuals; stress and benchmark tools |
+| 55b0c60 | Creature labor loop tests |
+| e8af73c | QA suite A–M |
+| e66d0a5 | Web playthrough + 4M fixture; search covers all categories; typing is not hotkeys |
+| c8c09d9 | Docs; CI runs the 4M QA suite and Web playthrough |
+| 79989bc | 4L-II fixture habitat moved off the spawn point (Web 4L-II) |
+| a84ba88 | 28 Web screenshots (`docs/screenshots/4m/`) |
+| d500149, d8cfa1a, 403bcef, bd9aa44 | CI on slow runners: timeout 50 → 75 min, wider wall-clock waits, 4M fixture spawn inside the storage's range (see TESTING-4M) |
+
+The CI runs on playtest for a84ba88..403bcef failed or were cancelled only on wall-clock limits on slow
+GitHub runners. Each cause was measured and fixed; TESTING-4M lists every test change with its reason.
+Run **47428952103 (bd9aa44) passed every step and deployed** in 42 min. `gh-pages` holds
+"Deploy STARLiT playtest (bd9aa44…)", its `build-info.json` says `bd9aa44`, and the deployed build shows
+`sha bd9aa44` on F3 (checked by serving the `gh-pages` files in Chromium). The github.io URL itself could not
+be opened from the agent's container (its network proxy refuses that host). A playtester should open
+https://uiu82465231-ui.github.io/bingoo/ and check F3.
