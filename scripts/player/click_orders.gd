@@ -134,6 +134,9 @@ static func is_target_alive(n: Variant) -> bool:
 	if n is GuardianBoss:
 		var gb := n as GuardianBoss
 		return gb.hp > 0.0 and gb.boss_state != GuardianBoss.BossState.DEFEATED
+	if n is AethronBoss:
+		var ab := n as AethronBoss
+		return ab.hp > 0.0 and ab.boss_state != GuardianBoss.BossState.DEFEATED
 	if n.get("hp") != null:
 		return float(n.get("hp")) > 0.0
 	return true
@@ -148,11 +151,11 @@ func _process(delta: float) -> void:
 	if _target_ring == null:
 		return
 	if is_target_alive(target):
-		var is_boss := target is GuardianBoss
+		var is_boss := (target is GuardianBoss) or (target is AethronBoss)
 		var is_ore := target is Interactable
-		var base_scale := 1.95 if is_boss else (1.15 if is_ore else 1.0)
+		var base_scale := 1.95 if is_boss else (1.35 if target is DestructibleWall else (1.15 if is_ore else 1.0))
 		var s := base_scale * (1.0 + 0.08 * sin(_ring_t * 6.0))
-		var ring_col := Color(0.32, 0.96, 1.0, 0.95) if is_ore else Color(1.0, 0.34, 0.32, 0.95)
+		var ring_col := Color(0.95, 0.72, 0.30, 0.95) if target is DestructibleWall else (Color(0.32, 0.96, 1.0, 0.95) if is_ore else Color(1.0, 0.34, 0.32, 0.95))
 		_target_ring.visible = true
 		_target_ring.global_position = target.global_position + Vector3(0.0, 0.06, 0.0)
 		_target_ring.scale = Vector3(s, 1.0, s)
@@ -160,10 +163,18 @@ func _process(delta: float) -> void:
 		if mat:
 			mat.albedo_color = Color(ring_col.r, ring_col.g, ring_col.b, 0.76 + 0.20 * sin(_ring_t * 6.0))
 		if _target_overhead:
-			var head_y := 2.95 if is_boss else (1.75 if (target is HarvestNode and (target as HarvestNode).node_type == "tree") else (1.45 if is_ore else 1.65))
+			var head_y := 2.95 if is_boss else (2.45 if target is DestructibleWall else (1.75 if (target is HarvestNode and (target as HarvestNode).node_type == "tree") else (1.45 if is_ore else 1.65)))
 			if is_ore:
 				var it_target := target as Interactable
-				if it_target is HarvestNode:
+				if it_target is DestructibleWall:
+					var dw := it_target as DestructibleWall
+					var sc := get_tree().current_scene if is_inside_tree() else null
+					var ug_s: UndergroundState = sc.state.ug if (sc != null and sc.get("state") != null and sc.state.get("ug") != null) else null
+					var res4j_s: HarvestState = sc.state.res4j if (sc != null and sc.get("state") != null and sc.state.get("res4j") != null) else null
+					var winfo: Dictionary = dw.lock_label(ug_s, res4j_s)
+					_target_overhead.text = String(winfo.text)
+					_target_overhead.modulate = winfo.color as Color
+				elif it_target is HarvestNode:
 					var hn := it_target as HarvestNode
 					var sc := get_tree().current_scene if is_inside_tree() else null
 					var res4j: HarvestState = sc.state.res4j if (sc != null and sc.get("state") != null and sc.state.get("res4j") != null) else null

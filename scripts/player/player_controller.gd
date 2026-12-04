@@ -347,21 +347,29 @@ func _has_ground_support(foot_pos: Vector3) -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(support).is_empty()
 
 
-const LOCKABLE_RESOURCE_KINDS := ["ore", "frontier_ore", "cave_vein", "uw_resource", "frontier_gather", "wetland_pollen", "route_fruit", "harvest_node", "creature_loot"]
+const LOCKABLE_RESOURCE_KINDS := ["ore", "frontier_ore", "cave_vein", "uw_resource", "frontier_gather", "wetland_pollen", "route_fruit", "harvest_node", "creature_loot", "destructible_wall"]
 
 func _pick_mineral(screen_pos: Vector2, hit: Dictionary) -> Interactable:
+	var hit_col = hit.get("collider")
+	if hit_col is Node:
+		for node in get_tree().get_nodes_in_group("interactables"):
+			var dw := node as Interactable
+			if dw and dw.kind == "destructible_wall" and dw.enabled and dw.can_process() and dw.is_visible_in_tree():
+				if dw.is_ancestor_of(hit_col as Node) and absf(dw.global_position.y - global_position.y) <= 5.0:
+					return dw
 	var nearest: Interactable
 	var best := INF
 	for node in get_tree().get_nodes_in_group("interactables"):
 		var ore := node as Interactable
 		if not ore or not (ore.kind in LOCKABLE_RESOURCE_KINDS) or not ore.enabled or not ore.can_process() or not ore.is_visible_in_tree():
 			continue
-		var center := ore.global_position + Vector3.UP * 0.55
-		if camera.is_position_behind(center) or absf(center.y - global_position.y) > 3.5:
+		var center := ore.global_position + Vector3.UP * (1.0 if ore.kind == "destructible_wall" else 0.55)
+		if camera.is_position_behind(center) or absf(center.y - global_position.y) > 4.0:
 			continue
-		if hit.get("kind") == "wall" and camera.global_position.distance_to(hit.surface) + 0.6 < camera.global_position.distance_to(center):
+		if hit.get("kind") == "wall" and ore.kind != "destructible_wall" and camera.global_position.distance_to(hit.surface) + 0.6 < camera.global_position.distance_to(center):
 			continue
-		var radius := maxf(24.0, camera.unproject_position(center + camera.global_basis.x * 0.85).distance_to(camera.unproject_position(center)))
+		var pick_w := 1.35 if ore.kind == "destructible_wall" else 0.85
+		var radius := maxf(24.0, camera.unproject_position(center + camera.global_basis.x * pick_w).distance_to(camera.unproject_position(center)))
 		var distance := camera.unproject_position(center).distance_to(screen_pos)
 		if distance <= radius and distance < best:
 			best = distance
@@ -406,9 +414,11 @@ func clear_orders() -> void:
 
 
 func _update_aim() -> void:
-	if click_orders and click_orders.has_locked_target() and click_orders.target is Interactable:
-		var ore_pos := click_orders.target.global_position
-		if absf(ore_pos.y - global_position.y) > 4.0 or Vector2(ore_pos.x - global_position.x, ore_pos.z - global_position.z).length() > 14.0:
+	if click_orders and click_orders.has_locked_target():
+		var tpos := click_orders.target.global_position
+		if absf(tpos.y - global_position.y) > 8.0:
+			click_orders.clear_target()
+		elif click_orders.target is Interactable and Vector2(tpos.x - global_position.x, tpos.z - global_position.z).length() > 14.0:
 			click_orders.clear_target()
 	if use_sim_aim:
 		_apply_aim_point(sim_aim_point, sim_aim_point, "sim")
@@ -512,10 +522,11 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 
 ## Water float height under `p`, or NAN when not over a water area.
 func water_float_y(p: Vector3) -> float:
-	for w in water_areas:
-		var r: Rect2 = w.rect
-		if r.has_point(Vector2(p.x, p.z)):
-			return float(w.float_y)
+	if layer_base_y > -10.0:
+		for w in water_areas:
+			var r: Rect2 = w.rect
+			if r.has_point(Vector2(p.x, p.z)):
+				return float(w.float_y)
 	if frontier_water_check.is_valid() and frontier_water_check.call(p):
 		return 0.03
 	return NAN

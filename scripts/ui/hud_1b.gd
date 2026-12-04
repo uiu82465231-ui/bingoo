@@ -34,6 +34,11 @@ var _o2_label: Label
 var _o2_bar: ProgressBar
 var _depth_label: Label
 var _gear_label: Label
+var _ug_panel: PanelContainer
+var _ug_title: Label
+var _ug_o2_bar: ProgressBar
+var _ug_hazard: Label
+var _ug_gear: Label
 var _boss_panel: PanelContainer
 var _boss_title: Label
 var _boss_hp: ProgressBar
@@ -89,6 +94,16 @@ func _ready() -> void:
 	_depth_label = _label(dv, "Depth 4.0m / Safe 12m", 12, Color(0.75, 0.90, 1.0))
 	_gear_label = _label(dv, "Gear: Basic", 11, Color(0.65, 0.85, 0.92))
 	_dive_panel.visible = false
+
+	_ug_panel = _panel(left_stack, "UndergroundPanel")
+	var uv := VBoxContainer.new()
+	uv.add_theme_constant_override("separation", 3)
+	_ug_panel.add_child(uv)
+	_ug_title = _label(uv, "L-1 · Luminous Caverns · -40m", 13, VIOLET)
+	_ug_o2_bar = _bar(uv, Color(0.36, 0.94, 0.98))
+	_ug_hazard = _label(uv, "Atmosphere: Clear · O2 100%", 12, Color(0.55, 0.98, 0.86))
+	_ug_gear = _label(uv, "UG Gear: None · [M] Map", 11, Color(0.72, 0.84, 0.94))
+	_ug_panel.visible = false
 
 	_objective = Label.new()
 	_objective.name = "Objective"
@@ -194,7 +209,7 @@ func _ready() -> void:
 	help.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 0.92))
 	help.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	help.add_theme_constant_override("outline_size", 5)
-	help.text = "WASD move/swim · RMB lock target · LMB shoot/harvest · E use · I bag · O craft · J codex · B build · C station · Q cell · F light · V dive · G drone · K save · L load"
+	help.text = "WASD move/swim · RMB lock target · LMB shoot/mine · E use · I bag · O craft · J codex · M map · N O2 · B build · C station · Q cell · F light · V dive · G drone · K save · L load"
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.clip_text = false
 	root.add_child(help)
@@ -228,6 +243,12 @@ func _ready() -> void:
 		"abyssal_resin", "refined_alloy", "treated_timber", "fiber_weave", "bio_fuel_cell",
 		"cutting_tool", "basic_harvester", "reinforced_mining_tool", "energy_cutter",
 		"plasma_extractor", "advanced_bio_harvester",
+		"cave_crystal_dust", "mycelium_cluster", "root_fiber", "deep_cavern_prism",
+		"dense_mineral_core", "thermal_crystal", "obsidian_alloy", "void_alloy",
+		"relic_core", "ancient_circuit", "alien_memory_crystal", "proto_tech_fragment",
+		"ancient_technology_core",
+		"portable_air_filter", "enhanced_explorer_lamp", "thermal_protection_module",
+		"advanced_air_filter", "emergency_oxygen_canister", "deep_mining_upgrade",
 	]:
 		var rp := "res://assets/sprites/resources_4j/icon_%s.png" % r4j_id
 		if ResourceLoader.exists(rp):
@@ -343,6 +364,42 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 				if state.uw.has_gear(gid):
 					eq.append(gid.replace("_", " ").capitalize())
 			_gear_label.text = "Gear: %s" % (", ".join(eq) if not eq.is_empty() else "Basic")
+	if _ug_panel and state.ug != null:
+		var show_ug := state.ug.is_underground() and state.planet_id == Phase2BState.HOME
+		_ug_panel.visible = show_ug
+		if show_ug:
+			var ldef: Dictionary = state.ug.layer_def()
+			_ug_title.text = "%s · %s · -%dm" % [String(ldef.get("short", "L-1")), String(ldef.get("name", "Cavern")), int(ldef.get("depth_m", 40))]
+			_ug_o2_bar.max_value = 100.0
+			_ug_o2_bar.value = state.ug.ug_oxygen
+			var htxt := "O2 %d%% · Clear" % int(ceil(state.ug.ug_oxygen))
+			var hcol := Color(0.55, 0.98, 0.86)
+			if state.ug.heat_exposure > 1.0:
+				htxt = "O2 %d%% · EXTREME HEAT %d%%" % [int(ceil(state.ug.ug_oxygen)), int(ceil(state.ug.heat_exposure))]
+				hcol = Color(1.0, 0.42, 0.28)
+			elif state.ug.gas_exposure > 1.0:
+				htxt = "O2 %d%% · TOXIC GAS %d%%" % [int(ceil(state.ug.ug_oxygen)), int(ceil(state.ug.gas_exposure))]
+				hcol = Color(0.62, 1.0, 0.36)
+			elif state.ug.ug_oxygen < 35.0:
+				htxt = "LOW O2 %d%% · Press [N] or find Vent!" % int(ceil(state.ug.ug_oxygen))
+				hcol = Color(1.0, 0.34, 0.34)
+			_ug_hazard.text = htxt
+			_ug_hazard.add_theme_color_override("font_color", hcol)
+			var gparts := PackedStringArray()
+			if state.ug.has_gear("advanced_air_filter"):
+				gparts.append("Adv Filter")
+			elif state.ug.has_gear("portable_air_filter"):
+				gparts.append("Air Filter")
+			if state.ug.has_gear("thermal_protection_module"):
+				gparts.append("Thermal")
+			if state.ug.has_gear("enhanced_explorer_lamp"):
+				gparts.append("Lamp+")
+			if state.ug.has_gear("deep_mining_upgrade"):
+				gparts.append("Deep Mine")
+			var o2c := state.bag.count("emergency_oxygen_canister")
+			if o2c > 0:
+				gparts.append("O2x%d [N]" % o2c)
+			_ug_gear.text = "Gear: %s · [M] Map" % (", ".join(gparts) if not gparts.is_empty() else "Basic")
 	match state.pet_status:
 		"following":
 			_pet.text = "Lumen: FOLLOW (lights the shortcut)"
@@ -411,7 +468,14 @@ func set_reticle(mouse: Vector2, blocked: bool) -> void:
 func refresh_boss(boss) -> void:
 	if _boss_panel == null:
 		return
-	if boss == null or not is_instance_valid(boss) or boss.boss_state == GuardianBoss.BossState.DEFEATED:
+	if boss == null or not is_instance_valid(boss):
+		_boss_panel.visible = false
+		if _toast:
+			_toast.offset_top = 52
+		return
+	var is_aethron := boss is AethronBoss
+	var defeated: bool = boss.boss_state == GuardianBoss.BossState.DEFEATED
+	if defeated:
 		_boss_panel.visible = false
 		if _toast:
 			_toast.offset_top = 52
@@ -422,6 +486,21 @@ func refresh_boss(boss) -> void:
 	_boss_title.text = "%s  ·  %s" % [boss.display_name, boss.phase_title()]
 	_boss_hp.max_value = boss.max_hp
 	_boss_hp.value = boss.hp
+	if is_aethron:
+		var ab := boss as AethronBoss
+		if ab.weak_point_open:
+			_boss_status.text = "HP %d / %d  ·  CORE EXPOSED (1.75x DMG)" % [int(ceil(ab.hp)), int(ceil(ab.max_hp))]
+			_boss_status.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
+		elif ab.shield_active:
+			_boss_status.text = "HP %d / %d  ·  ENERGY SHIELD ACTIVE (25%% DMG)" % [int(ceil(ab.hp)), int(ceil(ab.max_hp))]
+			_boss_status.add_theme_color_override("font_color", Color(0.45, 0.96, 1.0))
+		elif ab.attack_warning != "":
+			_boss_status.text = "HP %d / %d  ·  ! INCOMING: %s" % [int(ceil(ab.hp)), int(ceil(ab.max_hp)), ab.attack_warning]
+			_boss_status.add_theme_color_override("font_color", Color(1.0, 0.34, 0.46))
+		else:
+			_boss_status.text = "HP %d / %d" % [int(ceil(ab.hp)), int(ceil(ab.max_hp))]
+			_boss_status.add_theme_color_override("font_color", Color(0.85, 0.90, 1.0))
+		return
 	var base_armor := float(boss.def.get("armor", 1.0))
 	var scanned: bool = boss.host != null and boss.host.state.guardians.is_scanned(boss.guardian_id)
 	if boss.weak_point_open:

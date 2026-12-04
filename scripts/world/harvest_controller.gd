@@ -105,7 +105,11 @@ func on_home() -> bool:
 
 
 func in_cave() -> bool:
-	return on_home() and host.state.cave.in_cave
+	return on_home() and (host.state.cave.in_cave or host.state.ug.is_underground())
+
+
+func in_l1() -> bool:
+	return on_home() and (host.state.ug.current_layer == "underground_l1" or (host.state.cave.in_cave and host.state.ug.current_layer == "surface"))
 
 
 func _build_world_nodes() -> void:
@@ -152,12 +156,13 @@ func apply_world() -> void:
 func _sync_layer_visibility() -> void:
 	var home := on_home()
 	var underground := in_cave()
+	var on_l1 := in_l1()
 	if surface_root:
 		surface_root.visible = home and not underground
 		surface_root.process_mode = Node.PROCESS_MODE_INHERIT if (home and not underground) else Node.PROCESS_MODE_DISABLED
 	if cave_root:
-		cave_root.visible = underground
-		cave_root.process_mode = Node.PROCESS_MODE_INHERIT if underground else Node.PROCESS_MODE_DISABLED
+		cave_root.visible = on_l1
+		cave_root.process_mode = Node.PROCESS_MODE_INHERIT if on_l1 else Node.PROCESS_MODE_DISABLED
 	if loot_root:
 		loot_root.visible = home
 		loot_root.process_mode = Node.PROCESS_MODE_INHERIT if home else Node.PROCESS_MODE_DISABLED
@@ -297,7 +302,7 @@ func sync_loot_nodes() -> void:
 	if host == null or host.state == null or host.state.res4j == null or loot_root == null:
 		return
 	var drops: Dictionary = host.state.res4j.loot_drops
-	var underground := in_cave()
+	var active_y: float = host.state.ug.layer_y() if in_cave() else 0.0
 	# Remove claimed or erased loot nodes
 	var to_del: Array[String] = []
 	for lid: String in loot_nodes:
@@ -316,11 +321,11 @@ func sync_loot_nodes() -> void:
 		var d: Dictionary = drops[lid]
 		if bool(d.get("claimed", false)):
 			continue
-		var is_cave_drop: bool = (d.position as Vector3).y < -15.0
+		var drop_y: float = (d.position as Vector3).y
 		if not loot_nodes.has(lid):
 			loot_nodes[lid] = _spawn_loot_node(lid, d)
 		var it: Interactable = loot_nodes[lid]
-		var vis := on_home() and (is_cave_drop == underground)
+		var vis := on_home() and absf(drop_y - active_y) < 12.0
 		it.visible = vis
 		it.enabled = vis
 		it.process_mode = Node.PROCESS_MODE_INHERIT if vis else Node.PROCESS_MODE_DISABLED
@@ -341,8 +346,9 @@ func _spawn_loot_node(lid: String, d: Dictionary) -> Interactable:
 	it.set_meta("count", cnt)
 	it.set_meta("display_name", iname)
 	var p: Vector3 = d.position
-	# Keep loot cleanly on ground/water floor level
-	it.position = Vector3(p.x, CaveState.LAYER_Y if p.y < -15.0 else 0.0, p.z)
+	# Keep loot cleanly on the layer's exact ground floor level (Surface=0, L-1=-40 .. L-5=-200)
+	var snapped_y := snappedf(p.y, 40.0) if p.y < -15.0 else 0.0
+	it.position = Vector3(p.x, snapped_y, p.z)
 	loot_root.add_child(it)
 
 	var spr := Sprite3D.new()

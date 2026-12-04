@@ -26,6 +26,11 @@ var layer_name := ""
 var cave_entrance_xz: Variant = null
 var cave_exit_xz: Variant = null
 var zone_name := "Landing Clearing"
+var ug_spec: Dictionary = {}
+var ug_explored: Dictionary = {}
+var ug_broken_walls: Dictionary = {}
+var ug_outposts: Array[Vector3] = []
+var ug_depth_m := 0
 
 
 func _ready() -> void:
@@ -57,6 +62,26 @@ func update_layer(p_layer: String, p_entrance: Variant = null, p_exit: Variant =
 	layer_name = p_layer
 	cave_entrance_xz = p_entrance
 	cave_exit_xz = p_exit
+	if p_layer == "":
+		ug_spec = {}
+		ug_explored = {}
+		ug_broken_walls = {}
+		ug_outposts = []
+		ug_depth_m = 0
+	zone_name = _resolve_zone(Vector2(player_pos.x, player_pos.z)) if on_forest else "Off-World"
+	queue_redraw()
+
+
+func update_underground(p_layer: String, p_depth_m: int, p_spec: Dictionary, p_explored: Dictionary, p_broken_walls: Dictionary, p_outposts: Array[Vector3]) -> void:
+	layer_name = p_layer
+	ug_depth_m = p_depth_m
+	ug_spec = p_spec
+	ug_explored = p_explored
+	ug_broken_walls = p_broken_walls
+	ug_outposts = p_outposts
+	if not p_spec.is_empty() and p_spec.get("exit_pos") is Vector3:
+		var ep3: Vector3 = p_spec.exit_pos
+		cave_exit_xz = Vector2(ep3.x, ep3.z)
 	zone_name = _resolve_zone(Vector2(player_pos.x, player_pos.z)) if on_forest else "Off-World"
 	queue_redraw()
 
@@ -113,6 +138,8 @@ func _clamp_to_edge(pt: Vector2, frame: Rect2, inset := 5.0) -> Vector2:
 func _resolve_zone(p: Vector2) -> String:
 	if layer_name != "":
 		var ex_dist := int(round((cave_exit_xz - p).length())) if cave_exit_xz is Vector2 else 0
+		if ug_depth_m > 0:
+			return "[%s] -%dm · Exit %dm" % [layer_name, ug_depth_m, ex_dist]
 		return "[%s] Cavern · Exit %dm" % [layer_name, ex_dist]
 	if FrontierState.is_in_frontier(Vector3(p.x, 0.0, p.y)):
 		var fc := FrontierState.world_to_chunk(Vector3(p.x, 0.0, p.y))
@@ -232,15 +259,52 @@ func _draw() -> void:
 			if frame.has_point(opp):
 				draw_rect(Rect2(opp - Vector2(3.0, 3.0), Vector2(6.0, 6.0)), Color(0.42, 0.98, 0.82), false, 1.5)
 	elif on_forest and layer_name != "":
-		# Underground / Cave layer minimap view: chamber, mineral pool, veins & glowing Surface Exit
-		_draw_clipped_rect(CaveState.CHAMBER_RECT, frame, Color(0.16, 0.11, 0.28, 0.78))
-		_draw_clipped_rect(CaveState.CAVE_POOL_RECT, frame, Color(0.18, 0.48, 0.76, 0.85))
-		_draw_world_grid(frame)
-		for vdef: Dictionary in CaveState.VEINS:
-			var vp := _to_px(Vector2((vdef.position as Vector3).x, (vdef.position as Vector3).z))
-			if frame.has_point(vp):
-				var vcol := Color(0.80, 0.48, 1.0) if String(vdef.item_id) == "ore_violet" else (Color(1.0, 0.80, 0.34) if String(vdef.item_id) == "ancient_alloy" else Color(0.35, 0.94, 1.0))
-				draw_circle(vp, 2.8, vcol)
+		# Multilayer Underground Minimap with Fog of War (explored rooms bright, unexplored hidden)
+		if not ug_spec.is_empty():
+			var ug_lid := String(ug_spec.get("layer_id", ""))
+			for c: Rect2 in ug_spec.get("corridors", []):
+				_draw_clipped_rect(c, frame, Color(0.14, 0.14, 0.24, 0.55))
+			for rm: Dictionary in ug_spec.get("rooms", []):
+				var explored: bool = ug_explored.has("%s:%s" % [ug_lid, String(rm.id)])
+				if not explored:
+					continue
+				var rcol := Color(0.18, 0.34, 0.30, 0.85) if bool(rm.get("safe_zone", false)) else Color(0.17, 0.14, 0.30, 0.82)
+				if String(rm.get("kind", "")) == "boss":
+					rcol = Color(0.32, 0.12, 0.28, 0.88)
+				_draw_clipped_rect(rm.rect as Rect2, frame, rcol)
+			for wr in ug_spec.get("water_rects", []):
+				_draw_clipped_rect(wr as Rect2, frame, Color(0.18, 0.56, 0.82, 0.88))
+			_draw_world_grid(frame)
+			# Intact destructible walls (amber marker)
+			for w: Dictionary in ug_spec.get("destructible_walls", []):
+				if ug_broken_walls.has(String(w.id)):
+					continue
+				var wp3: Vector3 = w.pos
+				var wpx := _to_px(Vector2(wp3.x, wp3.z))
+				if frame.has_point(wpx):
+					draw_rect(Rect2(wpx - Vector2(3.0, 2.0), Vector2(6.0, 4.0)), Color(1.0, 0.72, 0.26), true)
+			# Next Layer shaft (violet diamond)
+			if ug_spec.get("next_layer_pos") is Vector3:
+				var np3: Vector3 = ug_spec.next_layer_pos
+				var npx := _to_px(Vector2(np3.x, np3.z))
+				var ndraw := npx if frame.has_point(npx) else _clamp_to_edge(npx, frame, 7.0)
+				draw_circle(ndraw, 3.4, Color(0.78, 0.45, 1.0))
+				draw_arc(ndraw, 5.0, 0.0, TAU, 12, Color(0.88, 0.65, 1.0, 0.85), 1.2)
+			# Shortcut Up shaft (cyan ring)
+			if ug_spec.get("shortcut_up_pos") is Vector3:
+				var sp3: Vector3 = ug_spec.shortcut_up_pos
+				var spx := _to_px(Vector2(sp3.x, sp3.z))
+				if frame.has_point(spx):
+					draw_arc(spx, 4.5, 0.0, TAU, 12, Color(0.35, 0.96, 1.0), 1.5)
+			# Underground Outpost / Elevator markers
+			for uop in ug_outposts:
+				var uopp := _to_px(Vector2(uop.x, uop.z))
+				if frame.has_point(uopp):
+					draw_rect(Rect2(uopp - Vector2(3.0, 3.0), Vector2(6.0, 6.0)), Color(0.42, 0.98, 0.82), false, 1.5)
+		else:
+			_draw_clipped_rect(CaveState.CHAMBER_RECT, frame, Color(0.16, 0.11, 0.28, 0.78))
+			_draw_clipped_rect(CaveState.CAVE_POOL_RECT, frame, Color(0.18, 0.48, 0.76, 0.85))
+			_draw_world_grid(frame)
 		if cave_exit_xz is Vector2:
 			var ex_px := _to_px(cave_exit_xz)
 			var ex_draw := ex_px if frame.has_point(ex_px) else _clamp_to_edge(ex_px, frame, 7.0)

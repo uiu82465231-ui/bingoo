@@ -34,6 +34,7 @@ var _tex_cache: Dictionary = {}
 var _t := 0.0
 
 var locker_recipe_idx := 0
+var elevator_dest_idx := 0
 
 
 func setup(p_host) -> void:
@@ -46,8 +47,19 @@ func on_home() -> bool:
 	return host != null and host.state.planet_id == Phase2BState.HOME
 
 
+func active_layer() -> String:
+	if host != null and host.state != null and host.state.ug != null:
+		return host.state.ug.current_layer
+	return "surface"
+
+
+func active_module_order() -> Array:
+	return OutpostState.UG_MODULE_ORDER if active_layer() != "surface" else OutpostState.MODULE_ORDER
+
+
 func selected_module_id() -> String:
-	return OutpostState.MODULE_ORDER[selected_module_idx % OutpostState.MODULE_ORDER.size()]
+	var order := active_module_order()
+	return String(order[selected_module_idx % order.size()])
 
 
 func _tex(fname: String) -> Texture2D:
@@ -162,7 +174,7 @@ func toggle_build_mode() -> void:
 	if aim.length() < 0.1:
 		aim = Vector3(1.0, 0.0, 0.0)
 	ghost_pos = host.player.global_position + aim.normalized() * 2.4
-	ghost_pos.y = 0.0
+	ghost_pos.y = CaveGenerator.layer_y(active_layer())
 	_ghost_root.visible = true
 	_build_panel.visible = true
 	_refresh_ghost()
@@ -179,10 +191,11 @@ func exit_build_mode() -> void:
 
 
 func set_ghost_for_test(module_id: String, pos: Vector3, rot_deg: float) -> void:
-	var idx := OutpostState.MODULE_ORDER.find(module_id)
+	var order := active_module_order()
+	var idx := order.find(module_id)
 	if idx >= 0:
 		selected_module_idx = idx
-	ghost_pos = Vector3(pos.x, 0.0, pos.z)
+	ghost_pos = Vector3(pos.x, CaveGenerator.layer_y(active_layer()), pos.z)
 	ghost_rot_deg = rot_deg
 	_use_mouse_aim = false
 	_refresh_ghost()
@@ -198,7 +211,7 @@ func handle_build_input(pressed: Callable) -> bool:
 		exit_build_mode()
 		return true
 	if pressed.call(&"cycle_recipe"):
-		selected_module_idx = (selected_module_idx + 1) % OutpostState.MODULE_ORDER.size()
+		selected_module_idx = (selected_module_idx + 1) % active_module_order().size()
 		_refresh_ghost()
 	elif pressed.call(&"fixture_1"):
 		selected_module_idx = 0
@@ -232,8 +245,9 @@ func handle_build_input(pressed: Callable) -> bool:
 
 func confirm_placement() -> Dictionary:
 	var mid := selected_module_id()
+	var lid := active_layer()
 	var op: OutpostState = host.state.outpost
-	var res: Dictionary = op.place_module(mid, ghost_pos, ghost_rot_deg, host.state.bag, host.state.locker)
+	var res: Dictionary = op.place_module(mid, ghost_pos, ghost_rot_deg, host.state.bag, host.state.locker, lid)
 	if not res.ok:
 		host.hud.show_toast("Cannot place: %s" % String(res.reason), 2.5)
 		_refresh_ghost()
@@ -241,7 +255,10 @@ func confirm_placement() -> Dictionary:
 	SfxSynthScript.play_tone(self, &"deposit")
 	ActionJuiceScript.spawn_burst(self, ghost_pos + Vector3(0.0, 0.4, 0.0), Color(0.38, 0.98, 0.82, 0.9), 12, 2.2, 0.12, 0.45)
 	var mname := String(op.module_def(mid).get("name", mid))
-	host.hud.show_toast("Built %s (%s)" % [mname, String(res.id)], 2.5)
+	if mid == "mining_elevator":
+		host.hud.show_toast("Built %s! Fast travel unlocked across discovered layers ([E] Travel · [Tab] Target)" % mname, 3.2)
+	else:
+		host.hud.show_toast("Built %s (%s)" % [mname, String(res.id)], 2.5)
 	sync_all()
 	host._autosave("outpost_build")
 	_refresh_ghost()
@@ -258,29 +275,33 @@ func _update_ghost_from_mouse() -> void:
 	var cam: Camera3D = host.camera_rig.camera
 	var from := cam.project_ray_origin(mp)
 	var dir := cam.project_ray_normal(mp)
+	var ly := CaveGenerator.layer_y(active_layer())
 	if absf(dir.y) > 0.001:
-		var hit_t := -from.y / dir.y
+		var hit_t := (ly - from.y) / dir.y
 		if hit_t > 0.1 and hit_t < 120.0:
 			var p := from + dir * hit_t
 			# Clamp build placement within reasonable reach of explorer (7.5m)
 			var delta_xz := Vector2(p.x - host.player.global_position.x, p.z - host.player.global_position.z)
 			if delta_xz.length() > 7.5:
 				delta_xz = delta_xz.normalized() * 7.5
-			ghost_pos = Vector3(host.player.global_position.x + delta_xz.x, 0.0, host.player.global_position.z + delta_xz.y)
+			ghost_pos = Vector3(host.player.global_position.x + delta_xz.x, ly, host.player.global_position.z + delta_xz.y)
 
 
 func _refresh_ghost() -> void:
 	if not build_mode:
 		return
 	var mid := selected_module_id()
+	var lid := active_layer()
+	var ly := CaveGenerator.layer_y(lid)
 	var op: OutpostState = host.state.outpost
 	var mdef: Dictionary = op.module_def(mid)
 	var fp_arr: Array = mdef.get("footprint", [1.3, 1.0])
 	var bm := _ghost_box.mesh as BoxMesh
 	bm.size = Vector3(float(fp_arr[0]), 0.14, float(fp_arr[1]))
-	_ghost_root.global_position = Vector3(ghost_pos.x, 0.0, ghost_pos.z)
+	ghost_pos.y = ly
+	_ghost_root.global_position = Vector3(ghost_pos.x, ly, ghost_pos.z)
 	_ghost_box.rotation_degrees.y = -ghost_rot_deg
-	_ghost_ring.visible = mid in ["power_unit", "water_condenser", "material_processor", "alloy_furnace", "bio_reactor"]
+	_ghost_ring.visible = mid in ["power_unit", "water_condenser", "material_processor", "alloy_furnace", "bio_reactor", "underground_power_relay", "air_purifier", "portable_light_beacon"]
 
 	var sprite_name: String = String({
 		"field_storage": "outpost_storage_idle.png",
@@ -290,17 +311,26 @@ func _refresh_ghost() -> void:
 		"material_processor": "material_processor.png",
 		"alloy_furnace": "alloy_furnace.png",
 		"bio_reactor": "bio_reactor.png",
+		"portable_light_beacon": "portable_light_beacon.png",
+		"underground_shelter": "underground_shelter.png",
+		"air_purifier": "air_purifier.png",
+		"reinforced_support": "reinforced_support.png",
+		"mining_elevator": "mining_elevator.png",
+		"emergency_supply_locker": "emergency_supply_locker.png",
+		"underground_power_relay": "underground_power_relay.png",
 	}.get(mid, "outpost_storage_idle.png"))
 	_ghost_sprite.texture = _tex(sprite_name)
 
-	var v: Dictionary = op.validate_placement(mid, ghost_pos, ghost_rot_deg)
+	var v: Dictionary = op.validate_placement(mid, ghost_pos, ghost_rot_deg, "", lid)
 	var mb: Dictionary = op.material_breakdown(mid, host.state.bag, host.state.locker)
 	_last_valid = v if not v.ok else ({"ok": true, "reason": "", "zone": v.zone} if mb.ok else {"ok": false, "reason": "Need: %s" % mb.missing_text})
 	var good: bool = _last_valid.ok == true
 	_ghost_mat.albedo_color = Color(0.28, 0.96, 0.72, 0.50) if good else Color(1.0, 0.28, 0.34, 0.55)
 	_ghost_sprite.modulate = Color(0.78, 1.0, 0.92, 0.80) if good else Color(1.0, 0.45, 0.48, 0.72)
 
-	_build_title.text = "BUILD [%d/%d]: %s  ·  Rot %d°" % [selected_module_idx + 1, OutpostState.MODULE_ORDER.size(), String(mdef.get("name", mid)), int(ghost_rot_deg)]
+	var order := active_module_order()
+	var mode_tag := "UG BUILD" if lid != "surface" else "BUILD"
+	_build_title.text = "%s [%d/%d]: %s  ·  Rot %d°" % [mode_tag, (selected_module_idx % order.size()) + 1, order.size(), String(mdef.get("name", mid)), int(ghost_rot_deg)]
 	var mparts := PackedStringArray()
 	for e in mb.entries:
 		var iname := String(host._db.item(e.item_id).get("name", e.item_id)).split(" ")[0]
@@ -330,16 +360,20 @@ func sync_all() -> void:
 		if is_instance_valid(rec.root):
 			rec.root.queue_free()
 		_nodes.erase(sid)
-	# Spawn or update existing structures
+	# Spawn or update existing structures (strictly isolated by active layer!)
+	var cur_layer := active_layer()
 	for sid in structs:
 		var s: Dictionary = structs[sid]
 		if not _nodes.has(sid):
 			_nodes[sid] = _spawn_structure_node(s)
 		var rec: Dictionary = _nodes[sid]
-		rec.root.visible = show
-		rec.root.process_mode = Node.PROCESS_MODE_INHERIT if show else Node.PROCESS_MODE_DISABLED
+		var same_layer := String(s.get("layer_id", "surface")) == cur_layer
+		var vis := show and same_layer
+		rec.root.visible = vis
+		rec.root.process_mode = Node.PROCESS_MODE_INHERIT if vis else Node.PROCESS_MODE_DISABLED
 		rec.root.global_position = s.position
-		_update_structure_visual(s, rec)
+		if vis:
+			_update_structure_visual(s, rec)
 
 
 func _spawn_structure_node(s: Dictionary) -> Dictionary:
@@ -532,6 +566,62 @@ func _update_structure_visual(s: Dictionary, rec: Dictionary) -> void:
 				col = Color(0.74, 0.82, 0.92)
 				lenergy = 0.22
 
+		"portable_light_beacon":
+			pose = "portable_light_beacon"
+			text = "LIGHT BEACON · ILLUMINATING"
+			col = Color(1.0, 0.88, 0.48)
+			lcol = Color(1.0, 0.86, 0.48)
+			lenergy = 2.3 + 0.18 * sin(_t * 3.5)
+			(rec.light as OmniLight3D).omni_range = 13.0
+		"underground_shelter":
+			var sbox: Inventory = s.storage
+			pose = "underground_shelter"
+			text = "SHELTER · SAFE ZONE (%d/%d slots)" % [sbox.stacks.size(), sbox.slots]
+			col = Color(0.45, 0.98, 0.84)
+			lcol = Color(0.42, 0.96, 0.84)
+			lenergy = 1.45
+			(rec.light as OmniLight3D).omni_range = 10.5
+		"air_purifier":
+			var ap_pwr: bool = s.get("powered", false) == true
+			pose = "air_purifier"
+			text = "AIR PURIFIER · %s" % ("BOOSTED 15m" if ap_pwr else "ACTIVE 10m")
+			col = Color(0.42, 0.98, 1.0)
+			lcol = Color(0.36, 0.96, 1.0)
+			lenergy = 1.35 if ap_pwr else 0.85
+			(rec.light as OmniLight3D).omni_range = 9.0
+		"reinforced_support":
+			pose = "reinforced_support"
+			text = "REINFORCED SUPPORT · STABLE"
+			col = Color(0.84, 0.88, 0.96)
+			lcol = Color(0.68, 0.82, 0.96)
+			lenergy = 0.45
+		"mining_elevator":
+			pose = "mining_elevator"
+			var dest := selected_elevator_target()
+			var dlabel := String(host.state.ug.layer_def(dest).get("short", dest.to_upper())) if dest != "surface" else "SURFACE"
+			text = "MINING ELEVATOR -> %s" % dlabel
+			col = Color(0.50, 0.96, 1.0)
+			lcol = Color(0.45, 0.92, 1.0)
+			lenergy = 1.6 + 0.25 * sin(_t * 4.0)
+			(rec.light as OmniLight3D).omni_range = 8.0
+		"emergency_supply_locker":
+			var ebox: Inventory = s.storage
+			pose = "emergency_supply_locker"
+			text = "SUPPLY LOCKER %d/%d (%d items)" % [ebox.stacks.size(), ebox.slots, ebox.total()]
+			col = Color(0.55, 0.98, 0.82)
+			lcol = Color(0.42, 0.96, 0.78)
+			lenergy = 0.75
+		"underground_power_relay":
+			var rpms := int(s.power_ms)
+			var op_r: OutpostState = host.state.outpost
+			var rlinked: int = op_r.connected_machines(String(s.id)).size()
+			pose = "underground_power_relay"
+			text = "POWER RELAY %ds · %d linked" % [int(ceil(float(rpms) / 1000.0)), rlinked] if rpms > 0 else "POWER RELAY EMPTY · %d linked" % rlinked
+			col = Color(1.0, 0.80, 0.34) if rpms > 0 else Color(0.74, 0.80, 0.90)
+			lcol = Color(1.0, 0.72, 0.26)
+			lenergy = (1.15 + 0.22 * sin(_t * 5.0)) if rpms > 0 else 0.18
+			(rec.light as OmniLight3D).omni_range = 9.0
+
 	if rec.pose != pose:
 		rec.pose = pose
 		(rec.spr as Sprite3D).texture = _tex(pose + ".png")
@@ -596,6 +686,27 @@ func prompt_for(it: Interactable) -> String:
 			if ou > 0:
 				return "%s (%s · Out %d · Q %d) · [E] Collect  [C] Load (%s)  [U] Dismantle" % [mname, String(rec_p.get("label", "")), ou, ib, "+".join(in_parts)]
 			return "%s (%s · Q %d) · [E/C] Load (%s)  [Tab] Recipe  [U] Dismantle" % [mname, String(rec_p.get("label", "")), ib, "+".join(in_parts)]
+		"portable_light_beacon":
+			return "Portable Light Beacon (Safe Illumination 13m) · [U] Dismantle"
+		"underground_shelter":
+			var sbox2: Inventory = s.storage
+			return "Underground Shelter (%d/%d slots) · [E] Rest (+HP/+O2) & Deposit  [C] Withdraw  [U] Dismantle" % [sbox2.stacks.size(), sbox2.slots]
+		"air_purifier":
+			return "Air Purifier (Neutralizes Toxic Gas & Heat · %s) · [U] Dismantle" % ("Boosted" if s.get("powered", false) else "Active")
+		"reinforced_support":
+			return "Reinforced Support Pillar · [U] Dismantle"
+		"mining_elevator":
+			var dest := selected_elevator_target()
+			var dname := String(host.state.ug.layer_def(dest).get("name", "Surface")) if dest != "surface" else "Verdant Moon Surface"
+			return "Mining Elevator · [E] Travel to %s  [Tab] Next Layer  [U] Dismantle" % dname
+		"emergency_supply_locker":
+			var ebox2: Inventory = s.storage
+			return "Emergency Supply Locker (%d/%d slots, %d items) · [E] Deposit  [C] Withdraw  [U] Dismantle" % [ebox2.stacks.size(), ebox2.slots, ebox2.total()]
+		"underground_power_relay":
+			var rsec := int(ceil(float(s.power_ms) / 1000.0))
+			var op_rl: OutpostState = host.state.outpost
+			var rcnt: int = op_rl.connected_machines(sid).size()
+			return "Underground Power Relay (%ds · %d linked) · [E] Insert cell (+60s)  [U] Dismantle" % [rsec, rcnt]
 	return ""
 
 
@@ -681,6 +792,43 @@ func interact(it: Interactable) -> bool:
 					host._autosave("outpost_load")
 				else:
 					host.hud.show_toast(String(ld_r.reason), 2.4)
+		"underground_shelter":
+			host.state.hp = host.state.max_hp
+			host.player.hp = host.player.max_hp
+			host.player.health_changed.emit(host.player.hp, host.player.max_hp)
+			host.state.ug.ug_oxygen = 100.0
+			host.state.ug.gas_exposure = 0.0
+			host.state.ug.heat_exposure = 0.0
+			var rs: Dictionary = op.deposit_to_storage(sid, host.state.bag)
+			SfxSynthScript.play_tone(self, &"lumen_chime")
+			var msg := "Rested at Underground Shelter (HP/O2 100%%)"
+			if rs.moved > 0:
+				msg += " · Stored %d item(s)" % int(rs.moved)
+			host.hud.show_toast(msg, 2.5)
+			host._autosave("ug_shelter_rest")
+		"emergency_supply_locker":
+			var re: Dictionary = op.deposit_to_storage(sid, host.state.bag)
+			if re.moved > 0:
+				SfxSynthScript.play_tone(self, &"deposit")
+				host.hud.show_toast("Stored %d item(s) in Supply Locker (%d/%d slots)" % [re.moved, re.slots_used, re.slots_max], 2.2)
+				host._autosave("ug_locker_deposit")
+			else:
+				host.hud.show_toast("Nothing moved (bag empty or Supply Locker full)", 2.0)
+		"underground_power_relay":
+			var rp: Dictionary = op.insert_battery(sid, host.state.bag, host.state.locker)
+			if rp.ok:
+				SfxSynthScript.play_tone(self, &"lumen_chime")
+				host.hud.show_toast("Underground Power Relay charged: %ds" % int(rp.power_ms / 1000), 2.2)
+				host._autosave("ug_power_relay")
+			else:
+				host.hud.show_toast(String(rp.reason), 2.2)
+		"mining_elevator":
+			var dest := selected_elevator_target()
+			if host.ug_ctl:
+				host.ug_ctl.travel_to_layer(dest)
+			return true
+		"portable_light_beacon", "air_purifier", "reinforced_support":
+			host.hud.show_toast("%s operating normally" % String(op.module_def(String(s.module_id)).get("name", s.module_id)), 1.8)
 	sync_all()
 	return true
 
@@ -694,7 +842,7 @@ func secondary_action(it: Interactable) -> bool:
 		return false
 	var s: Dictionary = op.structures[sid]
 	match String(s.module_id):
-		"field_storage":
+		"field_storage", "underground_shelter", "emergency_supply_locker":
 			var r: Dictionary = op.withdraw_from_storage(sid, host.state.bag)
 			if r.moved > 0:
 				SfxSynthScript.play_tone(self, &"deposit")
@@ -728,12 +876,41 @@ func secondary_action(it: Interactable) -> bool:
 	return false
 
 
+func elevator_targets() -> Array[String]:
+	var out: Array[String] = []
+	var cur := active_layer()
+	if cur != "surface":
+		out.append("surface")
+	if host != null and host.state != null and host.state.ug != null:
+		for lid: String in CaveGenerator.LAYER_IDS:
+			if lid != cur and host.state.ug.is_discovered(lid):
+				out.append(lid)
+	if out.is_empty():
+		out.append("surface")
+	return out
+
+
+func selected_elevator_target() -> String:
+	var targets := elevator_targets()
+	return targets[elevator_dest_idx % targets.size()]
+
+
 func cycle_machine_target(it: Interactable) -> bool:
 	if it == null or not it.kind.begins_with("outpost_"):
 		return false
 	var sid := it.target_id
 	var op: OutpostState = host.state.outpost
-	if not op.structures.has(sid) or not OutpostState.is_processor(String(op.structures[sid].module_id)):
+	if not op.structures.has(sid):
+		return false
+	if String(op.structures[sid].module_id) == "mining_elevator":
+		var targets := elevator_targets()
+		elevator_dest_idx = (elevator_dest_idx + 1) % targets.size()
+		var dest := targets[elevator_dest_idx]
+		var dname := String(host.state.ug.layer_def(dest).get("name", "Surface")) if dest != "surface" else "Verdant Moon Surface"
+		host.hud.show_toast("Mining Elevator destination: %s" % dname, 2.0)
+		sync_all()
+		return true
+	if not OutpostState.is_processor(String(op.structures[sid].module_id)):
 		return false
 	var r: Dictionary = op.cycle_machine_recipe(sid)
 	if r.ok:

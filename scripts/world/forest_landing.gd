@@ -69,6 +69,7 @@ var guardian_ctl: GuardianController
 var outpost_ctl: OutpostController
 var frontier_ctl: FrontierController
 var cave_ctl: CaveController
+var ug_ctl: UndergroundController
 var harvest_ctl: HarvestController
 var phase4j_ui: Phase4JUI
 var build_sha := "local"
@@ -187,6 +188,10 @@ func _ready() -> void:
 	cave_ctl.name = "CaveCtl"
 	add_child(cave_ctl)
 	cave_ctl.setup(self)
+	ug_ctl = UndergroundController.new()
+	ug_ctl.name = "UndergroundCtl"
+	add_child(ug_ctl)
+	ug_ctl.setup(self)
 	harvest_ctl = HarvestController.new()
 	harvest_ctl.name = "HarvestCtl"
 	add_child(harvest_ctl)
@@ -198,8 +203,8 @@ func _ready() -> void:
 	player.frontier_water_check = func(wp: Vector3) -> bool:
 		if state.planet_id != Phase2BState.HOME:
 			return false
-		if state.cave.in_cave:
-			return state.cave.water_at(wp)
+		if state.ug.is_underground() or state.cave.in_cave:
+			return ug_ctl.water_at(wp) if ug_ctl else state.cave.water_at(wp)
 		return state.frontier.water_at(wp)
 	_load_build_info()
 	if load_save_on_start and saver.has_save():
@@ -278,9 +283,14 @@ func load_game(at_boot := false) -> SaveService.Status:
 	if load_status == SaveService.Status.OK:
 		# The checkpoint is checked against the zone of the saved planet.
 		phase2b.set_zone(fresh.planet_id)
-		if cave_ctl and fresh.planet_id == Phase2BState.HOME and fresh.cave.in_cave:
+		var fresh_ug := fresh.cave.in_cave or fresh.ug.is_underground()
+		if fresh.planet_id == Phase2BState.HOME and fresh_ug:
 			state.cave = fresh.cave
-			cave_ctl.apply_world()
+			state.ug = fresh.ug
+			if cave_ctl:
+				cave_ctl.apply_world()
+			if ug_ctl:
+				ug_ctl.apply_world()
 		elif frontier_ctl and fresh.planet_id == Phase2BState.HOME and fresh.frontier.world_seed > 0:
 			if FrontierState.is_in_frontier(fresh.checkpoint_position):
 				var fc := FrontierState.world_to_chunk(fresh.checkpoint_position)
@@ -292,8 +302,8 @@ func load_game(at_boot := false) -> SaveService.Status:
 				if fresh.frontier.discovered.has(FrontierState.chunk_key(rfc.x, rfc.y)):
 					state.frontier = fresh.frontier
 					frontier_ctl.ensure_floor_for(fresh.rover.position)
-		var recovered := not _supported_checkpoint(fresh.checkpoint_position, fresh.cave.in_cave) \
-			or (fresh.planet_id == Phase2BState.HOME and not fresh.cave.in_cave and forest_route.unsafe_checkpoint(fresh.checkpoint_position))
+		var recovered := not _supported_checkpoint(fresh.checkpoint_position, fresh_ug, fresh.ug) \
+			or (fresh.planet_id == Phase2BState.HOME and not fresh_ug and forest_route.unsafe_checkpoint(fresh.checkpoint_position))
 		var route_safe = forest_route.safe_point_for(fresh.checkpoint_position) if recovered and fresh.planet_id == Phase2BState.HOME else null
 		if route_safe == null and recovered and fresh.planet_id == Phase2BState.HOME:
 			# On the survey ramp (streamed) or off the ridge: nearest survey safe point.
@@ -308,6 +318,7 @@ func load_game(at_boot := false) -> SaveService.Status:
 			fresh.checkpoint_position = spawn.global_position
 			fresh.location = "ship"
 			fresh.cave.exit()
+			fresh.ug.exit_to_surface()
 		_conflict_action = ""
 		state = fresh
 		save_locked = false
@@ -357,11 +368,17 @@ func stream_distance(area: Rect2) -> float:
 	return d
 
 
-func _supported_checkpoint(point: Vector3, underground := false) -> bool:
+func _supported_checkpoint(point: Vector3, underground := false, ug_ref: UndergroundState = null) -> bool:
 	# ZERO is the original SaveV1 start-of-game sentinel.
 	if point == Vector3.ZERO:
 		return true
-	# Layer-separated raycast around point.y so underground caves (y=-40) never mix with surface (y=0)!
+	if underground:
+		var ug_s: UndergroundState = ug_ref if ug_ref != null else state.ug
+		if ug_s != null and ug_s.is_underground():
+			var spec := ug_s.current_spec()
+			if not spec.is_empty() and absf(point.y - float(spec.layer_y)) <= 0.45 and CaveGenerator.point_in_walkable(spec, Vector2(point.x, point.z)):
+				return true
+	# Layer-separated raycast around point.y so underground caves (y=-40..-200) never mix with surface (y=0)!
 	var ray_from := Vector3(point.x, point.y + 4.0, point.z) if underground else Vector3(point.x, 6.0, point.z)
 	var ray_to := Vector3(point.x, point.y - 1.5, point.z) if underground else Vector3(point.x, -1.0, point.z)
 	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to,
@@ -370,7 +387,7 @@ func _supported_checkpoint(point: Vector3, underground := false) -> bool:
 	if hit.is_empty():
 		return false
 	if underground:
-		return cave_ctl != null and cave_ctl.is_supported_floor(hit.collider) and absf(hit.position.y - point.y) <= 0.20
+		return cave_ctl != null and cave_ctl.is_supported_floor(hit.collider) and absf(hit.position.y - point.y) <= 0.25
 	var ok_col: bool = hit.collider in [$Level/Ground, $Level/Ship/Deck, $Level/Ship/Ramp, $Level/ForestRoute/Cliff,
 		$Level/ForestRoute/Survey/Ridge, $Level/ForestRoute/Quarry/Floor] \
 		or (frontier_ctl != null and frontier_ctl.is_supported_floor(hit.collider))
@@ -413,6 +430,8 @@ func _apply_world() -> void:
 		frontier_ctl.apply_world()
 	if cave_ctl:
 		cave_ctl.apply_world()
+	if ug_ctl:
+		ug_ctl.apply_world()
 	if harvest_ctl:
 		harvest_ctl.apply_world()
 	if phase4j_ui:
@@ -475,9 +494,11 @@ func _physics_process(delta: float) -> void:
 	rover_ctl.tick(delta)
 	drone_ctl.tick(delta)
 	var ppos := player.global_position
-	var underground := state.planet_id == Phase2BState.HOME and state.cave.in_cave
+	var underground := state.planet_id == Phase2BState.HOME and (state.cave.in_cave or state.ug.is_underground())
 	if not underground:
 		_tick_underwater(ppos)
+	elif player.diving and (state.ug.current_layer != "underground_l3" or not ug_ctl.water_at(ppos)):
+		player.diving = false
 	var trip_was_active: bool = state.trip.active
 	state.set_location("ship" if (not underground and interior.on_ship(ppos)) else "planet")
 	if not trip_was_active and state.trip.active:
@@ -504,6 +525,8 @@ func _physics_process(delta: float) -> void:
 		frontier_ctl.tick(delta)
 	if cave_ctl:
 		cave_ctl.tick(delta)
+	if ug_ctl:
+		ug_ctl.tick(delta)
 	if harvest_ctl:
 		harvest_ctl.tick(delta)
 	if outpost_ctl:
@@ -537,7 +560,12 @@ func _process(_delta: float) -> void:
 		player.global_position.x, player.global_position.y, player.global_position.z,
 		state.location, Engine.get_frames_per_second(), build_short_sha])
 	if hud.has_method("refresh_boss"):
-		hud.refresh_boss(guardian_ctl.active_boss if guardian_ctl else null)
+		var active_b: Variant = null
+		if state.ug.is_underground() and ug_ctl and ug_ctl.aethron and is_instance_valid(ug_ctl.aethron) and ug_ctl.aethron.boss_state != GuardianBoss.BossState.DORMANT and ug_ctl.aethron.boss_state != GuardianBoss.BossState.DEFEATED:
+			active_b = ug_ctl.aethron
+		elif guardian_ctl:
+			active_b = guardian_ctl.active_boss
+		hud.refresh_boss(active_b)
 	if hud.minimap:
 		var ember_p: Variant = phase2a.ember.global_position if (phase2a and phase2a.ember and phase2a.ember.visible) else null
 		var rover_p: Variant = rover_ctl.body.global_position if (rover_ctl and rover_ctl.body) else null
@@ -547,10 +575,18 @@ func _process(_delta: float) -> void:
 		hud.minimap.update_radar(player.global_position, player.aim_dir,
 			pet.global_position if pet.visible else null, ember_p, rover_p, drone_p, beacon_p, pod_p,
 			state.planet_id == Phase2BState.HOME)
-		var op_pos: Array[Vector3] = []
-		for sid in state.outpost.structures:
-			op_pos.append(state.outpost.structures[sid].position)
-		hud.minimap.update_frontier(op_pos, state.frontier.discovered.keys())
+		if state.ug.is_underground():
+			var ug_ops: Array[Vector3] = []
+			for s_ug in state.outpost.structures_on_layer(state.ug.current_layer):
+				ug_ops.append(s_ug.position as Vector3)
+			var ldef_m := state.ug.layer_def()
+			hud.minimap.update_underground("Cave " + String(ldef_m.get("short", "L-1")), int(ldef_m.get("depth_m", 40)),
+				state.ug.current_spec(), state.ug.explored_rooms, state.ug.destroyed_walls, ug_ops)
+		else:
+			var op_pos: Array[Vector3] = []
+			for s_sf in state.outpost.structures_on_layer("surface"):
+				op_pos.append(s_sf.position as Vector3)
+			hud.minimap.update_frontier(op_pos, state.frontier.discovered.keys())
 
 
 func _objective_text() -> String:
@@ -742,6 +778,8 @@ func _on_player_downed() -> void:
 		_end_mining()
 	if harvest_ctl:
 		harvest_ctl.cancel_harvest(false)
+	if ug_ctl:
+		ug_ctl.cancel_excavate(false)
 	if phase4j_ui:
 		phase4j_ui.close()
 	dying = true
@@ -901,6 +939,14 @@ func _handle_input() -> void:
 		craft_at_station()
 	if _pressed(&"dive"):
 		toggle_dive()
+	if _pressed(&"use_o2_canister"):
+		var o2r: Dictionary = state.ug.use_o2_canister(state.bag)
+		if o2r.ok:
+			SfxSynthScript.play_tone(self, &"lumen_chime")
+			hud.show_toast("Emergency Oxygen Canister used! Underground O2 100%%", 2.4)
+			_autosave("ug_o2_canister")
+		else:
+			hud.show_toast(String(o2r.reason), 2.0)
 	if _pressed(&"cycle_recipe") and interact_target and outpost_ctl:
 		if interact_target.kind == "locker":
 			outpost_ctl.cycle_locker_recipe()
@@ -952,7 +998,7 @@ func craft_at_station() -> void:
 
 
 func _on_mine_requested(ore: Interactable) -> void:
-	if not is_instance_valid(ore) or mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or dying or player.in_vehicle or player.remote_control or player.movement_locked or player.is_down or player.traverse not in ["walk", "dive"]:
+	if not is_instance_valid(ore) or mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or (ug_ctl and ug_ctl.is_excavating()) or dying or player.in_vehicle or player.remote_control or player.movement_locked or player.is_down or player.traverse not in ["walk", "dive"]:
 		return
 	if ore.can_use_from(player.global_position, player.aim_dir):
 		interact_target = ore
@@ -966,7 +1012,7 @@ func _update_interaction() -> void:
 	interact_target = null
 	# Swimming and climbing: no E targets (the ladder is used from either end).
 	# Driving: E means "get out".
-	if mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or player.movement_locked or not (player.traverse in ["walk", "dive"]) or player.in_vehicle or player.remote_control:
+	if mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or (ug_ctl and ug_ctl.is_excavating()) or player.movement_locked or not (player.traverse in ["walk", "dive"]) or player.in_vehicle or player.remote_control:
 		return
 	if player.click_orders and player.click_orders.has_locked_target() and player.click_orders.target is Interactable:
 		var ore := player.click_orders.target as Interactable
@@ -998,8 +1044,8 @@ func _prompt_text() -> String:
 		return rover_ctl.drive_prompt()
 	if drone_ctl.flying():
 		return drone_ctl.drive_prompt()
-	if mining != null or (harvest_ctl and harvest_ctl.is_harvesting()):
-		return "Harvesting..." if (harvest_ctl and harvest_ctl.is_harvesting()) else "Mining..."
+	if mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or (ug_ctl and ug_ctl.is_excavating()):
+		return "Excavating..." if (ug_ctl and ug_ctl.is_excavating()) else ("Harvesting..." if (harvest_ctl and harvest_ctl.is_harvesting()) else "Mining...")
 	if interact_target == null:
 		return ""
 	if interact_target.kind.begins_with("camp_"):
@@ -1038,6 +1084,10 @@ func _prompt_text() -> String:
 		var c_prompt := cave_ctl.prompt_for(interact_target)
 		if c_prompt != "":
 			return c_prompt
+	if ug_ctl:
+		var ug_prompt := ug_ctl.prompt_for(interact_target)
+		if ug_prompt != "":
+			return ug_prompt
 	if harvest_ctl:
 		var h_prompt := harvest_ctl.prompt_for(interact_target)
 		if h_prompt != "":
@@ -1134,6 +1184,8 @@ func interact() -> void:
 	if frontier_ctl and frontier_ctl.interact(it):
 		return
 	if cave_ctl and cave_ctl.interact(it):
+		return
+	if ug_ctl and ug_ctl.interact(it):
 		return
 	if harvest_ctl and harvest_ctl.interact(it):
 		return
@@ -1278,6 +1330,23 @@ func _tick_underwater(ppos: Vector3) -> void:
 func toggle_dive() -> bool:
 	if state.planet_id != Phase2BState.HOME or player.is_down or player.in_vehicle or drone_ctl.flying():
 		return false
+	# Subterranean Wetlands (L-3) local dive toggle
+	if state.ug.is_underground():
+		if state.ug.current_layer != "underground_l3":
+			hud.show_toast("Subterranean diving is available in L-3 Subterranean Wetlands water pools", 2.2)
+			return false
+		if not player.diving:
+			if not ug_ctl.water_at(player.global_position):
+				hud.show_toast("Wade into an L-3 Subterranean Wetlands water pool to dive [V]", 2.2)
+				return false
+			player.diving = true
+			SfxSynthScript.play_tone(self, &"pod_open")
+			hud.show_toast("Submerged in L-3 Subterranean Wetlands · Press [V] to surface · Find O2 vents!", 2.8)
+			return true
+		else:
+			player.diving = false
+			hud.show_toast("Surfaced in L-3 Subterranean Wetlands", 2.0)
+			return true
 	if not state.uw.diving:
 		var p2 := Vector2(player.global_position.x, player.global_position.z)
 		if not Rect2(46.0, -27.5, 11.5, 8.5).has_point(p2):
@@ -1373,6 +1442,8 @@ func debug_state() -> Dictionary:
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
 		"cave": cave_ctl.debug() if cave_ctl else {},
+		"underground_4k": state.ug.to_dict(),
+		"ug_rt": ug_ctl.debug() if ug_ctl else {},
 		"resources_4j": state.res4j.to_dict(),
 		"harvest_rt": harvest_ctl.debug() if harvest_ctl else {},
 		"phase4j_ui": phase4j_ui.debug() if phase4j_ui else {},

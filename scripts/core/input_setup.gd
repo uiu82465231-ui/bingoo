@@ -51,6 +51,9 @@ const KEY_ACTIONS := {
 	"toggle_inventory": [KEY_I],
 	"toggle_crafting": [KEY_O],
 	"toggle_codex": [KEY_J],
+	# Phase 4K
+	"toggle_map": [KEY_M],
+	"use_o2_canister": [KEY_N],
 }
 
 const MOUSE_ACTIONS := {

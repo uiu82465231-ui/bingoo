@@ -36,12 +36,13 @@ const CRAFT_CATS := [
 const SORT_MODES := ["name", "rarity", "count"]
 
 var host          # ForestLanding
-var active_tab := ""   # "" (closed) | "inventory" | "crafting" | "codex"
+var active_tab := ""   # "" (closed) | "inventory" | "crafting" | "codex" | "ug_map"
 var inv_filter := "all"
 var inv_sort_idx := 0
 var inv_selected_id := ""
 var craft_cat := "tools"
 var codex_selected_id := "alien_wood"
+var map_selected_layer := "underground_l1"
 
 var _backdrop: ColorRect
 var _frame: PanelContainer
@@ -114,6 +115,12 @@ func select_codex_item(item_id: String) -> void:
 		refresh()
 
 
+func select_map_layer(lid: String) -> void:
+	map_selected_layer = lid
+	if is_open() and active_tab == "ug_map":
+		refresh()
+
+
 func handle_input(pressed: Callable) -> bool:
 	if pressed.call(&"toggle_inventory"):
 		open_panel("inventory")
@@ -123,6 +130,11 @@ func handle_input(pressed: Callable) -> bool:
 		return true
 	if pressed.call(&"toggle_codex"):
 		open_panel("codex")
+		return true
+	if pressed.call(&"toggle_map"):
+		if host and host.state and host.state.ug and host.state.ug.is_underground():
+			map_selected_layer = host.state.ug.current_layer
+		open_panel("ug_map")
 		return true
 	if is_open():
 		if pressed.call(&"star_map_close"):
@@ -193,6 +205,7 @@ func _build_shell() -> void:
 		{"id": "inventory", "label": "[I] Inventory"},
 		{"id": "crafting",  "label": "[O] Crafting Workbench"},
 		{"id": "codex",     "label": "[J] Resource Codex"},
+		{"id": "ug_map",    "label": "[M] Underground Map"},
 	]:
 		var btn := _styled_button(String(tinfo.label), Color(0.10, 0.17, 0.28), Color(0.38, 0.90, 0.98))
 		btn.pressed.connect(func() -> void: open_panel(String(tinfo.id)))
@@ -289,6 +302,8 @@ func refresh() -> void:
 			_render_crafting()
 		"codex":
 			_render_codex()
+		"ug_map":
+			_render_underground_map()
 
 
 # --- 1. Inventory Panel ([I]) ----------------------------------------------
@@ -596,8 +611,10 @@ func _render_crafting() -> void:
 
 
 func _render_construction_catalog(list: VBoxContainer, st: GameState1B) -> void:
-	for idx in range(OutpostState.MODULE_ORDER.size()):
-		var mid: String = OutpostState.MODULE_ORDER[idx]
+	var ug_mode: bool = st.ug != null and st.ug.is_underground()
+	var order: Array = OutpostState.UG_MODULE_ORDER if ug_mode else OutpostState.MODULE_ORDER
+	for idx in range(order.size()):
+		var mid: String = String(order[idx])
 		var mdef := st.outpost.module_def(mid)
 		var mb := st.outpost.material_breakdown(mid, st.bag, st.locker)
 		var card := PanelContainer.new()
@@ -640,6 +657,8 @@ func _is_unique_crafted(st: GameState1B, rid: String, out_id: String) -> bool:
 	if rid == "craft_cargo_expansion" and st.outpost.cargo_level >= 1:
 		return true
 	if UnderwaterState.GEAR_IDS.has(out_id) and st.uw.has_gear(out_id):
+		return true
+	if UndergroundState.GEAR_IDS.has(out_id) and out_id != "emergency_oxygen_canister" and st.ug.has_gear(out_id):
 		return true
 	if rid == "craft_weapon_t2" and st.guardians.weapon_tier >= 2:
 		return true
@@ -803,10 +822,195 @@ func _render_codex() -> void:
 		var mcost := st.outpost.module_cost(mid)
 		if mcost.has(codex_selected_id):
 			uses.append("Build " + String(st.outpost.module_def(mid).get("name", mid)))
+	for mid: String in OutpostState.UG_MODULE_ORDER:
+		var mcost := st.outpost.module_cost(mid)
+		if mcost.has(codex_selected_id):
+			uses.append("Build " + String(st.outpost.module_def(mid).get("name", mid)))
 	if not uses.is_empty():
 		var ulbl := _mk_label("Used In: " + ", ".join(uses), 12, Color(0.68, 0.90, 1.0))
 		ulbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dv.add_child(ulbl)
+
+
+# --- 4. Multilayer Underground Map Modal ([M]) -----------------------------
+
+class _UGMapCanvas extends Control:
+	var spec: Dictionary = {}
+	var explored: Dictionary = {}
+	var broken_walls: Dictionary = {}
+	var outposts: Array[Dictionary] = []
+	var player_on_layer := false
+	var player_xz := Vector2.ZERO
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.032, 0.068, 0.98), true)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.32, 0.72, 0.88, 0.55), false, 1.5)
+		if spec.is_empty():
+			return
+		var min_x := INF
+		var max_x := -INF
+		var min_z := INF
+		var max_z := -INF
+		for wr: Rect2 in spec.get("walkable_rects", []):
+			min_x = minf(min_x, wr.position.x)
+			max_x = maxf(max_x, wr.end.x)
+			min_z = minf(min_z, wr.position.y)
+			max_z = maxf(max_z, wr.end.y)
+		if not is_finite(min_x):
+			return
+		var pad := 22.0
+		var span_x := maxf(10.0, max_x - min_x)
+		var span_z := maxf(10.0, max_z - min_z)
+		var sc := minf((size.x - pad * 2.0) / span_x, (size.y - pad * 2.0) / span_z)
+		var ox := (size.x - span_x * sc) * 0.5 - min_x * sc
+		var oz := (size.y - span_z * sc) * 0.5 - min_z * sc
+		var to_p := func(wx: float, wz: float) -> Vector2:
+			return Vector2(ox + wx * sc, oz + wz * sc)
+		var to_r := func(r: Rect2) -> Rect2:
+			return Rect2(ox + r.position.x * sc, oz + r.position.y * sc, r.size.x * sc, r.size.y * sc)
+
+		# Corridors (dim unless adjacent rooms explored)
+		for cr: Rect2 in spec.get("corridors", []):
+			draw_rect(to_r.call(cr), Color(0.14, 0.16, 0.28, 0.72), true)
+		# Rooms with Fog of War
+		var font := ThemeDB.fallback_font
+		var lid_k := String(spec.get("layer_id", ""))
+		for rm: Dictionary in spec.get("rooms", []):
+			var r_px: Rect2 = to_r.call(rm.rect as Rect2)
+			var is_exp := explored.has("%s:%s" % [lid_k, String(rm.id)])
+			if not is_exp:
+				draw_rect(r_px, Color(0.06, 0.07, 0.12, 0.92), true)
+				draw_rect(r_px, Color(0.22, 0.26, 0.38, 0.45), false, 1.0)
+				if font:
+					draw_string(font, r_px.get_center() - Vector2(10, -4), "???", HORIZONTAL_ALIGNMENT_LEFT, 40.0, 10, Color(0.45, 0.50, 0.62))
+				continue
+			var rcol := Color(0.16, 0.36, 0.32, 0.88) if bool(rm.get("safe_zone", false)) else Color(0.18, 0.16, 0.34, 0.88)
+			if String(rm.get("kind", "")) == "boss":
+				rcol = Color(0.38, 0.14, 0.28, 0.90)
+			draw_rect(r_px, rcol, true)
+			draw_rect(r_px, Color(0.45, 0.92, 0.98, 0.65), false, 1.2)
+			if font:
+				draw_string(font, r_px.position + Vector2(4.0, 13.0), String(rm.name), HORIZONTAL_ALIGNMENT_LEFT, maxf(24.0, r_px.size.x - 6.0), 10, Color(0.88, 0.96, 1.0))
+		# Water pools
+		for wr in spec.get("water_rects", []):
+			draw_rect(to_r.call(wr as Rect2), Color(0.16, 0.56, 0.84, 0.85), true)
+		# Destructible walls (amber = sealed, faint mint = broken)
+		for w: Dictionary in spec.get("destructible_walls", []):
+			var wpos: Vector3 = w.pos
+			var p2: Vector2 = to_p.call(wpos.x, wpos.z)
+			var broken := broken_walls.has(String(w.id))
+			draw_rect(Rect2(p2 - Vector2(5.0, 3.0), Vector2(10.0, 6.0)), Color(0.38, 0.92, 0.72, 0.45) if broken else Color(1.0, 0.72, 0.24, 0.95), true)
+		# Shafts (Exit = mint, Next Layer = violet, Shortcut = cyan)
+		if spec.get("exit_pos") is Vector3:
+			var ep3: Vector3 = spec.exit_pos
+			var e2: Vector2 = to_p.call(ep3.x, ep3.z)
+			draw_circle(e2, 5.5, Color(0.42, 0.98, 0.82))
+			if font:
+				draw_string(font, e2 + Vector2(7, 4), "UP", HORIZONTAL_ALIGNMENT_LEFT, 32.0, 10, Color(0.48, 1.0, 0.86))
+		if spec.get("next_layer_pos") is Vector3:
+			var np3: Vector3 = spec.next_layer_pos
+			var n2: Vector2 = to_p.call(np3.x, np3.z)
+			draw_circle(n2, 5.5, Color(0.82, 0.48, 1.0))
+			if font:
+				draw_string(font, n2 + Vector2(7, 4), "DOWN", HORIZONTAL_ALIGNMENT_LEFT, 48.0, 10, Color(0.88, 0.62, 1.0))
+		if spec.get("shortcut_up_pos") is Vector3:
+			var sp3: Vector3 = spec.shortcut_up_pos
+			var s2: Vector2 = to_p.call(sp3.x, sp3.z)
+			draw_arc(s2, 6.5, 0.0, TAU, 16, Color(0.36, 0.96, 1.0), 2.0)
+			if font:
+				draw_string(font, s2 + Vector2(8, 4), "SHORTCUT", HORIZONTAL_ALIGNMENT_LEFT, 68.0, 10, Color(0.45, 0.96, 1.0))
+		# Outpost / Elevator markers
+		for s in outposts:
+			var sp: Vector3 = s.position
+			var op2: Vector2 = to_p.call(sp.x, sp.z)
+			var is_el := String(s.module_id) == "mining_elevator"
+			draw_rect(Rect2(op2 - Vector2(4.5, 4.5), Vector2(9.0, 9.0)), Color(0.42, 0.96, 1.0) if is_el else Color(0.48, 0.98, 0.78), false, 2.0)
+		# Player marker
+		if player_on_layer:
+			var pp: Vector2 = to_p.call(player_xz.x, player_xz.y)
+			draw_circle(pp, 5.0, Color(1.0, 1.0, 1.0))
+			draw_arc(pp, 8.0, 0.0, TAU, 16, Color(0.36, 0.96, 1.0), 2.0)
+
+
+func _render_underground_map() -> void:
+	var st: GameState1B = host.state
+	var ug: UndergroundState = st.ug
+	var disc_cnt := 0
+	for lid_c: String in CaveGenerator.LAYER_IDS:
+		if ug.is_discovered(lid_c):
+			disc_cnt += 1
+	_header_sub.text = "Depth Map · %d / %d Layers Discovered · Seed %d" % [disc_cnt, CaveGenerator.LAYER_IDS.size(), ug.world_seed]
+
+	# Layer selector bar
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 6)
+	_body_host.add_child(bar)
+	for lid: String in CaveGenerator.LAYER_IDS:
+		var ldef := ug.layer_def(lid)
+		var disc := ug.is_discovered(lid)
+		var is_cur := ug.current_layer == lid
+		var is_sel := map_selected_layer == lid
+		var lbl := "%s (-%dm)%s" % [String(ldef.get("short", lid)), int(ldef.get("depth_m", 40)), " ★" if is_cur else ("" if disc else " 🔒")]
+		var btn := _styled_button(lbl,
+			Color(0.18, 0.34, 0.46) if is_sel else (Color(0.08, 0.13, 0.22) if disc else Color(0.05, 0.06, 0.10)),
+			Color(0.45, 0.98, 0.90) if is_sel else (Color(0.34, 0.62, 0.78) if disc else Color(0.20, 0.24, 0.32)), 12)
+		var cap_lid := lid
+		btn.pressed.connect(func() -> void: select_map_layer(cap_lid))
+		bar.add_child(btn)
+
+	var split := HBoxContainer.new()
+	split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation", 12)
+	_body_host.add_child(split)
+
+	var spec := ug.spec_for(map_selected_layer)
+	var ldef := ug.layer_def(map_selected_layer)
+	var disc := ug.is_discovered(map_selected_layer)
+
+	var canvas := _UGMapCanvas.new()
+	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	canvas.size_flags_stretch_ratio = 1.8
+	canvas.custom_minimum_size = Vector2(360, 260)
+	if disc:
+		canvas.spec = spec
+		canvas.explored = ug.explored_rooms
+		canvas.broken_walls = ug.destroyed_walls
+		canvas.outposts = st.outpost.structures_on_layer(map_selected_layer)
+		canvas.player_on_layer = ug.current_layer == map_selected_layer
+		if host and host.player:
+			canvas.player_xz = Vector2(host.player.global_position.x, host.player.global_position.z)
+	split.add_child(canvas)
+
+	# Right Layer Info & Progression Sidebar
+	var info_card := PanelContainer.new()
+	info_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	info_card.size_flags_stretch_ratio = 1.0
+	info_card.add_theme_stylebox_override("panel", _card_style(Color(0.045, 0.068, 0.125, 0.96), Color(0.38, 0.82, 0.95)))
+	split.add_child(info_card)
+
+	var iv := VBoxContainer.new()
+	iv.add_theme_constant_override("separation", 7)
+	info_card.add_child(iv)
+	iv.add_child(_mk_label("%s — %s" % [String(ldef.get("short", "")), String(ldef.get("name", map_selected_layer))], 15, Color(0.55, 0.98, 0.90)))
+	iv.add_child(_mk_label("Depth: -%dm  ·  Status: %s" % [int(ldef.get("depth_m", 40)), "DISCOVERED" if disc else "UNDISCOVERED"], 12, Color(0.84, 0.90, 0.98)))
+	var hz := String(ldef.get("hazard", "none"))
+	iv.add_child(_mk_label("Environment Hazard: %s" % hz.replace("_", " ").capitalize(), 12, Color(1.0, 0.78, 0.42) if hz != "none" else Color(0.55, 0.96, 0.80)))
+	var total_rooms: int = spec.get("rooms", []).size()
+	var exp_rooms := ug.explored_count_in_layer(map_selected_layer)
+	iv.add_child(_mk_label("Fog of War Explored: %d / %d Rooms" % [exp_rooms, total_rooms], 12, Color(0.75, 0.90, 1.0)))
+	iv.add_child(_mk_label("Outpost Structures Here: %d" % st.outpost.structures_on_layer(map_selected_layer).size(), 12, Color(0.55, 0.98, 0.84)))
+	iv.add_child(_mk_label("Elevator Shafts Linked: %d" % ug.unlocked_elevators.size(), 12, Color(0.45, 0.94, 1.0)))
+	iv.add_child(HSeparator.new())
+	iv.add_child(_mk_label("L-5 Forgotten Civilization:", 13, Color(0.86, 0.68, 1.0)))
+	iv.add_child(_mk_label("• Ancient Switches: %d / 2" % ug.ruins_switches.size(), 11, Color(0.82, 0.90, 0.98)))
+	iv.add_child(_mk_label("• Energy Conduit: %s" % ("REPAIRED" if ug.ruins_machine_repaired else "Damaged"), 11, Color(0.55, 0.98, 0.84) if ug.ruins_machine_repaired else Color(1.0, 0.76, 0.42)))
+	iv.add_child(_mk_label("• Aethron Sentinel: %s" % ("DEFEATED" if ug.aethron_defeated else "Active Guard"), 11, Color(0.45, 0.98, 0.82) if ug.aethron_defeated else Color(1.0, 0.48, 0.56)))
+	iv.add_child(_mk_label("• Ancient Tech Core: %s" % ("CLAIMED" if ug.aethron_core_claimed else "Unclaimed"), 11, Color(1.0, 0.88, 0.42)))
+	iv.add_child(HSeparator.new())
+	iv.add_child(_mk_label("Legend: Mint=Up · Violet=Down · Cyan=Shortcut · Amber=Wall", 11, Color(0.70, 0.80, 0.92)))
 
 
 func debug() -> Dictionary:
@@ -816,5 +1020,6 @@ func debug() -> Dictionary:
 		"inv_filter": inv_filter,
 		"craft_cat": craft_cat,
 		"codex_selected": codex_selected_id,
+		"map_layer": map_selected_layer,
 		"codex_discovered": host.state.res4j.discovered_count() if (host and host.state and host.state.res4j) else 0,
 	}

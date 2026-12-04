@@ -48,7 +48,11 @@ func on_home() -> bool:
 
 
 func in_cave() -> bool:
-	return on_home() and host.state.cave.in_cave
+	return on_home() and (host.state.cave.in_cave or host.state.ug.is_underground())
+
+
+func in_l1() -> bool:
+	return on_home() and (host.state.ug.current_layer == "underground_l1" or (host.state.cave.in_cave and host.state.ug.current_layer == "surface"))
 
 
 func _build_surface_mouth() -> void:
@@ -161,14 +165,18 @@ func _build_underground_cavern() -> void:
 	floor_body.add_child(fm)
 	cavern_root.add_child(floor_body)
 
-	# 2. Enclosed cavern basalt walls (N, S, W, E) + central stalagmite divider for exploration framing
+	# 2. Enclosed cavern basalt walls (N, S, W, E) with 3 Phase 4K corridor doorways
+	# (N: x in [-2..4] -> Descent Hall; E: z in [-6..-2] -> East Alcove; W: z in [-8..-4] -> West Secret)
 	var wall_mat := StandardMaterial3D.new()
 	wall_mat.albedo_color = Color(0.09, 0.085, 0.16)
 	wall_mat.roughness = 0.94
-	_add_cave_wall(cavern_root, "WallNorth", Vector3(center.x, y + 1.6, r.position.y - 0.5), Vector3(r.size.x + 2.0, 3.2, 1.2), wall_mat)
+	_add_cave_wall(cavern_root, "WallNorthLeft", Vector3(-6.5, y + 1.6, r.position.y - 0.5), Vector3(9.0, 3.2, 1.2), wall_mat)
+	_add_cave_wall(cavern_root, "WallNorthRight", Vector3(9.5, y + 1.6, r.position.y - 0.5), Vector3(11.0, 3.2, 1.2), wall_mat)
 	_add_cave_wall(cavern_root, "WallSouth", Vector3(center.x, y + 1.6, r.end.y + 0.5), Vector3(r.size.x + 2.0, 3.2, 1.2), wall_mat)
-	_add_cave_wall(cavern_root, "WallWest", Vector3(r.position.x - 0.5, y + 1.6, center.y), Vector3(1.2, 3.2, r.size.y + 2.0), wall_mat)
-	_add_cave_wall(cavern_root, "WallEast", Vector3(r.end.x + 0.5, y + 1.6, center.y), Vector3(1.2, 3.2, r.size.y + 2.0), wall_mat)
+	_add_cave_wall(cavern_root, "WallWestNorth", Vector3(r.position.x - 0.5, y + 1.6, -11.5), Vector3(1.2, 3.2, 7.0), wall_mat)
+	_add_cave_wall(cavern_root, "WallWestSouth", Vector3(r.position.x - 0.5, y + 1.6, 1.5), Vector3(1.2, 3.2, 11.0), wall_mat)
+	_add_cave_wall(cavern_root, "WallEastNorth", Vector3(r.end.x + 0.5, y + 1.6, -10.5), Vector3(1.2, 3.2, 9.0), wall_mat)
+	_add_cave_wall(cavern_root, "WallEastSouth", Vector3(r.end.x + 0.5, y + 1.6, 2.5), Vector3(1.2, 3.2, 9.0), wall_mat)
 	_add_cave_wall(cavern_root, "CavernPillar", Vector3(0.8, y + 1.3, -5.0), Vector3(2.2, 2.6, 1.8), wall_mat)
 
 	# 3. Underground glowing curved mineral pool (matches CaveState.water_at!)
@@ -407,16 +415,18 @@ func _add_sprite(parent: Node3D, fname: String, gname: String, pos: Vector3, psi
 func apply_world() -> void:
 	var home := on_home()
 	var underground := in_cave()
+	var on_l1 := in_l1()
 	if host and host.player:
-		host.player.layer_base_y = CaveState.LAYER_Y if underground else 0.0
-	if underground:
+		host.player.layer_base_y = host.state.ug.layer_y() if underground else 0.0
+	if on_l1:
 		_ensure_cavern_built()
-	elif home and host != null and (host.state.frontier.world_seed > 0 or (host.player != null and host.player.global_position.x >= 26.0)):
+	elif home and not underground and host != null and (host.state.frontier.world_seed > 0 or (host.player != null and host.player.global_position.x >= 26.0)):
 		_ensure_mouth_built()
 	if mouth_root:
 		mouth_root.visible = home and not underground
 	if cavern_root:
-		cavern_root.visible = underground
+		cavern_root.visible = on_l1
+		cavern_root.process_mode = Node.PROCESS_MODE_INHERIT if on_l1 else Node.PROCESS_MODE_DISABLED
 	_sync_veins()
 	_sync_minimap_layer()
 
@@ -443,15 +453,17 @@ func tick(delta: float) -> void:
 	_elapsed += delta
 	var home := on_home()
 	var underground := in_cave()
-	if underground:
+	var on_l1 := in_l1()
+	if on_l1:
 		_ensure_cavern_built()
-	elif home and mouth_root == null and (host.state.frontier.world_seed > 0 or host.player.global_position.x >= 26.0):
+	elif home and not underground and mouth_root == null and (host.state.frontier.world_seed > 0 or host.player.global_position.x >= 26.0):
 		_ensure_mouth_built()
 	if mouth_root:
 		mouth_root.visible = home and not underground
 	if cavern_root:
-		cavern_root.visible = underground
-	if not underground:
+		cavern_root.visible = on_l1
+		cavern_root.process_mode = Node.PROCESS_MODE_INHERIT if on_l1 else Node.PROCESS_MODE_DISABLED
+	if not on_l1:
 		return
 	var p: Vector3 = host.player.global_position
 	var inner := CaveState.CHAMBER_RECT.grow(-1.6)
@@ -501,10 +513,18 @@ func enter_cave() -> bool:
 		host.hud.show_toast("Exit the Rover before entering the cavern", 2.4)
 		return false
 	host.state.frontier.ensure_seed()
+	host.state.ug.ensure_seed(host.state.frontier.world_seed)
 	host.state.cave.enter(CaveState.SURFACE_RETURN)
+	host.state.ug.enter_layer("underground_l1")
 	host.state.location = "planet"
 	host.player.clear_orders()
 	apply_world()
+	if host.ug_ctl:
+		host.ug_ctl.apply_world()
+	if host.harvest_ctl:
+		host.harvest_ctl.apply_world()
+	if host.outpost_ctl:
+		host.outpost_ctl.sync_all()
 	host.player.reset_to(CaveState.CAVE_SPAWN)
 	host.last_safe_position = CaveState.CAVE_SPAWN
 	host.camera_rig.snap_to_target()
@@ -518,11 +538,18 @@ func exit_cave() -> bool:
 	if not in_cave():
 		return false
 	var surface_pos: Vector3 = host.state.cave.exit()
+	host.state.ug.exit_to_surface()
 	host.state.location = "planet"
 	host.player.clear_orders()
 	if host.frontier_ctl:
 		host.frontier_ctl.ensure_floor_for(surface_pos)
 	apply_world()
+	if host.ug_ctl:
+		host.ug_ctl.apply_world()
+	if host.harvest_ctl:
+		host.harvest_ctl.apply_world()
+	if host.outpost_ctl:
+		host.outpost_ctl.sync_all()
 	host.player.reset_to(surface_pos)
 	host.last_safe_position = surface_pos
 	host.camera_rig.snap_to_target()
