@@ -88,6 +88,9 @@ jobs:
       - name: Run Explorer Field QA (WASD, RMB Target-Lock, Trees & Wildlife)
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_explorer_field.gd
 
+      - name: Run Phase 4J Resource Expansion, Harvesting, Crafting & Machines QA
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4j_qa.gd
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web
@@ -191,6 +194,20 @@ jobs:
           sleep 2
           if ! node tests/web/web_wave3_camera_rmb_boss.mjs "http://127.0.0.1:8785/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_wave3.log; then
             echo "::error::web_wave3_camera_rmb_boss failed: $(tail -n 12 /tmp/qa_wave3.log | tr '\n' ' ')"
+            exit 1
+          fi
+
+      - name: Web QA — Phase 4J Resources, Harvesting, UI & Codex
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          set -o pipefail
+          python3 -m http.server 8786 --bind 127.0.0.1 --directory build/web &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 2
+          if ! node tests/web/web_playthrough_4j.mjs "http://127.0.0.1:8786/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_4j.log; then
+            echo "::error::web_playthrough_4j failed: $(tail -n 12 /tmp/qa_4j.log | tr '\n' ' ')"
             exit 1
           fi
 

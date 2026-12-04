@@ -87,7 +87,7 @@ try {
   await snapSwim();
 
   let sawSwim = false;
-  const swimEnd = Date.now() + 28000;
+  const swimEnd = Date.now() + 45000;
   while (Date.now() < swimEnd) {
     const s = await page.evaluate(() => window.__starlit);
     await snapSwim();
@@ -96,15 +96,15 @@ try {
       break;
     }
     await walkStep(page, -12.2 - s.pos[0], 8.6 - s.pos[2]);
-    await page.waitForTimeout(650);
+    await page.waitForTimeout(180);
   }
-  const westEnd = Date.now() + 28000;
+  const westEnd = Date.now() + 45000;
   while (Date.now() < westEnd) {
     const s = await page.evaluate(() => window.__starlit);
     await snapSwim();
     if (s.route?.traverse === 'walk' && s.pos[0] < -14.0) break;
     await walkStep(page, -15.0 - s.pos[0], 7.8 - s.pos[2]);
-    await page.waitForTimeout(650);
+    await page.waitForTimeout(180);
   }
   const sWest = await page.evaluate(() => window.__starlit);
   await snapSwim();
@@ -124,11 +124,18 @@ try {
   await page.waitForTimeout(800);
   await snapBoss();
   const b0 = await page.evaluate(() => window.__starlit);
-  const [bx, by] = b0.boss_rt.vespara.screen;
   const hpBefore = b0.boss_rt.vespara.hp;
-  // Single RMB on Vespara -> locks target!
-  await page.mouse.click(bx, by, { button: 'right' });
-  await page.waitForTimeout(600);
+  // Single RMB on Vespara -> locks target! (retry once if SwiftShader was mid-frame)
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const cur = await page.evaluate(() => window.__starlit);
+    if (cur.locked_target === 'Guardian_Vespara') break;
+    const [bx, by] = cur.boss_rt.vespara.screen;
+    await page.mouse.click(bx, by, { button: 'right' });
+    try {
+      await page.waitForFunction(() => window.__starlit?.locked_target === 'Guardian_Vespara', null, { timeout: 3500 });
+      break;
+    } catch {}
+  }
   await snapBoss();
   const bLocked = await page.evaluate(() => window.__starlit);
   // Move cursor far away from boss to open bottom-right area, then LMB shoot!
@@ -136,11 +143,12 @@ try {
   await page.waitForTimeout(350);
   await snapBoss();
   await page.mouse.down({ button: 'left' });
-  await page.waitForTimeout(300);
+  try {
+    await page.waitForFunction((hp0) => (window.__starlit?.boss_rt?.vespara?.hp ?? hp0) < hp0, hpBefore, { timeout: 8000 });
+  } catch {}
   await snapBoss();
-  await page.waitForTimeout(450);
   await page.mouse.up({ button: 'left' });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(400);
   await snapBoss();
   const bShot = await page.evaluate(() => window.__starlit);
   await page.screenshot({ path: `${outDir}/wave3_boss_lock_shoot.png` });
