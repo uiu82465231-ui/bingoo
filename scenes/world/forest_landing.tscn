@@ -6945,7 +6945,7 @@ cast_shadow = 0
 mesh = SubResource("PlaneMesh_gheuq")
 
 [node name="GiantTreeEastTrail" type="Node3D" parent="Level/Decor" unique_id=662905201]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0, 5.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0, 2.0)
 script = ExtResource("6_6q4lu")
 pixel_size = 0.010713739108887085
 flip = true
@@ -6956,7 +6956,7 @@ glow_texture = ExtResource("54_411by")
 occlude_fade = true
 
 [node name="@MeshInstance3D@74" type="MeshInstance3D" parent="Level/Decor" unique_id=1028252476]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0.025, 5.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0.025, 2.0)
 material_override = SubResource("StandardMaterial3D_m4p3c")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_dot2w")

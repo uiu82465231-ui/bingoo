@@ -59,10 +59,10 @@ func _run() -> void:
 	var giant := scene.get_node_or_null("Level/Decor/GiantTreeEastTrail") as ForestProp
 	check(giant != null and giant.occlude_fade, "GiantTreeEastTrail exists with occlude_fade enabled")
 	if giant != null:
-		scene.player.global_position = Vector3(4.8, 0.0, 3.8)
+		scene.player.global_position = giant.global_position + Vector3(0, 0, -1.6)
 		await _step(24)
 		check(giant.current_occlude_alpha() < 0.55, "Tree fades behind trunk (alpha=%.2f)" % giant.current_occlude_alpha())
-		scene.player.global_position = Vector3(4.8, 0.0, 7.6)
+		scene.player.global_position = giant.global_position + Vector3(0, 0, 2.2)
 		await _step(24)
 		check(giant.current_occlude_alpha() > 0.90, "Tree restores when stepping clear (alpha=%.2f)" % giant.current_occlude_alpha())
 
@@ -98,8 +98,8 @@ func _run() -> void:
 		"Reload restored explorer in Crystal Highlands (%s)" % str(scene.player.global_position))
 
 	# 4. HUD Minimap & Needs integration
-	check(scene.hud.get_node_or_null("Root/MinimapPanel") != null, "MinimapPanel exists in HUD")
-	check(scene.hud.get_node_or_null("Root/StatusPanel") != null, "StatusPanel exists in HUD")
+	check(scene.hud.get_node_or_null("Root/RightStack/MinimapPanel") != null, "MinimapPanel exists in HUD")
+	check(scene.hud.get_node_or_null("Root/LeftStack/StatusPanel") != null, "StatusPanel exists in HUD")
 	check(not scene.forest_route.hud_line.visible, "Duplicate RouteLine hidden cleanly")
 	var dbg_before := scene.hud.is_debug_visible()
 	scene.hud.toggle_debug()

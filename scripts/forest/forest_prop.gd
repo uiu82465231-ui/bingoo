@@ -56,6 +56,27 @@ var _cached_player: Node3D
 func _ready() -> void:
 	_rebuild()
 	set_process(occlude_fade and not Engine.is_editor_hint())
+	if not Engine.is_editor_hint() and not (get_parent() is CollisionObject3D):
+		var fn := custom_texture.resource_path.get_file() if custom_texture else ""
+		var col_r := 0.0
+		var col_h := 1.8
+		if fn.begins_with("tree_") or asset_key.contains("tree"):
+			col_r = 0.32
+		elif fn.begins_with("crystal_spire_giant"):
+			col_r = 0.42
+			col_h = 2.1
+		if col_r > 0.0:
+			var trunk := StaticBody3D.new()
+			trunk.name = "SolidTrunk"
+			trunk.collision_layer = 1
+			var collider := CollisionShape3D.new()
+			var cylinder := CylinderShape3D.new()
+			cylinder.radius = col_r
+			cylinder.height = col_h
+			collider.shape = cylinder
+			collider.position.y = col_h * 0.5
+			trunk.add_child(collider)
+			add_child(trunk)
 
 
 func _process(delta: float) -> void:

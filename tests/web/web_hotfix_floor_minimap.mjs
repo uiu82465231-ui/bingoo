@@ -1,3 +1,4 @@
+import { walkStep } from './wasd_step.mjs';
 // Hotfix Web QA: reproduces the exact north-walk path from Frontier (0,0) across z=-3
 // using real WASD keyboard input on the exported Web release, verifies zero fall, verifies
 // sub-chunk Minimap scrolling with two screenshot frames inside (0,0) and at (19,0), and
@@ -71,15 +72,7 @@ try {
   check(s0.pos[0] > 38.0 && s0.pos[1] >= -0.2, 'loaded cleanly in Frontier (0,0) on solid floor', JSON.stringify(s0.pos));
 
   // Helper: real RMB click relative to Explorer in world XZ using active 3/4 camera projection
-  const rmbStep = async (dx, dz) => {
-    const s = await page.evaluate(() => window.__starlit);
-    const ppm = 720 / (s.camera?.ortho_size ?? 10.8);
-    const yaw = ((s.camera?.yaw_deg ?? -18) * Math.PI) / 180;
-    const pitch = (Math.abs(s.camera?.pitch_deg ?? -36) * Math.PI) / 180;
-    const sx = Math.max(80, Math.min(1200, s.screen[0] + (dx * Math.cos(yaw) - dz * Math.sin(yaw)) * ppm));
-    const sy = Math.max(80, Math.min(640, s.screen[1] + (dx * Math.sin(yaw) + dz * Math.cos(yaw)) * Math.sin(pitch) * ppm + 30));
-    await page.mouse.click(sx, sy, { button: 'right' });
-  };
+
 
   // Frame A BEFORE walking inside chunk (0,0)
   await page.screenshot({ path: `${outDir}/hotfix_minimap_subchunk_a.png` });
@@ -89,7 +82,7 @@ try {
   while (Date.now() < dEnd) {
     const pos = await page.evaluate(() => window.__starlit?.pos ?? [0, 0, 1.5]);
     if (pos[0] >= s0.pos[0] + 3.2) break;
-    await rmbStep(Math.min(4.0, s0.pos[0] + 4.0 - pos[0]), 1.5 - pos[2]);
+    await walkStep(page, Math.min(4.0, s0.pos[0] + 4.0 - pos[0]), 1.5 - pos[2]);
     await page.waitForTimeout(700);
   }
   await page.waitForTimeout(500);
@@ -104,7 +97,7 @@ try {
   while (Date.now() < aEnd) {
     const pos = await page.evaluate(() => window.__starlit?.pos ?? [99, 0, 1.5]);
     if (pos[0] <= 40.6) break;
-    await rmbStep(Math.max(-4.0, 40.0 - pos[0]), 1.5 - pos[2]);
+    await walkStep(page, Math.max(-4.0, 40.0 - pos[0]), 1.5 - pos[2]);
     await page.waitForTimeout(700);
   }
   await page.waitForTimeout(350);
@@ -116,7 +109,7 @@ try {
     if (st && st.pos) {
       if (st.pos[1] < minY) minY = st.pos[1];
       if (st.pos[2] <= -5.5) break;
-      await rmbStep(40.0 - st.pos[0], Math.max(-4.5, -7.0 - st.pos[2]));
+      await walkStep(page, 40.0 - st.pos[0], Math.max(-4.5, -7.0 - st.pos[2]));
     }
     await page.waitForTimeout(700);
   }

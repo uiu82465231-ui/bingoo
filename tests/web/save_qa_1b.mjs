@@ -1,6 +1,7 @@
 // Run against a local release export. Each run owns a fresh browser profile.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { walkStep } from './wasd_step.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.argv[2] ?? 'http://localhost:8000/index.html?noenemy';
 const key = 'STARLiT/user://starlit_1b_save.json';
@@ -33,10 +34,13 @@ try {
   await press(a, 'KeyK', 'Game saved');
   const b = await open();
   await toast(b, 'Save loaded');
-  // Move into range before A commits so the role change in B attempts an autosave.
-  const padStart = (await state(b)).points_screen.pet_pad;
-  await b.mouse.click(padStart[0], padStart[1], { button: 'right' });
-  await b.waitForFunction(() => Math.abs(window.__starlit.pos[0] - 1.9) < 0.7 && window.__starlit.anim === 'idle');
+  // Move into range with WASD before A commits so the role change in B attempts an autosave.
+  for (let i = 0; i < 25; i++) {
+    const p = (await state(b)).pos;
+    if (Math.hypot(p[0] - 2.1, p[2] - 15.6) < 0.55) break;
+    await walkStep(b, 2.1 - p[0], 15.6 - p[2]);
+  }
+  await b.waitForFunction(() => Math.hypot(window.__starlit.pos[0] - 2.1, window.__starlit.pos[2] - 15.6) < 0.85 && window.__starlit.anim === 'idle');
   const pad = (await state(b)).points_screen.pet_pad;
   await b.mouse.move(...pad);
   await b.waitForFunction(() => window.__starlit.prompt.includes('Set Lumen'));

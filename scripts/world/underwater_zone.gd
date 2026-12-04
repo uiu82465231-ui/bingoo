@@ -58,7 +58,8 @@ func _spawn_glowfins(center: Vector3, count: int) -> void:
 	var tex := _load_tex("uw_glowfin")
 	var gtex := _load_tex("uw_glowfin_glow")
 	for i in count:
-		var n := Node3D.new()
+		var n := WildlifeBody.new()
+		n.configure("glowfin", "Glowfin", 2, 0.56, 0.90, 0.05, Color(0.42, 0.96, 1.0, 0.9))
 		n.name = "Glowfin%d" % i
 		n.position = center + Vector3(cos(i * 1.6) * 1.4, 0.0, sin(i * 1.6) * 1.4)
 		add_child(n)
@@ -77,7 +78,8 @@ func _spawn_glowfins(center: Vector3, count: int) -> void:
 
 
 func _spawn_shellback(pos: Vector3) -> void:
-	var n := Node3D.new()
+	var n := WildlifeBody.new()
+	n.configure("shellback", "Shellback", 4, 0.72, 1.10, 0.55, Color(0.65, 0.85, 1.0, 0.9))
 	n.name = "Shellback%d" % shellbacks.size()
 	n.position = pos
 	add_child(n)
@@ -94,7 +96,12 @@ func _spawn_shellback(pos: Vector3) -> void:
 
 
 func _spawn_stalker(pos: Vector3) -> void:
-	var n := Node3D.new()
+	var n := WildlifeBody.new()
+	n.configure("lantern_stalker", "Lantern Stalker", 5, 0.86, 1.70, 0.85, Color(1.0, 0.45, 0.55, 0.92))
+	n.hit_taken.connect(func(_amt: int, rem: int) -> void:
+		if rem > 0 and not stalker.is_empty() and int(stalker.state) in [StalkerState.PATROL, StalkerState.INVESTIGATE]:
+			stalker.state = StalkerState.WARN
+			stalker.warn_t = 0.0)
 	n.name = "LanternStalker"
 	n.position = pos
 	add_child(n)
@@ -132,7 +139,8 @@ func _spawn_stalker(pos: Vector3) -> void:
 
 
 func _spawn_manta(center: Vector3) -> void:
-	var n := Node3D.new()
+	var n := WildlifeBody.new()
+	n.configure("abyss_manta", "Abyss Manta", 6, 1.05, 1.35, 0.15, Color(0.38, 0.90, 1.0, 0.92))
 	n.name = "AbyssManta"
 	n.position = center
 	add_child(n)
@@ -234,10 +242,16 @@ func sync_resources_from_state() -> void:
 
 
 func active_creature_count() -> int:
-	var n := glowfins.size() + shellbacks.size()
-	if not stalker.is_empty():
+	var n := 0
+	for f in glowfins:
+		if is_instance_valid(f) and f.visible:
+			n += 1
+	for sb in shellbacks:
+		if is_instance_valid(sb.node) and (sb.node as Node3D).visible:
+			n += 1
+	if not stalker.is_empty() and is_instance_valid(stalker.node) and (stalker.node as Node3D).visible:
 		n += 1
-	if not manta.is_empty():
+	if not manta.is_empty() and is_instance_valid(manta.node) and (manta.node as Node3D).visible:
 		n += 1
 	return n
 
@@ -272,6 +286,8 @@ func _tick_glowfins(delta: float, ppos: Vector3) -> void:
 	var school_center := Vector3(52.0 + sin(_t * 0.45) * 3.2, 0.75, -40.5 + cos(_t * 0.38) * 2.6)
 	for i in glowfins.size():
 		var f := glowfins[i]
+		if not is_instance_valid(f) or not f.visible:
+			continue
 		var target := school_center + Vector3(cos(_t * 1.4 + i * 1.6) * 1.4, 0.15 * sin(_t * 2.6 + i), sin(_t * 1.4 + i * 1.6) * 1.4)
 		if f.global_position.distance_to(ppos) < 2.8:
 			var away := (f.global_position - ppos)
@@ -291,6 +307,8 @@ func _tick_shellbacks(delta: float, ppos: Vector3) -> void:
 	var tex_in := _load_tex("uw_shellback_tuck")
 	for sb in shellbacks:
 		var n: Node3D = sb.node
+		if not is_instance_valid(n) or not n.visible:
+			continue
 		var fp: ForestProp = sb.prop
 		var near := n.global_position.distance_to(ppos) < 2.6
 		if near != sb.tucked:
@@ -306,7 +324,7 @@ func _tick_shellbacks(delta: float, ppos: Vector3) -> void:
 
 
 func _tick_stalker(delta: float, player: Node3D, ppos: Vector3) -> void:
-	if stalker.is_empty():
+	if stalker.is_empty() or not stalker.node.visible:
 		return
 	stalker.cd = maxf(0.0, float(stalker.cd) - delta)
 	var n: Node3D = stalker.node
@@ -368,7 +386,7 @@ func _tick_stalker(delta: float, player: Node3D, ppos: Vector3) -> void:
 
 
 func _tick_manta(delta: float, ppos: Vector3) -> void:
-	if manta.is_empty():
+	if manta.is_empty() or not is_instance_valid(manta.node) or not (manta.node as Node3D).visible:
 		return
 	manta.t = float(manta.t) + delta * 0.45
 	var n: Node3D = manta.node

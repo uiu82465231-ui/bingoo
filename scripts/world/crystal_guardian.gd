@@ -52,7 +52,14 @@ func _cfg(key: String, fallback: float) -> float:
 
 
 func _spawn_guardian() -> void:
-	guardian = Node3D.new()
+	var body := WildlifeBody.new()
+	body.configure("crystal_guardian", "Crystal Guardian", 5, 0.88, 1.75, 0.88, Color(0.65, 0.72, 1.0, 0.92))
+	body.hit_taken.connect(func(_amt: int, rem: int) -> void:
+		if rem > 0 and state == StalkerMode.CALM:
+			state = StalkerMode.WARN
+			_warn_t = 0.0
+			_set_visual_alert(true))
+	guardian = body
 	guardian.name = "CrystalGuardian"
 	guardian.position = HOME_POS
 	add_child(guardian)
@@ -108,7 +115,7 @@ func state_name() -> String:
 
 
 func _physics_process(delta: float) -> void:
-	if guardian == null:
+	if guardian == null or not guardian.visible:
 		return
 	_cooldown = maxf(0.0, _cooldown - delta)
 	var player := get_tree().get_first_node_in_group("player") as Node3D

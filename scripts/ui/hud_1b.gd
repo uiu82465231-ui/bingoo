@@ -194,7 +194,7 @@ func _ready() -> void:
 	help.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 0.92))
 	help.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	help.add_theme_constant_override("outline_size", 5)
-	help.text = "RMB walk/swim/lock target · LMB shoot · Space dash/sprint · E use · C craft · B build · Q cell · F light · V dive · G drone · K save · L load · F9 new"
+	help.text = "WASD move/swim · RMB lock target (enemy/ore) · LMB shoot/mine · Space dash/sprint · E use · C craft · B build · Q cell · F light · V dive · G drone · K save · L load · F9 new"
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.clip_text = false
 	root.add_child(help)

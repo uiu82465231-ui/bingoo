@@ -163,6 +163,18 @@ func ore_node_ids() -> Array:
 	return tuning.get("ore_nodes", {}).keys()
 
 
+func next_phase_resources() -> Dictionary:
+	return tuning.get("next_phase_resources", {}).get("catalog", {})
+
+
+func next_phase_resource(id: String) -> Dictionary:
+	return next_phase_resources().get(id, {})
+
+
+func creature_drop_rule(species_id: String) -> Dictionary:
+	return tuning.get("next_phase_resources", {}).get("creature_drops", {}).get(species_id, {})
+
+
 func tune(path: String, fallback: Variant = null) -> Variant:
 	var cur: Variant = tuning
 	for part in path.split("."):

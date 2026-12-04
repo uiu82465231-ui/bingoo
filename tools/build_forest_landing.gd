@@ -1055,7 +1055,7 @@ func _phase4d_depth(d: Node) -> void:
 	# Giant Alien Trees with Occlusion Fade (player can walk behind trunks cleanly)
 	var giant_trees := [
 		["GiantTreeWestTrail", "tree_giant_a", Vector3(-4.6, 0.0, 6.2), 4.8, false],
-		["GiantTreeEastTrail", "tree_giant_b", Vector3(4.8, 0.0, 5.4), 5.0, true],
+		["GiantTreeEastTrail", "tree_giant_b", Vector3(4.8, 0.0, 2.0), 5.0, true],
 		["GiantTreePondNorth", "tree_giant_a", Vector3(2.8, 0.0, -11.6), 5.2, false],
 		["GiantTreeCampWest", "tree_giant_b", Vector3(-9.2, 0.0, -4.4), 4.9, true],
 	]

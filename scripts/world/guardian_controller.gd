@@ -148,7 +148,7 @@ func tick(delta: float) -> void:
 	active_boss = null
 	var best_dist := INF
 	var locked_boss: GuardianBoss = null
-	if host.player and host.player.click_orders and host.player.click_orders.target is GuardianBoss:
+	if host.player and host.player.click_orders and host.player.click_orders.has_locked_target() and host.player.click_orders.target is GuardianBoss:
 		locked_boss = host.player.click_orders.target as GuardianBoss
 	for gid in bosses:
 		var b: GuardianBoss = bosses[gid]

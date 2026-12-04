@@ -18,7 +18,8 @@ const POD_POSITIONS := [
 var lilies: Array[Node3D] = []
 var reeds: Array[Node3D] = []
 var nectar: Array[float] = []
-var moths: Array[Sprite3D] = []
+var moths: Array[Node3D] = []
+var moth_sprites: Array[Sprite3D] = []
 var goals: Array[int] = []
 var pods: Dictionary = {}        # pod_id -> Interactable
 var pod_props: Dictionary = {}   # pod_id -> ForestProp
@@ -50,8 +51,11 @@ func _ready() -> void:
 	if not use_hd:
 		moth_tex = _moth_texture()
 	for i in mini(3, lilies.size()):
+		var moth_body := WildlifeBody.new()
+		moth_body.configure("wetland_moth", "Wetland Moth", 2, 0.56, 0.95, 0.0, Color(0.55, 1.0, 0.86, 0.9))
+		moth_body.name = "WetlandMoth%d" % i
 		var moth := Sprite3D.new()
-		moth.name = "WetlandMoth%d" % i
+		moth.name = "Sprite"
 		moth.texture = moth_tex
 		moth.pixel_size = 0.0085 if use_hd else 0.055
 		moth.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -67,9 +71,11 @@ func _ready() -> void:
 			gl.shaded = false
 			gl.render_priority = 2
 			moth.add_child(gl)
-		add_child(moth)
-		moth.position = lilies[i].position + Vector3.UP * 0.6
-		moths.append(moth)
+		moth_body.add_child(moth)
+		add_child(moth_body)
+		moth_body.position = lilies[i].position + Vector3.UP * 0.6
+		moths.append(moth_body)
+		moth_sprites.append(moth)
 		goals.append(i)
 	_build_pollen_pods()
 	sync_pods_from_state()
@@ -184,6 +190,8 @@ func _physics_process(delta: float) -> void:
 	var speed_mul := 1.15 if weather_phase == "spore_breeze" else 1.0
 	for i in moths.size():
 		var moth := moths[i]
+		if not is_instance_valid(moth) or not moth.visible:
+			continue
 		var goal := goals[i]
 		var target := lilies[goal].position + Vector3.UP * (0.55 + 0.12 * sin(elapsed * 3.0 + i))
 		if explorer and moth.global_position.distance_to(explorer.global_position) < 2.4:
@@ -202,7 +210,8 @@ func _physics_process(delta: float) -> void:
 					goals[i] = next
 					break
 		moth.position = moth.position.move_toward(target, delta * 1.45 * speed_mul)
-		moth.scale.x = 0.65 + 0.35 * sin(elapsed * 16.0 + i)
+		if i < moth_sprites.size() and is_instance_valid(moth_sprites[i]):
+			moth_sprites[i].scale.x = 0.65 + 0.35 * sin(elapsed * 16.0 + i)
 	if eco != null:
 		sync_pods_from_state()
 

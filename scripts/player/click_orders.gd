@@ -119,10 +119,14 @@ func _exit_tree() -> void:
 	NavigationServer3D.free_rid(_map)
 
 
-static func is_target_alive(n: Node) -> bool:
-	if n == null or not is_instance_valid(n) or not n.is_inside_tree() or not n.is_in_group("enemy"):
+static func is_target_alive(n: Variant) -> bool:
+	if not is_instance_valid(n) or not n.is_inside_tree():
 		return false
-	if n is Node3D and not (n as Node3D).visible:
+	if n is Interactable:
+		return n.enabled and n.can_process() and n.is_visible_in_tree()
+	if not n.is_in_group("enemy"):
+		return false
+	if n is Node3D and (not n.is_visible_in_tree() or not n.can_process()):
 		return false
 	if n is PrototypeEnemy:
 		var pe := n as PrototypeEnemy
@@ -145,16 +149,25 @@ func _process(delta: float) -> void:
 		return
 	if is_target_alive(target):
 		var is_boss := target is GuardianBoss
-		var base_scale := 1.95 if is_boss else 1.0
+		var is_ore := target is Interactable
+		var base_scale := 1.95 if is_boss else (1.15 if is_ore else 1.0)
 		var s := base_scale * (1.0 + 0.08 * sin(_ring_t * 6.0))
+		var ring_col := Color(0.32, 0.96, 1.0, 0.95) if is_ore else Color(1.0, 0.34, 0.32, 0.95)
 		_target_ring.visible = true
 		_target_ring.global_position = target.global_position + Vector3(0.0, 0.06, 0.0)
 		_target_ring.scale = Vector3(s, 1.0, s)
 		var mat := _target_ring.material_override as StandardMaterial3D
 		if mat:
-			mat.albedo_color.a = 0.76 + 0.20 * sin(_ring_t * 6.0)
+			mat.albedo_color = Color(ring_col.r, ring_col.g, ring_col.b, 0.76 + 0.20 * sin(_ring_t * 6.0))
 		if _target_overhead:
-			var head_y := 2.95 if is_boss else 1.65
+			var head_y := 2.95 if is_boss else (1.45 if is_ore else 1.65)
+			if is_ore:
+				var it_kind := String((target as Interactable).kind)
+				_target_overhead.text = "[ MINE ]" if it_kind in ["ore", "frontier_ore", "cave_vein"] else "[ HARVEST ]"
+				_target_overhead.modulate = Color(0.36, 0.98, 1.0)
+			else:
+				_target_overhead.text = "[ LOCKED ]"
+				_target_overhead.modulate = Color(1.0, 0.36, 0.32)
 			_target_overhead.visible = true
 			_target_overhead.global_position = target.global_position + Vector3(0.0, head_y + 0.08 * sin(_ring_t * 5.0), 0.0)
 	else:
@@ -163,6 +176,15 @@ func _process(delta: float) -> void:
 		_target_ring.visible = false
 		if _target_overhead:
 			_target_overhead.visible = false
+
+
+func lock_target(node: Node3D) -> bool:
+	clear_move()
+	if node != null and is_target_alive(node):
+		target = node
+		return true
+	clear_target()
+	return false
 
 
 func clear_target() -> void:
@@ -243,6 +265,8 @@ func aim_target() -> Vector3:
 		return Vector3.ZERO
 	if target.has_method("aim_center"):
 		return target.aim_center()
+	if target is Interactable:
+		return target.global_position + Vector3.UP * 0.55
 	return target.global_position + Vector3.UP * 0.72
 
 

@@ -1,6 +1,7 @@
+import { walkStep } from './wasd_step.mjs';
 // Wave 3 Real-Canvas-Mouse Web QA:
 //   1. Verifies active 3/4 oblique camera (pitch=-36, yaw=-18, ortho=10.8)
-//   2. Verifies WASD & Arrow keys do NOT move Explorer on foot
+//   2. Verifies WASD & Arrow keys move Explorer on foot
 //   3. Real RMB clicks walk Explorer from River Glade East Bank -> Water (SWIM) -> West Bank (WALK) -> East Bank
 //   4. Real RMB click on Boss Vespara locks target -> move cursor away -> real LMB shoots locked boss -> HP drops!
 //   5. Optionally records Playwright video/frames when RECORD_CLIPS=1 for owner proof clips.
@@ -58,7 +59,7 @@ try {
   await page.keyboard.press('KeyK');
   await page.waitForFunction((k) => !!localStorage.getItem(k), SAVE_KEY, { timeout: 20000 });
 
-  // Verify WASD & Arrow keys do NOT move Explorer on foot!
+  // Verify WASD & Arrow keys move Explorer on foot!
   const pBeforeWasd = (await page.evaluate(() => window.__starlit.pos));
   await page.keyboard.down('KeyD');
   await page.keyboard.down('ArrowRight');
@@ -67,17 +68,9 @@ try {
   await page.keyboard.up('ArrowRight');
   const pAfterWasd = (await page.evaluate(() => window.__starlit.pos));
   const wasdMove = Math.hypot(pAfterWasd[0] - pBeforeWasd[0], pAfterWasd[2] - pBeforeWasd[2]);
-  check(wasdMove < 0.05, 'WASD & Arrow keys do NOT move Explorer on foot', `moved=${wasdMove.toFixed(3)}m`);
+  check(wasdMove > 0.15, 'WASD & Arrow keys move Explorer on foot', `moved=${wasdMove.toFixed(3)}m`);
 
-  const rmbStep = async (dx, dz) => {
-    const s = await page.evaluate(() => window.__starlit);
-    const ppm = 720 / (s.camera?.ortho_size ?? 10.8);
-    const yaw = ((s.camera?.yaw_deg ?? -18) * Math.PI) / 180;
-    const pitch = (Math.abs(s.camera?.pitch_deg ?? -36) * Math.PI) / 180;
-    const sx = Math.max(80, Math.min(1200, s.screen[0] + (dx * Math.cos(yaw) - dz * Math.sin(yaw)) * ppm));
-    const sy = Math.max(80, Math.min(640, s.screen[1] + (dx * Math.sin(yaw) + dz * Math.cos(yaw)) * Math.sin(pitch) * ppm + 30));
-    await page.mouse.click(sx, sy, { button: 'right' });
-  };
+
 
   // 1. Real RMB Walk -> Swim -> Climb Bank at River Glade!
   await page.evaluate((k) => {
@@ -102,7 +95,7 @@ try {
       sawSwim = true;
       break;
     }
-    await rmbStep(-12.2 - s.pos[0], 8.6 - s.pos[2]);
+    await walkStep(page, -12.2 - s.pos[0], 8.6 - s.pos[2]);
     await page.waitForTimeout(650);
   }
   const westEnd = Date.now() + 28000;
@@ -110,13 +103,13 @@ try {
     const s = await page.evaluate(() => window.__starlit);
     await snapSwim();
     if (s.route?.traverse === 'walk' && s.pos[0] < -14.0) break;
-    await rmbStep(-15.0 - s.pos[0], 7.8 - s.pos[2]);
+    await walkStep(page, -15.0 - s.pos[0], 7.8 - s.pos[2]);
     await page.waitForTimeout(650);
   }
   const sWest = await page.evaluate(() => window.__starlit);
   await snapSwim();
   check(sawSwim && sWest.route?.traverse === 'walk' && sWest.pos[0] < -13.8,
-    'Real RMB canvas clicks: East Bank -> SWIM -> West Bank climb-out',
+    'WASD: East Bank -> SWIM -> West Bank climb-out',
     `sawSwim=${sawSwim} end=${JSON.stringify(sWest.pos)} trav=${sWest.route?.traverse}`);
 
   // 2. Real RMB Boss Lock-On (Vespara) -> Move Cursor Away -> Real LMB Shoot -> Boss HP drops!

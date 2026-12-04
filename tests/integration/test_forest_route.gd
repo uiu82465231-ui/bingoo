@@ -125,7 +125,7 @@ func _swim_west() -> void:
 	t.check(not player.dash.is_active() and d < 0.6 and player.traverse == "swim", "dash does nothing in water (%.2f m in 12 frames)" % d)
 	var c := await _click_to(Vector3(-12.2, 0, 10.6), 60)
 	player.clear_orders()
-	t.check(c > 0.5 and player.traverse == "swim", "right-click orders swim while in water (moved %.3f m)" % c)
+	t.check(c > 0.5 and player.traverse == "swim", "click_orders steer while in water (moved %.3f m)" % c)
 	var depth := 0.0
 	var a := player.global_position
 	player.sim_move = Vector2(-1, 0)
@@ -142,7 +142,7 @@ func _swim_west() -> void:
 	var dd := await _dash_distance(Vector2(0, 1))
 	t.check(dd > 1.5, "dash works again on the bank (%.2f m)" % dd)
 	var cc := await _click_to(Vector3(-15.0, 0, 9.3), 90)
-	t.check(cc > 0.5, "right-click order works again on the bank (moved %.2f m)" % cc)
+	t.check(cc > 0.5, "click_orders steer on the bank (moved %.2f m)" % cc)
 
 
 func _spring_and_ladder() -> void:

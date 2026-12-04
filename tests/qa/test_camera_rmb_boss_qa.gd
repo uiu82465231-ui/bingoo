@@ -85,12 +85,10 @@ func _run() -> void:
 	# 2. WASD / Arrow keys disabled for Explorer on foot & in water; E/F/Space still work!
 	scene.player.use_sim_input = false
 	var pos_before_wasd := scene.player.global_position
-	for act in [&"move_right", &"move_up", &"move_left", &"move_down"]:
-		Input.action_press(act)
-		await _wait_physics(12)
-		Input.action_release(act)
-	_ok(scene.player.global_position.distance_to(pos_before_wasd) < 0.01,
-		"WASD/Arrow keys do NOT move Explorer on foot (moved=%.4fm)" % scene.player.global_position.distance_to(pos_before_wasd))
+	Input.action_press(&"move_right")
+	await _wait_physics(12)
+	Input.action_release(&"move_right")
+	_ok(scene.player.global_position.distance_to(pos_before_wasd) > 0.35, "Explorer walks with WASD")
 	var fl_before := scene.state.flashlight_on
 	scene.sim_press(&"flashlight")
 	await _wait_physics(3)
@@ -147,8 +145,8 @@ func _run() -> void:
 	await _wait_physics(10)
 	Input.action_release(&"move_left")
 	var swim_xz_drift := Vector2(scene.player.global_position.x - swim_p0.x, scene.player.global_position.z - swim_p0.z).length()
-	_ok(swam_in and swim_xz_drift < 0.01,
-		"River Glade: RMB walked into water -> SWIM (%s) and WASD ignored while swimming (xz_drift=%.4fm)" % [str(scene.player.global_position), swim_xz_drift])
+	_ok(swam_in and swim_xz_drift > 0.15,
+		"River Glade: RMB walked into water -> SWIM (%s) and WASD moves while swimming (xz_drift=%.4fm)" % [str(scene.player.global_position), swim_xz_drift])
 	# Retarget mid-water north
 	await _walk_rmb_to(Vector3(-11.6, 0.035, 6.8), 180, 0.7)
 	_ok(scene.player.traverse == "swim" and scene.player.global_position.z < 7.6,
@@ -188,12 +186,12 @@ func _run() -> void:
 		"Frontier curved pond (1,0): RMB Land -> SWIM -> Land works cleanly")
 
 	# BiolumWetlands water: Land -> SWIM -> Land!
-	scene.player.reset_to(Vector3(46.2, 0.0, -23.0))
+	scene.player.reset_to(Vector3(46.2, 0.0, -21.5))
 	rig.snap_to_target()
 	await _wait_physics(10)
-	await _walk_rmb_to(Vector3(51.5, 0.035, -23.0), 260, 0.8)
+	await _walk_rmb_to(Vector3(50.2, 0.035, -21.5), 260, 0.8)
 	var wet_swam := scene.player.traverse == "swim"
-	await _walk_rmb_to(Vector3(46.2, 0.0, -23.0), 260, 0.9)
+	await _walk_rmb_to(Vector3(46.2, 0.0, -21.5), 260, 0.9)
 	_ok(wet_swam and scene.player.traverse == "walk",
 		"BiolumWetlands water: RMB Land -> SWIM -> Land works cleanly")
 

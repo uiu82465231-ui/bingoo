@@ -125,6 +125,7 @@ func _ready() -> void:
 	player.click_orders = orders
 	player.visual.add_animations(m, ["player_mine", "player_recover", "player_down", "player_revive"], "player_")
 	player.downed.connect(_on_player_downed)
+	player.mine_requested.connect(_on_mine_requested)
 	_sparks = m.build_sprite_frames(["vfx_mining"], "vfx_")
 	pet.setup(player, pet_pad, pet_work, camera_rig.camera)
 	_enemy_patrol.clear()
@@ -641,7 +642,7 @@ func _tick_mining(delta: float) -> void:
 	# Cancel before the strike: hit by an enemy/thorns, out of range, or moving away.
 	var hurt := player.hp < _last_hp
 	var out_of_range := mining_node == null or mining_node.distance_from(player.global_position) > mining_node.range_m + 0.4
-	var moving := (player.use_sim_input and _move_input().length() > 0.3) or (player.click_orders != null and player.click_orders.has_move_order)
+	var moving := (_move_input().length() > 0.3) or (player.click_orders != null and player.click_orders.has_move_order)
 	if (hurt or out_of_range or moving) and mining.cancel():
 		hud.show_toast("Mining interrupted", 1.2)
 		_end_mining()
@@ -924,12 +925,29 @@ func craft_at_station() -> void:
 		hud.show_toast(err, 1.5)
 
 
+func _on_mine_requested(ore: Interactable) -> void:
+	if not is_instance_valid(ore) or mining != null or dying or player.in_vehicle or player.remote_control or player.movement_locked or player.is_down or player.traverse not in ["walk", "dive"]:
+		return
+	if ore.can_use_from(player.global_position, player.aim_dir):
+		interact_target = ore
+		interact()
+	else:
+		var dist := ore.distance_from(player.global_position)
+		hud.show_toast("Move closer to mine/harvest (%.1fm) — [E] or [LMB]" % dist, 1.4)
+
+
 func _update_interaction() -> void:
 	interact_target = null
 	# Swimming and climbing: no E targets (the ladder is used from either end).
 	# Driving: E means "get out".
 	if mining != null or player.movement_locked or not (player.traverse in ["walk", "dive"]) or player.in_vehicle or player.remote_control:
 		return
+	if player.click_orders and player.click_orders.has_locked_target() and player.click_orders.target is Interactable:
+		var ore := player.click_orders.target as Interactable
+		if ore.can_use_from(player.global_position, player.aim_dir):
+			interact_target = ore
+			survey_route.clear_confirm_if_away(interact_target)
+			return
 	var best_d := INF
 	for n in get_tree().get_nodes_in_group("interactables"):
 		var it := n as Interactable

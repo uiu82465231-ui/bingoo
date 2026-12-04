@@ -202,7 +202,21 @@ func _build_underground_cavern() -> void:
 		["marker_lamp.png", "marker_lamp_glow.png", Vector3(1.4, y + 0.78, 3.8), 0.016],
 	]
 	for d in decor:
-		_add_sprite(cavern_root, String(d[0]), String(d[1]), d[2] as Vector3, float(d[3]))
+		var dfname := String(d[0])
+		var dpos := d[2] as Vector3
+		_add_sprite(cavern_root, dfname, String(d[1]), dpos, float(d[3]))
+		if dfname.begins_with("crystal_spire_giant") or dfname.begins_with("rock_basalt_tall"):
+			var sb := StaticBody3D.new()
+			sb.name = "CavePropSolid"
+			sb.collision_layer = 1
+			sb.position = Vector3(dpos.x, y + 0.9, dpos.z)
+			var cs2 := CollisionShape3D.new()
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.42
+			cyl.height = 1.8
+			cs2.shape = cyl
+			sb.add_child(cs2)
+			cavern_root.add_child(sb)
 
 	var lights := [
 		[Vector3(0.0, y + 2.6, 3.6), Color(0.45, 0.95, 0.85), 9.0, 1.8],
@@ -312,11 +326,15 @@ func _build_underground_cavern() -> void:
 
 
 func _spawn_cave_creature(cid: String, species: String, home: Vector3, anchor: Vector3) -> void:
-	var n := Node3D.new()
+	var n := WildlifeBody.new()
 	n.name = cid
 	n.position = home
-	cavern_root.add_child(n)
 	var is_moth := species == "cavern_moth"
+	if is_moth:
+		n.configure(species, "Cavern Moth", 2, 0.58, 1.05, 0.55, Color(0.84, 0.72, 1.0, 0.92))
+	else:
+		n.configure(species, "Lantern Stalker", 4, 0.82, 1.65, 0.80, Color(1.0, 0.48, 0.58, 0.92))
+	cavern_root.add_child(n)
 	var calm_tex := _tex("wetland_moth.png" if is_moth else "uw_lantern_stalker_calm.png")
 	var calm_glow := _tex("wetland_moth_glow.png" if is_moth else "uw_lantern_stalker_calm_glow.png")
 	var alert_tex := _tex("wetland_moth.png" if is_moth else "uw_lantern_stalker_warn.png")
@@ -438,7 +456,7 @@ func tick(delta: float) -> void:
 	var inner := CaveState.CHAMBER_RECT.grow(-1.6)
 	for c: Dictionary in _creatures:
 		var node: Node3D = c.node
-		if not is_instance_valid(node):
+		if not is_instance_valid(node) or not node.visible:
 			continue
 		var pos := node.position
 		var dist := Vector2(pos.x - p.x, pos.z - p.z).length()

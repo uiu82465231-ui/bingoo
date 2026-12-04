@@ -113,7 +113,7 @@ func _run() -> void:
 	await _step(16)
 	check(scene.state.uw.diving and scene.player.traverse == "dive", "Player traverse = dive")
 	check(scene.rover_ctl.resident.has("ShallowGlowReef"), "Zone A (ShallowGlowReef) chunk loaded")
-	check(scene.hud.get_node("Root/DivePanel").visible, "DivePanel HUD visible while diving")
+	check(scene.hud._dive_panel.visible, "DivePanel HUD visible while diving")
 	check(not scene.pet.visible, "Lumen waits at surface without Aquatic pet gear")
 
 	# Verify Zone A creatures (4 Glowfins + 1 Shellback) and harvest Aqua Crystal
@@ -169,7 +169,7 @@ func _run() -> void:
 	# Surface [V] -> oxygen recovers, DivePanel hides
 	check(scene.toggle_dive() and not scene.state.uw.diving, "Pressing [V] surfaces back to Bioluminescent Wetlands")
 	await _step(8)
-	check(not scene.hud.get_node("Root/DivePanel").visible, "DivePanel hides on surface")
+	check(not scene.hud._dive_panel.visible, "DivePanel hides on surface")
 
 	# Return to ship -> Objective 9 complete!
 	scene.player.global_position = Vector3(0.0, 0.45, 15.3)

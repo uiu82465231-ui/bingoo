@@ -274,5 +274,63 @@
       "uw_shell_a": { "item_id": "pressure_shell", "charges": 2, "requires_tool": "underwater_mining_tool" },
       "uw_alloy_a": { "item_id": "ancient_alloy", "charges": 2, "requires_tool": "underwater_mining_tool" }
     }
+  },
+  "next_phase_resources": {
+    "_note": "Extensible resource & creature-drop blueprint for the next phase. Entries stay staged until promoted into content_1b.json + SaveV3.",
+    "catalog": {
+      "cavern_prism": {
+        "display_name": "Cavern Prism",
+        "biome": "luminous_cavern",
+        "node_kind": "cave_vein",
+        "rmb_lockable": true,
+        "charges": 2,
+        "max_stack": 4,
+        "planned_use": "High-output explorer headlamp & cave beacon upgrade"
+      },
+      "shed_shell": {
+        "display_name": "Shed Shell",
+        "biome": "biolum_wetlands",
+        "node_kind": "frontier_gather",
+        "rmb_lockable": true,
+        "charges": 2,
+        "max_stack": 4,
+        "planned_use": "Defensive pet harness & shell plating"
+      },
+      "lumina_sap": {
+        "display_name": "Lumina Sap",
+        "biome": "giant_root_forest",
+        "node_kind": "frontier_gather",
+        "rmb_lockable": true,
+        "charges": 3,
+        "max_stack": 4,
+        "planned_use": "Long-duration lantern fuel & ration stabilizer"
+      },
+      "basalt_core": {
+        "display_name": "Basalt Core",
+        "biome": "crystal_highlands",
+        "node_kind": "frontier_ore",
+        "rmb_lockable": true,
+        "charges": 2,
+        "max_stack": 3,
+        "planned_use": "Outpost foundation reinforcement & turret mount"
+      },
+      "bio_filament": {
+        "display_name": "Bio-Filament",
+        "biome": "shallow_glow_reef",
+        "node_kind": "uw_resource",
+        "rmb_lockable": true,
+        "charges": 3,
+        "max_stack": 4,
+        "planned_use": "Deep-dive tether & upgraded fishing/harvest net"
+      }
+    },
+    "creature_drops": {
+      "wetland_moth": { "planned_item_id": "wetland_pollen", "count": 1, "enabled": false },
+      "moss_shellback": { "planned_item_id": "shed_shell", "count": 1, "enabled": false },
+      "shard_strider": { "planned_item_id": "ore_cyan", "count": 1, "enabled": false },
+      "crystal_guardian": { "planned_item_id": "basalt_core", "count": 1, "enabled": false },
+      "lantern_stalker": { "planned_item_id": "cavern_prism", "count": 1, "enabled": false },
+      "abyss_manta": { "planned_item_id": "bio_filament", "count": 1, "enabled": false }
+    }
   }
 }

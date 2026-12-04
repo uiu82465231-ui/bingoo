@@ -85,6 +85,9 @@ jobs:
       - name: Run Camera 3/4, RMB Walk/Swim & 3-Boss Combat QA
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_camera_rmb_boss_qa.gd
 
+      - name: Run Explorer Field QA (WASD, RMB Target-Lock, Trees & Wildlife)
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_explorer_field.gd
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web

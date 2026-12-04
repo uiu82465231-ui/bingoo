@@ -410,6 +410,31 @@ func _load_chunk(cx: int, cz: int) -> void:
 				fname = "spore_crystal.png"; gname = "spore_crystal_glow.png"; psize = 0.015; py = 0.62
 			"rock_outcrop":
 				fname = "rock_basalt_tall.png"; gname = ""; psize = 0.018; py = 0.85
+		var col_r := 0.0
+		var col_h := 1.8
+		if pkind == "giant_tree":
+			col_r = 0.42
+		elif pkind == "root_arch" or fname.begins_with("tree_"):
+			col_r = 0.36
+		elif pkind == "crystal_spire":
+			col_r = 0.44
+			col_h = 2.0
+		elif pkind == "rock_outcrop":
+			col_r = 0.38
+			col_h = 1.6
+		var on_road_corridor := bool(spec.has_road) and absf(ppos.z - 5.0) < 2.2
+		if col_r > 0.0 and not on_road_corridor:
+			var trunk := StaticBody3D.new()
+			trunk.name = "PropSolid"
+			trunk.collision_layer = 1
+			trunk.position = ppos + Vector3.UP * (col_h * 0.5)
+			var collider := CollisionShape3D.new()
+			var shape := CylinderShape3D.new()
+			shape.radius = col_r
+			shape.height = col_h
+			collider.shape = shape
+			trunk.add_child(collider)
+			root.add_child(trunk)
 		var spr := Sprite3D.new()
 		spr.texture = _tex(fname)
 		spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -487,9 +512,16 @@ func _load_chunk(cx: int, cz: int) -> void:
 func _spawn_wildlife(parent: Node3D, wspec: Dictionary) -> Dictionary:
 	var species := String(wspec.species)
 	var home_pos: Vector3 = wspec.home
-	var cnode := Node3D.new()
+	var cnode := WildlifeBody.new()
 	cnode.name = String(wspec.id)
 	cnode.position = home_pos
+	match species:
+		"moss_shellback":
+			cnode.configure(species, "Moss Shellback", 3, 0.70, 1.15, 0.55, Color(0.55, 0.96, 0.78, 0.9))
+		"shard_strider":
+			cnode.configure(species, "Shard Strider", 4, 0.82, 1.60, 0.80, Color(0.68, 0.72, 1.0, 0.92))
+		_:
+			cnode.configure(species, "Wetland Moth", 2, 0.58, 1.05, 0.55, Color(0.55, 1.0, 0.86, 0.9))
 	parent.add_child(cnode)
 
 	var calm_tex := _tex("wetland_moth.png")
@@ -551,7 +583,7 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 	var inner := rect.grow(-1.2)
 	for c: Dictionary in rec.get("creatures", []):
 		var node: Node3D = c.node
-		if not is_instance_valid(node):
+		if not is_instance_valid(node) or not node.visible:
 			continue
 		var sp := String(c.species)
 		var pos := node.position
@@ -608,7 +640,10 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 func active_wildlife_count() -> int:
 	var n := 0
 	for k in resident:
-		n += (resident[k].get("creatures", []) as Array).size()
+		for c: Dictionary in resident[k].get("creatures", []):
+			var node: Node3D = c.node
+			if is_instance_valid(node) and node.visible:
+				n += 1
 	return n
 
 
@@ -617,7 +652,7 @@ func wildlife_summary() -> Array[Dictionary]:
 	for k in resident:
 		for c: Dictionary in resident[k].get("creatures", []):
 			var node: Node3D = c.node
-			if is_instance_valid(node):
+			if is_instance_valid(node) and node.visible:
 				out.append({
 					"id": String(c.id),
 					"species": String(c.species),

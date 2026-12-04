@@ -1,3 +1,4 @@
+import { walkStep } from './wasd_step.mjs';
 // Wave 2 Web Real-UI Playthrough: Frontier Curved Pond, Wildlife & Luminous Cavern Cave Loop!
 // Uses real keyboard/mouse input (WASD + E + K + reload) on exported Web release,
 // verifies cave entry, underground mining, mid-cave save/reload, exit back to surface,
@@ -87,22 +88,14 @@ try {
   check(sInCave.cave.in_cave && sInCave.pos[1] < -35.0,
     'Real KeyE enters Luminous Cavern underground layer', JSON.stringify(sInCave.pos));
 
-  const rmbStep = async (dx, dz) => {
-    const s = await page.evaluate(() => window.__starlit);
-    const ppm = 720 / (s.camera?.ortho_size ?? 10.8);
-    const yaw = ((s.camera?.yaw_deg ?? -18) * Math.PI) / 180;
-    const pitch = (Math.abs(s.camera?.pitch_deg ?? -36) * Math.PI) / 180;
-    const sx = Math.max(80, Math.min(1200, s.screen[0] + (dx * Math.cos(yaw) - dz * Math.sin(yaw)) * ppm));
-    const sy = Math.max(80, Math.min(640, s.screen[1] + (dx * Math.sin(yaw) + dz * Math.cos(yaw)) * Math.sin(pitch) * ppm + 30));
-    await page.mouse.click(sx, sy, { button: 'right' });
-  };
+
 
   // Walk NW inside cave toward cave_vein_violet_a (-4.2, -40, -2.5) using REAL RMB clicks!
   const walkEnd = Date.now() + 30000;
   while (Date.now() < walkEnd) {
     const p = await page.evaluate(() => window.__starlit?.pos ?? [0, 0, 0]);
     if (p[0] <= -2.7 && p[2] <= -1.2) break;
-    await rmbStep(Math.max(-3.5, -3.5 - p[0]), Math.max(-3.5, -2.0 - p[2]));
+    await walkStep(page, Math.max(-3.5, -3.5 - p[0]), Math.max(-3.5, -2.0 - p[2]));
     await page.waitForTimeout(700);
   }
   await page.waitForTimeout(600);
@@ -135,7 +128,7 @@ try {
   while (Date.now() < exitEnd) {
     const p = await page.evaluate(() => window.__starlit?.pos ?? [-9, 0, -9]);
     if (Math.hypot(p[0] - 0.0, p[2] - 4.0) <= 1.8) break;
-    await rmbStep(Math.max(-3.5, Math.min(3.5, 0.0 - p[0])), Math.max(-3.5, Math.min(3.5, 4.0 - p[2])));
+    await walkStep(page, Math.max(-3.5, Math.min(3.5, 0.0 - p[0])), Math.max(-3.5, Math.min(3.5, 4.0 - p[2])));
     await page.waitForTimeout(700);
   }
   await page.waitForTimeout(500);

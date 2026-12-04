@@ -9,6 +9,7 @@ signal shot_fired(result: Dictionary)
 signal dash_started(direction: Vector3)
 signal flashlight_toggled(on: bool)
 signal downed
+signal mine_requested(target: Interactable)
 
 @export_group("Movement")
 @export var walk_speed := 4.5
@@ -195,7 +196,14 @@ func _physics_process(delta: float) -> void:
 	if _pending_click != null:
 		if not build_mode_active and traverse != "climb" and click_orders and camera and not is_down and not movement_locked and not remote_control and not use_sim_input:
 			var hit := _resolve_click_hit(_pending_click)
-			click_orders.place_order(hit, global_position)
+			click_orders.clear_move()
+			click_orders.clear_target()
+			if hit.get("kind") == "enemy" and hit.get("collider") is Node3D:
+				click_orders.lock_target(hit.collider as Node3D)
+			else:
+				var mineral := _pick_mineral(_pending_click, hit)
+				if mineral != null:
+					click_orders.lock_target(mineral)
 		_pending_click = null
 	_update_aim()
 
@@ -225,9 +233,7 @@ func _physics_process(delta: float) -> void:
 			want_dash = _sim_dash_request
 			want_shoot = sim_shoot
 		else:
-			# Main game (click_orders != null): Explorer walks & swims exclusively via RMB (WASD/Arrows disabled).
-			# Legacy 1A greybox test room (click_orders == null) retains direct keyboard movement for 1A regression.
-			move_input = Vector2.ZERO if click_orders != null else Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+			move_input = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 			want_dash = Input.is_action_just_pressed(&"dash") and not _dash_modifiers_blocked()
 			want_shoot = false if build_mode_active else Input.is_action_pressed(&"shoot")
 	_sim_dash_request = false
@@ -245,8 +251,8 @@ func _physics_process(delta: float) -> void:
 
 	var move_basis := Basis.from_euler(Vector3(deg_to_rad(-45.0), 0.0, 0.0)) if use_sim_input else _camera_basis()
 	_wish = MovementMath.camera_relative(move_input, move_basis)
-	if click_orders and not use_sim_input and not is_down and not movement_locked and not remote_control:
-		if want_dash:
+	if click_orders and click_orders.has_move_order and not use_sim_input and not is_down and not movement_locked and not remote_control:
+		if _wish != Vector3.ZERO or want_dash:
 			click_orders.clear_move()
 		else:
 			_wish = click_orders.desired_direction(global_position, delta, _aim_hits_click_target)
@@ -291,6 +297,18 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = maxf(velocity.y - gravity * delta, -max_fall_speed)
 
+	# Streamed/edge floors: guard each XZ axis independently so diagonal movement slides smoothly
+	# along seams & ledges while preventing walking or dashing off into unloaded voids.
+	if click_orders and is_on_floor() and traverse == "walk" and Vector2(velocity.x, velocity.z).length_squared() > 0.001:
+		var step_v := Vector3(velocity.x, 0.0, velocity.z) * delta
+		var lead := Vector3(velocity.x, 0.0, velocity.z).normalized() * 0.18
+		if not _has_ground_support(global_position + step_v + lead):
+			var ok_x := absf(velocity.x) > 0.001 and _has_ground_support(global_position + Vector3(step_v.x + signf(velocity.x) * 0.18, 0.0, 0.0))
+			var ok_z := absf(velocity.z) > 0.001 and _has_ground_support(global_position + Vector3(0.0, 0.0, step_v.z + signf(velocity.z) * 0.18))
+			if not ok_x:
+				velocity.x = 0.0
+			if not ok_z:
+				velocity.z = 0.0
 	move_and_slide()
 
 	if global_position.y < layer_base_y + kill_height:
@@ -298,7 +316,11 @@ func _physics_process(delta: float) -> void:
 		respawn()
 		return
 
-	if want_shoot and fire_cooldown.is_ready():
+	var locked_ore: Interactable = click_orders.target as Interactable if (click_orders and click_orders.has_locked_target() and click_orders.target is Interactable) else null
+	if locked_ore != null:
+		if want_shoot and not use_sim_input and Input.is_action_just_pressed(&"shoot"):
+			mine_requested.emit(locked_ore)
+	elif want_shoot and fire_cooldown.is_ready():
 		fire_at(aim_point)
 
 	if (swimming or is_diving) and Vector2(velocity.x, velocity.z).length() > 0.35:
@@ -314,6 +336,36 @@ func _physics_process(delta: float) -> void:
 		_swim_splash_t = 0.0
 
 	_update_visual()
+
+
+func _has_ground_support(foot_pos: Vector3) -> bool:
+	if not is_nan(water_float_y(foot_pos)):
+		return true
+	var support := PhysicsRayQueryParameters3D.create(foot_pos + Vector3.UP * 0.48,
+		foot_pos + Vector3.DOWN * 1.85, ShotResolver.LAYER_WORLD, [get_rid()])
+	return not get_world_3d().direct_space_state.intersect_ray(support).is_empty()
+
+
+const LOCKABLE_RESOURCE_KINDS := ["ore", "frontier_ore", "cave_vein", "uw_resource", "frontier_gather", "wetland_pollen", "route_fruit"]
+
+func _pick_mineral(screen_pos: Vector2, hit: Dictionary) -> Interactable:
+	var nearest: Interactable
+	var best := INF
+	for node in get_tree().get_nodes_in_group("interactables"):
+		var ore := node as Interactable
+		if not ore or not (ore.kind in LOCKABLE_RESOURCE_KINDS) or not ore.enabled or not ore.can_process() or not ore.is_visible_in_tree():
+			continue
+		var center := ore.global_position + Vector3.UP * 0.55
+		if camera.is_position_behind(center) or absf(center.y - global_position.y) > 3.5:
+			continue
+		if hit.get("kind") == "wall" and camera.global_position.distance_to(hit.surface) + 0.6 < camera.global_position.distance_to(center):
+			continue
+		var radius := maxf(24.0, camera.unproject_position(center + camera.global_basis.x * 0.85).distance_to(camera.unproject_position(center)))
+		var distance := camera.unproject_position(center).distance_to(screen_pos)
+		if distance <= radius and distance < best:
+			best = distance
+			nearest = ore
+	return nearest
 
 
 func _resolve_click_hit(screen_pos: Vector2) -> Dictionary:
@@ -353,11 +405,16 @@ func clear_orders() -> void:
 
 
 func _update_aim() -> void:
+	if click_orders and click_orders.has_locked_target() and click_orders.target is Interactable:
+		var ore_pos := click_orders.target.global_position
+		if absf(ore_pos.y - global_position.y) > 4.0 or Vector2(ore_pos.x - global_position.x, ore_pos.z - global_position.z).length() > 14.0:
+			click_orders.clear_target()
 	if use_sim_aim:
 		_apply_aim_point(sim_aim_point, sim_aim_point, "sim")
 	elif click_orders and click_orders.has_locked_target():
 		var point := click_orders.aim_target()
-		_apply_aim_point(point, point, "enemy")
+		var locked_kind := "ore" if click_orders.target is Interactable else "enemy"
+		_apply_aim_point(point, point, locked_kind)
 	elif camera and is_inside_tree():
 		var vp := get_viewport()
 		var mouse := vp.get_mouse_position()

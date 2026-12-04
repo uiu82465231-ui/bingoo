@@ -63,24 +63,26 @@ func _test_click_orders() -> void:
 	await _place(Vector3(0.5, 0.45, 15), Vector3.ZERO)
 	player.use_sim_input = false
 	player.use_sim_aim = false
-	var outside := Vector3(0, 0, 9.5)
-	await _right_click(outside)
-	await t.physics_frames(170)
-	t.check(player.global_position.distance_to(outside) < 0.65,
-		"RMB floor navigates through the ship door and down the ramp", str(player.global_position))
-	var deck := Vector3(0.5, 0.45, 15)
-	await _right_click(deck)
-	await t.physics_frames(190)
-	t.check(player.global_position.distance_to(deck) < 0.65,
-		"RMB floor navigates back up the ramp into the ship", str(player.global_position))
-	var start := Vector3(10.4, 0, 3.8)
-	player.reset_to(start)
-	await t.physics_frames(4)
-	var across_bank := Vector3(17.2, 0, 3.7)
-	await _right_click(across_bank)
-	await t.physics_frames(260)
-	t.check(player.global_position.distance_to(across_bank) < 0.7,
-		"RMB walks around the pond collider", str(player.global_position))
+	var start := player.global_position
+	await _right_click(Vector3(0, 0, 9.5))
+	await t.physics_frames(12)
+	t.check(player.global_position.distance_to(start) < 0.08 and not player.click_orders.has_move_order,
+		"Ground RMB selects no destination")
+	Input.action_press(&"move_up")
+	await t.physics_frames(10)
+	Input.action_release(&"move_up")
+	t.check(player.global_position.distance_to(start) > 0.25, "WASD moves explorer")
+	var ore: Interactable
+	for it in scene.get_tree().get_nodes_in_group("interactables"):
+		if it.target_id == "cyan_landing_a":
+			ore = it
+			break
+	if ore:
+		player.reset_to(ore.global_position + Vector3.RIGHT)
+		await t.physics_frames(4)
+		await _right_click(ore.global_position + Vector3.UP * 0.5)
+	t.check(ore != null and player.click_orders.target == ore and scene.interact_target == ore,
+		"RMB locks the cyan vein and E targets that same vein")
 	var near := Vector3(1.0, 0, 9.0)
 	player.reset_to(near)
 	scene.enemy.reset_at(near + Vector3(3, 0, 0), [])
