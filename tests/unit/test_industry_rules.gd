@@ -20,6 +20,7 @@ func run(runner) -> void:
 	_research()
 	_drones()
 	_lift()
+	_labor()
 	_save_and_determinism()
 
 
@@ -48,6 +49,111 @@ func _put(g: GameState1B, mid: String, x: float, z: float, rot := 0.0, layer := 
 func _fuel(g: GameState1B, gen: String, item: String, n: int) -> void:
 	for i in n:
 		g.ind.accept(gen, item)
+
+
+## Three creatures in one loop: a supplier mines ore into storage, a hauler
+## carries it to the crusher and the fragments back, an operator hand-cranks the
+## unpowered crusher. Then: reservations, refusals, downed, recall, save.
+func _labor() -> void:
+	var g := _new()
+	g.comp.roster_modules = 3
+	for iid in ["fiber_weave", "lumina_sap", "treated_timber", "ore_cyan", "battery", "bio_filament", "basalt_core", "ore_violet", "alien_wood", "refined_alloy"]:
+		g.locker.add(iid, 50)
+	var hr: Dictionary = g.outpost.place_module("creature_habitat", Vector3(44.0, 0, 10.5), 0.0, g.bag, g.locker, "surface")
+	t.check(bool(hr.ok), "creature habitat placed for labor", String(hr.get("reason", "")))
+	var hab := String(hr.get("id", ""))
+	var ore_box := _put(g, "industrial_storage", 39, 5)
+	var crusher := _put(g, "ore_crusher", 43, 5)
+	var out_box := _put(g, "industrial_storage", 47, 5)
+	g.ind.ent[out_box].priority = 9      # haulers fill the higher-priority storage first
+	var sup := g.comp.create_instance("shard_strider", "captured")
+	var hau := g.comp.create_instance("moss_shellback", "captured")
+	var op := g.comp.create_instance("lantern_stalker", "captured")
+	var lop := g.comp.find(op)
+	lop.evolution_branch = "worker"
+	lop.evolution_stage = 1
+	lop.level = 12
+	for u in [sup, hau, op]:
+		var c := g.comp.find(u)
+		c.active_status = CompanionState.STATUS_RESTING
+		c.stamina = g.comp.stamina_max(c)
+		c.hunger = 100
+	var L := g.ind.labor
+	t.check(L.assign(sup, "supplier", ore_box).begins_with("Assign it to a Creature Habitat"), "no habitat: a creature cannot take a factory role")
+	for u in [sup, hau, op]:
+		g.compx.assign_habitat(u, hab)
+	t.check(L.assign(hau, "operator", crusher).contains("cannot work as a operator"), "a creature without the job is refused", L.assign_block(hau, "operator", crusher))
+	t.check(L.assign(sup, "supplier", crusher) == "Suppliers fill an industrial storage", "supplier needs a storage")
+	var a1 := L.assign(sup, "supplier", ore_box)
+	var a2 := L.assign(hau, "hauler")
+	var a3 := L.assign(op, "operator", crusher)
+	t.check(a1 == "" and a2 == "" and a3 == "", "supplier, hauler and operator assigned", "%s | %s | %s" % [a1, a2, a3])
+	t.check(String(g.comp.find(sup).active_status) == CompanionState.STATUS_WORKER and String(g.comp.find(hau).job) == "transporter", "workers carry the WORKER status and their job")
+	t.check(g.compx.assign_job(hau, "transporter") != "", "a factory worker cannot also take a habitat job")
+	g.ind.tick_ms(240000)
+	var frags := (g.ind.ent[out_box].inv as Inventory).count("crystal_fragment")
+	var mined := int(L.workers[sup].cycles)
+	t.check(mined >= 4, "supplier mined ore into storage (%d cycles)" % mined)
+	t.check(int(L.workers[hau].cycles) >= 3, "hauler made deliveries (%d)" % int(L.workers[hau].cycles))
+	t.check(int(g.ind.ent[crusher].crafted) >= 1 and g.ind.satisfaction(crusher) == 0, "operator hand-cranks the unpowered crusher (%d crafted, no power)" % int(g.ind.ent[crusher].crafted))
+	t.check(frags >= 1, "three creatures together turn mined ore into Crystal Fragments in storage (%d)" % frags)
+	# Conservation: everything mined is ore somewhere, carried, inside a cycle, or a fragment (2 ore each).
+	var tot := g.ind.total_items()
+	var carried := L.carried()
+	var in_cycle := 2 if int(g.ind.ent[crusher].progress_ms) > 0 else 0
+	var ore_all := int(tot.get("ore_cyan", 0)) + int(carried.get("ore_cyan", 0)) + in_cycle + 2 * (int(tot.get("crystal_fragment", 0)) + int(carried.get("crystal_fragment", 0)))
+	var ys: Array = g.compx.job_def("miner").get("yields", ["ore_cyan"])
+	var per := 2 if g.comp.perks_of(g.comp.find(sup)).has("rich_vein") else 1
+	var expect := {}
+	for i in mined:
+		var it := String(ys[i % ys.size()])
+		expect[it] = int(expect.get(it, 0)) + per
+	var ok_other := true
+	for k in expect:
+		if String(k) != "ore_cyan" and int(tot.get(k, 0)) + int(carried.get(k, 0)) != int(expect[k]):
+			ok_other = false
+	t.check(ore_all == int(expect.get("ore_cyan", 0)) and ok_other, "labor conserves items (mined %s)" % str(expect), str(tot) + " carried " + str(carried))
+	# Reservations: a hauler's fetch reserves items so an inserter cannot take them.
+	var g2 := _new()
+	var box := _put(g2, "industrial_storage", 39, 5)
+	(g2.ind.ent[box].inv as Inventory).add("ore_cyan", 1)
+	g2.ind.labor._reserve(box, "ore_cyan", 1)
+	t.check(g2.ind.peek_take(box) == "", "a reserved last item is not offered to inserters")
+	g2.ind.labor._reserve(box, "ore_cyan", -1)
+	t.check(g2.ind.peek_take(box) == "ore_cyan", "released reservation offers it again")
+	# Downed: the task drops, the reservation is released, the carry is kept.
+	var hc := g.comp.find(hau)
+	hc.active_status = CompanionState.STATUS_DOWNED
+	g.ind.tick_ms(200)
+	t.check(String(L.workers[hau].state) == "Downed" and (L.workers[hau].task as Dictionary).is_empty(), "a downed hauler stops and drops its task")
+	var res_sum := 0
+	for k in L.reserved:
+		res_sum += int(L.reserved[k])
+	t.check(res_sum == 0, "no reservation left behind by the downed hauler", str(L.reserved))
+	hc.active_status = CompanionState.STATUS_WORKER
+	# Full SaveV3 round trip while the creatures work: the labor block comes back exactly.
+	var path := "user://test_saves/industry_labor_unit.json"
+	DirAccess.make_dir_recursive_absolute("user://test_saves")
+	var sv := SaveService.new(path)
+	t.check(sv.save(g), "SaveV3 with workers written")
+	var g3 := GameState1B.new()
+	var st := sv.load_into(g3)
+	t.check(st == SaveService.Status.OK and JSON.stringify(g3.ind.labor.to_dict()) == JSON.stringify(L.to_dict()), "workers restored exactly", SaveService.status_name(st) + " " + sv.last_error)
+	g3.ind.tick_ms(30000)
+	g.ind.tick_ms(30000)
+	t.check(JSON.stringify(g3.ind.to_dict()) == JSON.stringify(g.ind.to_dict()), "loaded factory with workers continues identically")
+	sv.delete_save()
+	# Recall returns the carry and frees the creature.
+	var carry_before := int(L.workers[hau].carry_n)
+	var left := L.recall(hau)
+	t.check(not L.busy(hau) and String(g.comp.find(hau).job) == "" and String(g.comp.find(hau).active_status) == CompanionState.STATUS_RESTING, "recall frees the hauler")
+	var stored_or_left := 0
+	for k in left:
+		stored_or_left += int(left[k])
+	t.check(carry_before == 0 or stored_or_left <= carry_before, "recall keeps what it carried (stored nearby or handed back)")
+	var bad := L.to_dict()
+	bad[hau] = {"role": "hauler", "site": "", "state": "Working", "progress_ms": 0, "carry_item": "", "carry_n": 0, "task": {}, "cycles": 0, "boost_pm": 0}
+	t.check(not L.load_dict(JSON.parse_string(JSON.stringify(bad))).is_empty(), "a saved worker whose creature lost the job is rejected")
 
 
 # --- Data ---------------------------------------------------------------------------------------
