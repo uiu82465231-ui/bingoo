@@ -55,6 +55,18 @@ Hooks into existing code:
 - Underground nests sit at a fixed offset from the room centre. The Web QA covers only the surface flow.
 - After loading a save, a downed companion is not respawned as an actor. It is no longer active and recovers by its timer.
 
-## 5. How to test
+## 5. QA results (final branch build)
+
+- Headless main suite: **1612/1612**. That is the 1394 baseline plus the 4L rules and scene suites, 218 together (four of those are the rules suite's own load checks).
+- The 14 QA suites show the same counts as the baseline: 4K 235, 4J 25, Explorer 23, Camera/Boss 42, Wildlife/Cave 21, Floor/Minimap 19, 4I 23, 4H 29, 4G 24, 4F 37, 4E 35, 4D 44, Overhaul 31, and Wetland ecology exits 0. None failed.
+- Web (SwiftShader, export of this branch): boot 4/4, save QA pass, 4I 6/6, floor/minimap 5/5, cave/frontier 6/6, wave3 5/5, 4J 5/5, 4K 6/6, **4L 12/12**. There were no console errors.
+- Bugs found and fixed during QA:
+  1. A downed companion vanished before it could be revived.
+  2. ASSIST attacked creatures the player had locked only to scan or capture.
+  3. Companion tab buttons clipped to zero width.
+  4. The modal subtitle widened the frame past 1280 px.
+  5. The Web QA save edit broke two save rules (undiscovered frontier chunk, stack above max_stack). The load was rejected and the game started fresh.
+
+## 6. How to test
 
 See `docs/TESTING-4L.md`.
