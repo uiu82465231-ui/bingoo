@@ -70,6 +70,8 @@ var movement_locked := false
 var layer_base_y := 0.0
 ## Multiplier on walk speed (1B thorns slow the explorer).
 var speed_scale := 1.0
+## Phase 4L-II: riding a creature mount (CompanionController sets it; 1 = on foot).
+var mount_scale := 1.0
 
 ## Phase 3 traverse. "walk" | "swim" | "climb".
 ## Swim: inside a water area the explorer floats at `float_y` (feet level with
@@ -277,8 +279,8 @@ func _physics_process(delta: float) -> void:
 
 	if is_diving:
 		var dspeed := dive_sprint_speed if dive_sprinting else dive_speed
-		var target_vx := _wish.x * dspeed * speed_scale
-		var target_vz := _wish.z * dspeed * speed_scale
+		var target_vx := _wish.x * dspeed * speed_scale * mount_scale
+		var target_vz := _wish.z * dspeed * speed_scale * mount_scale
 		var drag_t := 1.0 - exp(-7.5 * delta)
 		velocity.x = lerpf(velocity.x, target_vx, drag_t)
 		velocity.z = lerpf(velocity.z, target_vz, drag_t)
@@ -287,8 +289,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = dash.direction.z * dash_speed
 	else:
 		var speed := swim_speed if swimming else walk_speed
-		velocity.x = _wish.x * speed * speed_scale
-		velocity.z = _wish.z * speed * speed_scale
+		velocity.x = _wish.x * speed * speed_scale * mount_scale
+		velocity.z = _wish.z * speed * speed_scale * mount_scale
 
 	if swimming:
 		# Hold the explorer at the layer's water surface: feet level with the banks.

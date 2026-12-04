@@ -968,7 +968,7 @@ func _handle_input() -> void:
 	if companion_ctl:
 		companion_ctl.handle_input(_pressed)
 	if _pressed(&"interact") and not rover_ctl.handle_interact_key() and not drone_ctl.handle_interact_key():
-		if companion_ctl and companion_ctl.try_revive():
+		if companion_ctl and (companion_ctl.try_revive() or companion_ctl.try_ride_key(interact_target == null)):
 			pass
 		elif interact_target == null and companion_ctl:
 			companion_ctl.interact_fallback()
@@ -1439,6 +1439,8 @@ func _comp_events(ce: Dictionary) -> void:
 		_autosave("comp_lost_4l")
 	if not (ce.get("recovered", []) as Array).is_empty():
 		hud.show_toast("Your companion recovered (resting at the ship)", 2.6)
+	if companion_ctl and not (ce.get("jobs", []) as Array).is_empty():
+		companion_ctl.on_job_events(ce.jobs)
 
 
 # --- Web / automation ------------------------------------------------------

@@ -15,7 +15,10 @@ extends Node3D
 ## Called from ForestLanding: setup, apply_world, tick, handle_input,
 ## prompt_for, interact, interact_fallback, debug.
 
-const MODES := ["assist", "defensive", "passive", "stay"]
+const MODES := ["assist", "defensive", "guard", "passive", "stay", "return"]
+const FORM_DIR := "res://assets/sprites/companions_4l2/"
+## Branch tint when a form has no painted sprite of its own.
+const BRANCH_TINT := {"combat": Color(1.0, 0.78, 0.74), "worker": Color(1.0, 0.92, 0.66), "exploration": Color(0.72, 0.96, 1.0)}
 const NIGHT_DIR := "res://assets/sprites/starlit_night/"
 const UG_DIR := "res://assets/sprites/underground_4k/"
 const SPRITES := {
@@ -62,6 +65,15 @@ var _warned_region := ""
 var _layer_key := ""
 ## Tests only: force the companion environment region.
 var region_override := ""
+# Phase 4L-II
+var riding := false
+var ride_uid := ""
+var ride_meters := 0.0
+var _ride_cost_acc := 0.0
+var actor_form := ""
+var return_left := 0.0
+var worker_nodes: Dictionary = {}   # uid -> {root, spr, lbl, form}
+var job_events := 0
 
 
 func setup(p_host) -> void:
@@ -132,7 +144,9 @@ func _rebuild_actor(place_near_player: bool) -> void:
 	actor_sprite.name = "Sprite"
 	actor_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	actor_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	var tex := _species_texture(String(c.species_id))
+	var tex := form_texture(c)
+	actor_form = comp().form_name(c)
+	actor_sprite.modulate = form_tint(c)
 	if tex != null:
 		actor_sprite.texture = tex
 		actor_sprite.pixel_size = 1.0 / maxf(1.0, float(tex.get_height()))
@@ -163,6 +177,23 @@ func _rebuild_actor(place_near_player: bool) -> void:
 	if place_near_player:
 		_teleport_near_player()
 	last_safe = actor.global_position
+
+
+## Painted sprite of the creature's current form (branch art), else its species.
+func form_texture(c: Dictionary) -> Texture2D:
+	var t := comp().branch_tier(c)
+	if not t.is_empty():
+		var p := FORM_DIR + String(t.form_id) + ".png"
+		if ResourceLoader.exists(p):
+			return load(p) as Texture2D
+	return _species_texture(String(c.species_id))
+
+
+func form_tint(c: Dictionary) -> Color:
+	var t := comp().branch_tier(c)
+	if t.is_empty() or ResourceLoader.exists(FORM_DIR + String(t.form_id) + ".png"):
+		return Color.WHITE
+	return BRANCH_TINT.get(String(c.evolution_branch), Color.WHITE)
 
 
 func _species_texture(sid: String) -> Texture2D:
@@ -315,10 +346,15 @@ func tick(delta: float) -> void:
 	_defend_left = maxf(0.0, _defend_left - delta)
 	_sync_nests()
 	if actor_uid != comp().active_uid and _downed_actor_uid() == "":
+		if riding:
+			dismount("")
 		_rebuild_actor(true)
+	elif actor != null and actor_form != comp().form_name(comp().find(actor_uid)):
+		_refresh_actor_look()
 	_scan_tick(delta)
 	_actor_tick(delta)
 	_refresh_nests()
+	_sync_workers(delta)
 	_update_hud()
 	_last_player_hp = host.player.hp
 
@@ -557,8 +593,15 @@ func _actor_tick(delta: float) -> void:
 		return
 	if actor_uid != comp().active_uid:
 		return
-	actor_label.text = "%s Lv%d%s" % [String(c.nickname), int(c.level), "  · DOWNED (E)" if String(c.active_status) == CompanionState.STATUS_DOWNED else ""]
+	if riding:
+		_ride_tick(delta, c)
+		return
+	actor_label.text = "%s Lv%d%s" % [comp().form_name(c) if String(c.nickname) == String(reg.species(String(c.species_id)).display_name) else String(c.nickname),
+		int(c.level), "  · RETURNING" if mode == "return" else ""]
 	var pp: Vector3 = host.player.global_position
+	if mode == "return":
+		_return_tick(delta, c)
+		return
 	# Region gear check: wait in the last safe spot.
 	var env := comp().env_check(actor_uid, _region_now())
 	if not bool(env.ok):
@@ -620,6 +663,21 @@ func _choose_target(pp: Vector3) -> void:
 			engaged = locked
 		elif engaged == locked:
 			engaged = null
+		return
+	if mode == "guard":
+		# Guard: stays at the explorer's side and attacks any hostile that comes within 7 m of them.
+		if engaged != null and engaged.global_position.distance_to(pp) > 9.0:
+			engaged = null
+		if engaged == null:
+			var gbest: Node3D = null
+			var gd := 7.0
+			for n in get_tree().get_nodes_in_group("enemy"):
+				if n is WildlifeBody and _valid_enemy(n) and _same_layer(pp, n.global_position) and _hostile_species((n as WildlifeBody).species_id):
+					var d2: float = n.global_position.distance_to(pp)
+					if d2 < gd:
+						gd = d2
+						gbest = n
+			engaged = gbest
 		return
 	if _defend_left > 0.0 and engaged == null:
 		var best: Node3D = null
@@ -683,7 +741,7 @@ func _attack_tick(c: Dictionary) -> void:
 		return
 	_atk_cd = float(s.get("attack_cooldown", 1.5))
 	var dmg := comp().attack(c)
-	var skill = s.get("skill")
+	var skill = comp().skill_of(c)
 	if skill is Dictionary and _skill_cd <= 0.0 and String(skill.kind) in ["damage", "heal", "guard", "support", "control"] \
 			and comp().use_stamina(actor_uid):
 		_skill_cd = float(skill.cooldown)
@@ -766,6 +824,10 @@ func _update_hud() -> void:
 			comp().max_health(c), int(c.hunger), int(c.stamina), mode.to_upper()]
 		if waiting_reason != "":
 			line += " · WAITING: " + waiting_reason
+		if riding:
+			line += " · RIDING · [E] get off"
+		elif bool(can_ride_now().get("ok", false)) and host.interact_target == null:
+			line += " · [E] Ride"
 		parts.append(line)
 	hud_line.text = "   |   ".join(parts)
 	hud_line.visible = not parts.is_empty()
@@ -778,6 +840,9 @@ func debug() -> Dictionary:
 		"captures": captures, "last_capture": last_capture, "waiting": waiting_reason, "roster": comp().roster.size(), "capacity": comp().capacity(),
 		"nests": nest_nodes.keys(), "hud": hud_line.text if hud_line.visible else "", "status": String(c.get("active_status", "")),
 		"discovery": comp().discovery.duplicate(), "eggs": comp().eggs.size(), "wild": _nearest_wild_debug(),
+		"riding": riding, "ride_meters": snappedf(ride_meters, 0.01), "mount_scale": host.player.mount_scale, "workers": worker_nodes.keys(),
+		"job_events": job_events, "form": comp().form_name(c) if not c.is_empty() else "",
+		"jobs": host.state.compx.jobs.duplicate(true), "research": host.state.compx.research_points,
 		"actor_dist": snappedf(actor.global_position.distance_to(host.player.global_position), 0.01) if actor else -1.0}
 
 
@@ -819,6 +884,8 @@ func ui_action(action: String, uid := "", arg: Variant = null) -> String:
 			if err == "":
 				_rebuild_actor(true)
 		"recall":
+			if riding and uid == ride_uid:
+				dismount("")
 			err = cs.recall(uid)
 		"store":
 			err = cs.to_storage(uid)
@@ -837,11 +904,36 @@ func ui_action(action: String, uid := "", arg: Variant = null) -> String:
 		"unequip":
 			err = cs.unequip_gear(uid, bag)
 		"evolve":
-			err = cs.evolve(uid, bag, at_ship())
+			err = cs.evolve(uid, bag, at_ship(), String(arg) if arg != null else "")
+			if err == "" and uid == actor_uid:
+				_refresh_actor_look()
+		"job":
+			var cxj: CompanionAdvanced = host.state.compx
+			if uid == cs.active_uid:
+				recall_active()
+			err = cxj.assign_job(uid, String(arg))
+		"cancel_job":
+			err = host.state.compx.cancel_job(uid)
+		"house":
+			if uid == cs.active_uid:
+				recall_active()
+			err = host.state.compx.assign_habitat(uid, String(arg))
+		"unhouse":
+			host.state.compx.cancel_job(uid)
+			host.state.compx.unassign_habitat(uid)
+		"saddle":
+			err = host.state.compx.equip_saddle(uid, String(arg), bag)
+		"unsaddle":
+			if riding and uid == ride_uid:
+				dismount("")
+			err = host.state.compx.unequip_saddle(uid, bag)
+		"medkit":
+			err = host.state.compx.use_medkit(uid, bag)
 		"revive":
 			err = cs.revive(uid)
 		"mode":
 			mode = String(arg) if MODES.has(String(arg)) else cycle_mode()
+			return_left = 6.0
 		"insert_egg":
 			err = "Incubate eggs at the ship" if not at_ship() else cs.insert_egg(String(arg))
 		"energy":
@@ -867,3 +959,251 @@ func ui_action(action: String, uid := "", arg: Variant = null) -> String:
 	if err == "":
 		host._autosave("comp_" + action)
 	return err
+
+
+# --- Phase 4L-II: look, riding, return, habitat workers -------------------------------------
+
+func _refresh_actor_look() -> void:
+	var c := comp().find(actor_uid)
+	if c.is_empty() or actor_sprite == null:
+		return
+	actor_form = comp().form_name(c)
+	var tex := form_texture(c)
+	if tex != null:
+		actor_sprite.texture = tex
+		actor_sprite.pixel_size = 1.0 / maxf(1.0, float(tex.get_height())) * (1.15 if int(c.evolution_stage) >= 2 else 1.0)
+	actor_sprite.modulate = form_tint(c)
+	ActionJuice.spawn_burst(host, actor.global_position + Vector3.UP * 0.6, Color(0.6, 1.0, 0.85, 0.9), 22, 2.8, 0.14, 0.6)
+
+
+func can_ride_now() -> Dictionary:
+	if actor == null or comp().active_uid == "" or actor_uid != comp().active_uid:
+		return {"ok": false, "reason": ""}
+	if actor.global_position.distance_to(host.player.global_position) > float(reg.tune("mount_mount_range_m", 2.5)):
+		return {"ok": false, "reason": "too far"}
+	if host.player.in_vehicle or host.player.remote_control or host.player.traverse == "climb":
+		return {"ok": false, "reason": "busy"}
+	return host.state.compx.mount_check(actor_uid, {"region": _region_now(), "underwater": host.player.diving})
+
+
+## E with no other target beside a saddled mount: ride; E while riding: get off.
+func try_ride_key(no_other_target: bool) -> bool:
+	if riding:
+		dismount("")
+		return true
+	if not no_other_target or comp().mount_of(comp().active()).is_empty():
+		return false
+	var chk := can_ride_now()
+	if String(chk.get("reason", "")) in ["", "too far", "busy"] and not bool(chk.ok):
+		return false
+	if not bool(chk.ok):
+		host.hud.show_toast(String(chk.reason), 2.2)
+		return true
+	mount()
+	return true
+
+
+func mount() -> void:
+	var c := comp().active()
+	var chk := can_ride_now()
+	if c.is_empty() or not bool(chk.ok):
+		return
+	riding = true
+	ride_uid = actor_uid
+	engaged = null
+	host.player.mount_scale = maxf(1.0, float(chk.speed) / maxf(0.1, host.player.walk_speed))
+	actor.collision_mask = 0
+	ActionJuice.spawn_burst(host, actor.global_position + Vector3.UP * 0.4, Color(0.7, 1.0, 0.8, 0.9), 12, 2.0, 0.1, 0.35)
+	host.hud.show_toast("Riding %s · WASD to move · [E] to get off" % comp().form_name(c), 2.6)
+
+
+## Safe dismount: the mount steps aside onto clear ground next to the explorer.
+func dismount(reason: String) -> void:
+	if not riding:
+		return
+	riding = false
+	ride_uid = ""
+	host.player.mount_scale = 1.0
+	if actor != null:
+		actor.collision_mask = 1
+		_teleport_near_player()
+	if reason != "":
+		host.hud.show_toast(reason, 2.6)
+
+
+func _ride_tick(delta: float, c: Dictionary) -> void:
+	var pp: Vector3 = host.player.global_position
+	var m := comp().mount_of(c)
+	# Conditions that end the ride: water it cannot swim, a dive it cannot make, gear, stamina.
+	if host.player.traverse == "swim" and not bool(m.get("aquatic", false)):
+		dismount("%s cannot swim: you slide off at the water" % comp().form_name(c))
+		return
+	if host.player.diving and not bool(m.get("dive", false)):
+		dismount("%s cannot dive" % comp().form_name(c))
+		return
+	if host.player.is_down or host.player.in_vehicle:
+		dismount("")
+		return
+	var env := comp().env_check(actor_uid, _region_now())
+	if not bool(env.ok):
+		dismount("%s needs %s here" % [comp().form_name(c), ", ".join(env.missing_names)])
+		return
+	# Speed: aquatic mounts are fast in the water and plod on land.
+	var base: float = host.player.walk_speed
+	if host.player.diving:
+		base = host.player.dive_speed
+	elif host.player.traverse == "swim":
+		base = host.player.swim_speed
+	var on_water: bool = host.player.diving or host.player.traverse == "swim"
+	host.player.mount_scale = 1.0 if bool(m.get("aquatic", false)) and not on_water else maxf(1.0, float(m.speed) / maxf(0.1, base))
+	var moved := Vector2(pp.x - actor.global_position.x, pp.z - actor.global_position.z).length()
+	actor.global_position = Vector3(pp.x, pp.y - 0.05, pp.z)
+	actor.velocity = Vector3.ZERO
+	if moved > 0.01:
+		ride_meters += moved
+		_ride_cost_acc += float(m.get("stamina_per_s", 2.0)) * delta
+		if host.player.velocity.x != 0.0:
+			actor_sprite.flip_h = host.player.velocity.x < 0.0
+	else:
+		_ride_cost_acc -= float(reg.tune("mount_stamina_regen_per_s", 3.0)) * delta * 0.5
+	var whole := int(_ride_cost_acc)
+	if whole != 0:
+		_ride_cost_acc -= float(whole)
+		c.stamina = clampi(int(c.stamina) - whole, 0, comp().stamina_max(c))
+	actor_label.text = "Riding %s · stamina %d" % [comp().form_name(c), int(c.stamina)]
+	if int(c.stamina) < int(reg.tune("mount_min_stamina", 10)):
+		dismount("%s is too tired to carry you" % comp().form_name(c))
+
+
+## RETURN mode: it heads home for a few seconds, then rests at the ship / its habitat.
+func _return_tick(delta: float, c: Dictionary) -> void:
+	return_left -= delta
+	var pp: Vector3 = host.player.global_position
+	var home: Dictionary = host.state.compx.home_of(actor_uid)
+	var goal: Vector3 = home.position if not home.is_empty() and String(home.get("layer_id", "surface")) == _layer_now() \
+		else actor.global_position + (actor.global_position - pp).normalized() * 6.0
+	_move_toward(goal, 1.0, delta, c)
+	if return_left <= 0.0 or actor.global_position.distance_to(goal) < 1.2:
+		var nick := comp().form_name(c)
+		comp().recall(actor_uid)
+		mode = "assist"
+		host.hud.show_toast("%s went back to %s" % [nick, "its habitat" if not home.is_empty() else "the ship"], 2.4)
+		host._autosave("comp_return")
+
+
+## Creatures living in a Creature Habitat show up there: workers walk between
+## home and work site with their status above them.
+func _sync_workers(delta: float) -> void:
+	var want := {}
+	var cx: CompanionAdvanced = host.state.compx
+	if on_forest():
+		var layer := _layer_now()
+		for c in comp().roster:
+			var uid := String(c.unique_creature_id)
+			var home: Dictionary = cx.home_of(uid)
+			if home.is_empty() or String(home.get("layer_id", "surface")) != layer:
+				continue
+			if String(c.active_status) not in [CompanionState.STATUS_WORKER, CompanionState.STATUS_RESTING]:
+				continue
+			want[uid] = home
+	for uid in worker_nodes.keys():
+		if not want.has(uid):
+			(worker_nodes[uid].root as Node3D).queue_free()
+			worker_nodes.erase(uid)
+	var t := float(Time.get_ticks_msec()) / 1000.0
+	var idx := 0
+	for uid: String in want:
+		idx += 1
+		var c := comp().find(uid)
+		var home: Dictionary = want[uid]
+		if not worker_nodes.has(uid):
+			var root := Node3D.new()
+			root.name = "Worker_" + uid
+			var spr := Sprite3D.new()
+			spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			root.add_child(spr)
+			var lbl := Label3D.new()
+			lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			lbl.font_size = 24
+			lbl.outline_size = 8
+			lbl.pixel_size = 0.0045
+			lbl.no_depth_test = true
+			lbl.position = Vector3(0, 1.2, 0)
+			root.add_child(lbl)
+			host.add_child(root)
+			worker_nodes[uid] = {"root": root, "spr": spr, "lbl": lbl, "form": ""}
+		var rec: Dictionary = worker_nodes[uid]
+		var form := comp().form_name(c)
+		if String(rec.form) != form:
+			rec.form = form
+			var tex := form_texture(c)
+			(rec.spr as Sprite3D).texture = tex
+			(rec.spr as Sprite3D).modulate = form_tint(c)
+			if tex != null:
+				(rec.spr as Sprite3D).pixel_size = 0.85 / maxf(1.0, float(tex.get_height()))
+				(rec.spr as Sprite3D).position = Vector3(0, 0.45, 0)
+		var hp: Vector3 = home.position
+		var pos := hp + Vector3(cos(idx * 1.7) * 1.4, 0.0, sin(idx * 1.7) * 1.1)
+		var job: Dictionary = cx.jobs.get(uid, {})
+		var state := "Resting"
+		if not job.is_empty():
+			state = String(job.state)
+			var site := String(job.site)
+			if site != "" and host.state.outpost.structures.has(site) and state in ["Working", "Transporting", "Guarding", "Researching"]:
+				var sp: Vector3 = host.state.outpost.structures[site].position
+				var cyc := float(cx.job_def(String(job.job)).get("cycle_s", 20))
+				var ph := fmod(t / maxf(4.0, cyc * 0.25) + idx * 0.3, 1.0)
+				var k := ph * 2.0 if ph < 0.5 else (1.0 - ph) * 2.0
+				pos = hp.lerp(sp + Vector3(0.9, 0, 0.6), clampf(k, 0.0, 1.0))
+				(rec.spr as Sprite3D).flip_h = ph >= 0.5
+		else:
+			pos += Vector3(sin(t * 0.6 + idx) * 0.4, 0, cos(t * 0.5 + idx) * 0.3)
+		(rec.root as Node3D).global_position = (rec.root as Node3D).global_position.lerp(pos, clampf(delta * 4.0, 0.0, 1.0)) \
+			if (rec.root as Node3D).global_position.distance_to(pos) < 6.0 else pos
+		var bob := 0.05 * sin(t * 6.0 + idx) if state in ["Working", "Transporting"] else 0.0
+		(rec.spr as Sprite3D).position.y = 0.45 + bob
+		(rec.lbl as Label3D).text = "%s · %s" % [form, state.to_upper() if not job.is_empty() else ("RESTING" if String(c.active_status) == "resting" else "")]
+		(rec.lbl as Label3D).modulate = Color(0.55, 1.0, 0.75) if state in ["Working", "Transporting", "Guarding", "Researching"] \
+			else (Color(0.75, 0.85, 1.0) if state == "Resting" else Color(1.0, 0.62, 0.45))
+
+
+func on_job_events(events: Array) -> void:
+	for e in events:
+		job_events += 1
+		if worker_nodes.has(String(e.uid)) and String(e.item_id) != "":
+			var root: Node3D = worker_nodes[String(e.uid)].root
+			var l := Label3D.new()
+			l.text = "+%d %s" % [maxi(1, int(e.count)), String(host._db.item(String(e.item_id)).get("name", e.item_id))]
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.font_size = 26
+			l.outline_size = 8
+			l.pixel_size = 0.0045
+			l.no_depth_test = true
+			l.modulate = Color(1.0, 0.9, 0.5)
+			host.add_child(l)
+			l.global_position = root.global_position + Vector3.UP * 1.5
+			var tw := l.create_tween()
+			tw.tween_property(l, "global_position:y", l.global_position.y + 0.8, 0.9)
+			tw.tween_callback(l.queue_free)
+
+
+## Outpost habitat [E]: open the Companion UI on a tab.
+func open_tab(tab: String, structure_id := "") -> void:
+	var ui = host.phase4j_ui
+	if ui == null:
+		return
+	ui.comp_tab = tab
+	ui.comp_structure = structure_id
+	ui.comp_msg = ""
+	if not ui.is_open() or ui.active_tab != "companions":
+		ui.open_panel("companions")
+	else:
+		ui.refresh()
+
+
+func recall_active() -> void:
+	if riding:
+		dismount("")
+	if comp().active_uid != "":
+		comp().recall(comp().active_uid)
