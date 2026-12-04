@@ -126,7 +126,8 @@ try {
     if (a && Math.hypot(a[0] - p[0], a[2] - p[2]) > 1.8) await walkStep(page, a[0] - p[0], a[2] - p[2]);
     await page.waitForTimeout(250);
     await page.keyboard.press('KeyE');
-    rideOk = await waitFor(page, () => window.__starlit.companions_4l.riding === true, null, 2500);
+    // Slow CI runners (SwiftShader at ~1/4 game speed) take longer than 2.5 s to report riding; 8 s wall clock.
+    rideOk = await waitFor(page, () => window.__starlit.companions_4l.riding === true, null, 8000);
   }
   check(rideOk, 'Real [E] beside the saddled mount: riding', JSON.stringify((await C(page)).hud));
   const r0 = await C(page);
@@ -154,7 +155,8 @@ try {
 
   // 6. Labor in game time (a 40 s miner cycle; SwiftShader can run game time at about half speed).
   const jobsBefore = (await C(page)).job_events;
-  await waitFor(page, (n) => window.__starlit.companions_4l.job_events > n, jobsBefore, 160000);
+  // 40 s of game time; slow CI runners run game time at about 1/4 speed, so allow 300 s of wall clock.
+  await waitFor(page, (n) => window.__starlit.companions_4l.job_events > n, jobsBefore, 300000);
   const sJ = await C(page);
   check(sJ.job_events > jobsBefore, 'Workers finish work cycles on Web', `events=${sJ.job_events} jobs=${JSON.stringify(sJ.jobs)}`);
 

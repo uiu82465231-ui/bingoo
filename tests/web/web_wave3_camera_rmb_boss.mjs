@@ -87,7 +87,8 @@ try {
   await snapSwim();
 
   let sawSwim = false;
-  const swimEnd = Date.now() + 45000;
+  // Wall-clock budgets: slow CI runners run SwiftShader game time well below real time (45 s -> 90 s).
+  const swimEnd = Date.now() + 90000;
   while (Date.now() < swimEnd) {
     const s = await page.evaluate(() => window.__starlit);
     await snapSwim();
@@ -98,7 +99,7 @@ try {
     await walkStep(page, -12.2 - s.pos[0], 8.6 - s.pos[2]);
     await page.waitForTimeout(180);
   }
-  const westEnd = Date.now() + 45000;
+  const westEnd = Date.now() + 90000;
   while (Date.now() < westEnd) {
     const s = await page.evaluate(() => window.__starlit);
     await snapSwim();

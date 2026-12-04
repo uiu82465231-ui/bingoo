@@ -28,7 +28,11 @@ node tests/web/web_playthrough_4m.mjs "http://127.0.0.1:8790/index.html?noenemy"
 ```
 
 CI (`deploy-playtest.yml`) runs the 4M QA suite after 4L-II and the Web 4M playthrough after the 4L-II one.
-The job timeout stays at 50 min. The last full run took about 36 min (main suite 555 s; the longest Web step was 4L-II at 348 s).
+The job timeout was raised from 50 to 65 min after measuring. GitHub's `ubuntu-latest` runners come in a fast group
+and a slow group: on a slow runner every Web step takes about 35–40% longer (Web 4I 97–101 s instead of 65–77 s;
+the same on 3a6356d and 81b5b08 before 4M). A pre-4M and a 4M build at spawn have the same frame cost (headless
+medians, three rounds each, and the same SwiftShader fps), so this comes from the runner, not from 4M. On a slow runner the
+job reached the end of Web 4L-II after about 45 min, so the 4M Web step and the deploy no longer fit in 50.
 
 ## Changes to existing tests (reason, before → after)
 
@@ -40,5 +44,7 @@ None of them weakens an assertion.
 | `tests/qa/test_phase4h_qa.gd` outpost loop | Power Unit at (3.4, 5.8), condenser at (5.0, 5.8) | (2.6, 5.8) and (4.0, 5.8) | the condenser's edge was 0.55 m from the Crystal nest (6.2, 6.4) |
 | `tests/qa/test_phase4j_qa.gd` processors | Alloy Furnace at (6.2, 7.6) | (6.2, 8.2) | edge 0.6 m from the same nest; still inside the Power Unit radius |
 | `tests/integration/test_companion_scene.gd` | 3 surface nests | 4 (3 on land + the reef) | Phase 4M adds the Shallow Glow Reef nest on the surface layer |
+| `tests/web/web_playthrough_4l_advanced.mjs` | riding flag wait 2.5 s; work-cycle wait 160 s (wall clock) | 8 s; 300 s | On a slow CI runner (game time at about 1/4 speed) the rider was already "RIDING" in the HUD and the miner was at 37.8 of 40 s when the waits ended. The checks themselves are unchanged. |
+| `tests/web/web_wave3_camera_rmb_boss.mjs` | swim and west-bank loops: 45 s each (wall clock) | 90 s each | On a slow CI runner the explorer swam across and climbed out but stopped at x = -13.6, 0.4 m short of -14.0, when the 45 s ran out (it passed on the rerun). The check is unchanged. |
 | `tests/web/web_playthrough_4l.mjs` | 3 nests | 4, includes `nest_reef_a` | same |
 | `tools/qa/make_save_fixture_4l.gd` + `save_v3_4l2_web.json` (4L-II fixture) | habitat (4.6, 7.8), storage (8.0, 7.6) | habitat (4.0, 8.2), storage (8.5, 7.6) | inside the new keep-out. A first move to (4.6, 8.8) put the habitat 1.5 m from the fixture's spawn (6.0, 9.4), so in the Web 4L-II run E beside the mount opened the habitat instead (3 of 13 failed); at (4.0, 8.2) it is 2.3 m away and Web 4L-II passes 13/13. Only the position was edited in the JSON, so the fixture stays a pre-4M save. |
