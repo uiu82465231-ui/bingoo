@@ -76,6 +76,10 @@ var cave: CaveState
 var res4j: HarvestState
 ## Phase 4K 5-layer underground world, destructible walls, ruins, Aethron & survival: SaveV3 "underground_4k".
 var ug: UndergroundState
+## Phase 4L creature collection, taming, eggs, evolution, breeding, companion
+## gear and needs: SaveV3 "companions_4l".
+var comp: CompanionState
+var _comp_ms_acc := 0.0
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -98,6 +102,7 @@ func reset_new_game() -> void:
 	cave = CaveState.new(db)
 	res4j = HarvestState.new(db)
 	ug = UndergroundState.new(db)
+	comp = CompanionState.new(db)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	p2b = Phase2BState.new(db, self)
@@ -154,9 +159,30 @@ func tick(delta: float) -> Dictionary:
 	res4j.tick(delta, planet_id == Phase2BState.HOME)
 	var uwev := uw.tick(delta, planet_id == Phase2BState.HOME)
 	var p2ev := p2.tick(delta)
-	return {"produced": produced, "flashlight_empty": emptied, "auto_cell": auto_cell,
+	# Phase 4L: whole milliseconds into the companion rules.
+	_comp_ms_acc += delta * 1000.0
+	var comp_ms := int(floor(_comp_ms_acc))
+	_comp_ms_acc -= float(comp_ms)
+	var compev := comp.tick_ms(comp_ms, {"region": companion_region(), "hardcore": p2.difficulty == "hardcore"})
+	if not (compev.work as Array).is_empty():
+		comp.deliver_work(compev.work, locker)
+	return {"produced": produced, "flashlight_empty": emptied, "auto_cell": auto_cell, "comp": compev,
 		"hatch_ready": p2ev.hatch_ready, "critical_expired": p2ev.critical_expired,
 		"oxygen_dmg": uwev.oxygen_dmg, "pressure_dmg": uwev.pressure_dmg}
+
+
+## Phase 4L environment region the explorer is in (companion gear rules).
+func companion_region() -> String:
+	if planet_id != Phase2BState.HOME:
+		return "spore_moon"
+	if ug != null and ug.is_underground():
+		return ug.current_layer
+	return "surface"
+
+
+## True while Lumen or Emberling follows (one follower at a time).
+func legacy_following() -> bool:
+	return pet_status == STATUS_FOLLOWING or p2.ember_following()
 
 
 # --- Pet roles -----------------------------------------------------------
@@ -174,6 +200,8 @@ func assign_role(role: String, player_on_ship: bool) -> String:
 		return "Lumen cannot breathe %s here. It can still Work on the ship" % p2b.env_name(planet_id)
 	if role == "follow" and p2.ember_following():
 		return "Emberling is following. Only one companion goes out: send Emberling to rest first"
+	if role == "follow" and comp != null and comp.active_uid != "":
+		return "%s is your companion now. Only one companion goes out: recall it first ([H])" % String(comp.active().get("nickname", "A creature"))
 	if role == "work":
 		pet_status = STATUS_WORKING
 		station.start()
@@ -831,6 +859,10 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 			errs.append_array(s.ug.load_dict(d.underground_4k))
 	elif s.cave.in_cave:
 		s.ug.enter_layer("underground_l1")
+	if d.has("companions_4l") and (save_version != 3 or not s.comp.restore(d.companions_4l)):
+		errs.append("invalid companions_4l record")
+	elif s.comp.active_uid != "" and (s.pet_status == STATUS_FOLLOWING or s.p2.ember_following()):
+		errs.append("a Phase 4L companion and Lumen/Emberling both following")
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -845,7 +877,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self

@@ -897,7 +897,7 @@
       "rarity": "epic",
       "max_stack": 1,
       "icon_path": "res://assets/sprites/resources_4j/icon_ancient_technology_core.png",
-      "source": "AETHRON \u2014 The Forgotten Sentinel (L-5)",
+      "source": "AETHRON — The Forgotten Sentinel (L-5)",
       "biome": [
         "forgotten_civilization"
       ],
@@ -1083,6 +1083,21 @@
     "craft_thermal_protection_module": "equipment",
     "craft_advanced_air_filter": "equipment",
     "craft_emergency_oxygen_canister": "survival",
-    "craft_deep_mining_upgrade": "tools"
+    "craft_deep_mining_upgrade": "tools",
+    "craft_capture_capsule_basic": "companions",
+    "craft_capture_capsule_reinforced": "companions",
+    "craft_bio_capture_device": "companions",
+    "craft_aquatic_capture_module": "companions",
+    "craft_aquatic_incubator_module": "companions",
+    "craft_thermal_incubator_module": "companions",
+    "craft_companion_habitat_module": "companions",
+    "craft_breeding_habitat_kit": "companions",
+    "craft_companion_rebreather": "pet_gear",
+    "craft_companion_thermal_suit": "pet_gear",
+    "craft_companion_toxic_filter": "pet_gear",
+    "craft_pressure_pet_armor": "pet_gear",
+    "craft_companion_cooling_module": "pet_gear",
+    "craft_adaptive_harness": "pet_gear",
+    "craft_companion_aquatic_harness": "pet_gear"
   }
 }

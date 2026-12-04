@@ -228,6 +228,20 @@ jobs:
             exit 1
           fi
 
+      - name: Web QA — 4L creatures & companions
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          set -o pipefail
+          python3 -m http.server 8788 --bind 127.0.0.1 --directory build/web &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 2
+          if ! node tests/web/web_playthrough_4l.mjs "http://127.0.0.1:8788/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_4l.log; then
+            echo "::error::web_playthrough_4l failed: $(tail -n 12 /tmp/qa_4l.log | tr '\n' ' ')"
+            exit 1
+          fi
+
       - name: Deploy verified Web build to GitHub Pages (gh-pages)
         uses: peaceiris/actions-gh-pages@v4
         with:

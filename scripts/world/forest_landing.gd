@@ -71,6 +71,7 @@ var frontier_ctl: FrontierController
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
 var harvest_ctl: HarvestController
+var companion_ctl: CompanionController
 var phase4j_ui: Phase4JUI
 var build_sha := "local"
 var build_short_sha := "local"
@@ -196,6 +197,10 @@ func _ready() -> void:
 	harvest_ctl.name = "HarvestCtl"
 	add_child(harvest_ctl)
 	harvest_ctl.setup(self)
+	companion_ctl = CompanionController.new()
+	companion_ctl.name = "CompanionCtl"
+	add_child(companion_ctl)
+	companion_ctl.setup(self)
 	phase4j_ui = Phase4JUI.new()
 	phase4j_ui.name = "Phase4JUI"
 	add_child(phase4j_ui)
@@ -434,6 +439,8 @@ func _apply_world() -> void:
 		ug_ctl.apply_world()
 	if harvest_ctl:
 		harvest_ctl.apply_world()
+	if companion_ctl:
+		companion_ctl.apply_world()
 	if phase4j_ui:
 		phase4j_ui.close()
 	_last_hp = player.hp
@@ -529,6 +536,9 @@ func _physics_process(delta: float) -> void:
 		ug_ctl.tick(delta)
 	if harvest_ctl:
 		harvest_ctl.tick(delta)
+	if companion_ctl:
+		_comp_events(ev.get("comp", {}))
+		companion_ctl.tick(delta)
 	if outpost_ctl:
 		player.build_mode_active = outpost_ctl.build_mode
 		outpost_ctl.tick(delta)
@@ -955,8 +965,15 @@ func _handle_input() -> void:
 	if _pressed(&"dismantle") and interact_target and outpost_ctl:
 		outpost_ctl.dismantle_target(interact_target)
 	drone_ctl.handle_input(_pressed)
+	if companion_ctl:
+		companion_ctl.handle_input(_pressed)
 	if _pressed(&"interact") and not rover_ctl.handle_interact_key() and not drone_ctl.handle_interact_key():
-		interact()
+		if companion_ctl and companion_ctl.try_revive():
+			pass
+		elif interact_target == null and companion_ctl:
+			companion_ctl.interact_fallback()
+		else:
+			interact()
 	phase2a.handle_input(_pressed)
 	forest_route.handle_input(_pressed)
 	_sim_actions.clear()
@@ -1092,6 +1109,10 @@ func _prompt_text() -> String:
 		var h_prompt := harvest_ctl.prompt_for(interact_target)
 		if h_prompt != "":
 			return h_prompt
+	if companion_ctl:
+		var cm_prompt := companion_ctl.prompt_for(interact_target)
+		if cm_prompt != "":
+			return cm_prompt
 	match interact_target.kind:
 		"station":
 			var s := state.station
@@ -1188,6 +1209,8 @@ func interact() -> void:
 	if ug_ctl and ug_ctl.interact(it):
 		return
 	if harvest_ctl and harvest_ctl.interact(it):
+		return
+	if companion_ctl and companion_ctl.interact(it):
 		return
 	match it.kind:
 		"ore":
@@ -1402,6 +1425,22 @@ func _update_leds() -> void:
 		mat.emission_energy_multiplier = 2.5 if lit else (0.8 if state.station.running else 0.1)
 
 
+## Phase 4L time events from GameState1B.tick (hatch, eggs, base work, downed).
+func _comp_events(ce: Dictionary) -> void:
+	if ce.is_empty():
+		return
+	if not (ce.get("hatch_ready", []) as Array).is_empty():
+		hud.show_toast("An egg is ready to hatch! Open Companions [H] at the ship", 3.0)
+	if String(ce.get("egg_laid", "")) != "":
+		hud.show_toast("A breeding pair laid an egg · Companions [H]", 3.0)
+		_autosave("egg_4l")
+	if not (ce.get("downed_lost", []) as Array).is_empty():
+		hud.show_toast("Your companion was not revived in time and was lost.", 3.5)
+		_autosave("comp_lost_4l")
+	if not (ce.get("recovered", []) as Array).is_empty():
+		hud.show_toast("Your companion recovered (resting at the ship)", 2.6)
+
+
 # --- Web / automation ------------------------------------------------------
 
 func debug_state() -> Dictionary:
@@ -1438,6 +1477,7 @@ func debug_state() -> Dictionary:
 		"uw": state.uw.to_dict(),
 		"guardians": state.guardians.to_dict(),
 		"outpost": state.outpost.to_dict(),
+		"companions_4l": companion_ctl.debug() if companion_ctl else {},
 		"outpost_ui": outpost_ctl.debug() if outpost_ctl else {},
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},

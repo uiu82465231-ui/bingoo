@@ -297,6 +297,8 @@ func set_ember_follow(on: bool, on_ship: bool, lumen_following: bool) -> String:
 		return "Pets can only be assigned on the ship"
 	if on and lumen_following:
 		return "Lumen is following. Only one companion goes out: set Lumen to Work first"
+	if on and host != null and host.get("comp") != null and host.comp.active_uid != "":
+		return "A Phase 4L companion is out. Only one companion goes out: recall it first ([H])"
 	if on and host != null and not db.can_breathe(String(ember().creature_id), ember().gear_id, host.planet_id):
 		return "Emberling cannot breathe %s here: fit a Spore rebreather first (pet pad, C)" % host.p2b.env_name(host.planet_id)
 	ember().status = STATUS_FOLLOWING if on else STATUS_SHIP

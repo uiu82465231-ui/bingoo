@@ -31,6 +31,7 @@ const CRAFT_CATS := [
 	{"id": "construction", "label": "Construction"},
 	{"id": "components", "label": "Components"},
 	{"id": "pet_gear", "label": "Pet Gear"},
+	{"id": "companions", "label": "Companions"},
 ]
 
 const SORT_MODES := ["name", "rarity", "count"]
@@ -43,6 +44,9 @@ var inv_selected_id := ""
 var craft_cat := "tools"
 var codex_selected_id := "alien_wood"
 var map_selected_layer := "underground_l1"
+var comp_selected := ""       # Phase 4L Companion tab selection
+var comp_msg := ""
+var comp_msg_bad := false
 
 var _backdrop: ColorRect
 var _frame: PanelContainer
@@ -131,6 +135,10 @@ func handle_input(pressed: Callable) -> bool:
 	if pressed.call(&"toggle_codex"):
 		open_panel("codex")
 		return true
+	if pressed.call(&"toggle_companions"):
+		comp_msg = ""
+		open_panel("companions")
+		return true
 	if pressed.call(&"toggle_map"):
 		if host and host.state and host.state.ug and host.state.ug.is_underground():
 			map_selected_layer = host.state.ug.current_layer
@@ -206,17 +214,19 @@ func _build_shell() -> void:
 		{"id": "crafting",  "label": "[O] Crafting Workbench"},
 		{"id": "codex",     "label": "[J] Resource Codex"},
 		{"id": "ug_map",    "label": "[M] Underground Map"},
+		{"id": "companions", "label": "[H] Companions"},
 	]:
 		var btn := _styled_button(String(tinfo.label), Color(0.10, 0.17, 0.28), Color(0.38, 0.90, 0.98))
 		btn.pressed.connect(func() -> void: open_panel(String(tinfo.id)))
 		top.add_child(btn)
 		_tab_buttons[String(tinfo.id)] = btn
 
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(sp)
-
 	_header_sub = _mk_label("", 13, Color(0.75, 0.88, 0.96))
+	# Long subtitles shorten instead of widening the modal (960x540 too).
+	_header_sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_header_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_header_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_header_sub.custom_minimum_size.x = 60
 	top.add_child(_header_sub)
 
 	var close_btn := _styled_button("Close [Esc]", Color(0.24, 0.10, 0.14), Color(1.0, 0.52, 0.52))
@@ -304,6 +314,8 @@ func refresh() -> void:
 			_render_codex()
 		"ug_map":
 			_render_underground_map()
+		"companions":
+			CompanionPanel.render(self)
 
 
 # --- 1. Inventory Panel ([I]) ----------------------------------------------
@@ -1013,8 +1025,41 @@ func _render_underground_map() -> void:
 	iv.add_child(_mk_label("Legend: Mint=Up · Violet=Down · Cyan=Shortcut · Amber=Wall", 11, Color(0.70, 0.80, 0.92)))
 
 
+func select_companion(uid: String) -> void:
+	comp_selected = uid
+	comp_msg = ""
+	if is_open() and active_tab == "companions":
+		refresh()
+
+
+## Companion tab button: run the action, show the result line, redraw.
+func companion_action(action: String, uid := "", arg: Variant = null) -> String:
+	var err: String = host.companion_ctl.ui_action(action, uid, arg)
+	comp_msg = err if err != "" else "Done: %s" % action.replace("_", " ")
+	comp_msg_bad = err != ""
+	if is_open() and active_tab == "companions":
+		refresh()
+	return err
+
+
+## Web QA: centres of the Companion tab's action buttons (real mouse clicks).
+func _comp_button_points() -> Dictionary:
+	var out := {}
+	if not is_open() or active_tab != "companions":
+		return out
+	for b in _body_host.find_children("Act_*", "Button", true, false):
+		var btn := b as Button
+		if btn.is_visible_in_tree():
+			var c := btn.get_global_rect().get_center()
+			out[String(btn.name)] = [snappedf(c.x, 0.1), snappedf(c.y, 0.1), btn.disabled]
+	return out
+
+
 func debug() -> Dictionary:
 	return {
+		"comp_buttons": _comp_button_points(),
+		"comp_selected": comp_selected,
+		"comp_msg": comp_msg,
 		"open": is_open(),
 		"tab": active_tab,
 		"inv_filter": inv_filter,

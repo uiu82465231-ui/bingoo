@@ -54,6 +54,9 @@ const KEY_ACTIONS := {
 	# Phase 4K
 	"toggle_map": [KEY_M],
 	"use_o2_canister": [KEY_N],
+	# Phase 4L
+	"toggle_companions": [KEY_H],
+	"capture": [KEY_Y],
 }
 
 const MOUSE_ACTIONS := {

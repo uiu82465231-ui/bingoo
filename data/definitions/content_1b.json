@@ -443,6 +443,96 @@
       "name": "Deep Mining Upgrade",
       "kind": "tool",
       "max_stack": 1
+    },
+    {
+      "id": "capture_capsule_basic",
+      "name": "Basic Capture Capsule",
+      "kind": "consumable",
+      "max_stack": 5
+    },
+    {
+      "id": "capture_capsule_reinforced",
+      "name": "Reinforced Capture Capsule",
+      "kind": "consumable",
+      "max_stack": 5
+    },
+    {
+      "id": "bio_capture_device",
+      "name": "Advanced Bio-Capture Device",
+      "kind": "consumable",
+      "max_stack": 3
+    },
+    {
+      "id": "aquatic_capture_module",
+      "name": "Aquatic Capture Module",
+      "kind": "consumable",
+      "max_stack": 3
+    },
+    {
+      "id": "companion_rebreather",
+      "name": "Companion Rebreather",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "companion_thermal_suit",
+      "name": "Companion Thermal Suit",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "companion_toxic_filter",
+      "name": "Companion Toxic Filter",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "pressure_pet_armor",
+      "name": "Pressure Resistant Pet Armor",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "companion_cooling_module",
+      "name": "Companion Cooling Module",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "adaptive_harness",
+      "name": "Adaptive Exploration Harness",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "companion_aquatic_harness",
+      "name": "Companion Aquatic Harness",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "aquatic_incubator_module",
+      "name": "Aquatic Incubator Module",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "thermal_incubator_module",
+      "name": "Thermal Incubator Module",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "companion_habitat_module",
+      "name": "Companion Habitat Module",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "breeding_habitat_kit",
+      "name": "Breeding Habitat Kit",
+      "kind": "tool",
+      "max_stack": 1
     }
   ],
   "recipes": [
@@ -1073,6 +1163,315 @@
         "count": 1
       },
       "duration_ms": 1500
+    },
+    {
+      "id": "craft_capture_capsule_basic",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "bio_filament",
+          "count": 1
+        },
+        {
+          "item_id": "ore_cyan",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "capture_capsule_basic",
+        "count": 2
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_capture_capsule_reinforced",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        },
+        {
+          "item_id": "shed_shell",
+          "count": 1
+        },
+        {
+          "item_id": "bio_filament",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "capture_capsule_reinforced",
+        "count": 2
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_bio_capture_device",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        },
+        {
+          "item_id": "cavern_prism",
+          "count": 1
+        },
+        {
+          "item_id": "luminous_tissue",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "bio_capture_device",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_aquatic_capture_module",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        },
+        {
+          "item_id": "crystal_fragment",
+          "count": 1
+        },
+        {
+          "item_id": "luminous_tissue",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "aquatic_capture_module",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_companion_rebreather",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "bio_filament",
+          "count": 2
+        },
+        {
+          "item_id": "fiber_weave",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "companion_rebreather",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_companion_thermal_suit",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "thermal_crystal",
+          "count": 2
+        },
+        {
+          "item_id": "fiber_weave",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "companion_thermal_suit",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_companion_toxic_filter",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "mycelium_cluster",
+          "count": 2
+        },
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "companion_toxic_filter",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_pressure_pet_armor",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "shed_shell",
+          "count": 2
+        },
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "pressure_pet_armor",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_companion_cooling_module",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "crystal_fragment",
+          "count": 2
+        },
+        {
+          "item_id": "bio_fuel_cell",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "companion_cooling_module",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_adaptive_harness",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "ancient_alloy",
+          "count": 1
+        },
+        {
+          "item_id": "fiber_weave",
+          "count": 2
+        },
+        {
+          "item_id": "cavern_prism",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "adaptive_harness",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_companion_aquatic_harness",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "luminescent_pearl",
+          "count": 1
+        },
+        {
+          "item_id": "fiber_weave",
+          "count": 1
+        },
+        {
+          "item_id": "shed_shell",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "companion_aquatic_harness",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_aquatic_incubator_module",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "luminescent_pearl",
+          "count": 2
+        },
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "aquatic_incubator_module",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_thermal_incubator_module",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "thermal_crystal",
+          "count": 2
+        },
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "thermal_incubator_module",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_companion_habitat_module",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "treated_timber",
+          "count": 2
+        },
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "companion_habitat_module",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_breeding_habitat_kit",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "treated_timber",
+          "count": 2
+        },
+        {
+          "item_id": "fiber_weave",
+          "count": 2
+        },
+        {
+          "item_id": "lumina_sap",
+          "count": 2
+        }
+      ],
+      "output": {
+        "item_id": "breeding_habitat_kit",
+        "count": 1
+      },
+      "duration_ms": 1000
     }
   ],
   "stations": [

@@ -215,6 +215,22 @@ func register_creature_loot(loot_id: String, species_id: String, pos: Vector3) -
 	return {"ok": true, "existing": false, "drop": rec}
 
 
+## Phase 4L: a captured or tamed wild creature leaves its spot like a defeated
+## one (hidden, no loot) and a new one appears after the respawn timer.
+func register_capture(loot_id: String, species_id: String, pos: Vector3, respawn_ms := 90000) -> void:
+	if loot_id == "":
+		return
+	loot_drops[loot_id] = {
+		"id": loot_id,
+		"item_id": "",
+		"count": 1,
+		"position": Vector3(snappedf(pos.x, 0.01), snappedf(pos.y, 0.01), snappedf(pos.z, 0.01)),
+		"claimed": true,
+		"species_id": species_id,
+		"respawn_ms": maxi(30000, respawn_ms),
+	}
+
+
 func is_creature_defeated(loot_id: String) -> bool:
 	return loot_drops.has(loot_id)
 
