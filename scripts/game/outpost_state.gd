@@ -9,10 +9,18 @@ const MODULE_ORDER := [
 	"field_storage", "power_unit", "water_condenser", "grow_bed",
 	"material_processor", "alloy_furnace", "bio_reactor",
 ]
+const UG_MODULE_ORDER := [
+	"portable_light_beacon", "underground_shelter", "air_purifier",
+	"reinforced_support", "mining_elevator", "emergency_supply_locker",
+	"underground_power_relay",
+]
 const PROCESSOR_MODULES := ["material_processor", "alloy_furnace", "bio_reactor"]
+const STORAGE_MODULES := ["field_storage", "underground_shelter", "emergency_supply_locker"]
+const POWER_MODULES := ["power_unit", "underground_power_relay"]
 
 var _db: ContentDB
 var frontier: FrontierState = null
+var ug: UndergroundState = null
 var defs: Dictionary = {}
 var next_id := 1
 var cargo_level := 0                       # 0 = 3 bag slots, 1 = 5 bag slots
@@ -135,53 +143,81 @@ static func _polys_overlap(a: Array[Vector2], b: Array[Vector2]) -> bool:
 	return true
 
 
-func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_id: String = "") -> Dictionary:
+func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_id: String = "", layer_id: String = "surface") -> Dictionary:
 	if not has_module(module_id):
 		return {"ok": false, "reason": "Unknown module"}
-	if absf(pos.y) > 0.35:
-		return {"ok": false, "reason": "Ground too steep or uneven"}
 	var fp_arr: Array = module_def(module_id).get("footprint", [1.2, 1.0])
 	var fp := Vector2(float(fp_arr[0]), float(fp_arr[1]))
 	var corners := _footprint_corners(pos, fp, rot_deg)
-	var zones: Array = defs.get("build_zones", [])
-	# Every rotated corner must lie inside at least one valid build zone OR valid Seeded Frontier ground
 	var zone_name := ""
-	var frontier_chunks := {}
-	for c in corners:
-		var inside := false
-		for z in zones:
-			var zr := _rect_from_arr(z.rect)
-			if zr.has_point(c):
+	if layer_id != "surface":
+		if not is_underground_module(module_id):
+			return {"ok": false, "reason": "Use Underground modules [1-7] below surface"}
+		var spec: Dictionary = ug.spec_for(layer_id) if ug != null else CaveGenerator.generate_layer(FrontierState.DEFAULT_SEED, layer_id)
+		if spec.is_empty():
+			return {"ok": false, "reason": "Unknown underground layer"}
+		var ly: float = float(spec.layer_y)
+		if absf(pos.y - ly) > 0.55:
+			return {"ok": false, "reason": "Ground too steep or uneven"}
+		for c in corners:
+			var wp := Vector3(c.x, ly, c.y)
+			if not CaveGenerator.point_in_walkable(spec, c):
+				return {"ok": false, "reason": "Outside cavern floor"}
+			if CaveGenerator.water_at(spec, wp):
+				return {"ok": false, "reason": "Cannot build on subterranean water"}
+		for key_pt in ["entry_pos", "exit_pos", "next_layer_pos", "shortcut_up_pos"]:
+			var pt = spec.get(key_pt, null)
+			if pt is Vector3 and Vector2(pos.x - (pt as Vector3).x, pos.z - (pt as Vector3).z).length() < 2.2:
+				return {"ok": false, "reason": "Keep clear of cavern shaft"}
+		var bar = spec.get("boss_arena_rect", null)
+		if bar is Rect2 and _polys_overlap(corners, _rect_corners(bar as Rect2)):
+			return {"ok": false, "reason": "Cannot build inside Aethron arena"}
+		zone_name = String(ug.layer_def(layer_id).get("name", layer_id)) if ug != null else layer_id
+	else:
+		if is_underground_module(module_id):
+			return {"ok": false, "reason": "Underground infrastructure module (build inside caverns)"}
+		if absf(pos.y) > 0.35:
+			return {"ok": false, "reason": "Ground too steep or uneven"}
+		var zones: Array = defs.get("build_zones", [])
+		# Every rotated corner must lie inside at least one valid build zone OR valid Seeded Frontier ground
+		var frontier_chunks := {}
+		for c in corners:
+			var inside := false
+			for z in zones:
+				var zr := _rect_from_arr(z.rect)
+				if zr.has_point(c):
+					inside = true
+					if zone_name == "":
+						zone_name = String(z.get("name", ""))
+					break
+			if not inside and FrontierState.is_in_frontier(Vector3(c.x, 0.0, c.y)):
 				inside = true
+				var fc := FrontierState.world_to_chunk(Vector3(c.x, 0.0, c.y))
+				frontier_chunks[FrontierState.chunk_key(fc.x, fc.y)] = fc
 				if zone_name == "":
-					zone_name = String(z.get("name", ""))
-				break
-		if not inside and FrontierState.is_in_frontier(Vector3(c.x, 0.0, c.y)):
-			inside = true
-			var fc := FrontierState.world_to_chunk(Vector3(c.x, 0.0, c.y))
-			frontier_chunks[FrontierState.chunk_key(fc.x, fc.y)] = fc
-			if zone_name == "":
-				zone_name = "Seeded Frontier (%d,%d)" % [fc.x, fc.y]
-		if not inside:
-			return {"ok": false, "reason": "Outside buildable outpost ground"}
-	# Check rotated footprint against curved Frontier pond shorelines across seams (exact pond_radial)
-	if frontier != null and not frontier_chunks.is_empty():
-		for k in frontier_chunks:
-			var fc: Vector2i = frontier_chunks[k]
-			if frontier.water_blocks_footprint(corners, Vector2(pos.x, pos.z), fc.x, fc.y):
-				return {"ok": false, "reason": "Cannot build on Frontier wetland water"}
-	# Check rotated footprint against all protected keep-out zones (SAT)
-	for kz in defs.get("keepout_zones", []):
-		var kr := _rect_from_arr(kz.rect)
-		if _polys_overlap(corners, _rect_corners(kr)):
-			return {"ok": false, "reason": String(kz.get("reason", "Blocked area"))}
-	# Check rotated footprint against all existing structures (SAT with 0.15m margin)
+					zone_name = "Seeded Frontier (%d,%d)" % [fc.x, fc.y]
+			if not inside:
+				return {"ok": false, "reason": "Outside buildable outpost ground"}
+		# Check rotated footprint against curved Frontier pond shorelines across seams (exact pond_radial)
+		if frontier != null and not frontier_chunks.is_empty():
+			for k in frontier_chunks:
+				var fc: Vector2i = frontier_chunks[k]
+				if frontier.water_blocks_footprint(corners, Vector2(pos.x, pos.z), fc.x, fc.y):
+					return {"ok": false, "reason": "Cannot build on Frontier wetland water"}
+		# Check rotated footprint against all protected keep-out zones (SAT)
+		for kz in defs.get("keepout_zones", []):
+			var kr := _rect_from_arr(kz.rect)
+			if _polys_overlap(corners, _rect_corners(kr)):
+				return {"ok": false, "reason": String(kz.get("reason", "Blocked area"))}
+	# Check rotated footprint against all existing structures on the SAME layer (SAT with 0.15m margin)
 	var margin_fp := fp + Vector2(0.15, 0.15)
 	var my_poly := _footprint_corners(pos, margin_fp, rot_deg)
 	for sid in structures:
 		if sid == ignore_id:
 			continue
 		var s: Dictionary = structures[sid]
+		if String(s.get("layer_id", "surface")) != layer_id:
+			continue
 		var sfp_arr: Array = module_def(String(s.module_id)).get("footprint", [1.2, 1.0])
 		var sfp := Vector2(float(sfp_arr[0]), float(sfp_arr[1]))
 		var other_poly := _footprint_corners(s.position, sfp, float(s.rotation_deg))
@@ -242,8 +278,8 @@ func _deduct_combined(cost: Dictionary, bag: Inventory, locker: Inventory) -> Di
 	return {"ok": true, "from_bag": from_bag, "from_locker": from_locker}
 
 
-func place_module(module_id: String, pos: Vector3, rot_deg: float, bag: Inventory, locker: Inventory) -> Dictionary:
-	var v := validate_placement(module_id, pos, rot_deg)
+func place_module(module_id: String, pos: Vector3, rot_deg: float, bag: Inventory, locker: Inventory, layer_id: String = "surface") -> Dictionary:
+	var v := validate_placement(module_id, pos, rot_deg, "", layer_id)
 	if not v.ok:
 		return {"ok": false, "reason": v.reason}
 	var mb := material_breakdown(module_id, bag, locker)
@@ -257,24 +293,30 @@ func place_module(module_id: String, pos: Vector3, rot_deg: float, bag: Inventor
 	var snapped_rot := float(int(round(rot_deg)) % 360)
 	if snapped_rot < 0.0:
 		snapped_rot += 360.0
-	var s := _make_structure(sid, module_id, Vector3(snappedf(pos.x, 0.01), 0.0, snappedf(pos.z, 0.01)), snapped_rot)
+	var ly := CaveGenerator.layer_y(layer_id)
+	var s := _make_structure(sid, module_id, Vector3(snappedf(pos.x, 0.01), ly, snappedf(pos.z, 0.01)), snapped_rot, layer_id)
 	structures[sid] = s
+	if module_id == "mining_elevator" and ug != null:
+		ug.unlock_elevator(layer_id)
 	return {"ok": true, "id": sid, "structure": s, "from_bag": ded.from_bag, "from_locker": ded.from_locker}
 
 
-func _make_structure(sid: String, module_id: String, pos: Vector3, rot_deg: float) -> Dictionary:
+func _make_structure(sid: String, module_id: String, pos: Vector3, rot_deg: float, layer_id: String = "surface") -> Dictionary:
 	var s := {
 		"id": sid,
 		"module_id": module_id,
 		"position": pos,
 		"rotation_deg": rot_deg,
+		"layer_id": layer_id,
 	}
 	match module_id:
-		"field_storage":
+		"field_storage", "underground_shelter", "emergency_supply_locker":
 			var cap := int(module_def(module_id).get("slots", 6))
 			s["storage"] = Inventory.new(_db, cap)
-		"power_unit":
+		"power_unit", "underground_power_relay":
 			s["power_ms"] = 0
+		"air_purifier":
+			s["powered"] = false
 		"water_condenser":
 			s["progress_ms"] = 0
 			s["water_units"] = 0
@@ -301,6 +343,43 @@ static func is_processor(module_id: String) -> bool:
 	return PROCESSOR_MODULES.has(module_id)
 
 
+static func is_underground_module(module_id: String) -> bool:
+	return UG_MODULE_ORDER.has(module_id)
+
+
+static func is_storage_module(module_id: String) -> bool:
+	return STORAGE_MODULES.has(module_id)
+
+
+static func is_power_module(module_id: String) -> bool:
+	return POWER_MODULES.has(module_id)
+
+
+func underground_safe_at(layer_id: String, pos: Vector3) -> bool:
+	for sid in structures:
+		var s: Dictionary = structures[sid]
+		if String(s.get("layer_id", "surface")) != layer_id:
+			continue
+		var mid := String(s.module_id)
+		var rad := 0.0
+		if mid == "underground_shelter":
+			rad = 10.5
+		elif mid == "air_purifier":
+			rad = 15.0 if s.get("powered", false) == true else 10.5
+		if rad > 0.0 and Vector2(pos.x - s.position.x, pos.z - s.position.z).length() <= rad:
+			return true
+	return false
+
+
+func structures_on_layer(layer_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for sid in structures:
+		var s: Dictionary = structures[sid]
+		if String(s.get("layer_id", "surface")) == layer_id:
+			out.append(s)
+	return out
+
+
 func machine_recipes(module_id: String) -> Array:
 	var r = module_def(module_id).get("recipes", [])
 	return r if typeof(r) == TYPE_ARRAY else []
@@ -317,8 +396,8 @@ func machine_recipe(s: Dictionary) -> Dictionary:
 # --- Module Interactions ---------------------------------------------------
 
 func deposit_to_storage(sid: String, bag: Inventory) -> Dictionary:
-	if not structures.has(sid) or structures[sid].module_id != "field_storage":
-		return {"ok": false, "moved": 0, "reason": "Not a Field Storage"}
+	if not structures.has(sid) or not is_storage_module(String(structures[sid].module_id)):
+		return {"ok": false, "moved": 0, "reason": "Not a Storage structure"}
 	var box: Inventory = structures[sid].storage
 	var moved_total := 0
 	var moved_items := {}
@@ -344,8 +423,8 @@ func deposit_to_storage(sid: String, bag: Inventory) -> Dictionary:
 
 
 func withdraw_from_storage(sid: String, bag: Inventory) -> Dictionary:
-	if not structures.has(sid) or structures[sid].module_id != "field_storage":
-		return {"ok": false, "moved": 0, "reason": "Not a Field Storage"}
+	if not structures.has(sid) or not is_storage_module(String(structures[sid].module_id)):
+		return {"ok": false, "moved": 0, "reason": "Not a Storage structure"}
 	var box: Inventory = structures[sid].storage
 	var moved_total := 0
 	var moved_items := {}
@@ -371,10 +450,10 @@ func withdraw_from_storage(sid: String, bag: Inventory) -> Dictionary:
 
 
 func insert_battery(sid: String, bag: Inventory, locker: Inventory) -> Dictionary:
-	if not structures.has(sid) or structures[sid].module_id != "power_unit":
+	if not structures.has(sid) or not is_power_module(String(structures[sid].module_id)):
 		return {"ok": false, "reason": "Not a Power Unit"}
 	var s: Dictionary = structures[sid]
-	var mdef := module_def("power_unit")
+	var mdef := module_def(String(s.module_id))
 	var max_ms := int(mdef.get("max_power_ms", 180000))
 	var add_ms := int(mdef.get("cell_power_ms", 60000))
 	var bio_ms := int(mdef.get("bio_fuel_power_ms", 90000))
@@ -396,11 +475,14 @@ func connected_machines(power_sid: String) -> Array[String]:
 	if not structures.has(power_sid):
 		return out
 	var pu: Dictionary = structures[power_sid]
-	var rad := float(module_def("power_unit").get("radius_m", 7.5))
+	var pu_layer := String(pu.get("layer_id", "surface"))
+	var rad := float(module_def(String(pu.module_id)).get("radius_m", 7.5))
 	for sid in structures:
 		var m: Dictionary = structures[sid]
+		if String(m.get("layer_id", "surface")) != pu_layer:
+			continue
 		var mmid := String(m.module_id)
-		if mmid != "water_condenser" and not is_processor(mmid):
+		if mmid != "water_condenser" and mmid != "air_purifier" and not is_processor(mmid):
 			continue
 		if Vector2(pu.position.x, pu.position.z).distance_to(Vector2(m.position.x, m.position.z)) <= rad + 0.01:
 			out.append(sid)
@@ -570,8 +652,8 @@ func dismantle(sid: String, bag: Inventory, locker: Inventory) -> Dictionary:
 		return {"ok": false, "reason": "Structure not found"}
 	var s: Dictionary = structures[sid]
 	var mid := String(s.module_id)
-	if mid == "field_storage" and not (s.storage as Inventory).is_empty():
-		return {"ok": false, "reason": "Empty Field Storage ([C] withdraw) before dismantling"}
+	if is_storage_module(mid) and not (s.storage as Inventory).is_empty():
+		return {"ok": false, "reason": "Empty storage ([C] withdraw) before dismantling"}
 	if mid == "water_condenser" and int(s.water_units) > 0:
 		return {"ok": false, "reason": "Collect %d water ([E]/[C]) before dismantling" % int(s.water_units)}
 	if mid == "grow_bed" and (int(s.produce_pending) > 0 or int(s.grow_stage) == 4):
@@ -616,14 +698,14 @@ func tick_ms(dt_ms: int, on_home_planet: bool) -> void:
 	sids.sort()
 	for sid in sids:
 		var mmid := String(structures[sid].module_id)
-		if mmid == "water_condenser" or is_processor(mmid):
+		if mmid == "water_condenser" or mmid == "air_purifier" or is_processor(mmid):
 			structures[sid].powered = false
 			run_ms_by_machine[sid] = 0
 
-	# Fair power distribution per Power Unit: active condensers & powered processors share drain cleanly
+	# Fair power distribution per Power Unit / Underground Power Relay
 	for sid in sids:
 		var pu: Dictionary = structures[sid]
-		if String(pu.module_id) != "power_unit" or int(pu.power_ms) <= 0:
+		if not is_power_module(String(pu.module_id)) or int(pu.power_ms) <= 0:
 			continue
 		var linked := connected_machines(sid)
 		var needing: Array[String] = []
@@ -633,6 +715,8 @@ func tick_ms(dt_ms: int, on_home_planet: bool) -> void:
 			if cmid == "water_condenser":
 				if int(c.water_units) < wcap and int(run_ms_by_machine.get(cid, 0)) < dt_ms:
 					needing.append(cid)
+			elif cmid == "air_purifier":
+				c.powered = true
 			elif is_processor(cmid):
 				var req_pwr: bool = bool(module_def(cmid).get("requires_power", true))
 				var ocap := int(module_def(cmid).get("output_capacity", 4))
@@ -736,10 +820,13 @@ func to_dict() -> Dictionary:
 			"position": [snappedf(s.position.x, 0.01), snappedf(s.position.y, 0.01), snappedf(s.position.z, 0.01)],
 			"rotation_deg": int(round(float(s.rotation_deg))),
 		}
+		var lid := String(s.get("layer_id", "surface"))
+		if lid != "surface":
+			entry["layer_id"] = lid
 		match String(s.module_id):
-			"field_storage":
+			"field_storage", "underground_shelter", "emergency_supply_locker":
 				entry["storage"] = (s.storage as Inventory).to_array()
-			"power_unit":
+			"power_unit", "underground_power_relay":
 				entry["power_ms"] = int(s.power_ms)
 			"water_condenser":
 				entry["progress_ms"] = int(s.progress_ms)
@@ -806,9 +893,13 @@ func load_dict(d) -> PackedStringArray:
 		if not _is_whole_int(rdeg):
 			errs.append("outpost: fractional rotation_deg for %s" % sid)
 			continue
-		var s := _make_structure(sid, mid, pos, float(int(rdeg)))
+		var lid := String(entry.get("layer_id", "surface"))
+		if lid != "surface" and not CaveGenerator.LAYER_IDS.has(lid):
+			errs.append("outpost: unknown layer_id '%s' for %s" % [lid, sid])
+			continue
+		var s := _make_structure(sid, mid, pos, float(int(rdeg)), lid)
 		match mid:
-			"field_storage":
+			"field_storage", "underground_shelter", "emergency_supply_locker":
 				var st_arr = entry.get("storage", [])
 				if typeof(st_arr) != TYPE_ARRAY:
 					errs.append("outpost: bad storage array for %s" % sid)
@@ -816,7 +907,7 @@ func load_dict(d) -> PackedStringArray:
 					var se := (s.storage as Inventory).load_array(st_arr)
 					for e in se:
 						errs.append("outpost.%s: %s" % [sid, e])
-			"power_unit":
+			"power_unit", "underground_power_relay":
 				var pm = entry.get("power_ms", 0)
 				if not _is_whole_int(pm) or int(pm) < 0:
 					errs.append("outpost: bad power_ms for %s" % sid)

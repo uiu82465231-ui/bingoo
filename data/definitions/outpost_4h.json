@@ -4,71 +4,144 @@
     {
       "id": "ship_yard",
       "name": "Ship Landing Yard",
-      "rect": [-7.5, -2.5, 19.0, 12.5],
-      "recommended_pos": [4.5, 0.0, 3.8]
+      "rect": [
+        -7.5,
+        -2.5,
+        19.0,
+        12.5
+      ],
+      "recommended_pos": [
+        4.5,
+        0.0,
+        3.8
+      ]
     },
     {
       "id": "relay_outpost",
       "name": "East Field Outpost Clearing",
-      "rect": [10.5, 5.5, 9.5, 7.5],
-      "recommended_pos": [16.5, 0.0, 10.5]
+      "rect": [
+        10.5,
+        5.5,
+        9.5,
+        7.5
+      ],
+      "recommended_pos": [
+        16.5,
+        0.0,
+        10.5
+      ]
     }
   ],
   "keepout_zones": [
     {
       "id": "ship_hull_and_ramp",
       "reason": "Blocks ship hull or boarding ramp",
-      "rect": [-3.4, -3.6, 6.8, 6.0]
+      "rect": [
+        -3.4,
+        -3.6,
+        6.8,
+        6.0
+      ]
     },
     {
       "id": "rover_bay",
       "reason": "Blocks Rover bay or exit lane",
-      "rect": [-5.2, 5.2, 5.0, 4.2]
+      "rect": [
+        -5.2,
+        5.2,
+        5.0,
+        4.2
+      ]
     },
     {
       "id": "drone_cradle",
       "reason": "Blocks Survey Drone cradle",
-      "rect": [0.4, 6.4, 2.4, 2.4]
+      "rect": [
+        0.4,
+        6.4,
+        2.4,
+        2.4
+      ]
     },
     {
       "id": "camp_core",
       "reason": "Blocks Relay Camp walkway",
-      "rect": [12.0, 7.2, 4.0, 3.2]
+      "rect": [
+        12.0,
+        7.2,
+        4.0,
+        3.2
+      ]
     },
     {
       "id": "ladder_west",
       "reason": "Blocks west ladder exit",
-      "rect": [-11.5, 6.0, 3.0, 3.0]
+      "rect": [
+        -11.5,
+        6.0,
+        3.0,
+        3.0
+      ]
     },
     {
       "id": "pond_water",
       "reason": "Cannot build on water",
-      "rect": [6.2, 1.0, 4.6, 4.4]
+      "rect": [
+        6.2,
+        1.0,
+        4.6,
+        4.4
+      ]
     },
     {
       "id": "dive_trench",
       "reason": "Blocks underwater dive entrance",
-      "rect": [46.0, -27.5, 11.5, 8.5]
+      "rect": [
+        46.0,
+        -27.5,
+        11.5,
+        8.5
+      ]
     },
     {
       "id": "vespara_arena",
       "reason": "Blocks Brood Sanctuary boss arena",
-      "rect": [-18.5, -13.5, 9.0, 7.5]
+      "rect": [
+        -18.5,
+        -13.5,
+        9.0,
+        7.5
+      ]
     },
     {
       "id": "kryolith_arena",
       "reason": "Blocks Crystal Highlands boss arena",
-      "rect": [44.5, -16.5, 15.0, 11.0]
+      "rect": [
+        44.5,
+        -16.5,
+        15.0,
+        11.0
+      ]
     },
     {
       "id": "neravoss_arena",
       "reason": "Blocks Crystal Abyss boss arena",
-      "rect": [44.5, -80.5, 19.0, 15.0]
+      "rect": [
+        44.5,
+        -80.5,
+        19.0,
+        15.0
+      ]
     },
     {
       "id": "cave_mouth",
       "reason": "Blocks Luminous Cavern entrance",
-      "rect": [43.8, -2.6, 4.4, 4.0]
+      "rect": [
+        43.8,
+        -2.6,
+        4.4,
+        4.0
+      ]
     }
   ],
   "cargo_expansion": {
@@ -87,7 +160,10 @@
       "name": "Field Storage",
       "short": "Storage",
       "description": "6-slot weatherproof field crate for staging ores & supplies.",
-      "footprint": [1.3, 1.0],
+      "footprint": [
+        1.3,
+        1.0
+      ],
       "cost": {
         "ore_cyan": 2,
         "ore_violet": 1
@@ -99,7 +175,10 @@
       "name": "Power Unit",
       "short": "Power",
       "description": "Accepts Battery Cells (+60s each) to power nearby condensers within 7.5m.",
-      "footprint": [1.3, 1.1],
+      "footprint": [
+        1.3,
+        1.1
+      ],
       "cost": {
         "ore_cyan": 2,
         "battery": 1
@@ -114,7 +193,10 @@
       "name": "Water Condenser",
       "short": "Condenser",
       "description": "Draws power to condense 1 Clean Water every 20s (max 4). Drink or bottle.",
-      "footprint": [1.3, 1.2],
+      "footprint": [
+        1.3,
+        1.2
+      ],
       "cost": {
         "ore_cyan": 2,
         "ore_violet": 2
@@ -128,7 +210,10 @@
       "name": "Grow Bed",
       "short": "Grow Bed",
       "description": "Plant Wetland Pollen, water it, and harvest Glow Fruit after 30s.",
-      "footprint": [1.5, 1.1],
+      "footprint": [
+        1.5,
+        1.1
+      ],
       "cost": {
         "ore_cyan": 1,
         "ore_violet": 2
@@ -145,7 +230,10 @@
       "name": "Material Processor",
       "short": "Processor",
       "description": "Powered mill converting Alien Wood into Treated Timber and Bio Filament into Fiber Weave.",
-      "footprint": [1.4, 1.1],
+      "footprint": [
+        1.4,
+        1.1
+      ],
       "cost": {
         "alien_wood": 3,
         "basalt_core": 2
@@ -156,7 +244,9 @@
         {
           "id": "proc_timber",
           "label": "Treated Timber",
-          "inputs": { "alien_wood": 2 },
+          "inputs": {
+            "alien_wood": 2
+          },
           "output": "treated_timber",
           "output_qty": 1,
           "cycle_ms": 12000
@@ -164,7 +254,9 @@
         {
           "id": "proc_weave",
           "label": "Fiber Weave",
-          "inputs": { "bio_filament": 2 },
+          "inputs": {
+            "bio_filament": 2
+          },
           "output": "fiber_weave",
           "output_qty": 1,
           "cycle_ms": 12000
@@ -176,7 +268,10 @@
       "name": "Alloy Furnace",
       "short": "Furnace",
       "description": "Powered smelter forging Raw Ore & Basalt Core into aerospace Refined Alloy ingots.",
-      "footprint": [1.5, 1.2],
+      "footprint": [
+        1.5,
+        1.2
+      ],
       "cost": {
         "basalt_core": 4,
         "ore_cyan": 2
@@ -187,7 +282,10 @@
         {
           "id": "smelt_alloy_cyan",
           "label": "Refined Alloy (Cyan)",
-          "inputs": { "ore_cyan": 2, "basalt_core": 1 },
+          "inputs": {
+            "ore_cyan": 2,
+            "basalt_core": 1
+          },
           "output": "refined_alloy",
           "output_qty": 1,
           "cycle_ms": 15000
@@ -195,7 +293,10 @@
         {
           "id": "smelt_alloy_violet",
           "label": "Refined Alloy (Violet)",
-          "inputs": { "ore_violet": 1, "basalt_core": 1 },
+          "inputs": {
+            "ore_violet": 1,
+            "basalt_core": 1
+          },
           "output": "refined_alloy",
           "output_qty": 1,
           "cycle_ms": 15000
@@ -207,7 +308,10 @@
       "name": "Bio Reactor",
       "short": "Bio Reactor",
       "description": "Synthesizes Bio-Fuel Cells from Lumina Sap & Spore Dust (autonomous; 1.5x speed with Power Unit).",
-      "footprint": [1.4, 1.1],
+      "footprint": [
+        1.4,
+        1.1
+      ],
       "cost": {
         "alien_wood": 2,
         "lumina_sap": 2,
@@ -219,7 +323,10 @@
         {
           "id": "bio_cell_sap",
           "label": "Bio-Fuel Cell (Sap)",
-          "inputs": { "lumina_sap": 1, "spore_dust": 1 },
+          "inputs": {
+            "lumina_sap": 1,
+            "spore_dust": 1
+          },
           "output": "bio_fuel_cell",
           "output_qty": 1,
           "cycle_ms": 14000
@@ -227,12 +334,133 @@
         {
           "id": "bio_cell_tissue",
           "label": "Bio-Fuel Cell (Tissue)",
-          "inputs": { "luminous_tissue": 1, "bio_filament": 1 },
+          "inputs": {
+            "luminous_tissue": 1,
+            "bio_filament": 1
+          },
           "output": "bio_fuel_cell",
           "output_qty": 1,
           "cycle_ms": 14000
         }
       ]
+    },
+    "portable_light_beacon": {
+      "id": "portable_light_beacon",
+      "name": "Portable Light Beacon",
+      "short": "Beacon",
+      "description": "Illuminates dark caverns (8m radius) and marks safe waypoints on the multilayer map.",
+      "footprint": [
+        1.0,
+        1.0
+      ],
+      "cost": {
+        "alien_wood": 1,
+        "lumina_sap": 1
+      },
+      "underground_allowed": true,
+      "light_radius_m": 8.0
+    },
+    "underground_shelter": {
+      "id": "underground_shelter",
+      "name": "Underground Shelter",
+      "short": "Shelter",
+      "description": "Safe subterranean rest cabin (shields hazards within 5.5m) with 6-slot supply storage.",
+      "footprint": [
+        1.8,
+        1.4
+      ],
+      "cost": {
+        "alien_wood": 3,
+        "basalt_core": 3,
+        "bio_filament": 2
+      },
+      "underground_allowed": true,
+      "slots": 6,
+      "safe_radius_m": 5.5
+    },
+    "air_purifier": {
+      "id": "air_purifier",
+      "name": "Air Purifier",
+      "short": "Purifier",
+      "description": "Scrubs toxic spore & volcanic gas within 8.5m when placed in underground layers.",
+      "footprint": [
+        1.3,
+        1.1
+      ],
+      "cost": {
+        "basalt_core": 2,
+        "bio_filament": 2,
+        "ore_cyan": 1
+      },
+      "underground_allowed": true,
+      "purify_radius_m": 8.5
+    },
+    "reinforced_support": {
+      "id": "reinforced_support",
+      "name": "Reinforced Support",
+      "short": "Support",
+      "description": "Heavy mining strut stabilizing excavated corridors and marking mine intersections.",
+      "footprint": [
+        1.0,
+        1.0
+      ],
+      "cost": {
+        "alien_wood": 2,
+        "basalt_core": 2
+      },
+      "underground_allowed": true
+    },
+    "mining_elevator": {
+      "id": "mining_elevator",
+      "name": "Mining Elevator",
+      "short": "Elevator",
+      "description": "Fast vertical shaft linking Surface and any discovered Underground Layer (L-1..L-5).",
+      "footprint": [
+        1.6,
+        1.4
+      ],
+      "cost": {
+        "refined_alloy": 2,
+        "basalt_core": 3,
+        "ore_cyan": 2
+      },
+      "underground_allowed": true
+    },
+    "emergency_supply_locker": {
+      "id": "emergency_supply_locker",
+      "name": "Emergency Supply Locker",
+      "short": "Supply Locker",
+      "description": "Compact 6-slot underground locker for staging rations, O2 canisters, and deep ores.",
+      "footprint": [
+        1.2,
+        1.0
+      ],
+      "cost": {
+        "alien_wood": 2,
+        "basalt_core": 1
+      },
+      "underground_allowed": true,
+      "slots": 6
+    },
+    "underground_power_relay": {
+      "id": "underground_power_relay",
+      "name": "Underground Power Relay",
+      "short": "Power Relay",
+      "description": "Subterranean power unit (+60s Battery / +90s Bio-Fuel Cell) supplying nearby machines within 8.0m.",
+      "footprint": [
+        1.3,
+        1.1
+      ],
+      "cost": {
+        "basalt_core": 2,
+        "ore_cyan": 2,
+        "battery": 1
+      },
+      "underground_allowed": true,
+      "radius_m": 8.0,
+      "cell_power_ms": 60000,
+      "bio_fuel_power_ms": 90000,
+      "max_power_ms": 180000
     }
   }
 }

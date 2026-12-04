@@ -74,6 +74,8 @@ var frontier: FrontierState
 var cave: CaveState
 ## Phase 4J unified harvesting, tool progression, creature loot & resource codex: SaveV3 "resources_4j".
 var res4j: HarvestState
+## Phase 4K 5-layer underground world, destructible walls, ruins, Aethron & survival: SaveV3 "underground_4k".
+var ug: UndergroundState
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -95,7 +97,9 @@ func reset_new_game() -> void:
 	frontier = FrontierState.new(db)
 	cave = CaveState.new(db)
 	res4j = HarvestState.new(db)
+	ug = UndergroundState.new(db)
 	outpost.frontier = frontier
+	outpost.ug = ug
 	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
 	locker = Inventory.new(db, 0)
@@ -132,7 +136,8 @@ func tick(delta: float) -> Dictionary:
 	var emptied := false
 	var auto_cell := false
 	if flashlight_on:
-		flashlight_charge = maxf(0.0, flashlight_charge - delta * float(db.tune("flashlight.drain_per_s", 1.0)))
+		var drain_mult := 0.5 if (ug != null and ug.has_gear("enhanced_explorer_lamp")) else 1.0
+		flashlight_charge = maxf(0.0, flashlight_charge - delta * float(db.tune("flashlight.drain_per_s", 1.0)) * drain_mult)
 		if flashlight_charge <= 0.0:
 			# A carried cell swaps in by itself so the light never blinks out mid-route.
 			if use_battery():
@@ -226,6 +231,10 @@ func deposit_from(source: Inventory) -> Dictionary:
 		"cavern_prism", "shed_shell", "chitin_plate", "spore_dust",
 		"luminous_tissue", "crystal_fragment", "abyssal_resin",
 		"refined_alloy", "treated_timber", "fiber_weave",
+		"cave_crystal_dust", "mycelium_cluster", "root_fiber", "deep_cavern_prism",
+		"dense_mineral_core", "thermal_crystal", "obsidian_alloy", "void_alloy",
+		"relic_core", "ancient_circuit", "alien_memory_crystal", "proto_tech_fragment",
+		"ancient_technology_core",
 	]
 	for item_id in deposit_ids:
 		var n := source.count(item_id)
@@ -365,6 +374,16 @@ func craft(recipe_id: String) -> String:
 			bag.load_array(trial.to_array())
 			return "craft failed"
 		outpost.apply_cargo_expansion(bag)
+	elif UndergroundState.GEAR_IDS.has(out_id) and out_id != "emergency_oxygen_canister":
+		if ug.has_gear(out_id):
+			return "%s already equipped" % db.item(out_id).get("name", out_id)
+		if not bag.remove(from_bag):
+			return "craft failed"
+		if not locker.remove(from_locker):
+			bag.load_array(trial.to_array())
+			return "craft failed"
+		ug.grant_gear(out_id)
+		res4j.discover_resource(out_id)
 	elif db.registry != null and db.registry.tool_tiers.has(out_id):
 		if res4j.has_tool(out_id):
 			return "%s already owned" % db.item(out_id).get("name", out_id)
@@ -444,6 +463,10 @@ func die(drop_position: Vector3, pet_position: Vector3, clone_bay: Vector3, embe
 		var surf_ret := cave.exit()
 		drop_position = surf_ret
 		pet_position = surf_ret
+	if ug != null and ug.is_underground():
+		ug.exit_to_surface()
+		drop_position = CaveState.SURFACE_RETURN
+		pet_position = CaveState.SURFACE_RETURN
 	var result := {"beacon": "none", "kept_items": [], "pod": false, "ember": ""}
 	result.ember = p2.on_player_died(ember_position if ember_position != Vector3.ZERO else pet_position)
 	if not bag.is_empty():
@@ -801,6 +824,13 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 			errs.append("resources_4j block requires SaveV3")
 		else:
 			errs.append_array(s.res4j.load_dict(d.resources_4j))
+	if d.has("underground_4k"):
+		if save_version != 3:
+			errs.append("underground_4k block requires SaveV3")
+		else:
+			errs.append_array(s.ug.load_dict(d.underground_4k))
+	elif s.cave.in_cave:
+		s.ug.enter_layer("underground_l1")
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -815,10 +845,11 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave", "res4j"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
 	outpost.frontier = frontier
+	outpost.ug = ug
 	changed.emit("load")
 	return errs

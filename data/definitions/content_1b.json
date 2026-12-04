@@ -329,6 +329,120 @@
       "name": "Advanced Bio Harvester",
       "kind": "tool",
       "max_stack": 1
+    },
+    {
+      "id": "root_fiber",
+      "name": "Root Fiber",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "mycelium_cluster",
+      "name": "Mycelium Cluster",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "cave_crystal_dust",
+      "name": "Cave Crystal Dust",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "obsidian_alloy",
+      "name": "Obsidian Alloy",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "thermal_crystal",
+      "name": "Thermal Crystal",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "dense_mineral_core",
+      "name": "Dense Mineral Core",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "deep_cavern_prism",
+      "name": "Deep Cavern Prism",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "proto_tech_fragment",
+      "name": "Proto-Tech Fragment",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "ancient_circuit",
+      "name": "Ancient Circuit",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "relic_core",
+      "name": "Relic Core",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "alien_memory_crystal",
+      "name": "Alien Memory Crystal",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "void_alloy",
+      "name": "Void Alloy",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "ancient_technology_core",
+      "name": "Ancient Technology Core",
+      "kind": "resource",
+      "max_stack": 1
+    },
+    {
+      "id": "portable_air_filter",
+      "name": "Portable Air Filter",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "enhanced_explorer_lamp",
+      "name": "Enhanced Explorer Lamp",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "thermal_protection_module",
+      "name": "Thermal Protection Module",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "advanced_air_filter",
+      "name": "Advanced Air Filter",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "emergency_oxygen_canister",
+      "name": "Emergency Oxygen Canister",
+      "kind": "consumable",
+      "max_stack": 3
+    },
+    {
+      "id": "deep_mining_upgrade",
+      "name": "Deep Mining Upgrade",
+      "kind": "tool",
+      "max_stack": 1
     }
   ],
   "recipes": [
@@ -632,103 +746,333 @@
       "id": "craft_cutting_tool",
       "station_id": "cargo_locker",
       "inputs": [
-        { "item_id": "alien_wood", "count": 2 },
-        { "item_id": "basalt_core", "count": 1 }
+        {
+          "item_id": "alien_wood",
+          "count": 2
+        },
+        {
+          "item_id": "basalt_core",
+          "count": 1
+        }
       ],
-      "output": { "item_id": "cutting_tool", "count": 1 },
+      "output": {
+        "item_id": "cutting_tool",
+        "count": 1
+      },
       "duration_ms": 0
     },
     {
       "id": "craft_basic_harvester",
       "station_id": "cargo_locker",
       "inputs": [
-        { "item_id": "alien_wood", "count": 1 },
-        { "item_id": "bio_filament", "count": 2 }
+        {
+          "item_id": "alien_wood",
+          "count": 1
+        },
+        {
+          "item_id": "bio_filament",
+          "count": 2
+        }
       ],
-      "output": { "item_id": "basic_harvester", "count": 1 },
+      "output": {
+        "item_id": "basic_harvester",
+        "count": 1
+      },
       "duration_ms": 0
     },
     {
       "id": "craft_reinforced_mining_tool",
       "station_id": "cargo_locker",
       "inputs": [
-        { "item_id": "basalt_core", "count": 2 },
-        { "item_id": "refined_alloy", "count": 1 },
-        { "item_id": "bio_filament", "count": 2 }
+        {
+          "item_id": "basalt_core",
+          "count": 2
+        },
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        },
+        {
+          "item_id": "bio_filament",
+          "count": 2
+        }
       ],
-      "output": { "item_id": "reinforced_mining_tool", "count": 1 },
+      "output": {
+        "item_id": "reinforced_mining_tool",
+        "count": 1
+      },
       "duration_ms": 0
     },
     {
       "id": "craft_energy_cutter",
       "station_id": "cargo_locker",
       "inputs": [
-        { "item_id": "alien_wood", "count": 2 },
-        { "item_id": "refined_alloy", "count": 1 },
-        { "item_id": "lumina_sap", "count": 2 }
+        {
+          "item_id": "alien_wood",
+          "count": 2
+        },
+        {
+          "item_id": "refined_alloy",
+          "count": 1
+        },
+        {
+          "item_id": "lumina_sap",
+          "count": 2
+        }
       ],
-      "output": { "item_id": "energy_cutter", "count": 1 },
+      "output": {
+        "item_id": "energy_cutter",
+        "count": 1
+      },
       "duration_ms": 0
     },
     {
       "id": "craft_plasma_extractor",
       "station_id": "cargo_locker",
       "inputs": [
-        { "item_id": "cavern_prism", "count": 2 },
-        { "item_id": "refined_alloy", "count": 2 },
-        { "item_id": "crystal_fragment", "count": 2 }
+        {
+          "item_id": "cavern_prism",
+          "count": 2
+        },
+        {
+          "item_id": "refined_alloy",
+          "count": 2
+        },
+        {
+          "item_id": "crystal_fragment",
+          "count": 2
+        }
       ],
-      "output": { "item_id": "plasma_extractor", "count": 1 },
+      "output": {
+        "item_id": "plasma_extractor",
+        "count": 1
+      },
       "duration_ms": 0
     },
     {
       "id": "craft_advanced_bio_harvester",
       "station_id": "cargo_locker",
       "inputs": [
-        { "item_id": "cavern_prism", "count": 1 },
-        { "item_id": "luminous_tissue", "count": 2 },
-        { "item_id": "abyssal_resin", "count": 1 }
+        {
+          "item_id": "cavern_prism",
+          "count": 1
+        },
+        {
+          "item_id": "luminous_tissue",
+          "count": 2
+        },
+        {
+          "item_id": "abyssal_resin",
+          "count": 1
+        }
       ],
-      "output": { "item_id": "advanced_bio_harvester", "count": 1 },
+      "output": {
+        "item_id": "advanced_bio_harvester",
+        "count": 1
+      },
       "duration_ms": 0
     },
     {
       "id": "craft_treated_timber",
       "station_id": "cargo_locker",
       "inputs": [
-        { "item_id": "alien_wood", "count": 2 }
+        {
+          "item_id": "alien_wood",
+          "count": 2
+        }
       ],
-      "output": { "item_id": "treated_timber", "count": 1 },
+      "output": {
+        "item_id": "treated_timber",
+        "count": 1
+      },
       "duration_ms": 0
     },
     {
       "id": "craft_fiber_weave",
       "station_id": "cargo_locker",
       "inputs": [
-        { "item_id": "bio_filament", "count": 2 }
+        {
+          "item_id": "bio_filament",
+          "count": 2
+        }
       ],
-      "output": { "item_id": "fiber_weave", "count": 1 },
+      "output": {
+        "item_id": "fiber_weave",
+        "count": 1
+      },
       "duration_ms": 0
     },
     {
       "id": "craft_bio_fuel_cell",
       "station_id": "cargo_locker",
       "inputs": [
-        { "item_id": "lumina_sap", "count": 1 },
-        { "item_id": "spore_dust", "count": 1 }
+        {
+          "item_id": "lumina_sap",
+          "count": 1
+        },
+        {
+          "item_id": "spore_dust",
+          "count": 1
+        }
       ],
-      "output": { "item_id": "bio_fuel_cell", "count": 1 },
+      "output": {
+        "item_id": "bio_fuel_cell",
+        "count": 1
+      },
       "duration_ms": 0
     },
     {
       "id": "craft_spore_ration",
       "station_id": "cargo_locker",
       "inputs": [
-        { "item_id": "spore_dust", "count": 2 },
-        { "item_id": "water_clean", "count": 1 }
+        {
+          "item_id": "spore_dust",
+          "count": 2
+        },
+        {
+          "item_id": "water_clean",
+          "count": 1
+        }
       ],
-      "output": { "item_id": "trail_ration", "count": 1 },
+      "output": {
+        "item_id": "trail_ration",
+        "count": 1
+      },
       "duration_ms": 0
+    },
+    {
+      "id": "craft_portable_air_filter",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "bio_filament",
+          "count": 2
+        },
+        {
+          "item_id": "spore_dust",
+          "count": 2
+        },
+        {
+          "item_id": "alien_wood",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "portable_air_filter",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_enhanced_explorer_lamp",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "lumina_sap",
+          "count": 2
+        },
+        {
+          "item_id": "ore_cyan",
+          "count": 2
+        },
+        {
+          "item_id": "basalt_core",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "enhanced_explorer_lamp",
+        "count": 1
+      },
+      "duration_ms": 1000
+    },
+    {
+      "id": "craft_thermal_protection_module",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "refined_alloy",
+          "count": 2
+        },
+        {
+          "item_id": "abyssal_resin",
+          "count": 1
+        },
+        {
+          "item_id": "shed_shell",
+          "count": 2
+        }
+      ],
+      "output": {
+        "item_id": "thermal_protection_module",
+        "count": 1
+      },
+      "duration_ms": 1200
+    },
+    {
+      "id": "craft_advanced_air_filter",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "fiber_weave",
+          "count": 1
+        },
+        {
+          "item_id": "luminous_tissue",
+          "count": 2
+        },
+        {
+          "item_id": "cavern_prism",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "advanced_air_filter",
+        "count": 1
+      },
+      "duration_ms": 1200
+    },
+    {
+      "id": "craft_emergency_oxygen_canister",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "bio_filament",
+          "count": 1
+        },
+        {
+          "item_id": "ore_cyan",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "emergency_oxygen_canister",
+        "count": 1
+      },
+      "duration_ms": 800
+    },
+    {
+      "id": "craft_deep_mining_upgrade",
+      "station_id": "battery_station",
+      "inputs": [
+        {
+          "item_id": "refined_alloy",
+          "count": 2
+        },
+        {
+          "item_id": "cavern_prism",
+          "count": 2
+        },
+        {
+          "item_id": "basalt_core",
+          "count": 2
+        }
+      ],
+      "output": {
+        "item_id": "deep_mining_upgrade",
+        "count": 1
+      },
+      "duration_ms": 1500
     }
   ],
   "stations": [

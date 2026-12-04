@@ -1,13 +1,55 @@
 {
   "version": 1,
   "tool_tiers": {
-    "mining_tool":            { "family": "mining",    "tier": 1, "speed_mul": 1.0,  "name": "Basic Mining Tool",          "description": "Tier 1 rock & ore extractor included with Explorer Suit." },
-    "cutting_tool":           { "family": "cutting",   "tier": 1, "speed_mul": 1.0,  "name": "Basic Cutting Tool",         "description": "Tier 1 saw-blade for harvesting Alien Wood timber." },
-    "basic_harvester":        { "family": "harvester", "tier": 1, "speed_mul": 1.0,  "name": "Basic Bio Harvester",        "description": "Tier 1 botanical & xenobiology collector." },
-    "reinforced_mining_tool": { "family": "mining",    "tier": 2, "speed_mul": 1.45, "name": "Reinforced Mining Tool",     "description": "Tier 2 alloy drill: mines Cavern Prism & Crystal Fragments 45% faster." },
-    "energy_cutter":          { "family": "cutting",   "tier": 2, "speed_mul": 1.50, "name": "Energy Cutter",              "description": "Tier 2 thermal blade: taps Lumina Sap trees & cuts timber 50% faster." },
-    "plasma_extractor":       { "family": "mining",    "tier": 3, "speed_mul": 1.90, "name": "Plasma Extractor",           "description": "Tier 3 prism-core extractor: rapid extraction on all mineral & prism veins." },
-    "advanced_bio_harvester": { "family": "harvester", "tier": 3, "speed_mul": 1.85, "name": "Advanced Bio Harvester",     "description": "Tier 3 field siphon: collects Abyssal Resin & rare xenobiology swiftly." }
+    "mining_tool": {
+      "family": "mining",
+      "tier": 1,
+      "speed_mul": 1.0,
+      "name": "Basic Mining Tool",
+      "description": "Tier 1 rock & ore extractor included with Explorer Suit."
+    },
+    "cutting_tool": {
+      "family": "cutting",
+      "tier": 1,
+      "speed_mul": 1.0,
+      "name": "Basic Cutting Tool",
+      "description": "Tier 1 saw-blade for harvesting Alien Wood timber."
+    },
+    "basic_harvester": {
+      "family": "harvester",
+      "tier": 1,
+      "speed_mul": 1.0,
+      "name": "Basic Bio Harvester",
+      "description": "Tier 1 botanical & xenobiology collector."
+    },
+    "reinforced_mining_tool": {
+      "family": "mining",
+      "tier": 2,
+      "speed_mul": 1.45,
+      "name": "Reinforced Mining Tool",
+      "description": "Tier 2 alloy drill: mines Cavern Prism & Crystal Fragments 45% faster."
+    },
+    "energy_cutter": {
+      "family": "cutting",
+      "tier": 2,
+      "speed_mul": 1.5,
+      "name": "Energy Cutter",
+      "description": "Tier 2 thermal blade: taps Lumina Sap trees & cuts timber 50% faster."
+    },
+    "plasma_extractor": {
+      "family": "mining",
+      "tier": 3,
+      "speed_mul": 1.9,
+      "name": "Plasma Extractor",
+      "description": "Tier 3 prism-core extractor: rapid extraction on all mineral & prism veins."
+    },
+    "advanced_bio_harvester": {
+      "family": "harvester",
+      "tier": 3,
+      "speed_mul": 1.85,
+      "name": "Advanced Bio Harvester",
+      "description": "Tier 3 field siphon: collects Abyssal Resin & rare xenobiology swiftly."
+    }
   },
   "resources": [
     {
@@ -19,13 +61,24 @@
       "max_stack": 6,
       "icon_path": "res://assets/sprites/resources_4j/icon_alien_wood.png",
       "source": "Cuttable Alien Trees",
-      "biome": ["giant_root_forest", "landing_clearing"],
+      "biome": [
+        "giant_root_forest",
+        "landing_clearing"
+      ],
       "required_tool": "cutting",
       "required_tool_tier": 1,
       "harvest_time": 650,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 60000 },
-      "crafting_tags": ["structure", "tool", "timber", "processor_input"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 60000
+      },
+      "crafting_tags": [
+        "structure",
+        "tool",
+        "timber",
+        "processor_input"
+      ]
     },
     {
       "item_id": "basalt_core",
@@ -36,13 +89,25 @@
       "max_stack": 4,
       "icon_path": "res://assets/sprites/resources_4j/icon_basalt_core.png",
       "source": "Basalt Rock Outcrops",
-      "biome": ["crystal_highlands", "luminous_cavern", "landing_clearing"],
+      "biome": [
+        "crystal_highlands",
+        "luminous_cavern",
+        "landing_clearing"
+      ],
       "required_tool": "mining",
       "required_tool_tier": 1,
       "harvest_time": 720,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 70000 },
-      "crafting_tags": ["structure", "mineral", "furnace_input", "tool"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 70000
+      },
+      "crafting_tags": [
+        "structure",
+        "mineral",
+        "furnace_input",
+        "tool"
+      ]
     },
     {
       "item_id": "bio_filament",
@@ -53,13 +118,25 @@
       "max_stack": 6,
       "icon_path": "res://assets/sprites/resources_4j/icon_bio_filament.png",
       "source": "Glowing Flora & Glowfin",
-      "biome": ["biolum_wetlands", "giant_root_forest", "shallow_glow_reef"],
+      "biome": [
+        "biolum_wetlands",
+        "giant_root_forest",
+        "shallow_glow_reef"
+      ],
       "required_tool": "harvester",
       "required_tool_tier": 1,
       "harvest_time": 450,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 45000 },
-      "crafting_tags": ["fiber", "component", "tool", "processor_input"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 45000
+      },
+      "crafting_tags": [
+        "fiber",
+        "component",
+        "tool",
+        "processor_input"
+      ]
     },
     {
       "item_id": "lumina_sap",
@@ -70,13 +147,24 @@
       "max_stack": 4,
       "icon_path": "res://assets/sprites/resources_4j/icon_lumina_sap.png",
       "source": "Glowing Lumina Trees",
-      "biome": ["giant_root_forest", "biolum_wetlands"],
+      "biome": [
+        "giant_root_forest",
+        "biolum_wetlands"
+      ],
       "required_tool": "cutting",
       "required_tool_tier": 1,
       "harvest_time": 780,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 65000 },
-      "crafting_tags": ["energy", "light", "reactor_input", "tool"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 65000
+      },
+      "crafting_tags": [
+        "energy",
+        "light",
+        "reactor_input",
+        "tool"
+      ]
     },
     {
       "item_id": "cavern_prism",
@@ -87,13 +175,23 @@
       "max_stack": 3,
       "icon_path": "res://assets/sprites/resources_4j/icon_cavern_prism.png",
       "source": "Luminous Cavern Prism Veins",
-      "biome": ["luminous_cavern"],
+      "biome": [
+        "luminous_cavern"
+      ],
       "required_tool": "mining",
       "required_tool_tier": 2,
       "harvest_time": 900,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 90000 },
-      "crafting_tags": ["crystal", "tool_t3", "optics", "advanced"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 90000
+      },
+      "crafting_tags": [
+        "crystal",
+        "tool_t3",
+        "optics",
+        "advanced"
+      ]
     },
     {
       "item_id": "shed_shell",
@@ -104,13 +202,25 @@
       "max_stack": 4,
       "icon_path": "res://assets/sprites/resources_4j/icon_shed_shell.png",
       "source": "Moss Shellback & Underwater Shellback",
-      "biome": ["biolum_wetlands", "shallow_glow_reef", "abyssal_root_caverns"],
+      "biome": [
+        "biolum_wetlands",
+        "shallow_glow_reef",
+        "abyssal_root_caverns"
+      ],
       "required_tool": "harvester",
       "required_tool_tier": 1,
       "harvest_time": 500,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 55000 },
-      "crafting_tags": ["armor", "pet_gear", "shell", "creature_loot"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 55000
+      },
+      "crafting_tags": [
+        "armor",
+        "pet_gear",
+        "shell",
+        "creature_loot"
+      ]
     },
     {
       "item_id": "chitin_plate",
@@ -121,13 +231,23 @@
       "max_stack": 4,
       "icon_path": "res://assets/sprites/resources_4j/icon_chitin_plate.png",
       "source": "Cave Lantern Stalkers, Cavern Relics & Vespara",
-      "biome": ["luminous_cavern", "landing_clearing"],
+      "biome": [
+        "luminous_cavern",
+        "landing_clearing"
+      ],
       "required_tool": "harvester",
       "required_tool_tier": 1,
       "harvest_time": 550,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 75000 },
-      "crafting_tags": ["armor", "reinforcement", "creature_loot"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 75000
+      },
+      "crafting_tags": [
+        "armor",
+        "reinforcement",
+        "creature_loot"
+      ]
     },
     {
       "item_id": "spore_dust",
@@ -138,13 +258,23 @@
       "max_stack": 6,
       "icon_path": "res://assets/sprites/resources_4j/icon_spore_dust.png",
       "source": "Alien Mushroom Clusters",
-      "biome": ["giant_root_forest", "landing_clearing"],
+      "biome": [
+        "giant_root_forest",
+        "landing_clearing"
+      ],
       "required_tool": "harvester",
       "required_tool_tier": 1,
       "harvest_time": 420,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 40000 },
-      "crafting_tags": ["biology", "medicine", "reactor_input"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 40000
+      },
+      "crafting_tags": [
+        "biology",
+        "medicine",
+        "reactor_input"
+      ]
     },
     {
       "item_id": "luminous_tissue",
@@ -155,13 +285,25 @@
       "max_stack": 4,
       "icon_path": "res://assets/sprites/resources_4j/icon_luminous_tissue.png",
       "source": "Wetland Moth, Cavern Moth & Abyss Manta",
-      "biome": ["biolum_wetlands", "luminous_cavern", "crystal_abyss"],
+      "biome": [
+        "biolum_wetlands",
+        "luminous_cavern",
+        "crystal_abyss"
+      ],
       "required_tool": "harvester",
       "required_tool_tier": 1,
       "harvest_time": 480,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 50000 },
-      "crafting_tags": ["biology", "reactor_input", "tool_t3", "creature_loot"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 50000
+      },
+      "crafting_tags": [
+        "biology",
+        "reactor_input",
+        "tool_t3",
+        "creature_loot"
+      ]
     },
     {
       "item_id": "crystal_fragment",
@@ -172,13 +314,23 @@
       "max_stack": 6,
       "icon_path": "res://assets/sprites/resources_4j/icon_crystal_fragment.png",
       "source": "Crystal Clusters, Shard Striders & Crystal Guardian",
-      "biome": ["crystal_highlands"],
+      "biome": [
+        "crystal_highlands"
+      ],
       "required_tool": "mining",
       "required_tool_tier": 1,
       "harvest_time": 680,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 60000 },
-      "crafting_tags": ["crystal", "weapon", "tool_t3", "creature_loot"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 60000
+      },
+      "crafting_tags": [
+        "crystal",
+        "weapon",
+        "tool_t3",
+        "creature_loot"
+      ]
     },
     {
       "item_id": "abyssal_resin",
@@ -189,13 +341,25 @@
       "max_stack": 4,
       "icon_path": "res://assets/sprites/resources_4j/icon_abyssal_resin.png",
       "source": "Deep Underwater Pods & Abyssal Lantern Stalker",
-      "biome": ["shallow_glow_reef", "abyssal_root_caverns", "crystal_abyss"],
+      "biome": [
+        "shallow_glow_reef",
+        "abyssal_root_caverns",
+        "crystal_abyss"
+      ],
       "required_tool": "harvester",
       "required_tool_tier": 1,
       "harvest_time": 750,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 80000 },
-      "crafting_tags": ["pressure", "underwater", "tool_t3", "creature_loot"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 80000
+      },
+      "crafting_tags": [
+        "pressure",
+        "underwater",
+        "tool_t3",
+        "creature_loot"
+      ]
     },
     {
       "item_id": "refined_alloy",
@@ -206,13 +370,24 @@
       "max_stack": 4,
       "icon_path": "res://assets/sprites/resources_4j/icon_refined_alloy.png",
       "source": "Alloy Furnace (Smelted)",
-      "biome": ["base_outpost"],
+      "biome": [
+        "base_outpost"
+      ],
       "required_tool": "none",
       "required_tool_tier": 0,
       "harvest_time": 0,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": false, "respawn_ms": 0 },
-      "crafting_tags": ["alloy", "tool_t2", "tool_t3", "industrial", "processed"]
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "alloy",
+        "tool_t2",
+        "tool_t3",
+        "industrial",
+        "processed"
+      ]
     },
     {
       "item_id": "treated_timber",
@@ -223,13 +398,22 @@
       "max_stack": 4,
       "icon_path": "res://assets/sprites/resources_4j/icon_treated_timber.png",
       "source": "Material Processor",
-      "biome": ["base_outpost"],
+      "biome": [
+        "base_outpost"
+      ],
       "required_tool": "none",
       "required_tool_tier": 0,
       "harvest_time": 0,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": false, "respawn_ms": 0 },
-      "crafting_tags": ["processed", "construction", "component"]
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "processed",
+        "construction",
+        "component"
+      ]
     },
     {
       "item_id": "fiber_weave",
@@ -240,13 +424,22 @@
       "max_stack": 4,
       "icon_path": "res://assets/sprites/resources_4j/icon_fiber_weave.png",
       "source": "Material Processor",
-      "biome": ["base_outpost"],
+      "biome": [
+        "base_outpost"
+      ],
       "required_tool": "none",
       "required_tool_tier": 0,
       "harvest_time": 0,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": false, "respawn_ms": 0 },
-      "crafting_tags": ["processed", "armor", "component"]
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "processed",
+        "armor",
+        "component"
+      ]
     },
     {
       "item_id": "bio_fuel_cell",
@@ -257,13 +450,22 @@
       "max_stack": 3,
       "icon_path": "res://assets/sprites/resources_4j/icon_bio_fuel_cell.png",
       "source": "Bio Reactor",
-      "biome": ["base_outpost"],
+      "biome": [
+        "base_outpost"
+      ],
       "required_tool": "none",
       "required_tool_tier": 0,
       "harvest_time": 0,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": false, "respawn_ms": 0 },
-      "crafting_tags": ["processed", "energy", "power_fuel"]
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "processed",
+        "energy",
+        "power_fuel"
+      ]
     },
     {
       "item_id": "ore_cyan",
@@ -274,13 +476,25 @@
       "max_stack": 4,
       "icon_path": "res://assets/sprites/starlit_night/ore_cyan_crystal.png",
       "source": "Cyan Ore Veins",
-      "biome": ["landing_clearing", "quarry", "luminous_cavern", "crystal_highlands"],
+      "biome": [
+        "landing_clearing",
+        "quarry",
+        "luminous_cavern",
+        "crystal_highlands"
+      ],
       "required_tool": "mining",
       "required_tool_tier": 1,
       "harvest_time": 510,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 45000 },
-      "crafting_tags": ["ore", "battery", "furnace_input"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 45000
+      },
+      "crafting_tags": [
+        "ore",
+        "battery",
+        "furnace_input"
+      ]
     },
     {
       "item_id": "ore_violet",
@@ -291,13 +505,24 @@
       "max_stack": 2,
       "icon_path": "res://assets/sprites/starlit_night/ore_violet_spikes.png",
       "source": "Violet Ore Veins",
-      "biome": ["landing_clearing", "luminous_cavern", "crystal_highlands"],
+      "biome": [
+        "landing_clearing",
+        "luminous_cavern",
+        "crystal_highlands"
+      ],
       "required_tool": "mining",
       "required_tool_tier": 1,
       "harvest_time": 510,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 45000 },
-      "crafting_tags": ["ore", "research", "furnace_input"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 45000
+      },
+      "crafting_tags": [
+        "ore",
+        "research",
+        "furnace_input"
+      ]
     },
     {
       "item_id": "wetland_pollen",
@@ -308,13 +533,22 @@
       "max_stack": 4,
       "icon_path": "res://assets/sprites/starlit_night/icon_wetland_pollen.png",
       "source": "Pollinated Wetland Pods",
-      "biome": ["biolum_wetlands"],
+      "biome": [
+        "biolum_wetlands"
+      ],
       "required_tool": "harvester",
       "required_tool_tier": 1,
       "harvest_time": 420,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 18000 },
-      "crafting_tags": ["seed", "survival", "botanical"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 18000
+      },
+      "crafting_tags": [
+        "seed",
+        "survival",
+        "botanical"
+      ]
     },
     {
       "item_id": "ancient_alloy",
@@ -325,54 +559,530 @@
       "max_stack": 2,
       "icon_path": "res://assets/sprites/starlit_night/icon_ancient_alloy.png",
       "source": "Crystal Abyss & Luminous Cavern",
-      "biome": ["luminous_cavern", "crystal_abyss"],
+      "biome": [
+        "luminous_cavern",
+        "crystal_abyss"
+      ],
       "required_tool": "mining",
       "required_tool_tier": 1,
       "harvest_time": 800,
       "harvest_quantity": 1,
-      "regeneration_rule": { "enabled": true, "respawn_ms": 90000 },
-      "crafting_tags": ["relic", "underwater", "advanced"]
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 90000
+      },
+      "crafting_tags": [
+        "relic",
+        "underwater",
+        "advanced"
+      ]
+    },
+    {
+      "item_id": "root_fiber",
+      "display_name": "Root Fiber",
+      "description": "Tough subterranean root tendrils harvested in the Ancient Root Network.",
+      "category": "botanical",
+      "rarity": "common",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/resources_4j/icon_root_fiber.png",
+      "source": "Ancient Root Barriers & Root Weaver",
+      "biome": [
+        "ancient_root_network"
+      ],
+      "required_tool": "cutting",
+      "required_tool_tier": 1,
+      "harvest_time": 520,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 55000
+      },
+      "crafting_tags": [
+        "fiber",
+        "underground",
+        "construction"
+      ]
+    },
+    {
+      "item_id": "mycelium_cluster",
+      "display_name": "Mycelium Cluster",
+      "description": "Glowing fungal cluster cultivated along cavern roots and grazed by Hollow Grazers.",
+      "category": "botanical",
+      "rarity": "uncommon",
+      "max_stack": 4,
+      "icon_path": "res://assets/sprites/resources_4j/icon_mycelium_cluster.png",
+      "source": "Ancient Root Flora & Hollow Grazer",
+      "biome": [
+        "ancient_root_network"
+      ],
+      "required_tool": "harvester",
+      "required_tool_tier": 1,
+      "harvest_time": 540,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 60000
+      },
+      "crafting_tags": [
+        "biology",
+        "reactor_input",
+        "underground"
+      ]
+    },
+    {
+      "item_id": "cave_crystal_dust",
+      "display_name": "Cave Crystal Dust",
+      "description": "Luminescent crystalline powder shed by Prism Crawlers in Luminous Caverns.",
+      "category": "raw_mineral",
+      "rarity": "common",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/resources_4j/icon_cave_crystal_dust.png",
+      "source": "Prism Crawler & Cave Veins",
+      "biome": [
+        "luminous_cavern"
+      ],
+      "required_tool": "mining",
+      "required_tool_tier": 1,
+      "harvest_time": 460,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 50000
+      },
+      "crafting_tags": [
+        "crystal",
+        "optics",
+        "underground"
+      ]
+    },
+    {
+      "item_id": "obsidian_alloy",
+      "display_name": "Obsidian Alloy",
+      "description": "Volcanic mineral composite forged naturally under abyssal pressure.",
+      "category": "raw_mineral",
+      "rarity": "rare",
+      "max_stack": 4,
+      "icon_path": "res://assets/sprites/resources_4j/icon_obsidian_alloy.png",
+      "source": "Abyssal Veins, Reinforced Walls & Obsidian Crawler",
+      "biome": [
+        "abyssal_mineral_depths"
+      ],
+      "required_tool": "mining",
+      "required_tool_tier": 2,
+      "harvest_time": 860,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 85000
+      },
+      "crafting_tags": [
+        "alloy",
+        "heat",
+        "underground"
+      ]
+    },
+    {
+      "item_id": "thermal_crystal",
+      "display_name": "Thermal Crystal",
+      "description": "Incandescent magma-fed crystal radiating steady thermal energy.",
+      "category": "raw_mineral",
+      "rarity": "rare",
+      "max_stack": 4,
+      "icon_path": "res://assets/sprites/resources_4j/icon_thermal_crystal.png",
+      "source": "Thermal Vents & Magma Shellback",
+      "biome": [
+        "abyssal_mineral_depths"
+      ],
+      "required_tool": "mining",
+      "required_tool_tier": 2,
+      "harvest_time": 840,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 85000
+      },
+      "crafting_tags": [
+        "thermal",
+        "energy",
+        "underground"
+      ]
+    },
+    {
+      "item_id": "dense_mineral_core",
+      "display_name": "Dense Mineral Core",
+      "description": "Ultra-heavy mineral nodule mined in deep basalt chambers.",
+      "category": "raw_mineral",
+      "rarity": "rare",
+      "max_stack": 4,
+      "icon_path": "res://assets/sprites/resources_4j/icon_dense_mineral_core.png",
+      "source": "Abyssal Core Outcrops",
+      "biome": [
+        "abyssal_mineral_depths"
+      ],
+      "required_tool": "mining",
+      "required_tool_tier": 2,
+      "harvest_time": 880,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 90000
+      },
+      "crafting_tags": [
+        "mineral",
+        "industrial",
+        "underground"
+      ]
+    },
+    {
+      "item_id": "deep_cavern_prism",
+      "display_name": "Deep Cavern Prism",
+      "description": "High-pressure refractive prism requiring Tier 3 extraction.",
+      "category": "raw_mineral",
+      "rarity": "epic",
+      "max_stack": 3,
+      "icon_path": "res://assets/sprites/resources_4j/icon_deep_cavern_prism.png",
+      "source": "Deep Prism Veins & Crystal Burrower",
+      "biome": [
+        "abyssal_mineral_depths"
+      ],
+      "required_tool": "mining",
+      "required_tool_tier": 3,
+      "harvest_time": 940,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 95000
+      },
+      "crafting_tags": [
+        "crystal",
+        "tier3",
+        "underground"
+      ]
+    },
+    {
+      "item_id": "proto_tech_fragment",
+      "display_name": "Proto-Tech Fragment",
+      "description": "Weathered alloy shard etched with forgotten alien circuitry.",
+      "category": "processed",
+      "rarity": "rare",
+      "max_stack": 4,
+      "icon_path": "res://assets/sprites/resources_4j/icon_proto_tech_fragment.png",
+      "source": "Forgotten Civilization Ruins",
+      "biome": [
+        "forgotten_civilization"
+      ],
+      "required_tool": "mining",
+      "required_tool_tier": 2,
+      "harvest_time": 780,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 90000
+      },
+      "crafting_tags": [
+        "ancient",
+        "tech",
+        "underground"
+      ]
+    },
+    {
+      "item_id": "ancient_circuit",
+      "display_name": "Ancient Circuit",
+      "description": "Preserved optical logic wafer recovered from alien consoles.",
+      "category": "processed",
+      "rarity": "rare",
+      "max_stack": 4,
+      "icon_path": "res://assets/sprites/resources_4j/icon_ancient_circuit.png",
+      "source": "Abandoned Research Facility",
+      "biome": [
+        "forgotten_civilization"
+      ],
+      "required_tool": "harvester",
+      "required_tool_tier": 1,
+      "harvest_time": 700,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 90000
+      },
+      "crafting_tags": [
+        "ancient",
+        "tech",
+        "electronics"
+      ]
+    },
+    {
+      "item_id": "relic_core",
+      "display_name": "Relic Core",
+      "description": "Dormant energy sphere housed inside ancient alien vaults.",
+      "category": "processed",
+      "rarity": "epic",
+      "max_stack": 3,
+      "icon_path": "res://assets/sprites/resources_4j/icon_relic_core.png",
+      "source": "Alien Energy Chamber & Sealed Vault",
+      "biome": [
+        "forgotten_civilization"
+      ],
+      "required_tool": "mining",
+      "required_tool_tier": 2,
+      "harvest_time": 880,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 100000
+      },
+      "crafting_tags": [
+        "ancient",
+        "core",
+        "tech"
+      ]
+    },
+    {
+      "item_id": "alien_memory_crystal",
+      "display_name": "Alien Memory Crystal",
+      "description": "Crystalline data archive storing logs of Verdant Moon builders.",
+      "category": "raw_mineral",
+      "rarity": "epic",
+      "max_stack": 3,
+      "icon_path": "res://assets/sprites/resources_4j/icon_alien_memory_crystal.png",
+      "source": "Ancient Archive & Navigation Chamber",
+      "biome": [
+        "forgotten_civilization"
+      ],
+      "required_tool": "harvester",
+      "required_tool_tier": 1,
+      "harvest_time": 740,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 100000
+      },
+      "crafting_tags": [
+        "ancient",
+        "archive",
+        "lore"
+      ]
+    },
+    {
+      "item_id": "void_alloy",
+      "display_name": "Void Alloy",
+      "description": "Dense dark-metallic alloy forged by an extinct stellar civilization.",
+      "category": "processed",
+      "rarity": "epic",
+      "max_stack": 3,
+      "icon_path": "res://assets/sprites/resources_4j/icon_void_alloy.png",
+      "source": "Forgotten Civilization Vaults",
+      "biome": [
+        "forgotten_civilization"
+      ],
+      "required_tool": "mining",
+      "required_tool_tier": 3,
+      "harvest_time": 920,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": true,
+        "respawn_ms": 100000
+      },
+      "crafting_tags": [
+        "ancient",
+        "alloy",
+        "tier3"
+      ]
+    },
+    {
+      "item_id": "ancient_technology_core",
+      "display_name": "Ancient Technology Core",
+      "description": "Prime Sentinel power core recovered from Aethron in L-5 Forgotten Civilization.",
+      "category": "processed",
+      "rarity": "epic",
+      "max_stack": 1,
+      "icon_path": "res://assets/sprites/resources_4j/icon_ancient_technology_core.png",
+      "source": "AETHRON \u2014 The Forgotten Sentinel (L-5)",
+      "biome": [
+        "forgotten_civilization"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "boss_core",
+        "ancient",
+        "progression"
+      ]
     }
   ],
   "creature_loot": {
-    "moss_shellback":   { "item_id": "shed_shell",       "min_count": 1, "max_count": 1, "respawn_ms": 75000 },
-    "shellback":        { "item_id": "shed_shell",       "min_count": 1, "max_count": 2, "respawn_ms": 75000 },
-    "shard_strider":    { "item_id": "crystal_fragment", "min_count": 1, "max_count": 2, "respawn_ms": 80000 },
-    "crystal_guardian": { "item_id": "crystal_fragment", "min_count": 2, "max_count": 2, "respawn_ms": 90000 },
-    "wetland_moth":     { "item_id": "luminous_tissue",  "min_count": 1, "max_count": 1, "respawn_ms": 60000 },
-    "cavern_moth":      { "item_id": "luminous_tissue",  "min_count": 1, "max_count": 1, "respawn_ms": 65000 },
-    "lantern_stalker":  { "item_id": "abyssal_resin",    "min_count": 1, "max_count": 1, "respawn_ms": 85000 },
-    "cave_stalker":     { "item_id": "chitin_plate",     "min_count": 1, "max_count": 1, "respawn_ms": 85000 },
-    "glowfin":          { "item_id": "bio_filament",     "min_count": 1, "max_count": 1, "respawn_ms": 55000 },
-    "abyss_manta":      { "item_id": "luminous_tissue",  "min_count": 2, "max_count": 2, "respawn_ms": 90000 }
+    "moss_shellback": {
+      "item_id": "shed_shell",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 75000
+    },
+    "shellback": {
+      "item_id": "shed_shell",
+      "min_count": 1,
+      "max_count": 2,
+      "respawn_ms": 75000
+    },
+    "shard_strider": {
+      "item_id": "crystal_fragment",
+      "min_count": 1,
+      "max_count": 2,
+      "respawn_ms": 80000
+    },
+    "crystal_guardian": {
+      "item_id": "crystal_fragment",
+      "min_count": 2,
+      "max_count": 2,
+      "respawn_ms": 90000
+    },
+    "wetland_moth": {
+      "item_id": "luminous_tissue",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 60000
+    },
+    "cavern_moth": {
+      "item_id": "luminous_tissue",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 65000
+    },
+    "lantern_stalker": {
+      "item_id": "abyssal_resin",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 85000
+    },
+    "cave_stalker": {
+      "item_id": "chitin_plate",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 85000
+    },
+    "glowfin": {
+      "item_id": "bio_filament",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 55000
+    },
+    "abyss_manta": {
+      "item_id": "luminous_tissue",
+      "min_count": 2,
+      "max_count": 2,
+      "respawn_ms": 90000
+    },
+    "prism_crawler": {
+      "item_id": "cave_crystal_dust",
+      "min_count": 1,
+      "max_count": 2,
+      "respawn_ms": 80000
+    },
+    "root_weaver": {
+      "item_id": "root_fiber",
+      "min_count": 2,
+      "max_count": 2,
+      "respawn_ms": 85000
+    },
+    "spore_mite": {
+      "item_id": "spore_dust",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 65000
+    },
+    "hollow_grazer": {
+      "item_id": "mycelium_cluster",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 75000
+    },
+    "cave_glowfin": {
+      "item_id": "bio_filament",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 60000
+    },
+    "pale_shellback": {
+      "item_id": "shed_shell",
+      "min_count": 2,
+      "max_count": 2,
+      "respawn_ms": 80000
+    },
+    "blind_stalker": {
+      "item_id": "abyssal_resin",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 90000
+    },
+    "subterranean_jelly": {
+      "item_id": "luminous_tissue",
+      "min_count": 2,
+      "max_count": 2,
+      "respawn_ms": 70000
+    },
+    "magma_shellback": {
+      "item_id": "thermal_crystal",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 90000
+    },
+    "obsidian_crawler": {
+      "item_id": "obsidian_alloy",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 95000
+    },
+    "crystal_burrower": {
+      "item_id": "deep_cavern_prism",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 95000
+    },
+    "defense_drone": {
+      "item_id": "proto_tech_fragment",
+      "min_count": 1,
+      "max_count": 1,
+      "respawn_ms": 90000
+    }
   },
   "recipe_categories": {
-    "craft_cutting_tool":          "tools",
-    "craft_basic_harvester":       "tools",
-    "craft_reinforced_mining_tool":"tools",
-    "craft_energy_cutter":         "tools",
-    "craft_plasma_extractor":      "tools",
-    "craft_advanced_bio_harvester":"tools",
-    "craft_underwater_mining_tool":"tools",
-    "craft_weapon_t2":             "equipment",
-    "craft_weapon_t3":             "equipment",
-    "craft_armor_t1":              "equipment",
-    "craft_armor_t2":              "equipment",
-    "craft_basic_rebreather":      "equipment",
-    "craft_advanced_oxygen_tank":  "equipment",
-    "craft_pressure_suit":         "equipment",
-    "craft_cargo_expansion":       "equipment",
-    "craft_battery":               "survival",
-    "craft_ration":                "survival",
-    "craft_pollen_ration":         "survival",
-    "craft_outpost_ration":        "survival",
-    "craft_spore_ration":          "survival",
-    "craft_bio_fuel_cell":         "components",
-    "craft_treated_timber":        "components",
-    "craft_fiber_weave":           "components",
-    "craft_refined_alloy_bench":   "components",
-    "craft_rebreather":            "pet_gear",
-    "craft_aquatic_pet_gear":      "pet_gear",
-    "craft_egg":                   "pet_gear"
+    "craft_cutting_tool": "tools",
+    "craft_basic_harvester": "tools",
+    "craft_reinforced_mining_tool": "tools",
+    "craft_energy_cutter": "tools",
+    "craft_plasma_extractor": "tools",
+    "craft_advanced_bio_harvester": "tools",
+    "craft_underwater_mining_tool": "tools",
+    "craft_weapon_t2": "equipment",
+    "craft_weapon_t3": "equipment",
+    "craft_armor_t1": "equipment",
+    "craft_armor_t2": "equipment",
+    "craft_basic_rebreather": "equipment",
+    "craft_advanced_oxygen_tank": "equipment",
+    "craft_pressure_suit": "equipment",
+    "craft_cargo_expansion": "equipment",
+    "craft_battery": "survival",
+    "craft_ration": "survival",
+    "craft_pollen_ration": "survival",
+    "craft_outpost_ration": "survival",
+    "craft_spore_ration": "survival",
+    "craft_bio_fuel_cell": "components",
+    "craft_treated_timber": "components",
+    "craft_fiber_weave": "components",
+    "craft_refined_alloy_bench": "components",
+    "craft_rebreather": "pet_gear",
+    "craft_aquatic_pet_gear": "pet_gear",
+    "craft_egg": "pet_gear",
+    "craft_portable_air_filter": "equipment",
+    "craft_enhanced_explorer_lamp": "equipment",
+    "craft_thermal_protection_module": "equipment",
+    "craft_advanced_air_filter": "equipment",
+    "craft_emergency_oxygen_canister": "survival",
+    "craft_deep_mining_upgrade": "tools"
   }
 }
