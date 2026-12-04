@@ -820,7 +820,11 @@ func _update_hud() -> void:
 		parts.append("%s is DOWNED · stand beside it and press [E]" % String(comp().find(actor_uid).nickname))
 	var c := comp().active()
 	if not c.is_empty():
-		var line := "%s Lv%d HP %d/%d · food %d · stamina %d · %s" % [String(c.nickname), int(c.level), int(c.health),
+		var nm := String(c.nickname)
+		var fm := comp().form_name(c)
+		if fm != nm:
+			nm += " (%s)" % fm
+		var line := "%s Lv%d HP %d/%d · food %d · stamina %d · %s" % [nm, int(c.level), int(c.health),
 			comp().max_health(c), int(c.hunger), int(c.stamina), mode.to_upper()]
 		if waiting_reason != "":
 			line += " · WAITING: " + waiting_reason
