@@ -26,11 +26,15 @@ func _initialize() -> void:
 	if mode == "4l2":
 		var op := s.outpost
 		var built := {}
-		for pair in [["creature_habitat", Vector3(4.6, 0, 7.8)], ["field_storage", Vector3(8.0, 0, 7.6)], ["feeding_station", Vector3(6.4, 0, 6.2)],
+		for pair in [["creature_habitat", Vector3(4.6, 0, 7.8)], ["field_storage", Vector3(8.0, 0, 7.6)], ["feeding_station", Vector3(2.6, 0, 5.6)],
 				["alloy_furnace", Vector3(8.5, 0, 9.2)], ["power_unit", Vector3(10.4, 0, 7.6)], ["companion_rest_pad", Vector3(4.6, 0, 4.2)]]:
 			var mid := String(pair[0])
 			var pos: Vector3 = pair[1]
 			var v := op.validate_placement(mid, pos, 0.0)
+			for n in s.comp.reg.nests():
+				var np = n.get("position")
+				if np is Array and Vector2(pos.x - float(np[0]), pos.z - float(np[2])).length() < 1.8:
+					v = {"ok": false, "reason": "on top of nest %s" % String(n.nest_id)}
 			if not bool(v.ok):
 				push_error("fixture: %s at %s: %s" % [mid, pos, v.reason])
 				quit(1)

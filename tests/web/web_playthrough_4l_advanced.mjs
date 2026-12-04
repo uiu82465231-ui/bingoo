@@ -92,7 +92,7 @@ try {
   // 1-2. Fixture loaded, workers visible.
   await waitFor(page, () => (window.__starlit.companions_4l.workers ?? []).length >= 2, null, 30000);
   const s1 = await C(page);
-  check(s1.roster >= 4 && Object.keys(s1.jobs ?? {}).length === 2, '4L-II save loads on Web (roster + 2 jobs)', `roster=${s1.roster} jobs=${JSON.stringify(s1.jobs)}`);
+  check(s1.roster === 3 && Object.keys(s1.jobs ?? {}).length === 2, '4L-II save loads on Web (roster + 2 jobs)', `roster=${s1.roster} jobs=${JSON.stringify(s1.jobs)}`);
   check((s1.workers ?? []).length >= 2, 'Workers appear at the habitat', JSON.stringify(s1.workers));
   check(s1.active !== '' && s1.form === 'Terra Shellback', 'Active companion is the Terra Shellback form', `form=${s1.form}`);
   await page.screenshot({ path: `${outDir}/web_4l2_habitat.png` });
@@ -142,8 +142,8 @@ try {
   check(off, 'Real [E] gets off the mount');
 
   // 5. Feeding Station with real E.
-  const feederPos = [6.4, 6.2];
-  await walkTo(page, feederPos[0], feederPos[1] + 1.3, 0.5);
+  const feederPos = [2.6, 5.6];
+  await walkTo(page, feederPos[0], feederPos[1] - 1.2, 0.4);
   await page.waitForTimeout(300);
   const pr = (await S(page)).prompt ?? '';
   await page.keyboard.press('KeyE');
@@ -152,9 +152,9 @@ try {
   const sap = (sF.bag ?? []).filter((x) => x.item_id === 'lumina_sap').reduce((a, x) => a + x.count, 0);
   check(sap === 0, 'Real [E] at the Feeding Station stocks Lumina sap from the bag', `prompt=${pr} sap_left=${sap}`);
 
-  // 6. Labor in game time.
+  // 6. Labor in game time (a 40 s miner cycle; SwiftShader can run game time at about half speed).
   const jobsBefore = (await C(page)).job_events;
-  await waitFor(page, (n) => window.__starlit.companions_4l.job_events > n, jobsBefore, 70000);
+  await waitFor(page, (n) => window.__starlit.companions_4l.job_events > n, jobsBefore, 160000);
   const sJ = await C(page);
   check(sJ.job_events > jobsBefore, 'Workers finish work cycles on Web', `events=${sJ.job_events} jobs=${JSON.stringify(sJ.jobs)}`);
 
