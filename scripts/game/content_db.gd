@@ -29,6 +29,7 @@ static var _default: ContentDB
 
 var content: Dictionary = {}
 var tuning: Dictionary = {}
+var registry: ResourceRegistry
 var errors := PackedStringArray()
 var _by_id: Dictionary = {}   # group -> {id: def}
 var _id_regex := RegEx.create_from_string(ID_PATTERN)
@@ -69,6 +70,7 @@ func setup(p_content: Dictionary, p_tuning: Dictionary) -> void:
 		for d in content.get(group, []):
 			if typeof(d) == TYPE_DICTIONARY and d.has("id"):
 				_by_id[group][String(d["id"])] = d
+	registry = ResourceRegistry.load_default()
 	validate()
 
 
@@ -94,6 +96,10 @@ func max_stack(id: String) -> int:
 
 func recipe(id: String) -> Dictionary:
 	return _by_id.get("recipes", {}).get(id, {})
+
+
+func recipe_ids() -> Array:
+	return _by_id.get("recipes", {}).keys()
 
 
 func has_station(id: String) -> bool:

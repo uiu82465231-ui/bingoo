@@ -76,6 +76,7 @@ func snapshot(state: GameState1B) -> Dictionary:
 	body["outpost"] = state.outpost.to_dict()
 	body["frontier"] = state.frontier.to_dict()
 	body["cave"] = state.cave.to_dict()
+	body["resources_4j"] = state.res4j.to_dict()
 	body["phase2b"] = state.p2b.to_dict()
 	return body
 

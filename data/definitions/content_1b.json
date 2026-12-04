@@ -209,6 +209,126 @@
       "name": "Explorer Bag Expansion (Bag 3->5 slots)",
       "kind": "tool",
       "max_stack": 1
+    },
+    {
+      "id": "alien_wood",
+      "name": "Alien Wood",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "basalt_core",
+      "name": "Basalt Core",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "bio_filament",
+      "name": "Bio Filament",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "lumina_sap",
+      "name": "Lumina Sap",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "cavern_prism",
+      "name": "Cavern Prism",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "shed_shell",
+      "name": "Shed Shell",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "spore_dust",
+      "name": "Spore Dust",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "luminous_tissue",
+      "name": "Luminous Tissue",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "crystal_fragment",
+      "name": "Crystal Fragment",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "abyssal_resin",
+      "name": "Abyssal Resin",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "refined_alloy",
+      "name": "Refined Alloy",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "treated_timber",
+      "name": "Treated Timber",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "fiber_weave",
+      "name": "Fiber Weave",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "bio_fuel_cell",
+      "name": "Bio-Fuel Cell",
+      "kind": "consumable",
+      "max_stack": 3
+    },
+    {
+      "id": "cutting_tool",
+      "name": "Basic Cutting Tool",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "basic_harvester",
+      "name": "Basic Bio Harvester",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "reinforced_mining_tool",
+      "name": "Reinforced Mining Tool",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "energy_cutter",
+      "name": "Energy Cutter",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "plasma_extractor",
+      "name": "Plasma Extractor",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "advanced_bio_harvester",
+      "name": "Advanced Bio Harvester",
+      "kind": "tool",
+      "max_stack": 1
     }
   ],
   "recipes": [
@@ -506,6 +626,108 @@
         "item_id": "trail_ration",
         "count": 1
       },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_cutting_tool",
+      "station_id": "cargo_locker",
+      "inputs": [
+        { "item_id": "alien_wood", "count": 2 },
+        { "item_id": "basalt_core", "count": 1 }
+      ],
+      "output": { "item_id": "cutting_tool", "count": 1 },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_basic_harvester",
+      "station_id": "cargo_locker",
+      "inputs": [
+        { "item_id": "alien_wood", "count": 1 },
+        { "item_id": "bio_filament", "count": 2 }
+      ],
+      "output": { "item_id": "basic_harvester", "count": 1 },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_reinforced_mining_tool",
+      "station_id": "cargo_locker",
+      "inputs": [
+        { "item_id": "basalt_core", "count": 2 },
+        { "item_id": "refined_alloy", "count": 1 },
+        { "item_id": "bio_filament", "count": 2 }
+      ],
+      "output": { "item_id": "reinforced_mining_tool", "count": 1 },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_energy_cutter",
+      "station_id": "cargo_locker",
+      "inputs": [
+        { "item_id": "alien_wood", "count": 2 },
+        { "item_id": "refined_alloy", "count": 1 },
+        { "item_id": "lumina_sap", "count": 2 }
+      ],
+      "output": { "item_id": "energy_cutter", "count": 1 },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_plasma_extractor",
+      "station_id": "cargo_locker",
+      "inputs": [
+        { "item_id": "cavern_prism", "count": 2 },
+        { "item_id": "refined_alloy", "count": 2 },
+        { "item_id": "crystal_fragment", "count": 2 }
+      ],
+      "output": { "item_id": "plasma_extractor", "count": 1 },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_advanced_bio_harvester",
+      "station_id": "cargo_locker",
+      "inputs": [
+        { "item_id": "cavern_prism", "count": 1 },
+        { "item_id": "luminous_tissue", "count": 2 },
+        { "item_id": "abyssal_resin", "count": 1 }
+      ],
+      "output": { "item_id": "advanced_bio_harvester", "count": 1 },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_treated_timber",
+      "station_id": "cargo_locker",
+      "inputs": [
+        { "item_id": "alien_wood", "count": 2 }
+      ],
+      "output": { "item_id": "treated_timber", "count": 1 },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_fiber_weave",
+      "station_id": "cargo_locker",
+      "inputs": [
+        { "item_id": "bio_filament", "count": 2 }
+      ],
+      "output": { "item_id": "fiber_weave", "count": 1 },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_bio_fuel_cell",
+      "station_id": "cargo_locker",
+      "inputs": [
+        { "item_id": "lumina_sap", "count": 1 },
+        { "item_id": "spore_dust", "count": 1 }
+      ],
+      "output": { "item_id": "bio_fuel_cell", "count": 1 },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_spore_ration",
+      "station_id": "cargo_locker",
+      "inputs": [
+        { "item_id": "spore_dust", "count": 2 },
+        { "item_id": "water_clean", "count": 1 }
+      ],
+      "output": { "item_id": "trail_ration", "count": 1 },
       "duration_ms": 0
     }
   ],

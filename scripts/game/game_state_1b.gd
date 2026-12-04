@@ -72,6 +72,8 @@ var outpost: OutpostState
 var frontier: FrontierState
 ## Underground cavern layer state & vein persistence: SaveV3 "cave".
 var cave: CaveState
+## Phase 4J unified harvesting, tool progression, creature loot & resource codex: SaveV3 "resources_4j".
+var res4j: HarvestState
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -92,6 +94,7 @@ func reset_new_game() -> void:
 	outpost = OutpostState.new(db)
 	frontier = FrontierState.new(db)
 	cave = CaveState.new(db)
+	res4j = HarvestState.new(db)
 	outpost.frontier = frontier
 	p2b = Phase2BState.new(db, self)
 	bag = Inventory.new(db, int(db.tune("bag_slots", 3)))
@@ -143,6 +146,7 @@ func tick(delta: float) -> Dictionary:
 	eco.tick(delta, planet_id == Phase2BState.HOME)
 	outpost.tick(delta, planet_id == Phase2BState.HOME)
 	frontier.tick(delta, planet_id == Phase2BState.HOME)
+	res4j.tick(delta, planet_id == Phase2BState.HOME)
 	var uwev := uw.tick(delta, planet_id == Phase2BState.HOME)
 	var p2ev := p2.tick(delta)
 	return {"produced": produced, "flashlight_empty": emptied, "auto_cell": auto_cell,
@@ -216,7 +220,14 @@ func deposit() -> Dictionary:
 ## Same as deposit() from any source (Phase 4A: the rover cargo at the bay).
 func deposit_from(source: Inventory) -> Dictionary:
 	var moved := {}
-	for item_id in ["ore_violet", "ore_cyan"]:
+	var deposit_ids := [
+		"ore_violet", "ore_cyan",
+		"alien_wood", "basalt_core", "bio_filament", "lumina_sap",
+		"cavern_prism", "shed_shell", "chitin_plate", "spore_dust",
+		"luminous_tissue", "crystal_fragment", "abyssal_resin",
+		"refined_alloy", "treated_timber", "fiber_weave",
+	]
+	for item_id in deposit_ids:
 		var n := source.count(item_id)
 		if n == 0:
 			continue
@@ -354,6 +365,17 @@ func craft(recipe_id: String) -> String:
 			bag.load_array(trial.to_array())
 			return "craft failed"
 		outpost.apply_cargo_expansion(bag)
+	elif db.registry != null and db.registry.tool_tiers.has(out_id):
+		if res4j.has_tool(out_id):
+			return "%s already owned" % db.item(out_id).get("name", out_id)
+		if not bag.remove(from_bag):
+			return "craft failed"
+		if not locker.remove(from_locker):
+			bag.load_array(trial.to_array())
+			return "craft failed"
+		res4j.grant_tool(out_id)
+		if not tools.has(out_id):
+			tools.append(out_id)
 	else:
 		if not bag.remove(from_bag):
 			return "craft failed"
@@ -362,6 +384,7 @@ func craft(recipe_id: String) -> String:
 			return "craft failed"
 		bag.add(out_id, to_bag)
 		locker.add(out_id, out_n - to_bag)
+		res4j.discover_resource(out_id)
 	changed.emit("craft")
 	return ""
 
@@ -404,6 +427,7 @@ func mine_hit(node_id: String) -> String:
 		return "Bag full"
 	ore_charges[node_id] = int(ore_charges[node_id]) - 1
 	bag.add(item_id, 1)
+	res4j.discover_resource(item_id)
 	changed.emit("mine")
 	return ""
 
@@ -772,6 +796,11 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 			errs.append("cave block requires SaveV3")
 		else:
 			errs.append_array(s.cave.load_dict(d.cave))
+	if d.has("resources_4j"):
+		if save_version != 3:
+			errs.append("resources_4j block requires SaveV3")
+		else:
+			errs.append_array(s.res4j.load_dict(d.resources_4j))
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -786,7 +815,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave", "res4j"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
