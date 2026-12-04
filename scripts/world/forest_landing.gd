@@ -67,6 +67,7 @@ var phase2a: Phase2AController
 var phase2b: Phase2BController
 var guardian_ctl: GuardianController
 var outpost_ctl: OutpostController
+var industry_ctl: IndustryController
 var frontier_ctl: FrontierController
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
@@ -181,6 +182,9 @@ func _ready() -> void:
 	outpost_ctl.name = "OutpostCtl"
 	add_child(outpost_ctl)
 	outpost_ctl.setup(self)
+	industry_ctl = IndustryController.new()
+	add_child(industry_ctl)
+	industry_ctl.setup(self)
 	frontier_ctl = FrontierController.new()
 	frontier_ctl.name = "FrontierCtl"
 	add_child(frontier_ctl)
@@ -434,6 +438,8 @@ func _apply_world() -> void:
 	if outpost_ctl:
 		outpost_ctl.exit_build_mode()
 		outpost_ctl.sync_all()
+	if industry_ctl:
+		industry_ctl.sync_all()
 	if frontier_ctl:
 		frontier_ctl.apply_world()
 	if cave_ctl:
@@ -545,6 +551,8 @@ func _physics_process(delta: float) -> void:
 	if outpost_ctl:
 		player.build_mode_active = outpost_ctl.build_mode
 		outpost_ctl.tick(delta)
+	if industry_ctl:
+		industry_ctl.tick(delta)
 	_track_safe_position()
 	if pet.status != state.pet_status:
 		pet.set_status(state.pet_status)
@@ -960,12 +968,16 @@ func _handle_input() -> void:
 			_autosave("ug_o2_canister")
 		else:
 			hud.show_toast(String(o2r.reason), 2.0)
-	if _pressed(&"cycle_recipe") and interact_target and outpost_ctl:
+	if _pressed(&"cycle_recipe") and interact_target and industry_ctl and industry_ctl.cycle(interact_target):
+		pass
+	elif _pressed(&"cycle_recipe") and interact_target and outpost_ctl:
 		if interact_target.kind == "locker":
 			outpost_ctl.cycle_locker_recipe()
 		else:
 			outpost_ctl.cycle_machine_target(interact_target)
-	if _pressed(&"dismantle") and interact_target and outpost_ctl:
+	if _pressed(&"dismantle") and interact_target and industry_ctl and industry_ctl.dismantle_target(interact_target):
+		pass
+	elif _pressed(&"dismantle") and interact_target and outpost_ctl:
 		outpost_ctl.dismantle_target(interact_target)
 	drone_ctl.handle_input(_pressed)
 	if companion_ctl:
@@ -995,6 +1007,8 @@ func craft_at_station() -> void:
 	if phase2b.craft_at_pet_pad():
 		return
 	if outpost_ctl and outpost_ctl.secondary_action(interact_target):
+		return
+	if industry_ctl and industry_ctl.secondary_action(interact_target):
 		return
 	var locker_use := get_node("Level/Ship/CargoLocker/Use") as Interactable
 	if locker_use.can_use_from(player.global_position, player.aim_dir):
@@ -1096,6 +1110,10 @@ func _prompt_text() -> String:
 		var o_prompt := outpost_ctl.prompt_for(interact_target)
 		if o_prompt != "":
 			return o_prompt
+	if industry_ctl:
+		var i_prompt := industry_ctl.prompt_for(interact_target)
+		if i_prompt != "":
+			return i_prompt
 	if frontier_ctl:
 		var f_prompt := frontier_ctl.prompt_for(interact_target)
 		if f_prompt != "":
@@ -1204,6 +1222,8 @@ func interact() -> void:
 	if guardian_ctl and guardian_ctl.interact(it):
 		return
 	if outpost_ctl and outpost_ctl.interact(it):
+		return
+	if industry_ctl and industry_ctl.interact(it):
 		return
 	if frontier_ctl and frontier_ctl.interact(it):
 		return
@@ -1484,6 +1504,7 @@ func debug_state() -> Dictionary:
 		"outpost": state.outpost.to_dict(),
 		"companions_4l": companion_ctl.debug() if companion_ctl else {},
 		"outpost_ui": outpost_ctl.debug() if outpost_ctl else {},
+		"industry_4m": industry_ctl.debug() if industry_ctl else {},
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
 		"cave": cave_ctl.debug() if cave_ctl else {},

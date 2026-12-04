@@ -33,6 +33,19 @@ var _nodes: Dictionary = {}   # sid -> {root, prop, label, light, anim_t}
 var _tex_cache: Dictionary = {}
 var _t := 0.0
 
+## Phase 4M Build Mode categories ([9] next category) and search ([0] type a name, Enter / Esc).
+var category_idx := 0
+var search_text := ""
+var search_active := false
+var _search_edit: LineEdit
+var _build_cats: Label
+const LEGACY_CATEGORY := {
+	"field_storage": "storage", "power_unit": "power", "water_condenser": "basic", "grow_bed": "basic",
+	"material_processor": "production", "alloy_furnace": "production", "bio_reactor": "production",
+	"portable_light_beacon": "underground", "underground_shelter": "underground", "air_purifier": "underground",
+	"reinforced_support": "underground", "mining_elevator": "underground", "emergency_supply_locker": "underground",
+	"underground_power_relay": "power",
+}
 var locker_recipe_idx := 0
 var elevator_dest_idx := 0
 
@@ -53,13 +66,61 @@ func active_layer() -> String:
 	return "surface"
 
 
+## Every module Build Mode can show on this layer: the outpost order first (unchanged), then the
+## Phase 4M industrial buildings (locked ones too; their ghost says which research unlocks them).
+func full_module_order() -> Array:
+	var ug := active_layer() != "surface"
+	var out: Array = OutpostState.build_order(ug).duplicate()
+	if host != null and host.state != null and host.state.ind != null:
+		out.append_array(host.state.ind.buildings_in("", ug))
+	return out
+
+
+func categories() -> Array:
+	var out: Array = ["all"]
+	if host != null and host.state != null and host.state.ind != null:
+		out.append_array(host.state.ind.categories())
+	return out
+
+
+func current_category() -> String:
+	var cats := categories()
+	return String(cats[category_idx % cats.size()])
+
+
+func module_category(mid: String) -> String:
+	if OutpostState.is_habitat_module(mid):
+		return "companion"
+	if LEGACY_CATEGORY.has(mid):
+		return String(LEGACY_CATEGORY[mid])
+	if host.state.ind.is_industrial(mid):
+		return String(host.state.ind.bdef(mid).get("category", "basic"))
+	return "basic"
+
+
 func active_module_order() -> Array:
-	return OutpostState.build_order(active_layer() != "surface")
+	var cat := current_category()
+	var q := search_text.strip_edges().to_lower()
+	var out: Array = []
+	for mid in full_module_order():
+		if cat != "all" and module_category(String(mid)) != cat:
+			continue
+		if q != "" and not String(host.state.outpost.module_def(String(mid)).get("name", mid)).to_lower().contains(q) and not String(mid).contains(q):
+			continue
+		out.append(mid)
+	return out
 
 
 func selected_module_id() -> String:
 	var order := active_module_order()
+	if order.is_empty():
+		return ""
 	return String(order[selected_module_idx % order.size()])
+
+
+func is_industrial_selected() -> bool:
+	var mid := selected_module_id()
+	return mid != "" and host.state.ind.is_industrial(mid)
 
 
 func _tex(fname: String) -> Texture2D:
@@ -119,7 +180,7 @@ func _build_hud() -> void:
 	_build_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_build_panel.offset_left = -280
 	_build_panel.offset_right = 280
-	_build_panel.offset_top = -172
+	_build_panel.offset_top = -200
 	_build_panel.offset_bottom = -78
 	_build_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
@@ -135,7 +196,16 @@ func _build_hud() -> void:
 	_build_title = _mk_label(vb, "BUILD MODE", 14, Color(0.55, 0.98, 0.88))
 	_build_mats = _mk_label(vb, "Materials", 12, Color(0.92, 0.95, 1.0))
 	_build_status = _mk_label(vb, "Ready", 12, Color(0.45, 0.96, 0.72))
-	_build_hint = _mk_label(vb, "[1-7 / Tab] Module · [Z] Rotate 45° · [LMB / E] Place · [RMB / B / Esc] Cancel", 11, Color(0.75, 0.84, 0.95))
+	_build_cats = _mk_label(vb, "", 11, Color(0.62, 0.86, 1.0))
+	_search_edit = LineEdit.new()
+	_search_edit.name = "BuildSearch"
+	_search_edit.placeholder_text = "Search buildings ([0]) - type, Enter to keep, Esc to clear"
+	_search_edit.visible = false
+	_search_edit.add_theme_font_size_override("font_size", 12)
+	_search_edit.text_changed.connect(_on_search_changed)
+	_search_edit.text_submitted.connect(func(_t: String) -> void: end_search(false))
+	vb.add_child(_search_edit)
+	_build_hint = _mk_label(vb, "[1-7 / Tab] Module · [9] Category · [0] Search · [Z] Rotate · [LMB / E] Place · [RMB / B / Esc] Cancel", 11, Color(0.75, 0.84, 0.95))
 	_build_panel.visible = false
 	root.add_child(_build_panel)
 
@@ -193,11 +263,60 @@ func exit_build_mode() -> void:
 func set_ghost_for_test(module_id: String, pos: Vector3, rot_deg: float) -> void:
 	var order := active_module_order()
 	var idx := order.find(module_id)
+	if idx < 0 and full_module_order().has(module_id):
+		# Not in the current category / search: show everything again.
+		category_idx = 0
+		search_text = ""
+		order = active_module_order()
+		idx = order.find(module_id)
 	if idx >= 0:
 		selected_module_idx = idx
 	ghost_pos = Vector3(pos.x, CaveGenerator.layer_y(active_layer()), pos.z)
 	ghost_rot_deg = rot_deg
 	_use_mouse_aim = false
+	_refresh_ghost()
+
+
+func _on_search_changed(t: String) -> void:
+	search_text = t
+	selected_module_idx = 0
+	_refresh_ghost()
+
+
+func begin_search() -> void:
+	search_active = true
+	_search_edit.visible = true
+	_search_edit.text = search_text
+	_search_edit.grab_focus()
+	host.player.use_sim_input = true
+	host.player.sim_move = Vector2.ZERO
+
+
+func end_search(clear: bool) -> void:
+	if clear:
+		search_text = ""
+		_search_edit.text = ""
+	search_active = false
+	_search_edit.release_focus()
+	_search_edit.visible = search_text != ""
+	host.player.use_sim_input = false
+	selected_module_idx = 0
+	_refresh_ghost()
+
+
+## Test/automation hook: same as typing into the search box.
+func set_search(t: String) -> void:
+	search_text = t
+	if _search_edit:
+		_search_edit.text = t
+		_search_edit.visible = t != ""
+	selected_module_idx = 0
+	_refresh_ghost()
+
+
+func next_category() -> void:
+	category_idx = (category_idx + 1) % categories().size()
+	selected_module_idx = 0
 	_refresh_ghost()
 
 
@@ -207,11 +326,21 @@ func handle_build_input(pressed: Callable) -> bool:
 			toggle_build_mode()
 			return true
 		return false
+	if search_active:
+		if pressed.call(&"star_map_close"):
+			end_search(true)
+		return true
+	if pressed.call(&"build_category"):
+		next_category()
+		return true
+	if pressed.call(&"build_search"):
+		begin_search()
+		return true
 	if pressed.call(&"build_mode") or pressed.call(&"star_map_close") or pressed.call(&"click_order"):
 		exit_build_mode()
 		return true
 	if pressed.call(&"cycle_recipe"):
-		selected_module_idx = (selected_module_idx + 1) % active_module_order().size()
+		selected_module_idx = (selected_module_idx + 1) % maxi(1, active_module_order().size())
 		_refresh_ghost()
 	elif pressed.call(&"fixture_1"):
 		selected_module_idx = 0
@@ -235,7 +364,8 @@ func handle_build_input(pressed: Callable) -> bool:
 		selected_module_idx = 6
 		_refresh_ghost()
 	if pressed.call(&"build_rotate"):
-		ghost_rot_deg = fmod(ghost_rot_deg + 45.0, 360.0)
+		# Industrial parts face one of 4 grid directions; outpost modules keep 45 deg steps.
+		ghost_rot_deg = fmod((IndustryState.snap_rot(ghost_rot_deg) if is_industrial_selected() else ghost_rot_deg) + (90.0 if is_industrial_selected() else 45.0), 360.0)
 		_refresh_ghost()
 	if pressed.call(&"shoot") or pressed.call(&"interact"):
 		confirm_placement()
@@ -245,7 +375,13 @@ func handle_build_input(pressed: Callable) -> bool:
 
 func confirm_placement() -> Dictionary:
 	var mid := selected_module_id()
+	if mid == "":
+		host.hud.show_toast("No building matches the search", 2.0)
+		return {"ok": false, "reason": "No building selected"}
 	var lid := active_layer()
+	if host.state.ind.is_industrial(mid):
+		ghost_pos = host.state.ind.snap(mid, ghost_pos)
+		ghost_rot_deg = IndustryState.snap_rot(ghost_rot_deg)
 	var op: OutpostState = host.state.outpost
 	var res: Dictionary = op.place_module(mid, ghost_pos, ghost_rot_deg, host.state.bag, host.state.locker, lid)
 	if not res.ok:
@@ -260,6 +396,8 @@ func confirm_placement() -> Dictionary:
 	else:
 		host.hud.show_toast("Built %s (%s)" % [mname, String(res.id)], 2.5)
 	sync_all()
+	if host.industry_ctl:
+		host.industry_ctl.sync_all()
 	host._autosave("outpost_build")
 	_refresh_ghost()
 	return res
@@ -292,6 +430,23 @@ func _refresh_ghost() -> void:
 		return
 	var mid := selected_module_id()
 	var lid := active_layer()
+	var cats := categories()
+	var cparts := PackedStringArray()
+	for i in cats.size():
+		var cn := String(cats[i]).capitalize()
+		cparts.append("[%s]" % cn if i == category_idx % cats.size() else cn)
+	_build_cats.text = "Category [9]: " + " ".join(cparts) + ("   Search: \"%s\"" % search_text if search_text != "" else "")
+	if mid == "":
+		_build_title.text = "BUILD: no building matches \"%s\" in %s" % [search_text, current_category().capitalize()]
+		_build_mats.text = ""
+		_build_status.text = "Press [0] to change the search, [9] for another category"
+		_build_status.add_theme_color_override("font_color", Color(1.0, 0.72, 0.36))
+		_ghost_root.visible = false
+		return
+	_ghost_root.visible = true
+	if host.state.ind.is_industrial(mid):
+		ghost_pos = host.state.ind.snap(mid, ghost_pos)
+		ghost_rot_deg = IndustryState.snap_rot(ghost_rot_deg)
 	var ly := CaveGenerator.layer_y(lid)
 	var op: OutpostState = host.state.outpost
 	var mdef: Dictionary = op.module_def(mid)
@@ -320,7 +475,7 @@ func _refresh_ghost() -> void:
 		"emergency_supply_locker": "emergency_supply_locker.png",
 		"underground_power_relay": "underground_power_relay.png",
 	}.get(mid, "habitat_%s.png" % mid if OutpostState.is_habitat_module(mid) else "outpost_storage_idle.png"))
-	_ghost_sprite.texture = _tex(sprite_name)
+	_ghost_sprite.texture = _tex(sprite_name) if not host.state.ind.is_industrial(mid) else null
 
 	var v: Dictionary = op.validate_placement(mid, ghost_pos, ghost_rot_deg, "", lid)
 	var mb: Dictionary = op.material_breakdown(mid, host.state.bag, host.state.locker)
@@ -331,7 +486,12 @@ func _refresh_ghost() -> void:
 
 	var order := active_module_order()
 	var mode_tag := "UG BUILD" if lid != "surface" else "BUILD"
-	_build_title.text = "%s [%d/%d]: %s  ·  Rot %d°" % [mode_tag, (selected_module_idx % order.size()) + 1, order.size(), String(mdef.get("name", mid)), int(ghost_rot_deg)]
+	var facing := ""
+	if host.state.ind.is_industrial(mid):
+		facing = "  ·  Faces %s" % ["East", "South", "West", "North"][IndustryState.rot_index(ghost_rot_deg)]
+		if not host.state.ind.is_unlocked(mid):
+			mode_tag += " (LOCKED)"
+	_build_title.text = "%s [%d/%d]: %s  ·  Rot %d°%s" % [mode_tag, (selected_module_idx % order.size()) + 1, order.size(), String(mdef.get("name", mid)), int(ghost_rot_deg), facing]
 	var mparts := PackedStringArray()
 	for e in mb.entries:
 		var iname := String(host._db.item(e.item_id).get("name", e.item_id)).split(" ")[0]
@@ -365,6 +525,8 @@ func sync_all() -> void:
 	var cur_layer := active_layer()
 	for sid in structs:
 		var s: Dictionary = structs[sid]
+		if host.state.outpost.is_industrial_module(String(s.module_id)):
+			continue      # drawn by IndustryController
 		if not _nodes.has(sid):
 			_nodes[sid] = _spawn_structure_node(s)
 		var rec: Dictionary = _nodes[sid]

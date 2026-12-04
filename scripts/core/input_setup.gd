@@ -57,6 +57,10 @@ const KEY_ACTIONS := {
 	# Phase 4L
 	"toggle_companions": [KEY_H],
 	"capture": [KEY_Y],
+	# Phase 4M (the last free keys: every letter is taken)
+	"toggle_industry": [KEY_8],
+	"build_category": [KEY_9],
+	"build_search": [KEY_0],
 }
 
 const MOUSE_ACTIONS := {

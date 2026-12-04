@@ -49,6 +49,10 @@ var comp_tab := "overview"    # Phase 4L-II Companion sub-tab
 var comp_structure := ""      # Phase 4L-II habitat opened with [E] (outpost id)
 var comp_msg := ""
 var comp_msg_bad := false
+var ind_tab := "overview"     # Phase 4M Industry sub-tab
+var ind_msg := ""
+var ind_msg_bad := false
+var ind_route: Dictionary = {}  # drone id -> planned {src, dst, item} (Drones tab)
 
 var _backdrop: ColorRect
 var _frame: PanelContainer
@@ -141,6 +145,10 @@ func handle_input(pressed: Callable) -> bool:
 		comp_msg = ""
 		open_panel("companions")
 		return true
+	if pressed.call(&"toggle_industry"):
+		ind_msg = ""
+		open_panel("industry")
+		return true
 	if pressed.call(&"toggle_map"):
 		if host and host.state and host.state.ug and host.state.ug.is_underground():
 			map_selected_layer = host.state.ug.current_layer
@@ -217,6 +225,7 @@ func _build_shell() -> void:
 		{"id": "codex",     "label": "[J] Resource Codex"},
 		{"id": "ug_map",    "label": "[M] Underground Map"},
 		{"id": "companions", "label": "[H] Companions"},
+		{"id": "industry", "label": "[8] Industry"},
 	]:
 		var btn := _styled_button(String(tinfo.label), Color(0.10, 0.17, 0.28), Color(0.38, 0.90, 0.98))
 		btn.pressed.connect(func() -> void: open_panel(String(tinfo.id)))
@@ -318,6 +327,8 @@ func refresh() -> void:
 			_render_underground_map()
 		"companions":
 			CompanionPanel.render(self)
+		"industry":
+			IndustryPanel.render(self)
 
 
 # --- 1. Inventory Panel ([I]) ----------------------------------------------
@@ -1050,17 +1061,52 @@ func companion_action(action: String, uid := "", arg: Variant = null) -> String:
 	return err
 
 
-## Web QA: centres of the Companion tab's action buttons (real mouse clicks).
+## Phase 4M: open the Industry window on a sub-tab (C at a Research Station, etc.).
+func open_industry(tab := "overview") -> void:
+	ind_tab = tab
+	ind_msg = ""
+	if is_open() and active_tab == "industry":
+		refresh()
+	else:
+		open_panel("industry")
+
+
+## Industry tab button: run the action through IndustryController, show the result line, redraw.
+func industry_action(action: String, a: Variant = "", b: Variant = "") -> String:
+	if action == "tab":
+		ind_tab = String(a)
+		ind_msg = ""
+		if is_open() and active_tab == "industry":
+			refresh()
+		return ""
+	var err: String = host.industry_ctl.ui_action(action, a, b)
+	ind_msg = err if err != "" else "Done: %s" % action
+	ind_msg_bad = err != ""
+	if is_open() and active_tab == "industry":
+		refresh()
+	return err
+
+
+## Web QA: centres of the Companion / Industry tab's action buttons (real mouse clicks).
 func _comp_button_points() -> Dictionary:
 	var out := {}
-	if not is_open() or active_tab != "companions":
+	if not is_open() or not (active_tab in ["companions", "industry"]):
 		return out
 	for b in _body_host.find_children("Act_*", "Button", true, false):
 		var btn := b as Button
-		if btn.is_visible_in_tree():
+		if btn.is_visible_in_tree() and not btn.is_queued_for_deletion() and not _is_dying(btn):
 			var c := btn.get_global_rect().get_center()
 			out[String(btn.name)] = [snappedf(c.x, 0.1), snappedf(c.y, 0.1), btn.disabled]
 	return out
+
+
+func _is_dying(n: Node) -> bool:
+	var p := n
+	while p != null and p != _body_host:
+		if p.is_queued_for_deletion():
+			return true
+		p = p.get_parent()
+	return false
 
 
 func debug() -> Dictionary:
@@ -1069,6 +1115,8 @@ func debug() -> Dictionary:
 		"comp_selected": comp_selected,
 		"comp_tab": comp_tab,
 		"comp_msg": comp_msg,
+		"ind_tab": ind_tab,
+		"ind_msg": ind_msg,
 		"open": is_open(),
 		"tab": active_tab,
 		"inv_filter": inv_filter,
