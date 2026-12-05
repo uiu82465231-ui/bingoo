@@ -47,11 +47,11 @@ subdivide_width = 17
 subdivide_depth = 1
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_gnmm1"]
-size = Vector3(1, 2.2, 13)
+size = Vector3(1, 2.2, 12.1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_584gc"]
 material = SubResource("ShaderMaterial_wqrma")
-size = Vector3(1, 2.2, 13)
+size = Vector3(1, 2.2, 12.1)
 subdivide_width = 1
 subdivide_depth = 13
 
@@ -156,7 +156,7 @@ shape = SubResource("BoxShape3D_rtvnj")
 mesh = SubResource("BoxMesh_tjupt")
 
 [node name="WallWest" type="StaticBody3D" parent="." unique_id=1131876583 groups=["world"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.5, 1.1, -11)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.5, 1.1, -10.55)
 collision_mask = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WallWest" unique_id=1782829843]

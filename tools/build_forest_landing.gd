@@ -2089,9 +2089,9 @@ func _giant_root_forest() -> void:
 	# Bounds: x 28..44, z -29..-19. South passage at x 30.2..33.8 (from Crescent Ridge), East passage at z -25.8..-22.2 (to Wetlands).
 	_box(chunk, "WallNorth", Vector3(36.0, 0.7, -29.5), Vector3(17.0, 1.4, 1.0), mats.rock)
 	_box(chunk, "WallWest", Vector3(27.5, 0.7, -24.0), Vector3(1.0, 1.4, 10.5), mats.rock)
-	_box(chunk, "WallSouthEast", Vector3(39.4, 0.7, -18.8), Vector3(9.2, 1.4, 0.8), mats.rock)
+	_box(chunk, "WallSouthEast", Vector3(38.2, 0.7, -18.8), Vector3(6.8, 1.4, 0.8), mats.rock)  # 4O: ends at x 41.6 (marsh gap)
 	_box(chunk, "WallEastNorth", Vector3(44.2, 0.7, -27.4), Vector3(0.8, 1.4, 3.2), mats.rock)
-	_box(chunk, "WallEastSouth", Vector3(44.2, 0.7, -20.5), Vector3(0.8, 1.4, 3.2), mats.rock)
+	_box(chunk, "WallEastSouth", Vector3(44.2, 0.7, -21.1), Vector3(0.8, 1.4, 2.0), mats.rock)  # 4O: starts at z -20.1 (marsh gap)
 	# Giant alien trees with occlusion fade
 	for gt in [
 		["RootGiantA", "tree_giant_a", Vector3(30.2, 0.0, -25.8), 5.2, false],
@@ -2193,7 +2193,7 @@ func _crystal_highlands() -> void:
 	# Bounds: x 44..60, z -17..-5. North passage from Bioluminescent Wetlands (x 49.5..54.0).
 	_box(chunk, "WallEast", Vector3(60.5, 1.1, -11.0), Vector3(1.0, 2.2, 13.0), _sandstone(2.2))
 	_box(chunk, "WallSouth", Vector3(52.0, 1.1, -4.5), Vector3(17.0, 2.2, 1.0), _sandstone(2.2))
-	_box(chunk, "WallWest", Vector3(43.5, 1.1, -11.0), Vector3(1.0, 2.2, 13.0), _sandstone(2.2))
+	_box(chunk, "WallWest", Vector3(43.5, 1.1, -10.55), Vector3(1.0, 2.2, 12.1), _sandstone(2.2))  # 4O: ends at z -16.6 (marsh gap)
 	# Giant pulsing crystal spires + twilight cliff rim
 	for sp in [
 		["CrystalSpireNW", Vector3(46.6, 0.0, -14.2), 4.4, false],

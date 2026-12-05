@@ -113,8 +113,8 @@ try {
   const chunks0 = ((await S(page)).frontier_rt?.active_chunks ?? []).join(' ');
   ok3 = ok3 && await walkTo(page, 40.0, -6.0);
   const s3a = await S(page);
-  // Through the 1 m gap at z -18 between the Crystal Highlands west wall
-  // (x 43..44.3, z > -17.5) and the marsh rim wall (z -19..-18.5).
+  // Through the marsh gap at z -18 (widened in 4O: the Crystal Highlands west
+  // wall now ends at z -16.6, the Giant Root rim wall at x 41.6; ~2.6 m clear).
   ok3 = ok3 && await walkTo(page, 42.2, -12.5);
   ok3 = ok3 && await walkTo(page, 42.2, -18.0, 0.5);
   ok3 = ok3 && await walkTo(page, 45.6, -18.0, 0.5);
@@ -194,7 +194,7 @@ try {
   JSON.stringify({ saved: { seg: mid.planet_4n.seg_idx, ms: mid.planet_4n.world_ms, pod: midPod }, now: { seg: s7.planet.seg_idx, ms: s7.planet.world_ms, w: s7.planet.weather, pod: s7.eco.pods[readyId] } }));
 
   // 8. Back to the Grow Bed.
-  // Back through the z -18 gap (see step 3).
+  // Back through the marsh gap at z -18 (see step 3).
   let ok8 = await walkTo(page, 46.2, -21.8, 0.8, 120);
   ok8 = ok8 && await walkTo(page, 45.6, -18.0, 0.5, 120);
   ok8 = ok8 && await walkTo(page, 42.2, -18.0, 0.5, 120);
