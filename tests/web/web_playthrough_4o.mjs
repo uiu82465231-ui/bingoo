@@ -1,0 +1,504 @@
+// Phase 4O Web Playthrough QA (QA-J: alien civilization first loop), real keys and mouse only.
+// Committed fixtures place the explorer at the start of each stage; every action under
+// test is a key press or a click (the test only READS window.__starlit).
+//  Part A — tests/fixtures/saves/save_v3_4o_loop.json (explorer at (34.5, 0, 5) by the
+//  Frontier Gate, 3 Alien wood, First Contact open, seed 40291, calm morning):
+//    1. Walk past the gate, RMB lock the Alien wood tree, [E] cut (+1 wood = 4)
+//    2. Walk into Verdari Grove (discovered on the HUD)
+//    3. [E] talk to Elder Thal: click Turn in (First Contact), click Accept (Mending the Longhouse)
+//    4. Click Turn in (4 Alien wood delivered) -> Star Credits
+//    5. [E] talk to Mira Sel -> click Trade -> click Buy (credits down, bag up)
+//    6. Walk to the Sanctuary of Lost Roots gate, [E] enter (standing on the zone floor)
+//    7. [E] rotate the mirrors until the light reaches the receiver
+//    8. RMB lock + LMB fire on the Ancient Defender until it falls
+//    9. Walk the pressure plates in the order shown
+//   10. [E] open the chest (paid once), walk back, [E] leave by the portal
+//   11. [K] save, reload: credits, quests, cleared site and bag persist
+//  Part B — tests/fixtures/saves/save_v3_4o_defense.json (base at (5, 0, 8), The Ashen
+//  Threat accepted, a charged power unit, turret materials in the locker, 2 ammo packs):
+//   12. [B], [9] to the Defense category, Tab to the Pulse Turret, mouse aim, LMB place
+//   13. [E] loads ammo
+//   14. The raid starts by itself (warning on the HUD); RMB + LMB with the turret firing
+//   15. Raid won; [K] save + reload: one win record, turret kept
+//   16. Zero console/page errors
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { walkStep } from './wasd_step.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const url = process.argv[2] ?? 'http://127.0.0.1:8793/index.html?noenemy';
+const outDir = process.argv[3] ?? '.';
+mkdirSync(outDir, { recursive: true });
+const SAVE_KEY = 'STARLiT/user://starlit_1b_save.json';
+const FIX_LOOP = new URL('../fixtures/saves/save_v3_4o_loop.json', import.meta.url);
+const FIX_DEF = new URL('../fixtures/saves/save_v3_4o_defense.json', import.meta.url);
+const SANCTUARY = 'sanctuary_lost_roots';
+const errors = [];
+let failed = 0;
+let total = 0;
+const check = (ok, name, detail = '') => {
+  total++;
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
+};
+const findBrowser = () => [
+  process.env.CHROMIUM_EXECUTABLE_PATH,
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+].filter(Boolean).find((p) => existsSync(p));
+
+const browser = await chromium.launch({
+  ...(findBrowser() ? { executablePath: findBrowser() } : {}),
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+const S = (page) => page.evaluate(() => window.__starlit);
+const waitFor = async (page, fn, arg, timeout = 15000) => {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try { if (await page.evaluate(fn, arg)) return true; } catch { /* not yet */ }
+    await page.waitForTimeout(350);
+  }
+  return false;
+};
+const ready = () => !!window.__starlit && !!window.__starlit.civ_4o && window.__starlit.civ_4o.credits !== undefined;
+const reloadAt = async (page) => {
+  await page.reload();
+  await page.waitForFunction(ready, null, { timeout: 180000 });
+  await page.mouse.click(640, 690);
+  await page.waitForTimeout(600);
+};
+const loadFixture = async (page, file) => {
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, readFileSync(file, 'utf8')]);
+  await reloadAt(page);
+};
+const dist2 = (s, x, z) => Math.hypot(x - s.pos[0], z - s.pos[2]);
+// Real WASD towards (x, z); on a stall it sidesteps (same idea as the headless _walk_to).
+const walkTo = async (page, x, z, tol = 0.7, steps = 110) => {
+  let last = null;
+  let stall = 0;
+  for (let i = 0; i < steps; i++) {
+    const s = await S(page);
+    const dx = x - s.pos[0];
+    const dz = z - s.pos[2];
+    const d = Math.hypot(dx, dz);
+    if (d < tol) return true;
+    if (last && Math.hypot(s.pos[0] - last[0], s.pos[2] - last[2]) < 0.05) stall++;
+    else stall = 0;
+    last = s.pos;
+    if (stall >= 3) {
+      const side = (i % 2 === 0) ? 1 : -1;
+      await walkStep(page, -dz / d * 1.5 * side, dx / d * 1.5 * side);
+      stall = 0;
+      continue;
+    }
+    const k = d > 0.01 ? Math.max(1, 1.7 / d) : 1;
+    await walkStep(page, dx * k, dz * k);
+    await page.waitForTimeout(100);
+  }
+  return dist2(await S(page), x, z) < tol;
+};
+const walkPath = async (page, pts, tol = 0.7) => {
+  for (const [x, z, t] of pts) {
+    if (!await walkTo(page, x, z, t ?? tol)) return false;
+  }
+  return true;
+};
+const bagCount = (s, id) => (s.bag ?? []).filter((x) => x.item_id === id).reduce((a, x) => a + x.count, 0);
+const civ = (s) => s.civ_4o ?? {};
+const qst = (s, id) => (civ(s).quests?.[id] ?? [''])[0];
+const dlg = (s) => civ(s).dialogue ?? {};
+// Stable screen point: two reads 400 ms apart within 3 px (the camera eases after a walk).
+const steadyPoint = async (page, read) => {
+  for (let j = 0; j < 14; j++) {
+    const a = read(await S(page));
+    await page.waitForTimeout(400);
+    const b = read(await S(page));
+    if (a && b && a.length >= 2 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) return b;
+  }
+  return null;
+};
+const clickButton = async (page, name, timeout = 8000) => {
+  const ok = await waitFor(page, (n) => !!(window.__starlit.civ_4o.dialogue.buttons ?? {})[n]?.[2], name, timeout);
+  if (!ok) return false;
+  const b = dlg(await S(page)).buttons[name];
+  await page.mouse.click(b[0], b[1]);
+  await page.waitForTimeout(700);
+  return true;
+};
+// Walk next to an NPC and press E once its talk prompt shows; true when its dialogue opened.
+const talkTo = async (page, nid, label) => {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const s = await S(page);
+    const p = s.points?.[nid];
+    if (!p) return false;
+    const ax = s.pos[0] - p[0];
+    const az = s.pos[2] - p[2];
+    const al = Math.max(0.01, Math.hypot(ax, az));
+    await walkTo(page, p[0] + (ax / al) * 1.2, p[2] + (az / al) * 1.2, 0.5, 60);
+    if (!await waitFor(page, (l) => (window.__starlit.prompt ?? '').includes(l), label, 2500)) {
+      await walkStep(page, (p[0] - s.pos[0]) * 0.3, (p[2] - s.pos[2]) * 0.3);
+      if (!await waitFor(page, (l) => (window.__starlit.prompt ?? '').includes(l), label, 2000)) continue;
+    }
+    await page.keyboard.press('KeyE');
+    if (await waitFor(page, (n) => window.__starlit.civ_4o.dialogue.open && window.__starlit.civ_4o.dialogue.npc === n, nid, 6000)) return true;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+  }
+  return false;
+};
+const closeDialogue = async (page) => {
+  for (let i = 0; i < 3 && dlg(await S(page)).open; i++) {
+    await page.keyboard.press('Escape');
+    await waitFor(page, () => !window.__starlit.civ_4o.dialogue.open, null, 3000);
+  }
+};
+// RMB lock onto a target by its live screen point, then hold LMB until hpOf() drops to 0 (or timeout).
+const fight = async (page, nameOf, screenOf, hpOf, wallMs = 240000) => {
+  const end = Date.now() + wallMs;
+  let locked = false;
+  let hits = 0;
+  while (Date.now() < end) {
+    const s = await S(page);
+    const hp = hpOf(s);
+    if (hp === null || hp <= 0) return { locked, hits, dead: true };
+    if (s.locked_target !== nameOf(s)) {
+      const sp = await steadyPoint(page, screenOf);
+      if (sp) await page.mouse.click(sp[0], sp[1], { button: 'right' });
+      await page.waitForTimeout(500);
+      continue;
+    }
+    locked = true;
+    await page.mouse.move(1100, 620);
+    await page.mouse.down({ button: 'left' });
+    await page.waitForTimeout(1500);
+    await page.mouse.up({ button: 'left' });
+    const h2 = hpOf(await S(page));
+    if (h2 !== null && h2 < hp) hits++;
+  }
+  return { locked, hits, dead: false };
+};
+const shot = async (page, name) => page.screenshot({ path: `${outDir}/web_4o_${name}.png` });
+
+try {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(120000);
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e)));
+
+  await page.goto(url);
+  await page.waitForFunction(ready, null, { timeout: 180000 });
+  await page.mouse.click(640, 690);
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyK');
+  await waitFor(page, (k) => !!localStorage.getItem(k), SAVE_KEY, 20000);
+
+  // ------------------------------------------------------------------ Part A
+  await loadFixture(page, FIX_LOOP);
+  const s0 = await S(page);
+  check(dist2(s0, 34.5, 5) < 1.2 && bagCount(s0, 'alien_wood') === 3 && s0.frontier?.world_seed === 40291,
+    '4O loop fixture loads on Web (explorer by the Frontier Gate, 3 Alien wood, seed 40291)', `pos=${s0.pos} wood=${bagCount(s0, 'alien_wood')} seed=${s0.frontier?.world_seed}`);
+  const cr0 = civ(s0).credits;
+
+  // 1. Past the gate to the Alien wood tree; RMB lock + E.
+  let ok1 = await walkPath(page, [[36.5, 6.0], [38.3, 8.6, 0.5]]);
+  let cutLock = false;
+  for (let i = 0; i < 3 && !cutLock; i++) {
+    const sp = await steadyPoint(page, (s) => s.points_screen?.fh_0_0_0);
+    if (sp) await page.mouse.click(sp[0], sp[1], { button: 'right' });
+    cutLock = await waitFor(page, () => /Alien Wood|Alien wood|Cut/i.test(window.__starlit.prompt ?? ''), null, 3000);
+  }
+  await page.keyboard.press('KeyE');
+  await waitFor(page, () => (window.__starlit.bag ?? []).filter((x) => x.item_id === 'alien_wood').reduce((a, x) => a + x.count, 0) >= 4, null, 20000);
+  const s1 = await S(page);
+  check(ok1 && bagCount(s1, 'alien_wood') === 4, 'past the gate: RMB lock + [E] cuts the Alien wood tree (3 -> 4 wood)', `pos=${s1.pos} prompt=${s1.prompt} wood=${bagCount(s1, 'alien_wood')}`);
+  await shot(page, '01_wood');
+
+  // 2. Into Verdari Grove.
+  const ok2 = await walkPath(page, [[42.0, 12.0], [44.0, 14.6], [44.0, 17.0]]);
+  await waitFor(page, () => (window.__starlit.civ_4o.settlements.discovered ?? []).includes('verdari_grove'), null, 8000);
+  const s2 = await S(page);
+  check(ok2 && (civ(s2).settlements.discovered ?? []).includes('verdari_grove') && civ(s2).settlements.inside === 'verdari_grove',
+    'walked into Verdari Grove: discovered and inside', `pos=${s2.pos} inside=${civ(s2).settlements.inside} toast=${s2.toast}`);
+  await shot(page, '02_verdari');
+
+  // 3-4. Thal: talking completes First Contact (main steps pay out on completion), then
+  // accept + turn in Mending the Longhouse with real clicks.
+  const talked = await talkTo(page, 'thal_verdane', 'Thal');
+  await waitFor(page, () => (window.__starlit.civ_4o.quests.main_02_first_contact ?? [''])[0] === 'CLAIMED', null, 6000);
+  const s3a = await S(page);
+  check(talked && qst(s3a, 'main_02_first_contact') === 'CLAIMED' && civ(s3a).credits === cr0 + 30,
+    'real [E] talk to Thal: First Contact completes and pays +30', `dlg=${JSON.stringify(Object.keys(dlg(s3a).buttons ?? {}))} q=${qst(s3a, 'main_02_first_contact')} cr ${cr0}->${civ(s3a).credits}`);
+  const acc = await clickButton(page, 'Quest_accept_vq_wood_roof');
+  const s3b = await S(page);
+  check(acc && ['ACCEPTED', 'COMPLETED'].includes(qst(s3b, 'vq_wood_roof')), 'click Accept: Mending the Longhouse accepted', `q=${qst(s3b, 'vq_wood_roof')}`);
+  await shot(page, '03_thal');
+  let turned = await clickButton(page, 'Quest_claim_vq_wood_roof', 5000);
+  if (!turned) {
+    await closeDialogue(page);
+    if (await talkTo(page, 'thal_verdane', 'Thal')) turned = await clickButton(page, 'Quest_claim_vq_wood_roof');
+  }
+  const s4 = await S(page);
+  check(turned && qst(s4, 'vq_wood_roof') === 'CLAIMED' && bagCount(s4, 'alien_wood') === 0 && civ(s4).credits === civ(s3b).credits + 35,
+    'click Turn in: 4 Alien wood delivered, +35 Star Credits', `q=${qst(s4, 'vq_wood_roof')} wood=${bagCount(s4, 'alien_wood')} cr=${civ(s4).credits}`);
+  await closeDialogue(page);
+
+  // 5. Mira: Trade -> Buy.
+  const credBuy = civ(await S(page)).credits;
+  const metMira = await talkTo(page, 'mira_sel', 'Mira');
+  const toTrade = metMira && await clickButton(page, 'Opt_trade');
+  let bought = '';
+  let bagBefore = 0;
+  if (toTrade) {
+    await page.waitForTimeout(500);
+    const bs = dlg(await S(page)).buttons ?? {};
+    const pick = ['Buy_trail_ration', 'Buy_fruit_forest', 'Buy_creature_feed_pellet', ...Object.keys(bs)].find((k) => k.startsWith('Buy_') && bs[k]?.[2]);
+    if (pick) {
+      bought = pick.slice(4);
+      bagBefore = bagCount(await S(page), bought);
+      await clickButton(page, pick);
+    }
+  }
+  const s5 = await S(page);
+  check(bought !== '' && bagCount(s5, bought) === bagBefore + 1 && civ(s5).credits < credBuy,
+    `real [E] Mira + click Trade + click Buy (${bought}): bag +1, credits ${credBuy} -> ${civ(s5).credits}`, `view=${dlg(s5).view} msg=${dlg(s5).msg}`);
+  await shot(page, '04_trade');
+  await closeDialogue(page);
+
+  // 6. To the Sanctuary gate (40, 26), approached from the south; E enters.
+  // East of the Seed Hall (x 39.5..42.9, z 22.7..25.3), round the back to the gate's south face.
+  const ok6 = await walkPath(page, [[44.8, 19.6], [44.8, 28.6], [40.0, 28.8], [40.0, 27.2, 0.45]]);
+  const atGate = await waitFor(page, () => /Enter/.test(window.__starlit.prompt ?? ''), null, 4000);
+  await page.keyboard.press('KeyE');
+  await waitFor(page, (d) => window.__starlit.civ_4o.dungeons.inside === d && (window.__starlit.civ_4o.dungeons.rooms ?? []).length > 0, SANCTUARY, 20000);
+  await page.waitForTimeout(1500);
+  const s6 = await S(page);
+  const rooms = civ(s6).dungeons.rooms ?? [];
+  const floorY = rooms[0]?.center?.[1] ?? 0;
+  check(ok6 && atGate && civ(s6).dungeons.inside === SANCTUARY && Math.abs(s6.pos[1] - floorY) < 0.5,
+    'walk to the Sanctuary gate + real [E]: inside, standing on the zone floor', `pos=${s6.pos} floor=${floorY} prompt=${s6.prompt}`);
+  await shot(page, '05_sanctuary');
+
+  let minY = s6.pos[1];
+  const track = async () => { const s = await S(page); minY = Math.min(minY, s.pos[1]); return s; };
+  const room = async (i) => (civ(await S(page)).dungeons.rooms ?? [])[i];
+  const throughDoor = async (i) => {
+    const a = (await room(i)).center;
+    const b = (await room(i + 1)).center;
+    const ok = await walkPath(page, [[a[0] + 3.5, a[2]], [b[0] - 3.5, b[2]]], 0.6);
+    await track();
+    return ok;
+  };
+  // r1 -> r2
+  const ok7a = await throughDoor(0);
+  // 7. Mirrors: E until each matches its target.
+  const r2 = await room(1);
+  let presses = 0;
+  for (let k = 0; k < r2.points.length; k++) {
+    const pt = r2.points[k];
+    await walkTo(page, pt[0], pt[1] + 1.1, 0.4, 60);
+    for (let g = 0; g < 5; g++) {
+      const r = await room(1);
+      if (r.state[k] === r.targets[k]) break;
+      await waitFor(page, () => /Rotate mirror/.test(window.__starlit.prompt ?? ''), null, 3000);
+      const before = r.state[k];
+      await page.keyboard.press('KeyE');
+      presses++;
+      await waitFor(page, ([kk, b]) => window.__starlit.civ_4o.dungeons.rooms[1].state[kk] !== b, [k, before], 4000);
+    }
+  }
+  await waitFor(page, () => window.__starlit.civ_4o.dungeons.rooms[1].solved, null, 6000);
+  const s7 = await S(page);
+  check(ok7a && (await room(1)).solved && presses >= 1, `real [E] rotates the mirrors: Hall of Light solved (${presses} presses)`, JSON.stringify(await room(1)));
+  await shot(page, '06_mirrors');
+
+  // 8. Thorn Court: RMB + LMB on the defender.
+  const ok8a = await throughDoor(1);
+  const r3id = (await room(2)).id;
+  const defName = (s) => (civ(s).dungeons.enemies ?? []).find((e) => e.rid === r3id)?.name ?? '';
+  const defHp = (s) => { const e = (civ(s).dungeons.enemies ?? []).find((x) => x.rid === r3id); return e ? e.hp : 0; };
+  const hp8 = defHp(await S(page));
+  const f8 = await fight(page, defName, (s) => (civ(s).dungeons.enemies ?? []).find((e) => e.rid === r3id)?.screen, defHp);
+  await waitFor(page, () => window.__starlit.civ_4o.dungeons.rooms[2].solved, null, 8000);
+  const s8 = await S(page);
+  check(ok8a && hp8 > 0 && f8.locked && f8.dead && (await room(2)).solved && s8.hp > 0,
+    `RMB lock + LMB fire: the Ancient Defender falls (${hp8} HP, ${f8.hits} hit bursts), explorer alive (${s8.hp} HP)`, JSON.stringify(f8));
+  await shot(page, '07_fight');
+
+  // 9. Seed Vault: plates in the shown order.
+  const ok9a = await throughDoor(2);
+  const r4 = await room(3);
+  for (const k of r4.order ?? []) {
+    const pl = r4.points[k];
+    await walkTo(page, r4.center[0], r4.center[2] + 3.6, 0.6, 60);
+    await walkTo(page, pl[0], pl[1], 0.3, 80);
+    await page.waitForTimeout(600);
+  }
+  await waitFor(page, () => window.__starlit.civ_4o.dungeons.rooms[3].solved, null, 6000);
+  check(ok9a && (await room(3)).solved, 'walked the pressure plates in order: Seed Vault solved', JSON.stringify(await room(3)));
+  await shot(page, '08_plates');
+
+  // 10. Chest, then back to the portal.
+  const ok10a = await throughDoor(3);
+  const r5 = await room(4);
+  const crChest = civ(await S(page)).credits;
+  await walkTo(page, r5.center[0] + 1.0, r5.center[2], 0.4, 60);
+  await waitFor(page, () => /Open/.test(window.__starlit.prompt ?? ''), null, 4000);
+  await page.keyboard.press('KeyE');
+  await waitFor(page, (d) => (window.__starlit.civ_4o.dungeons.cleared ?? []).includes(d), SANCTUARY, 8000);
+  const s10 = await S(page);
+  check(ok10a && (civ(s10).dungeons.cleared ?? []).includes(SANCTUARY) && civ(s10).credits > crChest && bagCount(s10, 'sanctuary_seed') >= 1,
+    `real [E] opens the chest: site cleared, +${civ(s10).credits - crChest} cr, Sanctuary seed`, `toast=${s10.toast}`);
+  await page.keyboard.press('KeyE');
+  await page.waitForTimeout(1200);
+  check(civ(await S(page)).credits === civ(s10).credits, 'a second [E] on the chest pays nothing');
+  await shot(page, '09_chest');
+  let back = true;
+  for (let i = 4; i > 0; i--) {
+    const a = (await room(i)).center;
+    const b = (await room(i - 1)).center;
+    back = back && await walkPath(page, [[a[0] - 3.5, a[2]], [b[0] + 3.5, b[2]]], 0.6);
+    await track();
+  }
+  const c0 = (await room(0)).center;
+  back = back && await walkTo(page, c0[0] - 4.4, c0[2], 0.4, 60);
+  await waitFor(page, () => /Leave/.test(window.__starlit.prompt ?? ''), null, 4000);
+  await page.keyboard.press('KeyE');
+  await waitFor(page, () => window.__starlit.civ_4o.dungeons.inside === '', null, 10000);
+  await page.waitForTimeout(1200);
+  const s10b = await S(page);
+  check(back && civ(s10b).dungeons.inside === '' && dist2(s10b, 40, 26) < 4.5 && s10b.pos[1] > -1,
+    'walked back through every door, real [E] on the portal returns to the gate', `pos=${s10b.pos}`);
+  check(minY > floorY - 0.4, 'the zone floor held the whole run', `min y ${minY} vs ${floorY}`);
+
+  // 11. K + reload.
+  await page.keyboard.press('KeyK');
+  await page.waitForTimeout(1500);
+  const snapA = { cr: civ(s10b).credits, q2: qst(s10b, 'main_02_first_contact'), qw: qst(s10b, 'vq_wood_roof'), seed: bagCount(s10b, 'sanctuary_seed'), buy: bagCount(s10b, bought) };
+  await reloadAt(page);
+  const s11 = await S(page);
+  const nowA = { cr: civ(s11).credits, q2: qst(s11, 'main_02_first_contact'), qw: qst(s11, 'vq_wood_roof'), seed: bagCount(s11, 'sanctuary_seed'), buy: bagCount(s11, bought) };
+  check(JSON.stringify(snapA) === JSON.stringify(nowA) && (civ(s11).dungeons.cleared ?? []).includes(SANCTUARY) && nowA.cr > cr0,
+    'real [K] + reload: credits, quests, bag and the cleared Sanctuary persist', `${JSON.stringify(snapA)} -> ${JSON.stringify(nowA)}`);
+
+  // ------------------------------------------------------------------ Part B
+  await loadFixture(page, FIX_DEF);
+  const b0 = await S(page);
+  const pu = (b0.outpost?.structures ?? []).find((x) => x.module_id === 'power_unit');
+  check(dist2(b0, 5, 8) < 1.2 && qst(b0, 'main_11_ashen_threat') === 'ACCEPTED' && !!pu && civ(b0).defense.phase === 'IDLE',
+    '4O defense fixture loads (base, The Ashen Threat accepted, charged power unit, raid idle)', `pos=${b0.pos} q=${qst(b0, 'main_11_ashen_threat')} pu=${JSON.stringify(pu?.position)} phase=${civ(b0).defense.phase}`);
+
+  // 12. Build Mode: B, 9 -> defense, Tab -> turret, mouse aim, LMB.
+  const turrets0 = (b0.outpost?.structures ?? []).filter((x) => x.module_id === 'defense_turret').length;
+  await page.keyboard.press('KeyB');
+  await waitFor(page, () => window.__starlit.outpost_ui?.build_mode === true, null, 5000);
+  for (let i = 0; i < 12 && (await S(page)).outpost_ui.category !== 'defense'; i++) {
+    await page.keyboard.press('Digit9');
+    await page.waitForTimeout(450);
+  }
+  for (let i = 0; i < 16 && (await S(page)).outpost_ui.selected_module !== 'defense_turret'; i++) {
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(450);
+  }
+  const bsel = (await S(page)).outpost_ui;
+  // Aim with the mouse: scan screen points around the explorer until the ghost is valid within power range.
+  let placedAim = null;
+  const me = (await S(page)).screen;
+  const ppos = pu?.position ?? [7.4, 0, 8];
+  for (const r of [70, 110, 150, 190]) {
+    for (let a = 0; a < 12 && !placedAim; a++) {
+      const mx = Math.round(me[0] + Math.cos(a * Math.PI / 6) * r);
+      const my = Math.round(me[1] + Math.sin(a * Math.PI / 6) * r * 0.8);
+      await page.mouse.move(mx, my);
+      await page.waitForTimeout(450);
+      const o = (await S(page)).outpost_ui;
+      const gd = Math.hypot(o.ghost_pos[0] - ppos[0], o.ghost_pos[2] - ppos[2]);
+      if (o.ghost_valid && gd < 6.5 && gd > 1.6) placedAim = [mx, my, o.ghost_pos];
+    }
+    if (placedAim) break;
+  }
+  if (placedAim) {
+    await page.mouse.click(placedAim[0], placedAim[1]);
+    await waitFor(page, (n) => (window.__starlit.outpost?.structures ?? []).filter((x) => x.module_id === 'defense_turret').length > n, turrets0, 8000);
+  }
+  const s12 = await S(page);
+  const turret = (s12.outpost?.structures ?? []).find((x) => x.module_id === 'defense_turret');
+  check(bsel.category === 'defense' && bsel.selected_module === 'defense_turret' && !!turret,
+    'real [B], [9] Defense, Tab Pulse Turret, mouse aim + LMB places the turret', `ui=${JSON.stringify(bsel)} aim=${JSON.stringify(placedAim)} toast=${s12.toast}`);
+  await shot(page, '10_build_turret');
+  await page.keyboard.press('KeyB');
+  await waitFor(page, () => window.__starlit.outpost_ui?.build_mode === false, null, 5000);
+
+  // 13. Ammo with E (approach from the explorer's side).
+  let ammoOk = false;
+  if (turret) {
+    const tp = turret.position;
+    const me2 = await S(page);
+    const ax = me2.pos[0] - tp[0];
+    const az = me2.pos[2] - tp[2];
+    const al = Math.max(0.01, Math.hypot(ax, az));
+    await walkTo(page, tp[0] + ax / al * 1.3, tp[2] + az / al * 1.3, 0.4, 60);
+    if (await waitFor(page, () => /Load ammo/.test(window.__starlit.prompt ?? ''), null, 4000)) {
+      await page.keyboard.press('KeyE');
+      ammoOk = await waitFor(page, () => (window.__starlit.bag ?? []).filter((x) => x.item_id === 'turret_ammo').reduce((a, x) => a + x.count, 0) < 2, null, 5000);
+    }
+  }
+  const s13 = await S(page);
+  check(ammoOk, 'real [E] loads an ammo pack into the turret', `prompt=${s13.prompt} ammo packs=${bagCount(s13, 'turret_ammo')}`);
+  await walkTo(page, 5.0, 8.0, 0.8, 60);
+
+  // 14. The raid starts by itself (The Ashen Threat + a turret), runs in game time; fight it.
+  const warned = await waitFor(page, () => window.__starlit.civ_4o.defense.phase !== 'IDLE', null, 60000);
+  const s14a = await S(page);
+  check(warned && /RAID|Raid|raid/.test((s14a.toast ?? '') + (s14a.objective ?? '') + JSON.stringify(civ(s14a).defense)),
+    'the raid warning arrives on its own', `phase=${civ(s14a).defense.phase} toast=${s14a.toast}`);
+  await shot(page, '11_raid_warning');
+  const hist0 = (JSON.parse(readFileSync(FIX_DEF, 'utf8')).defense_4o?.history ?? []).length;
+  const raidEnd = Date.now() + 900000;
+  let shotsLocked = 0;
+  while (Date.now() < raidEnd) {
+    const s = await S(page);
+    const ph = civ(s).defense.phase;
+    if (['RECOVERY', 'COMPLETED', 'IDLE'].includes(ph) && (civ(s).defense.raiders ?? []).length === 0 && ph !== 'WARNING') {
+      if (ph !== 'IDLE' || Date.now() > raidEnd - 890000) break;
+    }
+    const rd = civ(s).defense.raiders ?? [];
+    if (rd.length > 0) {
+      const tgt = rd.slice().sort((a, b) => Math.hypot(a.pos[0] - s.pos[0], a.pos[1] - s.pos[2]) - Math.hypot(b.pos[0] - s.pos[0], b.pos[1] - s.pos[2]))[0];
+      const f = await fight(page, () => tgt.name, (x) => (civ(x).defense.raiders ?? []).find((e) => e.name === tgt.name)?.screen,
+        (x) => { const e = (civ(x).defense.raiders ?? []).find((q) => q.name === tgt.name); return e ? e.hp : 0; }, 40000);
+      if (f.locked) shotsLocked++;
+    } else {
+      await page.waitForTimeout(1500);
+    }
+  }
+  await page.waitForTimeout(1500);
+  const s14 = await S(page);
+  check(shotsLocked >= 1 && civ(s14).defense.shots > 0 && s14.hp > 0, `RMB + LMB on raiders with the turret firing (${civ(s14).defense.shots} turret shots), explorer alive`, `phase=${civ(s14).defense.phase} hp=${s14.hp}`);
+  await shot(page, '12_raid');
+
+  // 15. K + reload: one win record.
+  await page.keyboard.press('KeyK');
+  await page.waitForTimeout(1500);
+  const saved = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY));
+  const hist = saved?.defense_4o?.history ?? [];
+  await reloadAt(page);
+  const s15 = await S(page);
+  const saved2 = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY));
+  check(hist.length === hist0 + 1 && hist[hist.length - 1]?.result === 'won' && (s15.outpost?.structures ?? []).some((x) => x.module_id === 'defense_turret'),
+    'raid won and saved once; reload keeps the turret', JSON.stringify(hist));
+  await page.keyboard.press('KeyK');
+  await page.waitForTimeout(1500);
+  const hist2 = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY))?.defense_4o?.history ?? [];
+  check(hist2.length === hist.length && (saved2?.defense_4o?.history ?? []).length === hist.length, 'reload + save again: still one win record (no second reward)', `${hist.length} -> ${hist2.length}`);
+
+  check(errors.length === 0, 'zero console/page errors', errors.slice(0, 5).join(' | '));
+  await context.close();
+} catch (e) {
+  check(false, 'playthrough ran to the end', String(e?.stack ?? e));
+} finally {
+  await browser.close();
+}
+console.log(`WEB 4O: ${total - failed}/${total} passed`);
+process.exit(failed === 0 ? 0 : 1);

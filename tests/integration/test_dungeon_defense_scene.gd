@@ -286,8 +286,12 @@ func _raid() -> void:
 
 
 func _patrols() -> void:
-	await _tp(Vector3(62.0, 0.0, 14.0), 6)
 	var dc: DefenseController = scene.defense_ctl
+	state.civ.settlements.erase("ashen_outpost")
+	await _tp(Vector3(62.0, 0.0, 14.0), 6)
+	t.check(dc.patrol_nodes.is_empty(), "no Ashen patrol before the Ashen outpost is found")
+	state.civ.discover("ashen_outpost")
+	await _tp(Vector3(62.0, 0.0, 15.0), 6)
 	t.check(dc.patrol_nodes.has("burnt_road|0") and dc.patrol_nodes.has("burnt_road|1"), "the Burnt Road patrol streams in nearby")
 	await _tp(Vector3(8.0, 0.0, 8.0), 6)
 	t.check(not dc.patrol_nodes.has("burnt_road|0"), "and streams out when far")

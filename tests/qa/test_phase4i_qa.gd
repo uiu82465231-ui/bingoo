@@ -48,8 +48,11 @@ func _run() -> void:
 
 	var fc := FrontierState.new(db)
 	fc.ensure_seed(77777)
-	var diff_seed := fa.generate_chunk_spec(3, 0) != fc.generate_chunk_spec(3, 0)
-	_check(diff_seed and fc.generate_chunk_spec(3, 0).has_road, "Different seed (77777 vs 40291) generates different chunk while keeping main trail passable")
+	# Phase 4O: chunk (3, 0) now holds the handcrafted Ashen Trading Outpost (a fixed clearing,
+	# the same for every seed), so the seed comparison uses the next road chunk (5, 0).
+	var diff_seed := fa.generate_chunk_spec(5, 0) != fc.generate_chunk_spec(5, 0)
+	_check(diff_seed and fc.generate_chunk_spec(5, 0).has_road and fc.generate_chunk_spec(3, 0).has_road,
+		"Different seed (77777 vs 40291) generates different chunk while keeping main trail passable")
 
 	# Continuous 4-chunk corner continuity check at (52.0, 13.0)
 	var e_nw := fa.elevation_at(51.999, 12.999)

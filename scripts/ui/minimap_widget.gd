@@ -33,6 +33,9 @@ var ug_outposts: Array[Vector3] = []
 var ug_depth_m := 0
 ## Phase 4O: settlement / dungeon markers [{pos: Vector2, color: Color, kind: "settlement"|"dungeon", found: bool}].
 var civ_markers: Array = []
+## Phase 4O dungeon zone: {layer_id, name, rooms [{id, rect, kind, solved}], corridors, exit}.
+var dungeon_spec: Dictionary = {}
+var dungeon_visited: Dictionary = {}
 
 
 func _ready() -> void:
@@ -71,6 +74,14 @@ func update_layer(p_layer: String, p_entrance: Variant = null, p_exit: Variant =
 		ug_outposts = []
 		ug_depth_m = 0
 	zone_name = _resolve_zone(Vector2(player_pos.x, player_pos.z)) if on_forest else "Off-World"
+	queue_redraw()
+
+
+func update_dungeon(p_spec: Dictionary, p_visited: Dictionary) -> void:
+	dungeon_spec = p_spec
+	dungeon_visited = p_visited
+	if not p_spec.is_empty():
+		zone_name = String(p_spec.get("name", "Dungeon"))
 	queue_redraw()
 
 
@@ -196,6 +207,32 @@ func _draw_world_grid(frame: Rect2) -> void:
 		wz += step
 
 
+## Dungeon zone: corridors, visited rooms (solved = teal, open = violet, reward = gold),
+## the exit portal and an arrow back to it.
+func _draw_dungeon(frame: Rect2, ep: Vector2) -> void:
+	var lid := String(dungeon_spec.get("layer_id", ""))
+	for c: Rect2 in dungeon_spec.get("corridors", []):
+		_draw_clipped_rect(c, frame, Color(0.16, 0.16, 0.26, 0.6))
+	for rm: Dictionary in dungeon_spec.get("rooms", []):
+		if not dungeon_visited.has("%s:%s" % [lid, String(rm.id)]):
+			continue
+		var col := Color(0.16, 0.36, 0.34, 0.86) if bool(rm.get("solved", false)) else Color(0.24, 0.16, 0.36, 0.86)
+		if String(rm.get("kind", "")) == "reward":
+			col = Color(0.46, 0.38, 0.14, 0.88)
+		_draw_clipped_rect(rm.rect as Rect2, frame, col)
+	_draw_world_grid(frame)
+	if dungeon_spec.get("exit") is Vector2:
+		var ex: Vector2 = dungeon_spec.exit
+		var epx := _to_px(ex)
+		var edraw := epx if frame.has_point(epx) else _clamp_to_edge(epx, frame, 7.0)
+		draw_circle(edraw, 3.6, Color(0.42, 0.98, 0.82))
+		var to_ex := ex - Vector2(player_pos.x, player_pos.z)
+		if to_ex.length() > 3.0:
+			var edir := to_ex.normalized()
+			draw_line(ep + edir * 4.5, ep + edir * 13.0, Color(0.42, 0.98, 0.82, 0.92), 1.7)
+			_draw_arrow_head(ep + edir * 13.0, edir, Color(0.55, 1.0, 0.88, 0.95), 4.8)
+
+
 func _draw_arrow_head(tip: Vector2, dir: Vector2, col: Color, head_len := 5.5) -> void:
 	var perp := Vector2(-dir.y, dir.x)
 	draw_line(tip, tip - dir * head_len + perp * (head_len * 0.55), col, 1.6)
@@ -209,7 +246,9 @@ func _draw() -> void:
 	draw_rect(bg, Color(0.025, 0.04, 0.085, 0.86), true)
 	draw_rect(frame, Color(0.03, 0.055, 0.10, 0.92) if layer_name == "" else Color(0.05, 0.03, 0.09, 0.94), true)
 
-	if on_forest and layer_name == "":
+	if not dungeon_spec.is_empty():
+		_draw_dungeon(frame, ep)
+	elif on_forest and layer_name == "":
 		# Handcrafted core zones (strictly clipped to frame)
 		_draw_clipped_rect(Rect2(-21.0, -15.5, 42.0, 34.0), frame, Color(0.10, 0.16, 0.26, 0.60))     # Landing
 		_draw_clipped_rect(Rect2(-14.0, 4.4, 3.0, 8.2), frame, Color(0.12, 0.56, 0.52, 0.80))         # River
@@ -339,7 +378,7 @@ func _draw() -> void:
 		_draw_world_grid(frame)
 
 	# Actor blips (strictly clipped to frame; edge indicators for critical off-screen markers)
-	if layer_name == "":
+	if layer_name == "" and dungeon_spec.is_empty():
 		if rover_pos is Vector3 and on_forest:
 			var rp := _to_px(Vector2(rover_pos.x, rover_pos.z))
 			if frame.has_point(rp):
@@ -369,7 +408,7 @@ func _draw() -> void:
 				draw_circle(dp, 2.8, Color(0.36, 0.94, 1.0))
 
 	# Home / Frontier Gate directional arrow (computed from un-clamped WORLD vector!)
-	if on_forest and layer_name == "" and FrontierState.is_in_frontier(player_pos):
+	if on_forest and layer_name == "" and dungeon_spec.is_empty() and FrontierState.is_in_frontier(player_pos):
 		var world_to_gate := HOME_GATE_XZ - Vector2(player_pos.x, player_pos.z)
 		if world_to_gate.length() > 4.0:
 			var wdir := world_to_gate.normalized()

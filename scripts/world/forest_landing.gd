@@ -654,6 +654,7 @@ func _process(_delta: float) -> void:
 		hud.minimap.update_radar(player.global_position, player.aim_dir,
 			pet.global_position if pet.visible else null, ember_p, rover_p, drone_p, beacon_p, pod_p,
 			state.planet_id == Phase2BState.HOME)
+		hud.minimap.update_dungeon(dungeon_ctl.minimap_spec() if dungeon_ctl else {}, dungeon_ctl.visited if dungeon_ctl else {})
 		if state.ug.is_underground():
 			var ug_ops: Array[Vector3] = []
 			for s_ug in state.outpost.structures_on_layer(state.ug.current_layer):

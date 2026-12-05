@@ -37,6 +37,7 @@ var enemies: Array = []               # [{node: Enemy4O, rid, i}]
 var chest: Node3D
 var _plate_on := ""                   # "rid|i" the explorer stands on
 var _tex_cache: Dictionary = {}
+var visited: Dictionary = {}          # "did:rid" -> true (rooms the explorer stood in; minimap)
 
 
 func setup(p_host) -> void:
@@ -310,7 +311,7 @@ func _build_room_content(did: String, i: int, rdef: Dictionary, rn: Node3D, them
 					_label(rn, "Turn each mirror until the beam passes on", Vector3(0.0, 1.9, -ROOM_D * 0.5 + 0.6), Color(0.85, 0.9, 1.0), 20)
 				"crystal":
 					for k in n:
-						var cpos := Vector3(-3.6 + float(k) * (7.2 / maxf(1.0, float(n - 1))), 0.0, 0.5)
+						var cpos := Vector3(-3.6 + float(k) * (7.2 / maxf(1.0, float(n - 1))), 0.0, 1.6)   # off the door lane (z 0)
 						var c := Node3D.new()
 						c.name = "Crystal_%d" % k
 						rn.add_child(c)
@@ -490,6 +491,11 @@ func tick(_delta: float) -> void:
 	_sync_gates()
 	if zone_id == "":
 		return
+	var pp: Vector3 = host.player.global_position
+	var defs := ds().room_defs(zone_id)
+	for i in defs.size():
+		if room_rect(zone_id, i).has_point(Vector2(pp.x, pp.z)):
+			visited["%s:%s" % [zone_id, String(defs[i].id)]] = true
 	var paused: bool = host.player.ui_modal_open
 	for e in enemies:
 		if is_instance_valid(e.node):
@@ -537,6 +543,7 @@ func enter(did: String) -> bool:
 		host.hud.show_toast(String(res.reason), 2.6)
 		return false
 	_prepare_travel()
+	visited.clear()
 	host.state.location = "planet"
 	host.apply_world_surface_state()
 	apply_world()
@@ -697,11 +704,69 @@ func _on_enemy_defeated(_body: WildlifeBody, did: String, rid: String, k: int, k
 		sync_zone()
 
 
+## Minimap spec for the open zone (drawn by MinimapWidget.update_dungeon): rooms, the door
+## corridors between them, the exit portal; visited rooms are drawn, the rest stay hidden.
+func minimap_spec() -> Dictionary:
+	if zone_id == "":
+		return {}
+	var rooms: Array = []
+	var corridors: Array = []
+	var defs := ds().room_defs(zone_id)
+	for i in defs.size():
+		var rr := room_rect(zone_id, i)
+		rooms.append({"id": String(defs[i].id), "rect": rr, "kind": String(defs[i].get("kind", "")), "solved": ds().is_solved(zone_id, String(defs[i].id))})
+		if i + 1 < defs.size():
+			corridors.append(Rect2(rr.end.x, rr.get_center().y - 1.0, ROOM_STEP - ROOM_W, 2.0))
+	var c0 := room_center(zone_id, 0)
+	return {"layer_id": zone_id, "name": String(cdb.dungeon(zone_id).name), "rooms": rooms, "corridors": corridors,
+		"exit": Vector2(c0.x - ROOM_W * 0.5 + 1.4, c0.z)}
+
+
 func debug() -> Dictionary:
 	var en: Array = []
+	var cam: Camera3D = host.get_viewport().get_camera_3d() if host else null
 	for e in enemies:
 		if is_instance_valid(e.node) and (e.node as Enemy4O).is_alive():
-			en.append((e.node as Enemy4O).debug())
-	return {"zone": zone_id, "inside": ds().inside, "discovered": ds().discovered.keys(), "cleared": ds().cleared.keys(),
+			var ed := (e.node as Enemy4O).debug()
+			ed["rid"] = String(e.rid)
+			ed["name"] = String((e.node as Node).name)
+			if cam:
+				var sp := cam.unproject_position((e.node as Node3D).global_position + Vector3.UP * 0.7)
+				ed["screen"] = [roundi(sp.x), roundi(sp.y)]
+			en.append(ed)
+	return {"zone": zone_id, "rooms": _rooms_debug(), "inside": ds().inside, "visited": visited.keys(), "discovered": ds().discovered.keys(), "cleared": ds().cleared.keys(),
 		"frontier_room": ds().frontier_room(zone_id) if zone_id != "" else -1, "enemies": en,
 		"gates_visible": gate_nodes.keys().filter(func(k): return (gate_nodes[k] as Node3D).visible)}
+
+
+## Web QA view of the open zone: room centres, puzzle state and the points the
+## explorer walks to (read-only; every action in a test is still a key or click).
+func _rooms_debug() -> Array:
+	var out: Array = []
+	if zone_id == "":
+		return out
+	var d := ds()
+	var defs := d.room_defs(zone_id)
+	for i in defs.size():
+		var rdef: Dictionary = defs[i]
+		var rid := String(rdef.id)
+		var c := room_center(zone_id, i)
+		var pts: Array = []
+		var k := 0
+		while puzzle_nodes.has("%s|%d" % [rid, k]):
+			var pn: Node3D = puzzle_nodes["%s|%d" % [rid, k]]
+			pts.append([snappedf(pn.global_position.x, 0.01), snappedf(pn.global_position.z, 0.01)])
+			k += 1
+		var ptype := DungeonState.puzzle_type(rdef)
+		var r := {"id": rid, "kind": String(rdef.get("kind", "")), "center": [c.x, c.y, c.z], "puzzle": ptype,
+			"solved": d.is_solved(zone_id, rid), "door_open": d.door_open(zone_id, i), "points": pts,
+			"state": d.room(zone_id, rid).get("p", [])}
+		if ptype == "light":
+			var tg: Array = []
+			for j in pts.size():
+				tg.append(d.light_target(zone_id, rid, j))
+			r["targets"] = tg
+		elif ptype == "pressure":
+			r["order"] = d.pressure_order(zone_id, rid)
+		out.append(r)
+	return out

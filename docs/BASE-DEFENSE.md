@@ -37,4 +37,6 @@ the Ashen are Distrusted or worse.
 ## Patrols
 
 Burnt Road (62, 6), Slag Ridge (96, −10), Ash Wallow (58, 30): Ashen squads stream in within 30 m; a wiped
-squad returns after 5–7 min of game time.
+squad returns after 5–7 min of game time. Patrols roam only after the Ashen Trading Outpost has been discovered
+(`DefenseState.patrols_active`, main step 3): a fresh explorer at the Frontier gate meets wildlife, not raiders
+(found by the 4N QA regression: the Burnt Road squad killed the explorer at (52, 13) before this gate).

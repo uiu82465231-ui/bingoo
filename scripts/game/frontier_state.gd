@@ -454,12 +454,13 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 			})
 
 	# Phase 4O: settlements and dungeon gates are handcrafted clearings on Frontier floor:
-	# nothing procedural spawns inside them (the floor, road lamps and ponds stay).
+	# nothing procedural spawns inside them (the floor, road lamps and ponds stay). Wetland
+	# moths are harmless wind-riding fliers and stay: they are the strider's prey (4N hunts).
 	if overlaps_civ_clearing(rect):
 		nodes = nodes.filter(func(n: Dictionary) -> bool: return not in_civ_clearing(n.position))
 		harvest_nodes = harvest_nodes.filter(func(n: Dictionary) -> bool: return not in_civ_clearing(n.position))
 		props = props.filter(func(n: Dictionary) -> bool: return String(n.kind) == "trail_lamp" or not in_civ_clearing(n.position))
-		wildlife = wildlife.filter(func(n: Dictionary) -> bool: return not in_civ_clearing(n.home) and not in_civ_clearing(n.anchor))
+		wildlife = wildlife.filter(func(n: Dictionary) -> bool: return String(n.species) == "wetland_moth" or (not in_civ_clearing(n.home) and not in_civ_clearing(n.anchor)))
 	return {
 		"key": chunk_key(cx, cz),
 		"cx": cx,

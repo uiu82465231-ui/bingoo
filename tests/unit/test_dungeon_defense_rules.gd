@@ -452,6 +452,10 @@ func _raid_due_and_quest() -> void:
 
 
 func _patrols() -> void:
+	var gp := _fresh()
+	t.check(not DefenseState.patrols_active(gp), "no Ashen patrols for a fresh explorer")
+	gp.civ.discover("ashen_outpost")
+	t.check(DefenseState.patrols_active(gp), "patrols roam once the Ashen outpost is found")
 	var dfs := DefenseState.new(OutpostState.new(ContentDB.load_default()))
 	t.check(dfs.patrol_alive("burnt_road", 0) and dfs.patrol_alive("burnt_road", 1), "patrols start alive")
 	dfs.defeat_patrol_member("burnt_road", 0)

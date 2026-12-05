@@ -151,6 +151,8 @@ jobs:
             suites: "web_playthrough_4k.mjs:8787 web_playthrough_4l.mjs:8788 web_playthrough_4l_advanced.mjs:8789"
           - group: industry-living-planet
             suites: "web_playthrough_4m.mjs:8790 web_playthrough_4e.mjs:8792 web_playthrough_4n.mjs:8791"
+          - group: civilization-4o
+            suites: "web_playthrough_4o.mjs:8793"
     name: web-qa (${{ matrix.group }})
     steps:
       - name: Checkout exact commit (tests and fixtures)

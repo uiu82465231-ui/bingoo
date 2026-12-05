@@ -103,6 +103,7 @@ func _build_node(sid: String) -> Dictionary:
 	var fp: Array = host.state.outpost.module_def(mid).get("footprint", [1.0, 1.0])
 	var h := 1.4 if role in ["block", "gate"] else 1.0
 	var cs := CollisionShape3D.new()
+	cs.name = "Shape"
 	var sh := BoxShape3D.new()
 	sh.size = Vector3(float(fp[0]), h, float(fp[1])) if role != "trap" else Vector3(0.2, 0.2, 0.2)
 	cs.shape = sh
@@ -177,6 +178,7 @@ func sync_all() -> void:
 		live[sid] = true
 		if not nodes.has(sid):
 			nodes[sid] = _build_node(sid)
+		_apply_gate(String(sid))
 		var rec: Dictionary = nodes[sid]
 		(rec.root as Node3D).visible = show
 		(rec.root as Node3D).process_mode = Node.PROCESS_MODE_INHERIT if show else Node.PROCESS_MODE_DISABLED
@@ -360,7 +362,7 @@ func _clear_patrols() -> void:
 
 
 func _tick_patrols() -> void:
-	if not on_surface():
+	if not on_surface() or not DefenseState.patrols_active(host.state):
 		_clear_patrols()
 		return
 	var p: Vector3 = host.player.global_position
@@ -489,6 +491,21 @@ func _tick_tracers(delta: float) -> void:
 
 # --- Interaction ---------------------------------------------------------------------------------
 
+## Open gate: bars hidden and its collider off; closed: solid.
+func _apply_gate(sid: String) -> void:
+	if not nodes.has(sid) or String(nodes[sid].role) != "gate":
+		return
+	var n: Node3D = nodes[sid].root
+	var open := dfs().gate_open(sid)
+	var bars := n.get_node_or_null("Bars") as Node3D
+	if bars == null or bars.visible == (not open):
+		return
+	bars.visible = not open
+	var cs := n.get_node_or_null("Body/Shape") as CollisionShape3D
+	if cs:
+		cs.set_deferred("disabled", open)
+
+
 func handles(it: Interactable) -> bool:
 	return it != null and it.kind.begins_with("outpost_defense_")
 
@@ -509,6 +526,8 @@ func prompt_for(it: Interactable) -> String:
 		if dfs().ammo_of(sid) + int(d.get("ammo_per_pack", 10)) <= dfs().max_ammo(sid) and host.state.bag.count("turret_ammo") > 0:
 			return "[E] Load ammo into %s (%d/%d) · [X] Dismantle" % [nm, dfs().ammo_of(sid), dfs().max_ammo(sid)]
 		return "[E] %s target: %s (tap to change) · [X] Dismantle" % [nm, "Raiders & machines" if String(dfs().filters.get(sid, "hostile")) == "hostile" else "Everything"]
+	if role == "gate":
+		return "[E] %s %s · [X] Dismantle" % ["Close" if dfs().gate_open(sid) else "Open", nm]
 	if role == "ammo":
 		return "[E] Stock %s with ammo packs (%d) · [X] Dismantle" % [nm, dfs().ammo_of(sid)]
 	return "%s · %d/%d HP · [X] Dismantle" % [nm, hp_v, mh]
@@ -525,6 +544,10 @@ func interact(it: Interactable) -> bool:
 	if int(dfs().hp.get(sid, 0)) < dfs().max_hp(sid) and bag.count("repair_kit") > 0:
 		var r := dfs().repair_with_kit(sid, bag)
 		host.hud.show_toast("Repaired · %d HP" % int(r.get("hp", 0)) if bool(r.ok) else String(r.reason), 1.8)
+	elif role == "gate":
+		dfs().toggle_gate(sid)
+		_apply_gate(sid)
+		host.hud.show_toast("%s %s" % [String(d.get("name", mid)), "open" if dfs().gate_open(sid) else "closed"], 1.4)
 	elif role == "turret" or role == "ammo":
 		var ld := dfs().load_ammo(sid, bag)
 		if bool(ld.ok):
@@ -588,9 +611,15 @@ func _fill_tab(left: Control, right: Control) -> void:
 
 func debug() -> Dictionary:
 	var rd: Array = []
+	var cam: Camera3D = host.get_viewport().get_camera_3d() if host else null
 	for i in raiders:
 		if is_instance_valid(raiders[i]) and (raiders[i] as Enemy4O).is_alive():
-			rd.append((raiders[i] as Enemy4O).debug())
+			var ed := (raiders[i] as Enemy4O).debug()
+			ed["name"] = String((raiders[i] as Node).name)
+			if cam:
+				var sp := cam.unproject_position((raiders[i] as Node3D).global_position + Vector3.UP * 0.7)
+				ed["screen"] = [roundi(sp.x), roundi(sp.y)]
+			rd.append(ed)
 	var pt: Array = []
 	for k in patrol_nodes:
 		if is_instance_valid(patrol_nodes[k]) and (patrol_nodes[k] as Enemy4O).is_alive():

@@ -20,6 +20,7 @@ const SAVE_KEYS := ["version", "hp", "ammo", "filters", "raid", "history", "patr
 const RAID_KEYS := ["phase", "ms", "wave", "raiders", "anchor", "number", "result"]
 const PHASES := ["IDLE", "WARNING", "APPROACH", "ASSAULT", "RETREAT", "RECOVERY", "COMPLETED"]
 const FILTERS := ["hostile", "all"]
+const GATE_STATES := ["closed", "open"]
 ## Ashen patrol squads in the Frontier (fight targets for the Ashen bounty quests).
 const PATROLS := {
 	"burnt_road": {"pos": [62.0, 6.0], "kinds": ["ashen_scout", "ashen_scout"], "respawn_ms": 300000},
@@ -132,6 +133,8 @@ func sync_structures() -> void:
 			ammo[sid] = int(d.get("ammo_per_pack", 10))     # one pack loaded on build
 		if String(d.get("role")) == "turret" and not filters.has(sid):
 			filters[sid] = "hostile"
+		if String(d.get("role")) == "gate" and not filters.has(sid):
+			filters[sid] = "closed"                     # Barricade Gate state rides in filters
 		if String(d.get("role")) == "ammo" and not ammo.has(sid):
 			ammo[sid] = 0
 	for dict in [hp, ammo, filters]:
@@ -245,8 +248,20 @@ func load_ammo(sid: String, bag: Inventory) -> Dictionary:
 	return {"ok": true, "packs": packs, "ammo": ammo_of(sid)}
 
 
+## Barricade Gate: E opens / closes it (closed = solid, open = walk through).
+func gate_open(sid: String) -> bool:
+	return String(filters.get(sid, "")) == "open"
+
+
+func toggle_gate(sid: String) -> bool:
+	if not filters.has(sid) or not GATE_STATES.has(String(filters[sid])):
+		return false
+	filters[sid] = "closed" if gate_open(sid) else "open"
+	return true
+
+
 func cycle_filter(sid: String) -> String:
-	if not filters.has(sid):
+	if not filters.has(sid) or GATE_STATES.has(String(filters[sid])):
 		return ""
 	filters[sid] = FILTERS[(FILTERS.find(String(filters[sid])) + 1) % FILTERS.size()]
 	return String(filters[sid])
@@ -341,6 +356,12 @@ func warning_ms() -> int:
 
 
 ## Should a raid be scheduled now? gs = GameState1B (quests, civ).
+## Ashen patrols roam only once the explorer has found the Ashen Trading Outpost (main
+## step 3): a fresh explorer near the Frontier gate meets wildlife, not raiders.
+static func patrols_active(gs) -> bool:
+	return gs != null and gs.get("civ") != null and gs.civ.is_discovered("ashen_outpost")
+
+
 func raid_due(gs) -> bool:
 	if phase() != "IDLE" or cooldown_ms > 0 or base_anchor() == null:
 		return false
@@ -609,7 +630,10 @@ func restore(data: Variant) -> bool:
 		a[sid] = int(d.ammo[sid])
 	var f := {}
 	for sid in d.filters:
-		if not live.has(sid) or not FILTERS.has(d.filters[sid]):
+		if not live.has(sid) or not d.filters[sid] is String:
+			return false
+		var frole := String(ddef(String(structure(sid).module_id)).get("role", ""))
+		if not (FILTERS if frole == "turret" else (GATE_STATES if frole == "gate" else [])).has(d.filters[sid]):
 			return false
 		f[sid] = String(d.filters[sid])
 	var r: Dictionary = d.raid
