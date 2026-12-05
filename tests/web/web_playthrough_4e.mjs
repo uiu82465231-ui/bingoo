@@ -39,8 +39,14 @@ try {
   const s2 = await page.evaluate(() => window.__starlit);
   check(s2.eco.weather_ms !== s1.eco.weather_ms, 'Wetland weather clock advances on Web', `${s1.eco.weather_ms} -> ${s2.eco.weather_ms}`);
   // Press K to save SaveV3 with ecosystem block, then reload page and confirm persistence
+  // Focus the game canvas first (a key press before any click can be lost), then
+  // poll for the save: on a slow CI runner the write can take longer than 1.2 s.
+  await page.mouse.click(640, 690);
+  await page.waitForTimeout(400);
   await page.keyboard.press('KeyK');
-  await page.waitForTimeout(1200);
+  try {
+    await page.waitForFunction(() => !!localStorage.getItem('STARLiT/user://starlit_1b_save.json'), null, { timeout: 30000 });
+  } catch {}
   const savedRaw = await page.evaluate(() => localStorage.getItem('STARLiT/user://starlit_1b_save.json'));
   const savedObj = savedRaw ? JSON.parse(savedRaw) : null;
   check(!!savedObj && !!savedObj.ecosystem && Object.keys(savedObj.ecosystem.pods).length === 4, 'SaveV3 in localStorage persists ecosystem block');

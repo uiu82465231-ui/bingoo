@@ -43,6 +43,11 @@ Playwright browser contexts and never touch a player's browser profile.
   a new mid-storm reload check while the pod is still recovering. The new check is stronger, because it checks
   `recovering` both in the save and after the reload.
 
+- **`tests/web/web_playthrough_4e.mjs`** (now in CI, group industry-living-planet). Before: K was pressed with no
+  click to focus the canvas, then the save was read after a fixed 1.2 s. CI run 47477049933 failed "SaveV3 in
+  localStorage persists ecosystem block" this way. After: the test clicks the canvas, presses K, and polls up to
+  30 s for the save. The assertion is unchanged.
+
 ## Results
 
 Main 2215 / 0, QA 4N 60 / 0, Web 4N 19 / 19, plus the regression suites listed in `docs/HANDOFF-4N.md` §3.
