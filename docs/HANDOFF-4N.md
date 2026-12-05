@@ -119,7 +119,19 @@ SHAs. Record the fps and p95 here.
 |---|---|
 | 1887a03 | Planet clock, weather segments, seasons, light, pod harvest hold, fauna behaviours, rain on beds, mist, factory noise, HUD line, SaveV3 `planet_4n`, unit + QA + Web tests, CI split into 3 jobs |
 | 80228ca | Mid-storm Web reload check, owner bug-spot QA, readable moth flocks (1.2 m gap), capture script |
-| (this commit) | HUD layout QA at 3 sizes, robust Web waits, screenshots, handoff/testing docs |
+| 6edd599 | HUD layout QA at 3 sizes, robust Web waits, screenshots, handoff/testing docs |
+| 791caf4 | CI: a feature-branch `workflow_dispatch` runs build + Web QA without deploying (deploy only on playtest; concurrency per branch); the Web 4N bed approach |
+| 3bf84f2 | Web 4E: focus the canvas before K, then poll for the save |
+| c2a0535 | Web suites: 120 s Playwright action timeout (screenshot waits on slow runners) |
+| (next) | Web 4M: retry the Research click like the crusher toggle; handoff CI notes |
+
+Feature-branch CI (QA only, no deploy):
+- **47477049933** (791caf4): headless passed. Failures were the Web 4E save timing (newly in CI) and a wave3 screenshot
+  timeout.
+- **47479679885** (3bf84f2): headless passed; Web 4M, 4E, **4N 19/19** and the companions group passed. Two screenshot
+  timeouts (`web_boot`, wave3).
+- **47482730663** (c2a0535): headless and three Web groups passed, including `web_boot` and wave3. Web 4M failed its
+  Research click once; that check had passed in both earlier runs. Fixed with the same retry the crusher toggle uses.
 
 The CI now runs as three jobs:
 - `build-and-headless`: every headless suite, then one Web export uploaded as `web-build-<sha>`.

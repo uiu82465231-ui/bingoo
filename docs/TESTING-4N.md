@@ -55,6 +55,12 @@ Playwright browser contexts and never touch a player's browser profile.
   export and 5.4 s on the 4N export (same scene), so this is runner speed, not a 4N regression. Every explicit wait
   keeps its own limit; no assertion changed. `save_qa_1b` already used 240 s.
 
+- **`tests/web/web_playthrough_4m.mjs` research click.** It is retried like the crusher toggle (up to 3 real clicks,
+  each waiting for `research_active`). Before: a single click with a 5 s wait. CI run 47482730663 failed "Research tab:
+  a real click starts Bio-Tech I" (and therefore the reload check), after the same check had passed in the two earlier
+  runs; this is the first-click-after-tab-switch race that 4M already fixed for the crusher. Once research runs, its
+  Start button is disabled, so a retry cannot start it twice. The assertion is unchanged.
+
 ## Results
 
 Main 2215 / 0, QA 4N 60 / 0, Web 4N 19 / 19, plus the regression suites listed in `docs/HANDOFF-4N.md` §3.

@@ -176,8 +176,17 @@ try {
   const on = (await IND(page)).ents[crusher.sid];
   check(offOk && off.enabled === false && on.enabled === true, 'Production tab: real clicks turn the crusher off and on', `off=${off.enabled} on=${on.enabled}`);
   await clickBtn(page, 'Act_ind_tab_research');
-  const rs = await clickBtn(page, 'Act_ind_rstart_bio-tech-1');
-  const ra = await waitFor(page, () => window.__starlit.industry_4m.research_active === 'bio_tech_1', null, 5000);
+  // Same retry as the crusher toggle: a click right after the tab switch can land on the old layout.
+  // Once research runs, its Start button is disabled, so a retry cannot start it twice.
+  let rs = false;
+  let ra = false;
+  for (let i = 0; i < 3 && !ra; i++) {
+    await page.waitForTimeout(1500);
+    if (!(await clickBtn(page, 'Act_ind_rstart_bio-tech-1'))) continue;
+    rs = true;
+    ra = await waitFor(page, () => window.__starlit.industry_4m.research_active === 'bio_tech_1', null, 10000);
+  }
+  if (rs && !ra) ra = await waitFor(page, () => window.__starlit.industry_4m.research_active === 'bio_tech_1', null, 10000);
   check(rs && ra, 'Research tab: a real click starts Bio-Tech I (materials in the station)');
   await page.screenshot({ path: `${outDir}/web_4m_research_running.png` });
   const after = (await S(page)).pos;
