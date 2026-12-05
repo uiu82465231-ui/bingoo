@@ -153,28 +153,48 @@ const closeDialogue = async (page) => {
     await waitFor(page, () => !window.__starlit.civ_4o.dialogue.open, null, 3000);
   }
 };
-// RMB lock onto a target by its live screen point, then hold LMB until hpOf() drops to 0 (or timeout).
-const fight = async (page, nameOf, screenOf, hpOf, wallMs = 240000) => {
+// RMB lock onto a target by its live screen point, hold LMB, and step out of telegraphed
+// attacks like a player (the 0.7 s ring / line warning). enemyOf(s) -> enemy debug or undefined.
+const fight = async (page, enemyOf, wallMs = 240000) => {
   const end = Date.now() + wallMs;
   let locked = false;
   let hits = 0;
-  while (Date.now() < end) {
-    const s = await S(page);
-    const hp = hpOf(s);
-    if (hp === null || hp <= 0) return { locked, hits, dead: true };
-    if (s.locked_target !== nameOf(s)) {
-      const sp = await steadyPoint(page, screenOf);
-      if (sp) await page.mouse.click(sp[0], sp[1], { button: 'right' });
-      await page.waitForTimeout(500);
-      continue;
+  let firing = false;
+  let lastHp = null;
+  const stopFire = async () => { if (firing) { await page.mouse.up({ button: 'left' }); firing = false; } };
+  try {
+    while (Date.now() < end) {
+      const s = await S(page);
+      const e = enemyOf(s);
+      if (!e || e.hp <= 0) return { locked, hits, dead: true };
+      if (s.hp <= 0 || s.dying) return { locked, hits, dead: false, died: true };
+      if (lastHp !== null && e.hp < lastHp) hits++;
+      lastHp = e.hp;
+      if (s.locked_target !== e.name) {
+        await stopFire();
+        const sp = await steadyPoint(page, (x) => enemyOf(x)?.screen);
+        if (sp) await page.mouse.click(sp[0], sp[1], { button: 'right' });
+        await page.waitForTimeout(400);
+        continue;
+      }
+      locked = true;
+      if (process.env.QAJ_VERBOSE) console.log(`  fight: me hp ${s.hp} pos ${s.pos} target ${e.name} hp ${e.hp} ${e.state}`);
+      if (!firing) {
+        await page.mouse.move(1100, 620);
+        await page.mouse.down({ button: 'left' });
+        firing = true;
+      }
+      const dx = s.pos[0] - e.pos[0];
+      const dz = s.pos[2] - e.pos[1];
+      const d = Math.max(0.01, Math.hypot(dx, dz));
+      if (e.state === 'TELEGRAPH' && d < 4.5) {
+        await walkStep(page, dx / d * 3.0, dz / d * 3.0);
+      } else {
+        await page.waitForTimeout(250);
+      }
     }
-    locked = true;
-    await page.mouse.move(1100, 620);
-    await page.mouse.down({ button: 'left' });
-    await page.waitForTimeout(1500);
-    await page.mouse.up({ button: 'left' });
-    const h2 = hpOf(await S(page));
-    if (h2 !== null && h2 < hp) hits++;
+  } finally {
+    await stopFire();
   }
   return { locked, hits, dead: false };
 };
@@ -194,7 +214,9 @@ try {
   await page.keyboard.press('KeyK');
   await waitFor(page, (k) => !!localStorage.getItem(k), SAVE_KEY, 20000);
 
+  const PART = process.env.QAJ_PART ?? 'AB';   // AB (CI), or A / B alone while debugging
   // ------------------------------------------------------------------ Part A
+  if (PART.includes('A')) {
   await loadFixture(page, FIX_LOOP);
   const s0 = await S(page);
   check(dist2(s0, 34.5, 5) < 1.2 && bagCount(s0, 'alien_wood') === 3 && s0.frontier?.world_seed === 40291,
@@ -282,7 +304,7 @@ try {
 
   let minY = s6.pos[1];
   const track = async () => { const s = await S(page); minY = Math.min(minY, s.pos[1]); return s; };
-  const room = async (i) => (civ(await S(page)).dungeons.rooms ?? [])[i];
+  const room = async (i) => (civ(await S(page)).dungeons.rooms ?? [])[i] ?? { solved: false, points: [], center: [0, 0, 0], state: [], targets: [] };
   const throughDoor = async (i) => {
     const a = (await room(i)).center;
     const b = (await room(i + 1)).center;
@@ -316,10 +338,9 @@ try {
   // 8. Thorn Court: RMB + LMB on the defender.
   const ok8a = await throughDoor(1);
   const r3id = (await room(2)).id;
-  const defName = (s) => (civ(s).dungeons.enemies ?? []).find((e) => e.rid === r3id)?.name ?? '';
-  const defHp = (s) => { const e = (civ(s).dungeons.enemies ?? []).find((x) => x.rid === r3id); return e ? e.hp : 0; };
-  const hp8 = defHp(await S(page));
-  const f8 = await fight(page, defName, (s) => (civ(s).dungeons.enemies ?? []).find((e) => e.rid === r3id)?.screen, defHp);
+  const defOf = (s) => (civ(s).dungeons.enemies ?? []).find((e) => e.rid === r3id);
+  const hp8 = defOf(await S(page))?.hp ?? 0;
+  const f8 = await fight(page, defOf);
   await waitFor(page, () => window.__starlit.civ_4o.dungeons.rooms[2].solved, null, 8000);
   const s8 = await S(page);
   check(ok8a && hp8 > 0 && f8.locked && f8.dead && (await room(2)).solved && s8.hp > 0,
@@ -382,7 +403,9 @@ try {
   check(JSON.stringify(snapA) === JSON.stringify(nowA) && (civ(s11).dungeons.cleared ?? []).includes(SANCTUARY) && nowA.cr > cr0,
     'real [K] + reload: credits, quests, bag and the cleared Sanctuary persist', `${JSON.stringify(snapA)} -> ${JSON.stringify(nowA)}`);
 
+  }
   // ------------------------------------------------------------------ Part B
+  if (PART.includes('B')) {
   await loadFixture(page, FIX_DEF);
   const b0 = await S(page);
   const pu = (b0.outpost?.structures ?? []).find((x) => x.module_id === 'power_unit');
@@ -466,8 +489,7 @@ try {
     const rd = civ(s).defense.raiders ?? [];
     if (rd.length > 0) {
       const tgt = rd.slice().sort((a, b) => Math.hypot(a.pos[0] - s.pos[0], a.pos[1] - s.pos[2]) - Math.hypot(b.pos[0] - s.pos[0], b.pos[1] - s.pos[2]))[0];
-      const f = await fight(page, () => tgt.name, (x) => (civ(x).defense.raiders ?? []).find((e) => e.name === tgt.name)?.screen,
-        (x) => { const e = (civ(x).defense.raiders ?? []).find((q) => q.name === tgt.name); return e ? e.hp : 0; }, 40000);
+      const f = await fight(page, (x) => (civ(x).defense.raiders ?? []).find((e) => e.name === tgt.name), 40000);
       if (f.locked) shotsLocked++;
     } else {
       await page.waitForTimeout(1500);
@@ -492,6 +514,7 @@ try {
   await page.waitForTimeout(1500);
   const hist2 = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY))?.defense_4o?.history ?? [];
   check(hist2.length === hist.length && (saved2?.defense_4o?.history ?? []).length === hist.length, 'reload + save again: still one win record (no second reward)', `${hist.length} -> ${hist2.length}`);
+  }
 
   check(errors.length === 0, 'zero console/page errors', errors.slice(0, 5).join(' | '));
   await context.close();

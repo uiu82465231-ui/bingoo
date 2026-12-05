@@ -7,7 +7,7 @@ extends SceneTree
 ##           (the 4th is cut on the way, from the tree at (39.7, 0, 8.8)), Frontier seed 40291,
 ##           a long calm morning (Elder Thal at work, nobody sheltering).
 ## defense — late game: main steps 1-10 claimed, The Ashen Threat accepted, Ashen standing
-##           Distrusted, every settlement found; on the landing a charged Power Unit, in the
+##           Neutral (so the post-Archive raid rule stays quiet), every settlement found; on the landing a charged Power Unit, in the
 ##           locker the materials for one Pulse Turret, 2 ammo packs in the bag. Building the
 ##           turret starts the raid (DefenseState.raid_due).
 ## Both are used by tests/web/web_playthrough_4o.mjs (QA-J); every action there is a key or a click.
@@ -72,7 +72,7 @@ func _initialize() -> void:
 		s.quests.records["main_11_ashen_threat"] = {"status": QuestState.ACCEPTED, "progress": [0, 0], "done": 0, "cooldown_ms": 0}
 		for sid in s.civ.cdb.settlements():
 			s.civ.discover(String(sid))
-		s.civ.add_rep("ashen", -30 - s.civ.reputation("ashen"))
+		s.civ.add_rep("ashen", 0 - s.civ.reputation("ashen"))   # Neutral: only the turret (Ashen Threat) schedules the raid
 		s.market.add_credits(260)
 		var op := s.outpost
 		var pu_at := Vector3.INF

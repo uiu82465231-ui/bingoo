@@ -132,6 +132,7 @@ func _run() -> void:
 	await _go(Vector3(44.0, 0.0, 19.0))
 	await _stay(1.0, [], [], [])
 	scene.settlement_ctl.open_dialogue("mira_sel")
+	await _stay(0.3, [], [], [])
 	var tb: Button = scene.dialogue_ui.buttons.get("Opt_trade")
 	if tb:
 		tb.pressed.emit()
@@ -161,8 +162,8 @@ func _run() -> void:
 	await _stay(8.0, times, phys, draws)
 	var ind_us := _usec(func() -> void: g.ind.tick_ms(100), 20)
 	var mkt_us := _usec(func() -> void: g.market.tick_ms(100), 200)
-	_report("B_factory", times, phys, draws, "buildings=%d industry_step_100ms_us=%.0f market_tick_us=%.1f drones=%d" % [
-		g.outpost.structures.size(), ind_us, mkt_us, (g.ind.to_dict().get("drones", []) as Array).size()])
+	_report("B_factory", times, phys, draws, "buildings=%d industry_step_100ms_us=%.0f market_tick_us=%.1f" % [
+		g.outpost.structures.size(), ind_us, mkt_us])
 
 	# --- C: base raid in ASSAULT.
 	times = []
