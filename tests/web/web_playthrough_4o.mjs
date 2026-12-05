@@ -172,8 +172,16 @@ const fight = async (page, enemyOf, wallMs = 240000) => {
       lastHp = e.hp;
       if (s.locked_target !== e.name) {
         await stopFire();
-        const sp = await steadyPoint(page, (x) => enemyOf(x)?.screen);
-        if (sp) await page.mouse.click(sp[0], sp[1], { button: 'right' });
+        // A moving target: two reads 150 ms apart, aim where it will be (a player leads too).
+        const a = enemyOf(await S(page))?.screen;
+        await page.waitForTimeout(150);
+        const b = enemyOf(await S(page))?.screen;
+        if (a && b) {
+          const px = Math.round(b[0] + (b[0] - a[0]));
+          const py = Math.round(b[1] + (b[1] - a[1]));
+          if (px > 4 && px < 1276 && py > 4 && py < 716) await page.mouse.click(px, py, { button: 'right' });
+          else if (process.env.QAJ_VERBOSE) console.log(`  fight: target off screen at ${b}`);
+        }
         await page.waitForTimeout(400);
         continue;
       }
