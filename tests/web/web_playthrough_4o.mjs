@@ -170,6 +170,14 @@ const fight = async (page, enemyOf, wallMs = 240000) => {
       if (s.hp <= 0 || s.dying) return { locked, hits, dead: false, died: true };
       if (lastHp !== null && e.hp < lastHp) hits++;
       lastHp = e.hp;
+      const dx = s.pos[0] - e.pos[0];
+      const dz = s.pos[2] - e.pos[1];
+      const d = Math.max(0.01, Math.hypot(dx, dz));
+      if (e.state === 'TELEGRAPH' && d < 4.5) {
+        // Step out of the telegraphed ring / line first (locked or not).
+        await walkStep(page, dx / d * 3.0, dz / d * 3.0);
+        continue;
+      }
       if (s.locked_target !== e.name) {
         await stopFire();
         // A moving target: two reads 150 ms apart, aim where it will be (a player leads too).
@@ -192,14 +200,7 @@ const fight = async (page, enemyOf, wallMs = 240000) => {
         await page.mouse.down({ button: 'left' });
         firing = true;
       }
-      const dx = s.pos[0] - e.pos[0];
-      const dz = s.pos[2] - e.pos[1];
-      const d = Math.max(0.01, Math.hypot(dx, dz));
-      if (e.state === 'TELEGRAPH' && d < 4.5) {
-        await walkStep(page, dx / d * 3.0, dz / d * 3.0);
-      } else {
-        await page.waitForTimeout(250);
-      }
+      await page.waitForTimeout(250);
     }
   } finally {
     await stopFire();
@@ -344,7 +345,10 @@ try {
   await shot(page, '06_mirrors');
 
   // 8. Thorn Court: RMB + LMB on the defender.
-  const ok8a = await throughDoor(1);
+  // Into the Thorn Court only as far as the doorway; the fight (with dodges) starts there.
+  const c2 = (await room(1)).center;
+  const c3 = (await room(2)).center;
+  const ok8a = await walkPath(page, [[c2[0] + 3.5, c2[2]], [c3[0] - 5.0, c3[2]]], 0.6);
   const r3id = (await room(2)).id;
   const defOf = (s) => (civ(s).dungeons.enemies ?? []).find((e) => e.rid === r3id);
   const hp8 = defOf(await S(page))?.hp ?? 0;
