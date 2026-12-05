@@ -168,7 +168,7 @@ func planet() -> PlanetState:
 
 func _surface_visible() -> bool:
 	var st = host.state
-	return st.planet_id == Phase2BState.HOME and not (st.ug != null and st.ug.is_underground()) and not st.cave.in_cave
+	return st.planet_id == Phase2BState.HOME and not (st.ug != null and st.ug.is_underground()) and not st.cave.in_cave and not st.in_dungeon()
 
 
 func tick(delta: float) -> void:

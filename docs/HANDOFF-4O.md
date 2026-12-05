@@ -9,7 +9,8 @@ Godot 4.7.2, GL Compatibility, Jolt. The checkpoint log below is updated at ever
 |---|---|---|
 | O0 Stabilization | `689359f` | Marsh gap widened; controls audit; 10-loop memory check; Phase 4O QA suite + CI step |
 | O1–O4 rules | `22fdae4` | Factions, reputation, economy, quests (rules + data + SaveV3 blocks, 71 unit checks) |
-| O1–O4 scene | (this commit) | 4 settlements + 16 NPCs (routines), dialogue/trade window, Journal [F2] / Factions [F4] / Atlas, HUD tracker, minimap markers (66 integration checks) |
+| O1–O4 scene | `27010da` | 4 settlements + 16 NPCs (routines), dialogue/trade window, Journal [F2] / Factions [F4] / Atlas, HUD tracker, minimap markers (66 integration checks) |
+| O5–O7 | (this commit) | 4 dungeons (5 puzzle types), 6 enemy kinds (telegraphed attacks), 10 defense buildings in Build Mode, raids, turrets, patrols; dungeons_4o / defense_4o (101 unit + 56 integration checks) |
 
 ## O0 — Stabilization
 
@@ -97,3 +98,34 @@ reaches any buy price anywhere.
 Old saves: no 4O blocks → fresh standing (start reputations), 40 Star Credits, empty journal. Predicate
 objectives (guardian bosses, AETHRON, nav core, dungeons, settlements, scans, items) credit the moment the
 quest unlocks, so earlier progress counts. The nav core / Cinder Spire unlock is not gated by quests.
+
+## O5–O7 — Dungeons, enemies, base defense
+
+| Piece | File |
+|---|---|
+| Dungeon rules (puzzles, doors, fights, reward, inside) | `scripts/game/dungeon_state.gd` (`state.dungeons`, SaveV3 `dungeons_4o`) |
+| Enemy loot RNG + kill awards | `scripts/game/enemy_rules.gd` (`EnemyRules`) |
+| Defense HP / ammo / power / filters, raids, patrols | `scripts/game/defense_state.gd` (`state.defense`, SaveV3 `defense_4o`) |
+| Enemy actor (6 kinds) | `scripts/world/enemy_4o.gd` (`Enemy4O extends WildlifeBody`) |
+| Gates + instanced zones | `scripts/world/dungeon_controller.gd` (`ForestLanding.dungeon_ctl`, `Level/DungeonGates`, `DungeonCtl/Dungeon_<id>`) |
+| Defense buildings, turrets, traps, raiders, patrols, Defense tab | `scripts/world/defense_controller.gd` (`ForestLanding.defense_ctl`, `Level/Defense`) |
+
+- Dungeons are zones at y -200 (x 0 / 80 / 160 / 240), rooms 12 × 10 m along +x. While inside,
+  `GameState1B.in_dungeon()` is true: Frontier chunks, settlements, weather, Build Mode and the drone are off,
+  the floor base is the zone floor, and a save made inside reloads inside (`DungeonController.safe_load_point`
+  checks the spot against the room layout). Death inside drops the Beacon at the gate.
+- Puzzles: light (turn mirrors until the beam passes), crystal (turning one turns its right neighbour),
+  power (a switch flips its neighbours), pressure (walk the plates in the mural's glyph order), repair (pick up
+  the spare parts; a Repair Kit replaces one). Start states are hashed from the ids, never solved, always solvable
+  (tested by solving every room through the public moves).
+- Enemies: melee / ranged / slam, each telegraphed on the floor (ring or line) and resolved where the explorer
+  stands when it ends. Scout falls back below 30 %, Defender guards after 3 hits, Warden takes half damage
+  except while recovering, Drone hovers. Kills: civ counter, reputation (Ashen −2 / rivals +1), quest `defeat`
+  event, Star Credits, loot on the saved RNG.
+- Defense buildings are outpost modules (Build Mode [B] → [9] → Defense; surface only; X dismantles). E loads
+  ammo / changes a turret's target filter / repairs with a Repair Kit. Turrets need power (a charged Power Unit
+  in range), ammo and line of sight on the world layer; Ammo Depots refill empty turrets in 8 m.
+- Raids: WARNING → APPROACH → ASSAULT → RETREAT → RECOVERY → COMPLETED → IDLE (8 min cooldown). Scheduled when
+  "Ashen Threat" is active with a turret built, or after the Archive quest while the Ashen are Distrusted or worse.
+  Raider HP is saved, so a reload mid-raid restores the same raid. Won → `defend` objective; lost → defend quests fail.
+- Ashen patrols: Burnt Road (62, 6), Slag Ridge (96, −10), Ash Wallow (58, 30); a wiped squad returns after 5–7 min.

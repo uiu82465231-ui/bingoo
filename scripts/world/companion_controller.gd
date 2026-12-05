@@ -682,6 +682,8 @@ func _choose_target(pp: Vector3) -> void:
 
 
 func _hostile_species(sid: String) -> bool:
+	if Enemy4O.KINDS.has(sid):
+		return true     # Phase 4O raiders and ancient machines
 	return String(reg.species(sid).get("temperament", "docile")) in ["hostile", "territorial"]
 
 

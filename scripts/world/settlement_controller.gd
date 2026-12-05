@@ -48,7 +48,7 @@ func on_home() -> bool:
 
 
 func above_ground() -> bool:
-	return not host.state.cave.in_cave and not host.state.ug.is_underground()
+	return not host.state.cave.in_cave and not host.state.ug.is_underground() and not host.state.in_dungeon()
 
 
 # --- Build ---------------------------------------------------------------------------

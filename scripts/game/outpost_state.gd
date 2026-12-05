@@ -46,6 +46,10 @@ var dismantle_block_hook: Callable = Callable()
 ## Bumped on every place / dismantle / relocate / load so caches (industrial grid, power) rebuild.
 var rev := 0
 const INDUSTRY_DEF_PATH := "res://data/definitions/industry_4m.json"
+const CIV_DEF_PATH := "res://data/definitions/civilization_4o.json"
+## Phase 4O defense buildings in Build Mode order (surface only).
+const DEFENSE_ORDER := ["defense_wall", "defense_gate", "defense_turret", "defense_heavy_turret", "defense_spike_trap",
+	"defense_shield_pylon", "defense_sensor", "defense_repair_station", "defense_ammo_depot", "defense_beacon"]
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -69,6 +73,21 @@ func _load_defs() -> void:
 				b["id"] = String(bid)
 				b["short"] = String(b.get("name", bid)).get_slice(" ", 0)
 				mods[String(bid)] = b
+	# Phase 4O: defense buildings are outpost modules too (surface only; HP/ammo in DefenseState).
+	if FileAccess.file_exists(CIV_DEF_PATH) and defs.has("modules"):
+		var civ: Variant = JSON.parse_string(FileAccess.get_file_as_string(CIV_DEF_PATH))
+		if civ is Dictionary:
+			var mods2: Dictionary = defs.modules
+			for did in (civ.get("defenses", {}) as Dictionary):
+				var src: Dictionary = civ.defenses[did]
+				var cost := {}
+				for row in src.get("cost", []):
+					cost[String(row.item_id)] = int(row.count)
+				var sz: Array = src.get("size", [1.0, 1.0])
+				mods2[String(did)] = {"id": String(did), "name": String(src.name), "short": String(src.name).get_slice(" ", 0),
+					"description": "%s · %d HP%s" % [String(src.role).capitalize(), int(src.hp), (" · %d W" % int(src.power_w)) if int(src.power_w) > 0 else ""],
+					"footprint": [float(sz[0]), float(sz[1])] if String(src.role) in ["block", "gate"] else [1.0, 1.0],
+					"cost": cost, "defense": true, "role": String(src.role)}
 
 
 func reset() -> void:
@@ -486,6 +505,10 @@ static func is_habitat_module(module_id: String) -> bool:
 ## Build Mode list for a layer (habitats come last on both lists).
 static func build_order(underground: bool) -> Array:
 	return (UG_MODULE_ORDER if underground else MODULE_ORDER) + HABITAT_ORDER
+
+
+func is_defense_module(module_id: String) -> bool:
+	return bool(module_def(module_id).get("defense", false))
 
 
 static func is_storage_module(module_id: String) -> bool:

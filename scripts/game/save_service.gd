@@ -85,6 +85,8 @@ func snapshot(state: GameState1B) -> Dictionary:
 	body["civilization_4o"] = state.civ.to_dict()
 	body["economy_4o"] = state.market.to_dict()
 	body["quests_4o"] = state.quests.to_dict()
+	body["dungeons_4o"] = state.dungeons.to_dict()
+	body["defense_4o"] = state.defense.to_dict()
 	body["phase2b"] = state.p2b.to_dict()
 	return body
 

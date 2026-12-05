@@ -265,6 +265,8 @@ func launch_block() -> String:
 		return "The drone works on the forest planet only"
 	if host.state.location == "ship":
 		return "Launch the drone outside the ship"
+	if host.state.in_dungeon():
+		return "The drone cannot fly inside ancient sites"
 	if p.in_vehicle:
 		return "Get out of the rover to launch the drone"
 	if host.dying or p.is_down or host.mining != null or p.movement_locked or p.traverse != "walk" or not p.is_on_floor():

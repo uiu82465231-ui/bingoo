@@ -417,7 +417,7 @@ func apply_world() -> void:
 	var underground := in_cave()
 	var on_l1 := in_l1()
 	if host and host.player:
-		host.player.layer_base_y = host.state.ug.layer_y() if underground else 0.0
+		host.player.layer_base_y = host.state.ug.layer_y() if underground else (host.state.dungeons.origin(host.state.dungeons.inside).y if host.state.in_dungeon() else 0.0)
 	if on_l1:
 		_ensure_cavern_built()
 	elif home and not underground and host != null and (host.state.frontier.world_seed > 0 or (host.player != null and host.player.global_position.x >= 26.0)):

@@ -73,6 +73,8 @@ func full_module_order() -> Array:
 	var out: Array = OutpostState.build_order(ug).duplicate()
 	if host != null and host.state != null and host.state.ind != null:
 		out.append_array(host.state.ind.buildings_in("", ug))
+	if not ug:
+		out.append_array(OutpostState.DEFENSE_ORDER)   # Phase 4O defense buildings (surface)
 	return out
 
 
@@ -80,6 +82,7 @@ func categories() -> Array:
 	var out: Array = ["all"]
 	if host != null and host.state != null and host.state.ind != null:
 		out.append_array(host.state.ind.categories())
+	out.append("defense")
 	return out
 
 
@@ -89,6 +92,8 @@ func current_category() -> String:
 
 
 func module_category(mid: String) -> String:
+	if host.state.outpost.is_defense_module(mid):
+		return "defense"
 	if OutpostState.is_habitat_module(mid):
 		return "companion"
 	if LEGACY_CATEGORY.has(mid):
@@ -237,6 +242,9 @@ func toggle_build_mode() -> void:
 		return
 	if host.state.location == "ship":
 		host.hud.show_toast("Step outside the ship to build your outpost", 2.0)
+		return
+	if host.state.in_dungeon():
+		host.hud.show_toast("No building inside ancient sites", 2.0)
 		return
 	build_mode = true
 	host.player.build_mode_active = true
@@ -476,7 +484,7 @@ func _refresh_ghost() -> void:
 		"emergency_supply_locker": "emergency_supply_locker.png",
 		"underground_power_relay": "underground_power_relay.png",
 	}.get(mid, "habitat_%s.png" % mid if OutpostState.is_habitat_module(mid) else "outpost_storage_idle.png"))
-	_ghost_sprite.texture = _tex(sprite_name) if not host.state.ind.is_industrial(mid) else null
+	_ghost_sprite.texture = _tex(sprite_name) if not host.state.ind.is_industrial(mid) and not op.is_defense_module(mid) else null
 
 	var v: Dictionary = op.validate_placement(mid, ghost_pos, ghost_rot_deg, "", lid)
 	var mb: Dictionary = op.material_breakdown(mid, host.state.bag, host.state.locker)
@@ -526,8 +534,8 @@ func sync_all() -> void:
 	var cur_layer := active_layer()
 	for sid in structs:
 		var s: Dictionary = structs[sid]
-		if host.state.outpost.is_industrial_module(String(s.module_id)):
-			continue      # drawn by IndustryController
+		if host.state.outpost.is_industrial_module(String(s.module_id)) or host.state.outpost.is_defense_module(String(s.module_id)):
+			continue      # drawn by IndustryController / DefenseController
 		if not _nodes.has(sid):
 			_nodes[sid] = _spawn_structure_node(s)
 		var rec: Dictionary = _nodes[sid]

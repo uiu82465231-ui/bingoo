@@ -93,6 +93,10 @@ var ind: IndustryState
 var civ: CivilizationState
 var market: EconomyState
 var quests: QuestState
+## Phase 4O dungeons ("dungeons_4o", dungeon_state.gd) and base defense / raids / patrols
+## ("defense_4o", defense_state.gd; defense buildings are outpost modules).
+var dungeons: DungeonState
+var defense: DefenseState
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -169,6 +173,8 @@ func reset_new_game() -> void:
 	market = EconomyState.new()
 	quests = QuestState.new()
 	quests.gs = self
+	dungeons = DungeonState.new(civ.cdb)
+	defense = DefenseState.new(outpost, civ.cdb)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -244,6 +250,11 @@ func tick(delta: float) -> Dictionary:
 		"oxygen_dmg": uwev.oxygen_dmg, "pressure_dmg": uwev.pressure_dmg}
 
 
+## Phase 4O: the explorer stands inside a dungeon zone (surface systems treat it like underground).
+func in_dungeon() -> bool:
+	return dungeons != null and dungeons.inside != ""
+
+
 ## Phase 4O: whole milliseconds into shops, quest cooldowns and settlement alerts;
 ## quest predicates are polled twice a second (old saves get credit on the first poll).
 func _tick_civ(delta: float) -> void:
@@ -254,6 +265,8 @@ func _tick_civ(delta: float) -> void:
 		return
 	if planet_id == Phase2BState.HOME:
 		market.tick_ms(ms)
+		defense.sync_structures()
+		defense.tick_ms(ms, self)
 	quests.tick_ms(ms)
 	civ.tick_ms(ms)
 	_quest_poll_ms -= ms
@@ -973,6 +986,11 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("invalid economy_4o record")
 	if d.has("quests_4o") and (save_version != 3 or not s.quests.restore(d.quests_4o)):
 		errs.append("invalid quests_4o record")
+	if d.has("dungeons_4o") and (save_version != 3 or not s.dungeons.restore(d.dungeons_4o)):
+		errs.append("invalid dungeons_4o record")
+	# Defense records name outpost structures: needs the outpost block restored first.
+	if d.has("defense_4o") and (save_version != 3 or not s.defense.restore(d.defense_4o)):
+		errs.append("invalid defense_4o record")
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -987,7 +1005,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
@@ -998,6 +1016,8 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	compx.outpost = outpost
 	compx.apply_module_effects()
 	quests.gs = self
+	defense.outpost = outpost
+	defense.sync_structures()
 	_quest_poll_ms = 0
 	_wire_industry()
 	# Older saves can hold a structure on a nest: move it aside, contents untouched.

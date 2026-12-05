@@ -79,6 +79,8 @@ var companion_ctl: CompanionController
 var phase4j_ui: Phase4JUI
 ## Phase 4O settlements + NPCs (scene) and the NPC dialogue / trade window.
 var settlement_ctl: SettlementController
+var dungeon_ctl: DungeonController
+var defense_ctl: DefenseController
 var dialogue_ui: DialoguePanel
 var civ_ui: CivPanel
 var build_sha := "local"
@@ -228,6 +230,14 @@ func _ready() -> void:
 	civ_ui.name = "CivUI"
 	add_child(civ_ui)
 	civ_ui.setup(self)
+	dungeon_ctl = DungeonController.new()
+	dungeon_ctl.name = "DungeonCtl"
+	add_child(dungeon_ctl)
+	dungeon_ctl.setup(self)
+	defense_ctl = DefenseController.new()
+	defense_ctl.name = "DefenseCtl"
+	add_child(defense_ctl)
+	defense_ctl.setup(self)
 	planet_ctl = PlanetController.new()
 	add_child(planet_ctl)
 	planet_ctl.setup(self)
@@ -333,8 +343,12 @@ func load_game(at_boot := false) -> SaveService.Status:
 				if fresh.frontier.discovered.has(FrontierState.chunk_key(rfc.x, rfc.y)):
 					state.frontier = fresh.frontier
 					frontier_ctl.ensure_floor_for(fresh.rover.position)
-		var recovered := not _supported_checkpoint(fresh.checkpoint_position, fresh_ug, fresh.ug) \
-			or (fresh.planet_id == Phase2BState.HOME and not fresh_ug and forest_route.unsafe_checkpoint(fresh.checkpoint_position))
+		# Phase 4O: a save inside a dungeon reloads inside (checked against the room layout).
+		var fresh_dg: bool = fresh.planet_id == Phase2BState.HOME and fresh.in_dungeon() and dungeon_ctl != null
+		if fresh_dg:
+			fresh.checkpoint_position = dungeon_ctl.safe_load_point(fresh.dungeons, fresh.checkpoint_position)
+		var recovered := not fresh_dg and (not _supported_checkpoint(fresh.checkpoint_position, fresh_ug, fresh.ug) \
+			or (fresh.planet_id == Phase2BState.HOME and not fresh_ug and forest_route.unsafe_checkpoint(fresh.checkpoint_position)))
 		var route_safe = forest_route.safe_point_for(fresh.checkpoint_position) if recovered and fresh.planet_id == Phase2BState.HOME else null
 		if route_safe == null and recovered and fresh.planet_id == Phase2BState.HOME:
 			# On the survey ramp (streamed) or off the ridge: nearest survey safe point.
@@ -480,6 +494,10 @@ func _apply_world() -> void:
 		civ_ui.close()
 	if settlement_ctl:
 		settlement_ctl.apply_world()
+	if dungeon_ctl:
+		dungeon_ctl.apply_world()
+	if defense_ctl:
+		defense_ctl.apply_world()
 	_last_hp = player.hp
 	last_safe_position = pos
 	player.set_flashlight(state.flashlight_on)
@@ -538,7 +556,7 @@ func _physics_process(delta: float) -> void:
 	rover_ctl.tick(delta)
 	drone_ctl.tick(delta)
 	var ppos := player.global_position
-	var underground := state.planet_id == Phase2BState.HOME and (state.cave.in_cave or state.ug.is_underground())
+	var underground := state.planet_id == Phase2BState.HOME and (state.cave.in_cave or state.ug.is_underground() or state.in_dungeon())
 	if not underground:
 		_tick_underwater(ppos)
 	elif player.diving and (state.ug.current_layer != "underground_l3" or not ug_ctl.water_at(ppos)):
@@ -586,6 +604,10 @@ func _physics_process(delta: float) -> void:
 		planet_ctl.tick(delta)
 	if settlement_ctl:
 		settlement_ctl.tick(delta)
+	if dungeon_ctl:
+		dungeon_ctl.tick(delta)
+	if defense_ctl:
+		defense_ctl.tick(delta)
 	if civ_ui:
 		civ_ui.tick(delta)
 		_update_civ_markers()
@@ -938,6 +960,13 @@ func _tick_death(delta: float) -> void:
 
 
 func _finish_death() -> void:
+	# Phase 4O: dying inside a dungeon drops the Beacon at its gate (the zone is unloaded).
+	if dungeon_ctl and state.in_dungeon():
+		var gate_drop := dungeon_ctl.on_death()
+		last_safe_position = gate_drop
+		pet.global_position = gate_drop
+		if frontier_ctl:
+			frontier_ctl.ensure_floor_for(gate_drop)
 	var pet_ground := _ground_point(pet.global_position)
 	var result := state.die(last_safe_position, pet_ground, clone_bay.global_position, phase2a.ember_ground())
 	player.reset_to(clone_bay.global_position)
@@ -1233,6 +1262,14 @@ func _prompt_text() -> String:
 		var g_prompt := guardian_ctl.prompt_for(interact_target)
 		if g_prompt != "":
 			return g_prompt
+	if dungeon_ctl:
+		var dg_prompt := dungeon_ctl.prompt_for(interact_target)
+		if dg_prompt != "":
+			return dg_prompt
+	if defense_ctl:
+		var df_prompt := defense_ctl.prompt_for(interact_target)
+		if df_prompt != "":
+			return df_prompt
 	if outpost_ctl:
 		var o_prompt := outpost_ctl.prompt_for(interact_target)
 		if o_prompt != "":
@@ -1353,6 +1390,10 @@ func interact() -> void:
 	if forest_route.interact(it):
 		return
 	if guardian_ctl and guardian_ctl.interact(it):
+		return
+	if dungeon_ctl and dungeon_ctl.interact(it):
+		return
+	if defense_ctl and defense_ctl.interact(it):
 		return
 	if outpost_ctl and outpost_ctl.interact(it):
 		return
@@ -1629,7 +1670,35 @@ func _civ_debug() -> Dictionary:
 		"main_step": state.quests.main_step(), "stage": String(state.quests.progression_stage().get("name", "")),
 		"settlements": settlement_ctl.debug() if settlement_ctl else {},
 		"dialogue": dialogue_ui.debug() if dialogue_ui else {},
-		"panel": civ_ui.debug() if civ_ui else {}}
+		"panel": civ_ui.debug() if civ_ui else {},
+		"dungeons": dungeon_ctl.debug() if dungeon_ctl else {},
+		"defense": defense_ctl.debug() if defense_ctl else {}}
+
+
+## Phase 4O: entering / leaving a dungeon zone refreshes the surface systems that hide or stream.
+func apply_world_surface_state() -> void:
+	if frontier_ctl:
+		frontier_ctl.apply_world()
+	if settlement_ctl:
+		settlement_ctl.apply_world()
+	if harvest_ctl:
+		harvest_ctl.apply_world()
+	if outpost_ctl:
+		outpost_ctl.sync_all()
+	if defense_ctl:
+		defense_ctl.apply_world()
+
+
+## Phase 4O kill feedback (dungeon fights, raids, patrols): credits, loot, items lost to a full bag.
+func combat_feedback(kind: String, aw: Dictionary) -> void:
+	var parts: Array = ["%s defeated" % String(state.civ.cdb.enemy(kind).get("name", kind))]
+	if int(aw.get("credits", 0)) > 0:
+		parts.append("+%d Star Credits" % int(aw.credits))
+	for it in aw.get("items", []):
+		parts.append("+%d %s" % [int(it[1]), String(_db.item(String(it[0])).get("name", it[0]))])
+	if not (aw.get("lost", []) as Array).is_empty():
+		parts.append("bag full: loot lost")
+	hud.show_toast(" · ".join(parts), 2.4)
 
 
 func debug_state() -> Dictionary:
