@@ -125,7 +125,7 @@ SHAs. Record the fps and p95 here.
 | c2a0535 | Web suites: 120 s Playwright action timeout (screenshot waits on slow runners) |
 | 71278e4 | Web 4M: retry the Research click like the crusher toggle; handoff CI notes |
 | c0921a7 | Web 4M: diagnostics on the Research check |
-| (next) | Weather hints queue behind other toasts (game fix); Web 4N RMB retry on a steady screen point |
+| d50149f | Weather hints queue behind other toasts (game fix); Web 4N RMB retry on a steady screen point |
 
 Feature-branch CI (QA only, no deploy):
 - **47477049933** (791caf4): headless passed. Failures were the Web 4E save timing (newly in CI) and a wave3 screenshot
@@ -140,6 +140,9 @@ Feature-branch CI (QA only, no deploy):
   - `save_qa_1b` waited forever for "Saved in another tab". A weather hint had replaced that toast; this is now a game
     fix, with hints queued behind visible toasts.
   - Web 4N RMB missed once while the camera was still easing; the test now waits for a steady screen point.
+
+- **47492827392** (d50149f): **every job passed.** Build + headless took 14 min; the four Web groups ran in parallel in 6–17 min.
+  The deploy was skipped, because this was a feature branch. This SHA's tree is what was merged into playtest.
 
 The CI now runs as three jobs:
 - `build-and-headless`: every headless suite, then one Web export uploaded as `web-build-<sha>`.
