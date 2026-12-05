@@ -87,6 +87,14 @@ var _comp_ms_acc := 0.0
 ## Phase 4M industrial automation (machines, logistics, power, drones, lifts,
 ## research, creature factory labor): SaveV3 "industry_4m".
 var ind: IndustryState
+## Phase 4O civilization: factions/reputation/settlements ("civilization_4o"), Star Credits
+## and shops ("economy_4o"), quests ("quests_4o"). Rules in civilization_state.gd,
+## economy_state.gd, quest_state.gd; data civilization_4o.json.
+var civ: CivilizationState
+var market: EconomyState
+var quests: QuestState
+var _civ_ms_acc := 0.0
+var _quest_poll_ms := 0
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -157,6 +165,10 @@ func reset_new_game() -> void:
 	comp = CompanionState.new(db)
 	compx = CompanionAdvanced.new(comp, outpost, db)
 	ind = IndustryState.new(outpost, db)
+	civ = CivilizationState.new()
+	market = EconomyState.new()
+	quests = QuestState.new()
+	quests.gs = self
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -226,9 +238,28 @@ func tick(delta: float) -> Dictionary:
 	if not (compev.work as Array).is_empty():
 		comp.deliver_work(compev.work, locker)
 	compev["jobs"] = compx.tick_ms(comp_ms)
+	_tick_civ(delta)
 	return {"produced": produced, "flashlight_empty": emptied, "auto_cell": auto_cell, "comp": compev,
 		"hatch_ready": p2ev.hatch_ready, "critical_expired": p2ev.critical_expired,
 		"oxygen_dmg": uwev.oxygen_dmg, "pressure_dmg": uwev.pressure_dmg}
+
+
+## Phase 4O: whole milliseconds into shops, quest cooldowns and settlement alerts;
+## quest predicates are polled twice a second (old saves get credit on the first poll).
+func _tick_civ(delta: float) -> void:
+	_civ_ms_acc += delta * 1000.0
+	var ms := int(floor(_civ_ms_acc))
+	_civ_ms_acc -= float(ms)
+	if ms <= 0:
+		return
+	if planet_id == Phase2BState.HOME:
+		market.tick_ms(ms)
+	quests.tick_ms(ms)
+	civ.tick_ms(ms)
+	_quest_poll_ms -= ms
+	if _quest_poll_ms <= 0:
+		_quest_poll_ms = 500
+		quests.poll()
 
 
 ## Phase 4L environment region the explorer is in (companion gear rules).
@@ -935,6 +966,13 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 			errs.append("industry_4m block requires SaveV3")
 		elif errs.is_empty():
 			errs.append_array(s.ind.load_dict(d.industry_4m))
+	# Phase 4O blocks (optional: older saves start with fresh standing, wallet and journal).
+	if d.has("civilization_4o") and (save_version != 3 or not s.civ.restore(d.civilization_4o)):
+		errs.append("invalid civilization_4o record")
+	if d.has("economy_4o") and (save_version != 3 or not s.market.restore(d.economy_4o)):
+		errs.append("invalid economy_4o record")
+	if d.has("quests_4o") and (save_version != 3 or not s.quests.restore(d.quests_4o)):
+		errs.append("invalid quests_4o record")
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -949,7 +987,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
@@ -959,6 +997,8 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	compx.comp = comp
 	compx.outpost = outpost
 	compx.apply_module_effects()
+	quests.gs = self
+	_quest_poll_ms = 0
 	_wire_industry()
 	# Older saves can hold a structure on a nest: move it aside, contents untouched.
 	relocated_on_load = outpost.relocate_blocking()

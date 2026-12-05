@@ -683,6 +683,66 @@
       "name": "Heavy Transport Drone",
       "kind": "resource",
       "max_stack": 1
+    },
+    {
+      "id": "ashen_scrap",
+      "name": "Ashen Scrap",
+      "kind": "resource",
+      "max_stack": 12
+    },
+    {
+      "id": "turret_ammo",
+      "name": "Turret Ammo Pack",
+      "kind": "consumable",
+      "max_stack": 30
+    },
+    {
+      "id": "repair_kit",
+      "name": "Repair Kit",
+      "kind": "consumable",
+      "max_stack": 6
+    },
+    {
+      "id": "light_lens",
+      "name": "Light Lens",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "medpatch",
+      "name": "Medpatch",
+      "kind": "consumable",
+      "max_stack": 6
+    },
+    {
+      "id": "defense_core",
+      "name": "Defense Core",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "sanctuary_seed",
+      "name": "Sanctuary Seed",
+      "kind": "resource",
+      "max_stack": 1
+    },
+    {
+      "id": "foundry_cog",
+      "name": "Foundry Master Cog",
+      "kind": "resource",
+      "max_stack": 1
+    },
+    {
+      "id": "observatory_lens",
+      "name": "Observatory Star Lens",
+      "kind": "resource",
+      "max_stack": 1
+    },
+    {
+      "id": "archive_key",
+      "name": "Archive Memory Key",
+      "kind": "resource",
+      "max_stack": 1
     }
   ],
   "recipes": [
