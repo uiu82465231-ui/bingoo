@@ -48,6 +48,13 @@ Playwright browser contexts and never touch a player's browser profile.
   localStorage persists ecosystem block" this way. After: the test clicks the canvas, presses K, and polls up to
   30 s for the save. The assertion is unchanged.
 
+- **Playwright action timeout in the 12 CI Web suites**: `page.setDefaultTimeout(120000)`. Before: the
+  Playwright default of 30 s. CI runs 47477049933 and 47479679885 failed in `web_boot` and `web_wave3_camera_rmb_boss`
+  with "page.screenshot: Timeout 30000ms exceeded" after their checks had passed. Under SwiftShader the game renders
+  about 1–2 fps, and a screenshot waits for the next frame. Locally, the wave3 boss screenshot takes 5.2 s on the 4M
+  export and 5.4 s on the 4N export (same scene), so this is runner speed, not a 4N regression. Every explicit wait
+  keeps its own limit; no assertion changed. `save_qa_1b` already used 240 s.
+
 ## Results
 
 Main 2215 / 0, QA 4N 60 / 0, Web 4N 19 / 19, plus the regression suites listed in `docs/HANDOFF-4N.md` §3.

@@ -36,6 +36,9 @@ const browser = await chromium.launch({
 
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  // SwiftShader renders ~1-2 fps; a screenshot waits for a frame, which can take
+  // longer than Playwright's 30 s action default on a slow CI runner.
+  page.setDefaultTimeout(120000);
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
 
