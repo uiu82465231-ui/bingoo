@@ -16,6 +16,8 @@ extends SceneTree
 ##   9. Owner bug spots under 4N weather: walk + dash north from (40, 0, 1)
 ##      across z = -3, walking into a trunk, the marsh edge, RMB aim on moving
 ##      animals, the minimap across chunks.
+##  10. HUD layout at 960x540 / 1280x720 / 1920x1080 while diving in the rain
+##      with F3 open: the weather line, DivePanel, minimap and F3 never overlap.
 ## Start states come from PlanetState.qa_seek (clock position only); time then
 ## advances through the real ForestLanding tick.
 
@@ -79,6 +81,7 @@ func _run() -> void:
 	await _pod_harvest()
 	await _fauna()
 	await _owner_spots()
+	await _hud_layout()
 	await _factory()
 	await _trader()
 	await _mist()
@@ -434,6 +437,44 @@ func _owner_spots() -> void:
 					if c.get("moving", false) or String(c.get("state", "")) != "idle":
 						moving += 1
 	check(tried >= 10 and hits * 100 >= tried * 90, "owner spot: RMB on a moving animal resolves that animal (%d / %d samples, %d moving) misses %s" % [hits, tried, moving, str(misses)])
+
+
+func _hud_layout() -> void:
+	_seek(PlanetState.KIND_RAIN, PlanetState.PHASE_ACTIVE, 1000)
+	scene.player.reset_to(Vector3(46.2, 0.0, -21.8))
+	scene.camera_rig.snap_to_target()
+	await _step(10)
+	var dived: bool = scene.toggle_dive()
+	await _step(10)
+	if not scene.hud.is_debug_visible():
+		scene.hud.toggle_debug()
+	for sz in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = sz
+		await _step(8)
+		var vp := Rect2(Vector2.ZERO, Vector2(sz))
+		var rects := {}
+		for n in ["StatusPanel", "DivePanel", "MinimapPanel", "InventoryPanel", "DebugLabel", "WeatherLine"]:
+			var c := scene.hud.find_child(n, true, false) as Control
+			rects[n] = c.get_global_rect() if c != null and c.is_visible_in_tree() else Rect2()
+		var w: Rect2 = rects.WeatherLine
+		var bad := []
+		if w.size == Vector2.ZERO or not vp.encloses(w) or not (rects.StatusPanel as Rect2).encloses(w):
+			bad.append("weather line %s outside status %s" % [str(w), str(rects.StatusPanel)])
+		if (rects.DivePanel as Rect2).size == Vector2.ZERO:
+			bad.append("DivePanel hidden")
+		for a in ["StatusPanel", "DivePanel"]:
+			for b in ["MinimapPanel", "InventoryPanel", "DebugLabel"]:
+				var ra: Rect2 = rects[a]
+				var rb: Rect2 = rects[b]
+				if ra.size != Vector2.ZERO and rb.size != Vector2.ZERO and ra.intersects(rb):
+					bad.append("%s x %s" % [a, b])
+		check(dived and bad.is_empty() and scene.hud.weather_text().contains("rain"),
+			"HUD %dx%d diving in rain with F3: weather line, DivePanel, minimap, bag and F3 do not overlap %s" % [sz.x, sz.y, str(bad)])
+	scene.hud.toggle_debug()
+	root.size = Vector2i(1280, 720)
+	if scene.state.uw.diving:
+		scene.toggle_dive()
+	await _step(8)
 
 
 func _factory() -> void:

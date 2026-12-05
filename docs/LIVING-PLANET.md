@@ -81,7 +81,9 @@ A save without the block (pre-4N) starts a fresh clock. A corrupt block fails th
 - **Everyone:** backs off from a working machine and returns once it is quiet.
   Walkers step only onto low, flat floor found by a down ray (never trunks,
   rock tops or pond water); when blocked they side-step. Movement stays inside
-  the chunk's inner rect (Frontier seams).
+  the chunk's inner rect (Frontier seams). Animals keep a 1.2 m gap to each
+  other (`SEPARATION_M`), so flocks never stack and an RMB click resolves the
+  animal it is drawn on.
 - **Population:** `MAX_WILDLIFE_TOTAL` 10. Which animals fill the cap depends
   only on the stream centre chunk and the resident set (nearest chunks first),
   so walking back to a spot shows the same animals. Behaviour is derived from

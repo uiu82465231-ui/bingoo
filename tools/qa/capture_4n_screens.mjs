@@ -5,7 +5,7 @@
 // the same name). Each shot gets a caption bar (seed, position, game time,
 // light, weather, build SHA), drawn by a DOM overlay only while capturing.
 // Results: <outDir>/*.png plus captions.json. QA_SHA=<sha> names the commit of a
-// local export (its build-info says "local").
+// local export (its build-info says "local"). ONLY=marsh|growbed|factory runs one part.
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { walkStep } from '../../tests/web/wasd_step.mjs';
@@ -24,8 +24,14 @@ const browser = await chromium.launch({
 });
 const S = (page) => page.evaluate(() => window.__starlit);
 const ready = () => !!window.__starlit && !!window.__starlit.planet && window.__starlit.planet.world_ms !== undefined;
+// Node-side poll: a predicate that throws (state briefly missing) counts as "not yet".
 const waitFor = async (page, fn, arg, timeout = 15000) => {
-  try { await page.waitForFunction(fn, arg, { timeout }); return true; } catch { return false; }
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try { if (await page.evaluate(fn, arg)) return true; } catch { /* not yet */ }
+    await page.waitForTimeout(400);
+  }
+  return false;
 };
 const walkTo = async (page, x, z, tol = 0.7, steps = 90) => {
   for (let i = 0; i < steps; i++) {
@@ -81,6 +87,8 @@ try {
   await page.keyboard.press('KeyK');
   await waitFor(page, (k) => !!localStorage.getItem(k), SAVE_KEY, 20000);
 
+  const only = process.env.ONLY ?? '';
+  if (!only || only === 'marsh') {
   // A. Marsh before / during / after the spore wind (explorer stands still: same camera).
   await load(page, 'fx_marsh.json');
   await shot(page, '4n_marsh_1_before', 'calm, pods closed');
@@ -91,7 +99,8 @@ try {
   await waitFor(page, () => Object.values(window.__starlit.eco.pods).some((p) => p.status === 'ready'), null, 90000);
   await page.waitForTimeout(1500);
   await shot(page, '4n_marsh_3_during', 'spore wind: moths feed, open pods glow mint');
-  await waitFor(page, () => window.__starlit.planet.seg_idx >= 1, null, 240000);
+  // Game time runs slower than wall time under SwiftShader: allow a long wait.
+  await waitFor(page, () => window.__starlit.planet.phase === 'calm', null, 900000);
   await page.waitForTimeout(1500);
   await shot(page, '4n_marsh_4_after', 'calm again: opened pods stay ready');
 
@@ -117,8 +126,31 @@ try {
     await waitFor(page, () => window.__starlit?.phase4j_ui?.tab === 'inventory', null, 8000);
     await shot(page, '4n_pod_harvest_bag', `Bag open · pollen ${bagCount(await S(page), 'wetland_pollen')}`);
     await page.keyboard.press('Escape');
+    await waitFor(page, () => window.__starlit?.phase4j_ui?.open === false, null, 8000);
   }
+  // Layout: dive (DivePanel) + F3 with the weather line, then the Bag, at three sizes.
+  await page.keyboard.press('KeyV');
+  await waitFor(page, () => window.__starlit.uw?.diving === true || window.__starlit.traverse === 'dive', null, 10000);
+  await page.waitForTimeout(1500);
+  for (const [w, h] of [[960, 540], [1280, 720], [1920, 1080]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(1500);
+    await page.keyboard.press('F3');
+    await page.waitForTimeout(1000);
+    await shot(page, `4n_layout_${w}x${h}_dive_f3`, `${w}x${h} diving: DivePanel + F3 + weather line`);
+    await page.keyboard.press('F3');
+    await page.keyboard.press('KeyI');
+    await waitFor(page, () => window.__starlit?.phase4j_ui?.tab === 'inventory', null, 8000);
+    await page.waitForTimeout(600);
+    await shot(page, `4n_layout_${w}x${h}_bag`, `${w}x${h} Bag open`);
+    await page.keyboard.press('Escape');
+    await waitFor(page, () => window.__starlit?.phase4j_ui?.open === false, null, 8000);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.keyboard.press('KeyV');
 
+  }
+  if (!only || only === 'growbed') {
   // C. Grow Bed: plant, then alien rain waters it.
   await load(page, 'fx_growbed.json');
   const bed = (s) => (s.outpost?.structures ?? []).find((x) => x.module_id === 'grow_bed');
@@ -137,19 +169,9 @@ try {
   await waitFor(page, () => (window.__starlit.outpost.structures.find((x) => x.module_id === 'grow_bed')?.grow_stage ?? 0) >= 2, null, 120000);
   await page.waitForTimeout(2500);
   await shot(page, '4n_growbed_2_rain_watered', 'alien rain watered the open-air bed');
-  // Layout check while it rains: Bag + F3 at three sizes.
-  for (const [w, h] of [[960, 540], [1280, 720], [1920, 1080]]) {
-    await page.setViewportSize({ width: w, height: h });
-    await page.waitForTimeout(1200);
-    await page.keyboard.press('KeyI');
-    await page.keyboard.press('F3');
-    await page.waitForTimeout(1200);
-    await shot(page, `4n_layout_${w}x${h}_bag_f3_rain`, `${w}x${h} Bag + F3 open in rain`);
-    await page.keyboard.press('F3');
-    await page.keyboard.press('Escape');
-  }
-  await page.setViewportSize({ width: 1280, height: 720 });
 
+  }
+  if (!only || only === 'factory') {
   // D. Animals near the factory: running vs on-but-unpowered (same spot, same calm weather).
   for (const mode of ['factory_on', 'factory_off']) {
     await load(page, `fx_${mode}.json`);
@@ -160,6 +182,7 @@ try {
     const sb = (s.frontier_rt?.wildlife ?? []).find((w) => w.id === 'fw_0_0_0');
     const st = Object.values(s.industry_4m?.ents ?? {}).find((e) => e.mid === 'industrial_smelter')?.status;
     await shot(page, `4n_factory_${mode === 'factory_on' ? 'running' : 'stopped'}`, `smelter ${st} · shellback fw_0_0_0 ${sb?.state} at (${sb?.pos?.[0]}, ${sb?.pos?.[2]})`);
+  }
   }
   await context.close();
 } catch (e) {

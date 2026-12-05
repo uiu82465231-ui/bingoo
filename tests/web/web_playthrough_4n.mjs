@@ -45,8 +45,16 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 const S = (page) => page.evaluate(() => window.__starlit);
+// Node-side poll: a predicate that throws (state briefly missing) counts as "not yet".
+// Game time can run several times slower than wall time under SwiftShader on CI,
+// so waits for game events use long wall-clock limits.
 const waitFor = async (page, fn, arg, timeout = 15000) => {
-  try { await page.waitForFunction(fn, arg, { timeout }); return true; } catch { return false; }
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try { if (await page.evaluate(fn, arg)) return true; } catch { /* not yet */ }
+    await page.waitForTimeout(400);
+  }
+  return false;
 };
 const ready = () => !!window.__starlit && !!window.__starlit.planet && window.__starlit.planet.world_ms !== undefined;
 const reloadAt = async (page) => {
@@ -114,13 +122,13 @@ try {
   check(Math.abs(s3.pos[1]) < 0.3, 'explorer stays on the ground (no fall through)', `y=${s3.pos[1]}`);
 
   // 4. The spore wind arrives in game time.
-  const windy = await waitFor(page, () => window.__starlit.planet.weather === 'spore_wind', null, 120000);
+  const windy = await waitFor(page, () => window.__starlit.planet.weather === 'spore_wind', null, 480000);
   const s4 = await S(page);
   check(windy && s4.planet.pollen_air && s4.planet.motes_emitting && /Spore wind/.test(s4.planet.hud ?? ''), 'spore wind: HUD + drifting motes + pollen in the air', JSON.stringify({ w: s4.planet.weather, hud: s4.planet.hud, motes: s4.planet.motes_emitting }));
   await page.screenshot({ path: `${outDir}/web_4n_marsh_wind.png` });
 
   // 5. Wait for a moth to open a pod.
-  const gotPod = await waitFor(page, () => Object.values(window.__starlit.eco.pods).some((p) => p.status === 'ready'), null, 150000);
+  const gotPod = await waitFor(page, () => Object.values(window.__starlit.eco.pods).some((p) => p.status === 'ready'), null, 480000);
   const s5 = await S(page);
   // The nearest ready pod (approached from the explorer's dry-bank side).
   const readyIds = Object.keys(s5.eco.pods).filter((k) => s5.eco.pods[k].status === 'ready');
