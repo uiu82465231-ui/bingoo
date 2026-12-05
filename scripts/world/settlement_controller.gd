@@ -12,11 +12,18 @@ extends Node
 ##     their home / work / social spots, SHELTER in rain, ALERT / DEFEND during a raid
 ##     alert and RETURN afterwards; TALK while the explorer has their dialogue open.
 ##   - E on an NPC opens the DialoguePanel (talk, lore, trade, quests).
+##   - Alerts: a Hostile explorer inside a settlement, or an active raid whose base is
+##     within ALERT_RAID_RANGE, raises CivilizationState.raise_alert (NPCs ALERT/DEFEND).
+##   - Ambient: one looping AudioStreamPlayer3D per settlement (ambient_settlement_4o.wav),
+##     playing only while that settlement is active.
 
 const ACTIVE_RANGE := 34.0
 const NPC_SPEED := 1.5
 const ROOT_PATH := "Level/Settlements"
 const ART_DIR := "res://assets/sprites/starlit_4o/"
+const AMBIENT_PATH := "res://assets/audio/ambient_settlement_4o.wav"
+const ALERT_MS := 4000
+const ALERT_RAID_RANGE := 70.0
 
 var host   # ForestLanding
 var cdb: CivDB
@@ -27,6 +34,9 @@ var npc_runtime: Dictionary = {}    # npc id -> {state, prev, target: Vector3, p
 var talking_to := ""                # npc id with the dialogue open
 var active: Dictionary = {}         # settlement id -> bool
 var _last_inside := ""
+var ambient: Dictionary = {}        # settlement id -> AudioStreamPlayer3D
+var _ambient_stream: AudioStream = null
+var alert_toasts := 0
 
 
 func setup(p_host) -> void:
@@ -41,6 +51,36 @@ func setup(p_host) -> void:
 		_build_npc(String(nid))
 	for sid in nodes:
 		_set_active(String(sid), false)
+
+
+static func looping_stream(path: String) -> AudioStream:
+	if not ResourceLoader.exists(path):
+		return null
+	var src := load(path) as AudioStreamWAV
+	if src == null:
+		return null
+	var st := src.duplicate() as AudioStreamWAV
+	st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	st.loop_begin = 0
+	st.loop_end = int(round(st.get_length() * float(st.mix_rate)))
+	return st
+
+
+func _build_ambient(sid: String, n: Node3D) -> void:
+	if _ambient_stream == null:
+		_ambient_stream = looping_stream(AMBIENT_PATH)
+	if _ambient_stream == null:
+		return
+	var c: Array = cdb.settlement(sid).center
+	var a := AudioStreamPlayer3D.new()
+	a.name = "Ambient"
+	a.stream = _ambient_stream
+	a.position = Vector3(float(c[0]), 2.0, float(c[1]))
+	a.unit_size = 10.0
+	a.max_distance = ACTIVE_RANGE
+	a.volume_db = -8.0
+	n.add_child(a)
+	ambient[sid] = a
 
 
 func on_home() -> bool:
@@ -118,6 +158,7 @@ func _build_settlement(sid: String) -> void:
 	n.name = "Settlement_%s" % sid
 	root.add_child(n)
 	nodes[sid] = n
+	_build_ambient(sid, n)
 	# Plaza floor tint (visual only; the Frontier floor carries the explorer).
 	var r: Array = s.get("plaza_rect", s.rect)   # Nymari: the plaza stops at the glow pool
 	var plaza := MeshInstance3D.new()
@@ -327,6 +368,12 @@ func _set_active(sid: String, on: bool) -> void:
 	var n: Node3D = nodes[sid]
 	n.visible = on
 	n.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	if ambient.has(sid):
+		var a: AudioStreamPlayer3D = ambient[sid]
+		if on and a.is_inside_tree():
+			a.play()
+		else:
+			a.stop()
 
 
 func is_active(sid: String) -> bool:
@@ -386,11 +433,36 @@ func tick(delta: float) -> void:
 			host._autosave("settlement")
 			host.hud.show_toast("Discovered: %s (%s)" % [String(s.name), String(cdb.faction(String(s.faction)).name)], 3.0)
 	_last_inside = inside
+	_update_alerts(inside)
 	for nid in npc_nodes:
 		var d := cdb.npc(nid)
 		if not is_active(String(d.settlement)):
 			continue
 		_tick_npc(String(nid), d, delta)
+
+
+## Hostile explorer inside a settlement, or a raid on a base near it -> alert.
+func _update_alerts(inside: String) -> void:
+	var civ: CivilizationState = host.state.civ
+	var anchor: Variant = null
+	if host.state.defense.raid_active():
+		anchor = host.state.defense.base_anchor()
+	for sid in nodes:
+		var s := cdb.settlement(String(sid))
+		var why := ""
+		if String(sid) == inside and civ.tier(String(s.faction)) == "hostile":
+			why = "hostile"
+		elif anchor != null:
+			var c: Array = s.center
+			if (anchor as Vector2).distance_to(Vector2(float(c[0]), float(c[1]))) < ALERT_RAID_RANGE:
+				why = "raid"
+		if why == "":
+			continue
+		var fresh := not civ.alert_ms.has(String(sid))
+		civ.raise_alert(String(sid), ALERT_MS)
+		if fresh and is_active(String(sid)):
+			alert_toasts += 1
+			host.hud.show_toast("%s is on alert (%s)" % [String(s.name), "you are Hostile here" if why == "hostile" else "raid nearby"], 2.5)
 
 
 func _blocked(a: Vector3, b: Vector3, sid: String) -> bool:
@@ -502,7 +574,10 @@ func debug() -> Dictionary:
 		var b: Node3D = npc_nodes[nid]
 		pos[nid] = [snappedf(b.global_position.x, 0.01), snappedf(b.global_position.z, 0.01)]
 	var act := {}
+	var amb := {}
 	for sid in nodes:
 		act[sid] = is_active(String(sid))
-	return {"active": act, "npc_states": states, "npc_pos": pos, "talking_to": talking_to, "inside": _last_inside,
+		if ambient.has(sid):
+			amb[sid] = (ambient[sid] as AudioStreamPlayer3D).playing
+	return {"active": act, "ambient": amb, "alerts": (host.state.civ.alert_ms as Dictionary).keys(), "alert_toasts": alert_toasts, "npc_states": states, "npc_pos": pos, "talking_to": talking_to, "inside": _last_inside,
 		"discovered": (host.state.civ.settlements as Dictionary).keys()}

@@ -19,6 +19,7 @@ func run(runner) -> void:
 	scene.enemy.ai_enabled = false
 	await _built()
 	await _discover_and_stream()
+	await _ambient_and_alerts()
 	await _routines()
 	await _dialogue_and_quest()
 	await _trade()
@@ -82,6 +83,29 @@ func _discover_and_stream() -> void:
 	await _tp(Vector3(41.0, 0.0, 21.2), 4)
 	var r := await _walk([Vector3(41.0, 0.0, 17.0)], 200)
 	t.check(not r and player.global_position.z > 19.2, "the Root Longhouse wall blocks the explorer (z %.2f)" % player.global_position.z)
+
+
+func _ambient_and_alerts() -> void:
+	var dbg: Dictionary = S().debug()
+	t.check(bool(dbg.ambient.get("verdari_grove", false)) and not bool(dbg.ambient.get("ashen_outpost", true)),
+		"ambient loop plays in the active grove only (%s)" % str(dbg.ambient))
+	var amb: AudioStreamPlayer3D = S().ambient["verdari_grove"]
+	t.check(amb.stream is AudioStreamWAV and (amb.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD, "settlement ambient is a forward loop")
+	# Hostile standing inside the grove raises its alert; NPCs go ALERT/DEFEND.
+	var rep0 := state.civ.reputation("verdari")
+	state.civ.add_rep("verdari", -100 - rep0)
+	await t.physics_frames(6)
+	t.check(state.civ.alert_ms.has("verdari_grove") and scene.hud.toast_text().contains("alert"), "a Hostile explorer inside puts the grove on alert (%s)" % scene.hud.toast_text())
+	await t.physics_frames(30)
+	var alerted := 0
+	for nid in S().npc_runtime:
+		if String(CivDB.load_default().npc(nid).settlement) == "verdari_grove" and String(S().npc_runtime[nid].state) in ["ALERT", "DEFEND"]:
+			alerted += 1
+	t.check(alerted > 0, "grove NPCs react to the alert (%d)" % alerted)
+	state.civ.add_rep("verdari", rep0 - state.civ.reputation("verdari"))
+	state.civ.alert_ms.clear()
+	await t.physics_frames(4)
+	t.check(not state.civ.alert_ms.has("verdari_grove"), "standing restored: no new alert")
 
 
 ## Puts the clock at a day fraction inside a calm stretch (no rain).
@@ -224,6 +248,7 @@ func _journal_ui() -> void:
 	await _press(&"toggle_factions")
 	await t.physics_frames(2)
 	t.check(U.is_open() and U.tab == "factions", "[F4] switches to the Faction Directory")
+	t.check(int(U.debug().emblems) == 4, "Faction Directory shows the 4 faction emblems")
 	await _press(&"toggle_inventory")
 	await t.physics_frames(2)
 	t.check(scene.phase4j_ui.is_open() and not U.is_open(), "[I] opens the inventory and closes the directory (one modal)")
@@ -236,7 +261,7 @@ func _journal_ui() -> void:
 	for res in [Vector2i(800, 600), Vector2i(960, 540), Vector2i(1920, 1080), Vector2i(1280, 720)]:
 		scene.get_viewport().size = res
 		await t.process_frame
-		for tb in ["journal", "factions", "atlas"]:
+		for tb in ["journal", "factions", "atlas", "defense"]:
 			U.open_tab(tb)
 			U._layout()
 			await t.process_frame

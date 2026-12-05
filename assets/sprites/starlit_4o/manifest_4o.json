@@ -1,0 +1,581 @@
+{
+ "version": 1,
+ "style": "semi-pixel HD-2D, 2x nearest upscale, painted night palette",
+ "files": [
+  {
+   "file": "ancient_defender.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy"
+  },
+  {
+   "file": "ancient_defender_glow.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy glow"
+  },
+  {
+   "file": "ashen_heavy.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy"
+  },
+  {
+   "file": "ashen_heavy_glow.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy glow"
+  },
+  {
+   "file": "ashen_marksman.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy"
+  },
+  {
+   "file": "ashen_marksman_glow.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy glow"
+  },
+  {
+   "file": "ashen_scout.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy"
+  },
+  {
+   "file": "ashen_scout_glow.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy glow"
+  },
+  {
+   "file": "crystal_warden.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy"
+  },
+  {
+   "file": "crystal_warden_glow.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy glow"
+  },
+  {
+   "file": "emblem_ashen.png",
+   "size": [
+    48,
+    48
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.emblem"
+  },
+  {
+   "file": "emblem_kharuun.png",
+   "size": [
+    48,
+    48
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.emblem"
+  },
+  {
+   "file": "emblem_nymari.png",
+   "size": [
+    48,
+    48
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.emblem"
+  },
+  {
+   "file": "emblem_verdari.png",
+   "size": [
+    48,
+    48
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.emblem"
+  },
+  {
+   "file": "npc_ashen_engineer.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_ashen_engineer_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_ashen_guard.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_ashen_guard_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_ashen_merchant.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_ashen_merchant_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_ashen_smuggler.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_ashen_smuggler_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_kharuun_elder.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_kharuun_elder_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_kharuun_engineer.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_kharuun_engineer_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_kharuun_miner.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_kharuun_miner_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_kharuun_smith.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_nymari_fisher.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_nymari_fisher_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_nymari_merchant.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_nymari_merchant_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_nymari_scholar.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_nymari_scholar_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_nymari_scout.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_nymari_scout_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_verdari_elder.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_verdari_elder_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_verdari_grower.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_verdari_grower_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_verdari_healer.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_verdari_healer_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "npc_verdari_merchant.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc"
+  },
+  {
+   "file": "npc_verdari_merchant_glow.png",
+   "size": [
+    80,
+    120
+   ],
+   "pivot": "bottom_center",
+   "source": "paint_civ_4o.npc glow"
+  },
+  {
+   "file": "portrait_brak_ironvein.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_doga_flint.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_gorr_scorch.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_ilo_reedscout.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_lys_hollow.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_mira_sel.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_nym_coral.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_orun_moss.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_pell_shoal.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_rukka_deep.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_sable_quint.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_sora_tidewell.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_tess_wrench.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_thal_verdane.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_vell_gearhand.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "portrait_vex_karrow.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.portrait"
+  },
+  {
+   "file": "security_drone.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy"
+  },
+  {
+   "file": "security_drone_glow.png",
+   "size": [
+    96,
+    96
+   ],
+   "pivot": "center",
+   "source": "paint_civ_4o.enemy glow"
+  }
+ ],
+ "audio": [
+  {
+   "file": "res://assets/audio/ambient_settlement_4o.wav",
+   "loop": true,
+   "seconds": 12.0,
+   "source": "paint_civ_4o.ambient_wav"
+  }
+ ]
+}

@@ -32,6 +32,7 @@ var _right: VBoxContainer
 var _msg: Label
 var tracker: PanelContainer
 var _tracker_label: RichTextLabel
+var emblems_shown := 0
 
 
 func setup(p_host) -> void:
@@ -385,6 +386,7 @@ func _quest_detail(qid: String) -> void:
 
 func _factions() -> void:
 	_title.text = "Faction Directory"
+	emblems_shown = 0
 	var civ: CivilizationState = host.state.civ
 	for fid in cdb.factions():
 		var f := cdb.faction(fid)
@@ -394,7 +396,20 @@ func _factions() -> void:
 		(_left if fid in ["verdari", "kharuun"] else _right).add_child(box)
 		var v := VBoxContainer.new()
 		box.add_child(v)
-		_label(v, "%s — %s" % [String(f.name), String(f.title)], col, 16)
+		var head := HBoxContainer.new()
+		head.name = "Head_%s" % fid
+		v.add_child(head)
+		var em_path := SettlementController.ART_DIR + "emblem_%s.png" % fid
+		if ResourceLoader.exists(em_path):
+			var em := TextureRect.new()
+			em.name = "Emblem"
+			em.texture = load(em_path)
+			em.custom_minimum_size = Vector2(28, 28)
+			em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			em.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			head.add_child(em)
+			emblems_shown += 1
+		_label(head, "%s — %s" % [String(f.name), String(f.title)], col, 16)
 		var r := civ.reputation(fid)
 		var bar := ProgressBar.new()
 		bar.min_value = -100
@@ -454,4 +469,4 @@ func button_points() -> Dictionary:
 func debug() -> Dictionary:
 	return {"open": is_open(), "tab": tab, "selected": selected_qid, "category": category, "msg": msg,
 		"tracker": tracker_text() if tracker else "", "tracker_visible": tracker.visible if tracker else false,
-		"frame": [_frame.position.x, _frame.position.y, _frame.size.x, _frame.size.y], "buttons": button_points()}
+		"frame": [_frame.position.x, _frame.position.y, _frame.size.x, _frame.size.y], "buttons": button_points(), "emblems": emblems_shown}
