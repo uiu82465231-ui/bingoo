@@ -14,7 +14,7 @@ Base SHA `8ed44e2` · current head: see `git log -1` on the branch (last entry b
 | O5–O7 | `e329a76` | 4 dungeons (5 puzzle types), 6 enemy kinds (telegraphed attacks), 10 defense buildings in Build Mode, raids, turrets, patrols; dungeons_4o / defense_4o (101 unit + 56 integration checks) |
 | O8 art / UI / audio | `dbe7845` | Semi-Pixel civ art (buildings, NPCs, emblems), settlement ambient loop + raid/hostile alerts, save-compat suite, 8 system docs |
 | O9 QA | `f08da23`, `a0756ba`, `7bc145a` | QA-A..QA-I (130 checks), barricade gate open/close, dungeon minimap, fixes below; Web QA-J + fixtures; benchmark; 24 screenshots; TESTING-4O |
-| O10 docs / deploy | see Deployment below | HANDOFF, AGENTS.md, merge to `playtest`, live check |
+| O10 docs / deploy | `935679f`, `64e424a`, `1aba864` (deployed), this docs commit | HANDOFF, AGENTS.md, QA-J fixes, merge to `playtest` (fast-forward), deploy verified |
 
 ## O0 — Stabilization
 
@@ -172,8 +172,8 @@ Headless (this branch, Linux, Godot 4.7.2):
 | 4I, floor/minimap, wildlife/cave, camera/RMB/boss, explorer field, 4J, 4K QA | all exit 0 (CI runs each) |
 | Memory loop (10 × Surface → Frontier → Wetlands → Underground) | nodes +0, orphans +0, objects +0, static +0.0 MB |
 
-Web QA-J (`tests/web/web_playthrough_4o.mjs`, local Web export, Chromium + SwiftShader): see Deployment for the
-CI run on the merged SHA.
+Web QA-J (`tests/web/web_playthrough_4o.mjs`, real keys and mouse, Chromium + SwiftShader): local export
+Part A **17 / 17**, Part B **8 / 8**, zero console errors; CI job `web-qa (civilization-4o)` green on `1aba864`.
 
 Performance (`tools/qa/benchmark_4o.gd -- 22 2`, **headless, CPU frame cost only — NOT a GPU benchmark**;
 draw calls read 0 headless). Run without `--headless` on the owner's machine for GPU numbers:
@@ -190,7 +190,24 @@ streaming). The game has 4 NPCs per settlement (16 total), below the brief's 15�
 measures all 16 and the per-NPC cost scales linearly.
 
 Screenshots: `docs/screenshots/4o/` (24 in-game shots + `captions.json`, each with seed 40291, area, position and
-SHA); the live Web F3 shot is added after deployment.
+SHA); `4o_24_live_f3_sha.jpg` is the deployed build with F3 (SHA 1aba864).
+
+## Deployment
+
+- `playtest` fast-forwarded `8ed44e2` → `1aba864` (no force; `main` untouched).
+- CI run 47536845199 on `1aba864`: build-and-headless (main suite, every QA suite incl. 4O / 4N / 4M, memory loop,
+  one Web export) ✅; web-qa boot-save-frontier ❌ on the first attempt (`save_qa_1b.mjs` line 62, a two-tab toast
+  wait timed out after 240 s on the runner; the same suite passes 4/4 locally on this code and passed on
+  `8ed44e2`) → re-run of that job on the same SHA and artifact ✅; cave-camera-resources ✅;
+  underground-companions ✅; industry-living-planet ✅; **civilization-4o ✅**; deploy ✅.
+- gh-pages commit `2465246` "Deploy STARLiT playtest (1aba864…)"; its `build-info.json` = `1aba8647d1223ea41bd2585b7bad7648aff05928`.
+- Live check (`tools/qa/capture_4o_live.mjs`): build-info and `window.__starlit.build_sha` = `1aba864…`, F3 overlay
+  "sha 1aba864", real WASD moves, 4O state present, zero console errors. github.io is blocked by this container's
+  proxy, so the check ran on the gh-pages tree served locally (byte-identical to the deployed site); run the same
+  script against https://uiu82465231-ui.github.io/bingoo/index.html from any browser-capable machine to repeat it.
+- QA-J fixes found on the way (test/fixture only, no rule weakened): fight from the Thorn Court doorway and step out
+  of telegraphs (a standing explorer loses, see Balance check); RMB leads moving raiders; the loop fixture carries the
+  Cargo Expansion (with 3 slots the game correctly refuses the chest: "Bag full: make room for the reward").
 
 ## Known issues / limits
 
