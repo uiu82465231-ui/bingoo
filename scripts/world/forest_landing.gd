@@ -28,6 +28,9 @@ var load_status := SaveService.Status.NO_SAVE
 var interact_target: Interactable
 var mining: MiningAction
 var mining_node: OreNode
+var _pod_action: MiningAction          # Phase 4N timed pod harvest
+var planet_ctl: PlanetController       # Phase 4N living planet (weather, light, hints)
+var _pod_target: Interactable
 var last_safe_position := Vector3.ZERO
 var dying := false
 
@@ -209,6 +212,9 @@ func _ready() -> void:
 	phase4j_ui.name = "Phase4JUI"
 	add_child(phase4j_ui)
 	phase4j_ui.setup(self)
+	planet_ctl = PlanetController.new()
+	add_child(planet_ctl)
+	planet_ctl.setup(self)
 	player.frontier_water_check = func(wp: Vector3) -> bool:
 		if state.planet_id != Phase2BState.HOME:
 			return false
@@ -529,6 +535,7 @@ func _physics_process(delta: float) -> void:
 		_tick_thorns(delta)
 		_tick_gate(delta)
 	_tick_mining(delta)
+	_tick_pod_harvest(delta)
 	_tick_recover(delta)
 	phase2a.tick(delta, ev)
 	phase2b.tick(delta)
@@ -553,6 +560,8 @@ func _physics_process(delta: float) -> void:
 		outpost_ctl.tick(delta)
 	if industry_ctl:
 		industry_ctl.tick(delta)
+	if planet_ctl:
+		planet_ctl.tick(delta)
 	_track_safe_position()
 	if pet.status != state.pet_status:
 		pet.set_status(state.pet_status)
@@ -743,6 +752,80 @@ func _tick_mining(delta: float) -> void:
 		_end_mining()
 
 
+# --- Phase 4N: timed pollen pod harvest ---------------------------------------
+# A short hold (planet.pod_harvest_ms). The pollen and the pod change together at
+# the end only; moving, getting hurt or stepping out of range before then cancels
+# and leaves both the pod (still ready) and the bag untouched.
+
+func _start_pod_harvest(it: Interactable) -> void:
+	if _pod_action != null or mining != null:
+		return
+	var st := state.eco.pod_status(it.target_id)
+	if st != EcosystemState.STATUS_READY or state.bag.space_for(state.eco.pollen_item()) < 1:
+		# Same messages as the rule (nothing changes on failure).
+		var probe := ""
+		if st == EcosystemState.STATUS_RECOVERING:
+			probe = "Pod recovering (%ds left)" % int(ceil(float(state.eco.pod_recover_ms(it.target_id)) / 1000.0))
+		elif st != EcosystemState.STATUS_READY:
+			probe = "Pod closed: wait for the spore wind to carry moths to it"
+		else:
+			probe = "Bag full: make room for %s" % String(_db.item(state.eco.pollen_item()).get("name", "Wetland pollen"))
+		hud.show_toast(probe, 2.2)
+		return
+	var ms := float(_db.tune("planet.pod_harvest_ms", 900))
+	_pod_action = MiningAction.new(it.target_id, ms, ms + 60.0)
+	_pod_target = it
+	player.movement_locked = true
+	player.velocity = Vector3.ZERO
+	player.visual.set_override(&"mine")
+	SfxSynthScript.play_tone(self, &"deposit")
+
+
+func pod_harvest_active() -> bool:
+	return _pod_action != null
+
+
+func _tick_pod_harvest(delta: float) -> void:
+	if _pod_action == null:
+		return
+	var hurt := player.hp < _last_hp
+	var out_of_range := _pod_target == null or not is_instance_valid(_pod_target) \
+		or _pod_target.global_position.distance_to(player.global_position) > _pod_target.range_m + 0.5
+	var moving := (_move_input().length() > 0.3) or (player.click_orders != null and player.click_orders.has_move_order)
+	if (hurt or out_of_range or moving) and _pod_action.cancel():
+		hud.show_toast("Harvest cancelled · the pod is still ready", 1.4)
+		_end_pod_harvest()
+		return
+	var r := _pod_action.tick(delta)
+	if r == MiningAction.Result.HIT:
+		var it := _pod_target
+		var herr := state.eco.harvest(it.target_id, state.bag, state.route)
+		if herr != "":
+			hud.show_toast(herr, 2.2)
+		else:
+			SfxSynthScript.play_tone(self, &"ore_hit")
+			ActionJuice.spawn_burst(self, it.global_position + Vector3(0.0, 0.55, 0.0), Color(0.55, 1.0, 0.86, 0.90), 12, 2.0, 0.12, 0.40)
+			if rover_ctl and rover_ctl.resident.has("BiolumWetlands"):
+				var wet = rover_ctl.resident["BiolumWetlands"]
+				if wet.has_method("sync_pods_from_state"):
+					wet.sync_pods_from_state()
+			if state.res4j != null:
+				state.res4j.discover_resource(state.eco.pollen_item())
+			var tip := " · Plant it in a Grow Bed at base [E]" if state.planet.hint_once("pod") else ""
+			hud.show_toast("+1 Wetland pollen (bag %d)%s" % [state.bag.count(state.eco.pollen_item()), tip], 3.0)
+			_autosave("pollen")
+	if _pod_action != null and _pod_action.finished:
+		_end_pod_harvest()
+
+
+func _end_pod_harvest() -> void:
+	_pod_action = null
+	_pod_target = null
+	if mining == null and not dying:
+		player.movement_locked = false
+		player.visual.set_override(&"")
+
+
 func _end_mining() -> void:
 	mining = null
 	mining_node = null
@@ -797,6 +880,9 @@ func _on_player_downed() -> void:
 	if mining:
 		mining.cancel()
 		_end_mining()
+	if _pod_action:
+		_pod_action.cancel()
+		_end_pod_harvest()
 	if harvest_ctl:
 		harvest_ctl.cancel_harvest(false)
 	if ug_ctl:
@@ -1152,6 +1238,8 @@ func _prompt_text() -> String:
 			return "[E] Deposit ore in cargo"
 		"wetland_pollen":
 			return "[E] Harvest wetland pollen"
+		"crystal_mist":
+			return planet_ctl.mist_prompt() if planet_ctl else ""
 		"pet_pad":
 			return "[E] Set Lumen to %s (now: %s)%s" % [_next_role().to_upper(), state.pet_role().to_upper(), phase2b.pet_pad_hint()]
 		"gate_lever":
@@ -1245,18 +1333,10 @@ func interact() -> void:
 		"ore":
 			start_mining(it as OreNode)
 		"wetland_pollen":
-			var herr := state.eco.harvest(it.target_id, state.bag, state.route)
-			if herr != "":
-				hud.show_toast(herr, 2.2)
-			else:
-				SfxSynthScript.play_tone(self, &"ore_hit")
-				ActionJuice.spawn_burst(self, it.global_position + Vector3(0.0, 0.55, 0.0), Color(1.0, 0.86, 0.36, 0.90), 10, 2.0, 0.12, 0.36)
-				if rover_ctl and rover_ctl.resident.has("BiolumWetlands"):
-					var wet = rover_ctl.resident["BiolumWetlands"]
-					if wet.has_method("sync_pods_from_state"):
-						wet.sync_pods_from_state()
-				hud.show_toast("+1 Wetland pollen · Craft ration at Ship Cargo Locker [C]", 2.8)
-				_autosave("pollen")
+			_start_pod_harvest(it)
+		"crystal_mist":
+			if planet_ctl:
+				planet_ctl.interact_mist()
 		"uw_resource":
 			var uerr := state.uw.harvest(it.target_id, state.bag)
 			if uerr != "":
@@ -1505,6 +1585,8 @@ func debug_state() -> Dictionary:
 		"beacon": state.beacon != null,
 		"pod": state.pod_position != null,
 		"eco": state.eco.to_dict(),
+		"planet": planet_ctl.debug() if planet_ctl else {},
+		"pod_harvest": _pod_action != null,
 		"uw": state.uw.to_dict(),
 		"guardians": state.guardians.to_dict(),
 		"outpost": state.outpost.to_dict(),

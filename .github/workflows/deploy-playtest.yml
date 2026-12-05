@@ -19,9 +19,11 @@ env:
   GODOT_TAG: "4.7.2-stable"
 
 jobs:
-  qa-and-deploy:
+  # 1. Build once per SHA: headless suites, then one Web export uploaded as the
+  #    artifact every Web QA job and the deploy use (no second export).
+  build-and-headless:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
     steps:
       - name: Checkout exact commit
         uses: actions/checkout@v4
@@ -100,6 +102,12 @@ jobs:
       - name: Run Phase 4M Industrial Automation QA
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4m_qa.gd
 
+      - name: Run Phase 4E Living Ecosystem QA
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4e_qa.gd
+
+      - name: Run Phase 4N Living Planet QA
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4n_qa.gd
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web
@@ -109,7 +117,47 @@ jobs:
           touch build/web/.nojekyll
           ls -lh build/web
 
-      - name: Setup Node & Playwright Chromium for Web QA
+      - name: Upload the Web build for this SHA
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-build-${{ github.sha }}
+          path: build/web
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  # 2. Web QA in independent jobs on the SAME artifact (each its own runner,
+  #    browser profile and ports). The deploy waits for every group.
+  web-qa:
+    needs: build-and-headless
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: boot-save-frontier
+            suites: "web_boot.mjs:8780 save_qa_1b.mjs:8784 web_playthrough_4i.mjs:8781 web_hotfix_floor_minimap.mjs:8782"
+          - group: cave-camera-resources
+            suites: "web_playthrough_cave_frontier.mjs:8783 web_wave3_camera_rmb_boss.mjs:8785 web_playthrough_4j.mjs:8786"
+          - group: underground-companions
+            suites: "web_playthrough_4k.mjs:8787 web_playthrough_4l.mjs:8788 web_playthrough_4l_advanced.mjs:8789"
+          - group: industry-living-planet
+            suites: "web_playthrough_4m.mjs:8790 web_playthrough_4e.mjs:8792 web_playthrough_4n.mjs:8791"
+    name: web-qa (${{ matrix.group }})
+    steps:
+      - name: Checkout exact commit (tests and fixtures)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Download the Web build for this SHA
+        uses: actions/download-artifact@v4
+        with:
+          name: web-build-${{ github.sha }}
+          path: build/web
+
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -120,161 +168,55 @@ jobs:
           npm --prefix /tmp/pw install --no-save playwright
           /tmp/pw/node_modules/.bin/playwright install chromium --with-deps
 
-      - name: Web QA — boot
+      - name: Web QA — ${{ matrix.group }}
         env:
           NODE_PATH: /tmp/pw/node_modules
         run: |
           set -o pipefail
           mkdir -p /tmp/web_qa_out
-          python3 -m http.server 8780 --bind 127.0.0.1 --directory build/web &
-          SRV_PID=$!
-          trap "kill $SRV_PID 2>/dev/null || true" EXIT
-          sleep 2
-          curl -fsS "http://127.0.0.1:8780/build-info.json" | grep -q "${GITHUB_SHA}"
-          if ! node tests/web/web_boot.mjs "http://127.0.0.1:8780/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_boot.log; then
-            echo "::error::web_boot failed: $(tail -n 10 /tmp/qa_boot.log | tr '\n' ' ')"
-            exit 1
-          fi
+          grep -q "${GITHUB_SHA}" build/web/build-info.json
+          for entry in ${{ matrix.suites }}; do
+            suite="${entry%%:*}"
+            port="${entry##*:}"
+            echo "::group::${suite} (port ${port})"
+            python3 -m http.server "${port}" --bind 127.0.0.1 --directory build/web &
+            SRV_PID=$!
+            sleep 2
+            curl -fsS "http://127.0.0.1:${port}/build-info.json" | grep -q "${GITHUB_SHA}"
+            if ! node "tests/web/${suite}" "http://127.0.0.1:${port}/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee "/tmp/qa_${suite%.mjs}.log"; then
+              echo "::error::${suite} failed: $(tail -n 12 "/tmp/qa_${suite%.mjs}.log" | tr '\n' ' ')"
+              kill $SRV_PID 2>/dev/null || true
+              exit 1
+            fi
+            kill $SRV_PID 2>/dev/null || true
+            echo "::endgroup::"
+          done
 
-      - name: Web QA — SaveV3 integrity
-        env:
-          NODE_PATH: /tmp/pw/node_modules
-        run: |
-          set -o pipefail
-          python3 -m http.server 8784 --bind 127.0.0.1 --directory build/web &
-          SRV_PID=$!
-          trap "kill $SRV_PID 2>/dev/null || true" EXIT
-          sleep 2
-          if ! node tests/web/save_qa_1b.mjs "http://127.0.0.1:8784/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_save.log; then
-            echo "::error::save_qa_1b failed: $(tail -n 12 /tmp/qa_save.log | tr '\n' ' ')"
-            exit 1
-          fi
+      - name: Keep Web QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-qa-${{ matrix.group }}-${{ github.sha }}
+          path: /tmp/web_qa_out
+          if-no-files-found: ignore
+          retention-days: 7
 
-      - name: Web QA — Phase 4I Seeded Frontier
-        env:
-          NODE_PATH: /tmp/pw/node_modules
-        run: |
-          set -o pipefail
-          python3 -m http.server 8781 --bind 127.0.0.1 --directory build/web &
-          SRV_PID=$!
-          trap "kill $SRV_PID 2>/dev/null || true" EXIT
-          sleep 2
-          if ! node tests/web/web_playthrough_4i.mjs "http://127.0.0.1:8781/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_4i.log; then
-            echo "::error::web_playthrough_4i failed: $(tail -n 12 /tmp/qa_4i.log | tr '\n' ' ')"
-            exit 1
-          fi
+  # 3. Deploy the exact artifact that passed every check.
+  deploy:
+    needs: [build-and-headless, web-qa]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download the verified Web build for this SHA
+        uses: actions/download-artifact@v4
+        with:
+          name: web-build-${{ github.sha }}
+          path: build/web
 
-      - name: Web QA — Hotfix Floor Seam & Scrolling Minimap
-        env:
-          NODE_PATH: /tmp/pw/node_modules
+      - name: Check the artifact is this commit
         run: |
-          set -o pipefail
-          python3 -m http.server 8782 --bind 127.0.0.1 --directory build/web &
-          SRV_PID=$!
-          trap "kill $SRV_PID 2>/dev/null || true" EXIT
-          sleep 2
-          if ! node tests/web/web_hotfix_floor_minimap.mjs "http://127.0.0.1:8782/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_hotfix.log; then
-            echo "::error::web_hotfix_floor_minimap failed: $(tail -n 12 /tmp/qa_hotfix.log | tr '\n' ' ')"
-            exit 1
-          fi
-
-      - name: Web QA — Wave 2 Curved Pond, Wildlife & Luminous Cavern
-        env:
-          NODE_PATH: /tmp/pw/node_modules
-        run: |
-          set -o pipefail
-          python3 -m http.server 8783 --bind 127.0.0.1 --directory build/web &
-          SRV_PID=$!
-          trap "kill $SRV_PID 2>/dev/null || true" EXIT
-          sleep 2
-          if ! node tests/web/web_playthrough_cave_frontier.mjs "http://127.0.0.1:8783/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_cave.log; then
-            echo "::error::web_playthrough_cave_frontier failed: $(tail -n 12 /tmp/qa_cave.log | tr '\n' ' ')"
-            exit 1
-          fi
-
-      - name: Web QA — Wave 3 Camera 3/4, RMB Walk/Swim & Boss Lock-On
-        env:
-          NODE_PATH: /tmp/pw/node_modules
-        run: |
-          set -o pipefail
-          python3 -m http.server 8785 --bind 127.0.0.1 --directory build/web &
-          SRV_PID=$!
-          trap "kill $SRV_PID 2>/dev/null || true" EXIT
-          sleep 2
-          if ! node tests/web/web_wave3_camera_rmb_boss.mjs "http://127.0.0.1:8785/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_wave3.log; then
-            echo "::error::web_wave3_camera_rmb_boss failed: $(tail -n 12 /tmp/qa_wave3.log | tr '\n' ' ')"
-            exit 1
-          fi
-
-      - name: Web QA — Phase 4J Resources, Harvesting, UI & Codex
-        env:
-          NODE_PATH: /tmp/pw/node_modules
-        run: |
-          set -o pipefail
-          python3 -m http.server 8786 --bind 127.0.0.1 --directory build/web &
-          SRV_PID=$!
-          trap "kill $SRV_PID 2>/dev/null || true" EXIT
-          sleep 2
-          if ! node tests/web/web_playthrough_4j.mjs "http://127.0.0.1:8786/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_4j.log; then
-            echo "::error::web_playthrough_4j failed: $(tail -n 12 /tmp/qa_4j.log | tr '\n' ' ')"
-            exit 1
-          fi
-
-      - name: Web QA — Phase 4K Underground World, Map & Vertical Exploration
-        env:
-          NODE_PATH: /tmp/pw/node_modules
-        run: |
-          set -o pipefail
-          python3 -m http.server 8787 --bind 127.0.0.1 --directory build/web &
-          SRV_PID=$!
-          trap "kill $SRV_PID 2>/dev/null || true" EXIT
-          sleep 2
-          if ! node tests/web/web_playthrough_4k.mjs "http://127.0.0.1:8787/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_4k.log; then
-            echo "::error::web_playthrough_4k failed: $(tail -n 12 /tmp/qa_4k.log | tr '\n' ' ')"
-            exit 1
-          fi
-
-      - name: Web QA — 4L creatures & companions
-        env:
-          NODE_PATH: /tmp/pw/node_modules
-        run: |
-          set -o pipefail
-          python3 -m http.server 8788 --bind 127.0.0.1 --directory build/web &
-          SRV_PID=$!
-          trap "kill $SRV_PID 2>/dev/null || true" EXIT
-          sleep 2
-          if ! node tests/web/web_playthrough_4l.mjs "http://127.0.0.1:8788/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_4l.log; then
-            echo "::error::web_playthrough_4l failed: $(tail -n 12 /tmp/qa_4l.log | tr '\n' ' ')"
-            exit 1
-          fi
-
-      - name: Web QA — 4L-II advanced companions
-        env:
-          NODE_PATH: /tmp/pw/node_modules
-        run: |
-          set -o pipefail
-          python3 -m http.server 8789 --bind 127.0.0.1 --directory build/web &
-          SRV_PID=$!
-          trap "kill $SRV_PID 2>/dev/null || true" EXIT
-          sleep 2
-          if ! node tests/web/web_playthrough_4l_advanced.mjs "http://127.0.0.1:8789/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_4l2.log; then
-            echo "::error::web_playthrough_4l_advanced failed: $(tail -n 12 /tmp/qa_4l2.log | tr '\n' ' ')"
-            exit 1
-          fi
-
-      - name: Web QA — 4M industrial automation
-        env:
-          NODE_PATH: /tmp/pw/node_modules
-        run: |
-          set -o pipefail
-          python3 -m http.server 8790 --bind 127.0.0.1 --directory build/web &
-          SRV_PID=$!
-          trap "kill $SRV_PID 2>/dev/null || true" EXIT
-          sleep 2
-          if ! node tests/web/web_playthrough_4m.mjs "http://127.0.0.1:8790/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee /tmp/qa_4m.log; then
-            echo "::error::web_playthrough_4m failed: $(tail -n 12 /tmp/qa_4m.log | tr '\n' ' ')"
-            exit 1
-          fi
+          grep -q "${GITHUB_SHA}" build/web/build-info.json
+          ls -la build/web
 
       - name: Deploy verified Web build to GitHub Pages (gh-pages)
         uses: peaceiris/actions-gh-pages@v4

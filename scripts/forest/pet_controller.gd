@@ -185,9 +185,16 @@ func _apply_texture(tex: Texture2D, off := Vector2.ZERO) -> void:
 	sprite.offset = off
 
 
+## Phase 4N: while following, Lumen drifts toward a nearby ready pollen pod (INF = none).
+var hint_target := Vector3.INF
+
+
 func _goal() -> Vector3:
 	match status:
 		"following":
+			if hint_target != Vector3.INF and player:
+				# Halfway between the explorer and the pod, so it points without leaving.
+				return player.global_position.lerp(hint_target, 0.6) + Vector3.UP * (hover_height + 0.2)
 			if player:
 				var aim := Vector3.FORWARD
 				if player.get("aim_dir") != null:

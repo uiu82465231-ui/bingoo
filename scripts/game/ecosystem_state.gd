@@ -23,6 +23,11 @@ var pods: Dictionary = {}
 var weather_ms: int = 0
 var hint_seen := false
 var _frac_ms := 0.0
+## Phase 4N: when the planet clock is attached it writes weather_ms as a view of its
+## weather (calm window / breeze window) and tells the moths when pollen is airborne.
+## Neither flag is saved: the planet sets them every tick and on restore.
+var external_weather := false
+var pollen_air := true
 
 
 func _init(p_db: ContentDB) -> void:
@@ -79,7 +84,8 @@ func tick(delta: float, on_forest: bool) -> void:
 	if step_ms <= 0:
 		return
 	_frac_ms -= float(step_ms)
-	weather_ms = (weather_ms + step_ms) % weather_cycle_ms()
+	if not external_weather:
+		weather_ms = (weather_ms + step_ms) % weather_cycle_ms()
 	for id: String in pods:
 		var p: Dictionary = pods[id]
 		if p.status == STATUS_RECOVERING:

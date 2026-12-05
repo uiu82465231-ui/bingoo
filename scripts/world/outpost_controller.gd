@@ -841,7 +841,8 @@ func prompt_for(it: Interactable) -> String:
 			if st == 0:
 				return "Grow Bed (Empty) · [E] Plant Wetland pollen  [U] Dismantle"
 			if st == 1:
-				return "Grow Bed (Dry) · [E] Water crop (Clean water or nearby Condenser)  [U] Dismantle"
+				var rain_note := " · rain waters it" if String(s.get("layer_id", "surface")) == "surface" else ""
+				return "Grow Bed (Dry) · [E] Water crop (Clean water or nearby Condenser%s)  [U] Dismantle" % rain_note
 			if st < 4:
 				return "Grow Bed (Growing...) · [U] Dismantle"
 			return "Grow Bed (Ready x%d) · [E] Harvest Forest fruit" % int(s.produce_pending)
@@ -972,7 +973,8 @@ func interact(it: Interactable) -> bool:
 				var r: Dictionary = op.plant_grow_bed(sid, host.state.bag, host.state.locker)
 				if r.ok:
 					SfxSynthScript.play_tone(self, &"deposit")
-					host.hud.show_toast("Planted Wetland pollen · Press [E] to water", 2.4)
+					var tip := " (or let alien rain water it)" if String(s.get("layer_id", "surface")) == "surface" else ""
+					host.hud.show_toast("Planted Wetland pollen · Press [E] to water%s" % tip, 2.6)
 					host._autosave("outpost_plant")
 				else:
 					host.hud.show_toast(String(r.reason), 2.2)

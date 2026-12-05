@@ -92,6 +92,9 @@ func _run() -> void:
 	scene.phase2a.boss_ai = false
 
 	# Enter Bioluminescent Wetlands and observe pollination
+	# Phase 4N: moths carry pollen only while the spore wind blows. Start state: the
+	# first spore wind's active phase (the clock then runs through the real tick).
+	check(scene.state.planet.qa_seek(PlanetState.KIND_SPORE, PlanetState.PHASE_ACTIVE, 0), "4N start state: spore wind blowing")
 	scene.player.global_position = Vector3(46.2, 0.0, -24.2)
 	scene.camera_rig.snap_to_target()
 	await _step(20)
@@ -114,7 +117,8 @@ func _run() -> void:
 	# Press E (and rapid repeat E -> single reward!)
 	scene.interact()
 	scene.interact()
-	await _step(6)
+	# Phase 4N: the pod harvest is a 0.9 s hold (was instant) -> wait it out.
+	await _step(70)
 	check(scene.state.bag.count("wetland_pollen") == 1, "Rapid E awards exactly 1 wetland_pollen")
 	check(scene.state.eco.pod_status("wetland_pod_nw") == EcosystemState.STATUS_RECOVERING, "Pod transitions to recovering after harvest")
 	var rec_ms_saved := scene.state.eco.pod_recover_ms("wetland_pod_nw")

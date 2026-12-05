@@ -4,6 +4,10 @@ extends Node3D
 ##   - Successful moth feeding pollinates the paired dry-bank pollen pod (dormant -> ready)
 ##   - Two weather phases (calm / spore_breeze) driven by EcosystemState game time
 ##   - All harvest state & timers live in GameState1B.eco (persisted in SaveV3)
+##   - Phase 4N: moths carry pollen only while the planet's spore wind blows
+##     (eco.pollen_air); in calm they roost by the reeds, in rain they shelter
+##     low under the lily pads. Pods read three ways: closed (dormant), open with
+##     a mint glow (ready), shrunken navy bud with a faint cyan pulse (recovering).
 
 const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 const REST := 9.0
@@ -24,6 +28,8 @@ var goals: Array[int] = []
 var pods: Dictionary = {}        # pod_id -> Interactable
 var pod_props: Dictionary = {}   # pod_id -> ForestProp
 var pod_lights: Dictionary = {}  # pod_id -> OmniLight3D
+var pod_rings: Dictionary = {}   # pod_id -> MeshInstance3D (ready ring, unshaded mint)
+var moth_mode := "feeding"       # feeding | roosting | sheltering
 var pod_local_ready := {}        # fallback when run standalone outside ForestLanding
 var elapsed := 0.0
 var weather_phase := "calm"
@@ -117,13 +123,33 @@ func _build_pollen_pods() -> void:
 		var light := OmniLight3D.new()
 		light.name = "PodGlow"
 		light.position = Vector3(0.0, 0.65, 0.0)
-		light.light_color = Color(1.0, 0.84, 0.36)
+		light.light_color = Color(0.55, 1.0, 0.86)
 		light.omni_range = 3.2
 		light.light_energy = 0.0
 		it.add_child(light)
+		var ring := MeshInstance3D.new()
+		ring.name = "ReadyRing"
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.42
+		tm.outer_radius = 0.52
+		tm.rings = 24
+		tm.ring_segments = 6
+		ring.mesh = tm
+		var rm := StandardMaterial3D.new()
+		rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rm.albedo_color = Color(0.55, 1.0, 0.86, 0.85)
+		rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rm.render_priority = -1
+		ring.material_override = rm
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.position = Vector3(0.0, 0.04, 0.0)
+		ring.scale = Vector3(1.0, 0.12, 1.0)
+		ring.visible = false
+		it.add_child(ring)
 		pods[pid] = it
 		pod_props[pid] = fp
 		pod_lights[pid] = light
+		pod_rings[pid] = ring
 
 
 func sync_pods_from_state() -> void:
@@ -131,8 +157,10 @@ func sync_pods_from_state() -> void:
 	for pid: String in pods:
 		var st := eco.pod_status(pid) if eco != null else (EcosystemState.STATUS_READY if pod_local_ready.get(pid, false) else EcosystemState.STATUS_DORMANT)
 		var ready := st == EcosystemState.STATUS_READY
+		var recovering := st == EcosystemState.STATUS_RECOVERING
 		var it: Interactable = pods[pid]
 		it.enabled = ready
+		it.set_meta("pod_status", st)
 		var fp: ForestProp = pod_props[pid]
 		var target_tex := _tex_pod_open if ready else _tex_pod_closed
 		if target_tex != null and fp.custom_texture != target_tex:
@@ -140,8 +168,28 @@ func sync_pods_from_state() -> void:
 		var target_glow := _tex_pod_open_glow if ready else null
 		if fp.glow_texture != target_glow:
 			fp.glow_texture = target_glow
+		# Recovering: a smaller navy-tinted bud. Dormant: the plain closed pod.
+		var sc := 0.78 if recovering else 1.0
+		if not is_equal_approx(fp.scale.x, sc):
+			fp.scale = Vector3(sc, sc, sc)
+		var tint := Color(0.48, 0.56, 0.86) if recovering else Color.WHITE
+		if fp.tint != tint:
+			fp.tint = tint
 		var light: OmniLight3D = pod_lights[pid]
-		light.light_energy = 1.15 if ready else 0.0
+		if ready:
+			light.light_color = Color(0.55, 1.0, 0.86)
+			light.light_energy = 1.15 + 0.25 * sin(elapsed * 3.0)
+		elif recovering:
+			light.light_color = Color(0.35, 0.78, 1.0)
+			light.light_energy = 0.22 + 0.12 * sin(elapsed * 1.6)
+		else:
+			light.light_energy = 0.0
+		var ring: MeshInstance3D = pod_rings.get(pid)
+		if ring != null:
+			ring.visible = ready
+			if ready:
+				var k := 1.0 + 0.08 * sin(elapsed * 3.0)
+				ring.scale = Vector3(k, 0.12, k)
 
 
 func _on_moth_fed(lily_idx: int) -> void:
@@ -189,12 +237,32 @@ func _physics_process(delta: float) -> void:
 		nectar[i] = maxf(0.0, nectar[i] - delta)
 	var explorer := get_tree().get_first_node_in_group("player") as Node3D
 	var speed_mul := 1.15 if weather_phase == "spore_breeze" else 1.0
+	var rest_s := REST
+	moth_mode = "feeding"
+	var sc_host := get_tree().current_scene if is_inside_tree() else null
+	var planet: PlanetState = sc_host.state.planet if (eco != null and sc_host != null and sc_host.state.get("planet") != null) else null
+	if eco != null and not eco.pollen_air:
+		moth_mode = "sheltering" if (planet != null and planet.is_raining()) else "roosting"
+	if planet != null:
+		rest_s = planet.moth_rest_s()
 	for i in moths.size():
 		var moth := moths[i]
 		if not is_instance_valid(moth) or not moth.visible:
 			continue
 		var goal := goals[i]
 		var target := lilies[goal].position + Vector3.UP * (0.55 + 0.12 * sin(elapsed * 3.0 + i))
+		if moth_mode != "feeding" and not (explorer and moth.global_position.distance_to(explorer.global_position) < 2.4):
+			# No pollen in the air: roost by the reeds (calm) or shelter under the pads (rain).
+			var home := lilies[i % lilies.size()].position
+			if moth_mode == "sheltering":
+				target = home + Vector3(0.25 * sin(elapsed * 0.7 + i), 0.22, 0.2 * cos(elapsed * 0.6 + i))
+			else:
+				var ang := elapsed * 0.45 + float(i) * 2.1
+				target = home + Vector3(cos(ang) * 0.9, 0.95 + 0.08 * sin(elapsed * 1.3 + i), sin(ang) * 0.6)
+			moth.position = moth.position.move_toward(target, delta * 0.9)
+			if i < moth_sprites.size() and is_instance_valid(moth_sprites[i]):
+				moth_sprites[i].scale.x = 0.80 + 0.20 * sin(elapsed * (6.0 if moth_mode == "roosting" else 3.0) + i)
+			continue
 		if explorer and moth.global_position.distance_to(explorer.global_position) < 2.4:
 			var away := moth.global_position - explorer.global_position
 			target = moth.position + Vector3(away.x, 0.6, away.z).normalized()
@@ -203,7 +271,7 @@ func _physics_process(delta: float) -> void:
 			target.y = minf(target.y, 1.8)
 		elif nectar[goal] > 0.0 or moth.position.distance_to(target) < 0.25:
 			if nectar[goal] == 0.0:
-				nectar[goal] = REST
+				nectar[goal] = rest_s
 				_on_moth_fed(goal)
 			for offset in range(1, lilies.size() + 1):
 				var next := (goal + offset) % lilies.size()

@@ -1,0 +1,397 @@
+{
+	"bag": [
+		{
+			"count": 1,
+			"item_id": "water_clean"
+		}
+	],
+	"beacon": null,
+	"cave": {
+		"cave_id": "",
+		"discovered": false,
+		"in_cave": false,
+		"return_pos": [
+			46.0,
+			0.0,
+			1.1
+		],
+		"vein_deltas": {}
+	},
+	"checkpoint_position": [
+		34.5,
+		0.0,
+		5.0
+	],
+	"companions_4l": {
+		"active_uid": "",
+		"breeding": {},
+		"captured_wild": {},
+		"discovery": {},
+		"eggs": [],
+		"has_breeding_habitat": false,
+		"incubator": {
+			"energy_ms": 0,
+			"modules": [],
+			"slots": [
+				null,
+				null
+			]
+		},
+		"nests": {
+			"nest_aquatic_a": {
+				"eggs": 2,
+				"regen_ms": 0
+			},
+			"nest_cavern_a": {
+				"eggs": 1,
+				"regen_ms": 0
+			},
+			"nest_crystal_a": {
+				"eggs": 1,
+				"regen_ms": 0
+			},
+			"nest_forest_a": {
+				"eggs": 1,
+				"regen_ms": 0
+			},
+			"nest_reef_a": {
+				"eggs": 1,
+				"regen_ms": 0
+			},
+			"nest_root_a": {
+				"eggs": 2,
+				"regen_ms": 0
+			},
+			"nest_thermal_a": {
+				"eggs": 1,
+				"regen_ms": 0
+			},
+			"nest_wetland_a": {
+				"eggs": 2,
+				"regen_ms": 0
+			}
+		},
+		"next_egg": 1,
+		"next_uid": 1,
+		"rng_state": 6221132,
+		"roster": [],
+		"roster_modules": 0,
+		"trust": {},
+		"wary": {},
+		"xp_claims": []
+	},
+	"companions_4l2": {
+		"habitats": {},
+		"jobs": {},
+		"research_points": 0,
+		"version": 1
+	},
+	"deaths": 0,
+	"drone": {
+		"crafted": false,
+		"found": [],
+		"hauled": false,
+		"pin": "",
+		"unlocked": false
+	},
+	"ecosystem": {
+		"hint_seen": false,
+		"pods": {
+			"wetland_pod_ne": {
+				"recover_ms": 0,
+				"status": "dormant"
+			},
+			"wetland_pod_nw": {
+				"recover_ms": 0,
+				"status": "dormant"
+			},
+			"wetland_pod_se": {
+				"recover_ms": 0,
+				"status": "dormant"
+			},
+			"wetland_pod_sw": {
+				"recover_ms": 0,
+				"status": "dormant"
+			}
+		},
+		"weather_ms": 13100
+	},
+	"forest_camp": {
+		"claimed": false,
+		"looted": false,
+		"powered": false
+	},
+	"forest_route": {
+		"gathered": [],
+		"hunger": 80.0,
+		"progress": "outbound",
+		"started": false,
+		"thirst": 70.0
+	},
+	"frontier": {
+		"discovered": [],
+		"generator_version": 1,
+		"node_deltas": {},
+		"world_seed": 0
+	},
+	"game_time_ms": 0,
+	"guardians": {
+		"armor_tier": 0,
+		"cores": [],
+		"nav_core_activated": false,
+		"records": {
+			"kryolith": {
+				"defeated": false,
+				"discovered": false,
+				"reward_claimed": false,
+				"scanned": false
+			},
+			"neravoss": {
+				"defeated": false,
+				"discovered": false,
+				"reward_claimed": false,
+				"scanned": false
+			},
+			"vespara": {
+				"defeated": false,
+				"discovered": false,
+				"reward_claimed": false,
+				"scanned": false
+			}
+		},
+		"unlocked_planets": [],
+		"weapon_tier": 1
+	},
+	"industry_4m": {
+		"drones": {
+			"list": {},
+			"next_id": 1
+		},
+		"entities": {},
+		"labor": {},
+		"research_active": "",
+		"research_done": [],
+		"research_ms": 0,
+		"stats": {
+			"charged_j": 0,
+			"crafted": 0,
+			"discharged_j": 0,
+			"gen_j": 0,
+			"moved": 0,
+			"used_j": 0
+		},
+		"step": 0,
+		"version": 1
+	},
+	"location": "planet",
+	"locker": [],
+	"lookout_survey": {
+		"complete": false,
+		"parts": [],
+		"repaired": false,
+		"reward_claimed": false,
+		"shortcut_used": false,
+		"started": false
+	},
+	"ore_nodes": {
+		"cyan_detour_a": 2,
+		"cyan_landing_a": 2,
+		"cyan_landing_b": 2,
+		"hollow_cyan_vein": 4,
+		"quarry_cyan_a": 6,
+		"spore_a": 2,
+		"spore_b": 2,
+		"spore_c": 2,
+		"violet_field_a": 2,
+		"violet_field_b": 2
+	},
+	"outpost": {
+		"cargo_level": 0,
+		"next_id": 2,
+		"structures": [
+			{
+				"grow_ms": 0,
+				"grow_stage": 0,
+				"id": "outpost_1",
+				"module_id": "grow_bed",
+				"position": [
+					38.6,
+					0.0,
+					7.4
+				],
+				"produce_pending": 0,
+				"rotation_deg": 0,
+				"watered": false
+			}
+		]
+	},
+	"pet": {
+		"creature_id": "glow_pet",
+		"instance_id": "lumen_01",
+		"pod_position": null,
+		"released_pod_position": null,
+		"status": "following"
+	},
+	"phase2a": {
+		"cleared_thorns": [],
+		"difficulty": "standard",
+		"ground_drop": null,
+		"hatched_total": 0,
+		"incubator": {
+			"boosted": false,
+			"egg_id": "",
+			"remaining_ms": 0,
+			"trait_id": ""
+		},
+		"nest": {
+			"boss_alive": true,
+			"clears": 0,
+			"eggs_dropped": 0,
+			"id": "brood_nest",
+			"misses": 0
+		},
+		"pets": [],
+		"rng_state": "20261129",
+		"traits": {}
+	},
+	"phase2b": {
+		"travels": 0,
+		"visited": [
+			"forest_planet"
+		]
+	},
+	"planet_4n": {
+		"hints": [],
+		"mist_claimed": [],
+		"rained_beds": {},
+		"seed": 4242,
+		"seg_idx": 0,
+		"seg_start_ms": 0,
+		"version": 1,
+		"world_ms": 48000
+	},
+	"planet_id": "forest_planet",
+	"player": {
+		"flashlight_charge_s": 12.0,
+		"flashlight_on": false,
+		"hp": 5,
+		"max_hp": 5,
+		"tools": [
+			"mining_tool",
+			"flashlight"
+		]
+	},
+	"resources_4j": {
+		"codex_discovered": [],
+		"loot_drops": {},
+		"node_deltas": {},
+		"owned_tools": [
+			"mining_tool",
+			"cutting_tool",
+			"basic_harvester"
+		]
+	},
+	"rover": {
+		"cargo": [],
+		"crafted": false,
+		"delivered": false,
+		"position": [
+			-3.0,
+			0.0,
+			7.2
+		],
+		"unlocked": false,
+		"yaw": 3.142
+	},
+	"save_version": 3,
+	"scene_id": "forest_landing",
+	"shortcut_open": false,
+	"station": {
+		"running": false,
+		"station_id": "battery_station",
+		"stored": 0,
+		"time_left_ms": -1
+	},
+	"trip": {
+		"active": false,
+		"role": "",
+		"routes": [],
+		"started_ms": 0
+	},
+	"trips": [],
+	"underground_4k": {
+		"aethron_core_claimed": false,
+		"aethron_defeated": false,
+		"current_layer": "surface",
+		"destroyed_walls": [],
+		"discovered_layers": [
+			"surface"
+		],
+		"explored_rooms": [],
+		"generator_version": 1,
+		"owned_gear": [],
+		"return_pos": [
+			46.0,
+			0.0,
+			1.1
+		],
+		"ruins_logs_found": [],
+		"ruins_machine_repaired": false,
+		"ruins_scanned": [],
+		"ruins_switches": [],
+		"ruins_vault_opened": false,
+		"ug_oxygen": 100,
+		"unlocked_elevators": [
+			"surface"
+		],
+		"wall_hp": {},
+		"world_seed": 40291
+	},
+	"underwater": {
+		"depth_m": 0.0,
+		"discovered_zones": [],
+		"diving": false,
+		"entrance_found": false,
+		"equipment": {
+			"advanced_oxygen_tank": false,
+			"aquatic_pet_gear": false,
+			"basic_rebreather": false,
+			"pressure_suit": false,
+			"underwater_mining_tool": false
+		},
+		"first_dive_done": false,
+		"nodes": {
+			"uw_alloy_a": {
+				"charges": 2,
+				"recover_ms": 0
+			},
+			"uw_aqua_a": {
+				"charges": 2,
+				"recover_ms": 0
+			},
+			"uw_aqua_b": {
+				"charges": 2,
+				"recover_ms": 0
+			},
+			"uw_fiber_a": {
+				"charges": 3,
+				"recover_ms": 0
+			},
+			"uw_pearl_a": {
+				"charges": 2,
+				"recover_ms": 0
+			},
+			"uw_pearl_b": {
+				"charges": 2,
+				"recover_ms": 0
+			},
+			"uw_shell_a": {
+				"charges": 2,
+				"recover_ms": 0
+			}
+		},
+		"oxygen": 100.0,
+		"returned_with_loot": false,
+		"signal_found": false
+	}
+}

@@ -27,6 +27,8 @@ var _station: Label
 var _bag_row: HBoxContainer
 var _locker_label: Label
 var _recovery: Label
+var _weather: Label          # Phase 4N: time of day / season / weather + forecast
+var pet_hint := ""           # Phase 4N: Lumen's pod hint replaces the FOLLOW line while set
 var debug_label: Label
 var minimap
 var _dive_panel: PanelContainer
@@ -83,6 +85,9 @@ func _ready() -> void:
 	_thirst.custom_minimum_size = Vector2(72, 8)
 	_pet = _label(v, "Lumen", 14, MINT)
 	_station = _label(v, "Station", 13)
+	_weather = _label(v, "", 13, Color(0.62, 0.92, 1.0))
+	_weather.name = "WeatherLine"
+	_weather.visible = false
 	_recovery = _label(v, "", 13, Color(1.0, 0.85, 0.5))
 
 	_dive_panel = _panel(left_stack, "DivePanel")
@@ -309,6 +314,20 @@ func _bar(parent: Control, color: Color) -> ProgressBar:
 	return b
 
 
+## Phase 4N weather line in the status panel (empty text hides it).
+func set_weather(text: String, color := Color(0.62, 0.92, 1.0)) -> void:
+	if _weather == null:
+		return
+	_weather.visible = text != ""
+	if _weather.text != text:
+		_weather.text = text
+	_weather.add_theme_color_override("font_color", color)
+
+
+func weather_text() -> String:
+	return _weather.text if _weather != null and _weather.visible else ""
+
+
 func show_toast(text: String, seconds := 3.0) -> void:
 	_toast.text = text
 	_toast.visible = true
@@ -402,7 +421,7 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 			_ug_gear.text = "Gear: %s · [M] Map" % (", ".join(gparts) if not gparts.is_empty() else "Basic")
 	match state.pet_status:
 		"following":
-			_pet.text = "Lumen: FOLLOW (lights the shortcut)"
+			_pet.text = pet_hint if pet_hint != "" else "Lumen: FOLLOW (lights the shortcut)"
 		"working":
 			_pet.text = "Lumen: WORK (making battery cells)"
 		"in_pod":

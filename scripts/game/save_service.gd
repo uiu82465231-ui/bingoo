@@ -71,6 +71,7 @@ func snapshot(state: GameState1B) -> Dictionary:
 	body["rover"] = state.rover.to_dict()
 	body["drone"] = state.drone.to_dict()
 	body["ecosystem"] = state.eco.to_dict()
+	body["planet_4n"] = state.planet.to_dict()
 	body["underwater"] = state.uw.to_dict()
 	body["guardians"] = state.guardians.to_dict()
 	body["outpost"] = state.outpost.to_dict()

@@ -332,5 +332,88 @@
       "lantern_stalker": { "planned_item_id": "cavern_prism", "count": 1, "enabled": false },
       "abyss_manta": { "planned_item_id": "bio_filament", "count": 1, "enabled": false }
     }
+  },
+  "planet": {
+    "_note": "Phase 4N Living Planet: one home-planet clock (whole ms) + seed; light phases, seasons, weather segments, rare crystal mist, factory noise. Durations in ms.",
+    "default_seed": 4242,
+    "day_ms": 480000,
+    "dawn_until": 0.25,
+    "dusk_until": 0.6,
+    "season_days": 3,
+    "first_kind": "spore_wind",
+    "first_calm_ms": 40000,
+    "first_active_ms": 60000,
+    "calm_ms": [
+      60000,
+      100000
+    ],
+    "forecast_ms": 20000,
+    "guarantee_every": 3,
+    "weights": {
+      "spore": {
+        "calm": 2,
+        "spore_wind": 5,
+        "rain": 3
+      },
+      "wet": {
+        "calm": 2,
+        "spore_wind": 3,
+        "rain": 5
+      }
+    },
+    "spore_wind": {
+      "forecast_ms": 20000,
+      "active_ms": [
+        45000,
+        60000
+      ],
+      "ending_ms": 12000,
+      "spore_season_bonus_ms": 10000
+    },
+    "rain": {
+      "forecast_ms": 20000,
+      "active_ms": [
+        40000,
+        55000
+      ],
+      "ending_ms": 12000
+    },
+    "crystal_mist": {
+      "min_segment": 3,
+      "chance_pm": 300,
+      "forecast_ms": 20000,
+      "active_ms": [
+        60000,
+        75000
+      ],
+      "ending_ms": 10000,
+      "sites": [
+        [
+          45.6,
+          0.0,
+          -22.4
+        ],
+        [
+          52.0,
+          0.0,
+          13.0
+        ],
+        [
+          40.5,
+          0.0,
+          2.5
+        ]
+      ],
+      "rewards": {
+        "crystal_fragment": 2
+      }
+    },
+    "wet_grow_rate_pm": 1250,
+    "moth_rest_spore_s": 6.0,
+    "moth_rest_wet_s": 9.0,
+    "noise_refresh_ms": 1000,
+    "noise_cell_m": 8.0,
+    "noise_radius_m": 7.0,
+    "lumen_pod_radius_m": 10.0
   }
 }

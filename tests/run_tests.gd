@@ -38,6 +38,7 @@ const SUITES := [
 	"res://tests/unit/test_companion_advanced.gd",
 	"res://tests/unit/test_outpost_protect.gd",
 	"res://tests/unit/test_industry_rules.gd",
+	"res://tests/unit/test_planet_rules.gd",
 	"res://tests/integration/test_companion_scene.gd",
 	"res://tests/integration/test_companion_advanced_scene.gd",
 	"res://tests/integration/test_nest_regions_scene.gd",

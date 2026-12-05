@@ -34,6 +34,8 @@ var _pond_mat: ShaderMaterial
 var _road_mat: StandardMaterial3D
 var _elapsed := 0.0
 var _entered_toast_shown := false
+var _bal_loads := -1
+var _bal_unloads := -1
 
 
 func setup(p_host) -> void:
@@ -260,6 +262,11 @@ func tick(delta: float) -> void:
 			rec.root.queue_free()
 		resident.erase(k)
 		unloads += 1
+
+	if loads != _bal_loads or unloads != _bal_unloads:
+		_bal_loads = loads
+		_bal_unloads = unloads
+		_rebalance_wildlife(FrontierState.world_to_chunk(sp))
 
 	# Sync depleted/regenerated node visuals & tick chunk-owned wildlife in resident chunks
 	for k in resident:
@@ -518,15 +525,10 @@ func _load_chunk(cx: int, cz: int) -> void:
 			hn.show_state(left, bool(chk.ok), String(chk.get("reason", "")))
 
 	# 6. Chunk-owned bounded Frontier Wildlife (strictly capped, freed on chunk unload -> zero duplication!)
+	# Phase 4N: which animals fill the global cap is decided by _rebalance_wildlife() from the
+	# resident set and the stream centre only (not the order chunks loaded in), so walking back
+	# to the same spot always shows the same animals.
 	var creatures: Array[Dictionary] = []
-	var cur_total := active_wildlife_count()
-	for wspec in spec.get("wildlife", []):
-		if cur_total >= MAX_WILDLIFE_TOTAL:
-			break
-		var c_rec := _spawn_wildlife(root, wspec)
-		creatures.append(c_rec)
-		cur_total += 1
-
 	var rec := {"root": root, "spec": spec, "node_vis": node_vis, "creatures": creatures}
 	resident[k] = rec
 	loads += 1
@@ -606,7 +608,14 @@ func _spawn_wildlife(parent: Node3D, wspec: Dictionary) -> Dictionary:
 func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) -> void:
 	var rect: Rect2 = rec.spec.rect
 	var inner := rect.grow(-1.2)
-	for c: Dictionary in rec.get("creatures", []):
+	# Phase 4N context: weather, light and factory noise (all from saved state).
+	var pl: PlanetState = host.state.planet if (host != null and host.state != null) else null
+	var raining := pl != null and pl.is_raining()
+	var windy := pl != null and pl.spore_wind_blowing()
+	var night := pl != null and pl.light_phase() == PlanetState.LIGHT_NIGHT
+	var creatures: Array = rec.get("creatures", [])
+	var everyone: Array = _all_creatures()
+	for c: Dictionary in creatures:
 		var node: Node3D = c.node
 		if not is_instance_valid(node) or not node.visible:
 			continue
@@ -616,50 +625,201 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 		var spr: Sprite3D = c.spr
 		var gl: Sprite3D = c.glow
 		var flee_r := 2.8 if sp == "wetland_moth" else (3.3 if sp == "moss_shellback" else 3.6)
+		c["flee_t"] = maxf(0.0, float(c.get("flee_t", 0.0)) - delta)
+		c["cool_t"] = maxf(0.0, float(c.get("cool_t", 0.0)) - delta)
+		var noise := pl.noise_source_near(node.global_position) if pl != null else Vector3.INF
+		var alert := false
+		var target := pos
+		var spd := 1.05
+		var away_from := Vector3.INF
 
 		if dist_p < flee_r:
 			c.state = "fleeing" if sp == "wetland_moth" else ("retreating" if sp == "moss_shellback" else "alert_retreat")
+			alert = true
+			away_from = player_pos
+			spd = 3.2 if sp == "wetland_moth" else 2.2
+		elif noise != Vector3.INF:
+			# Working machines nearby: calm animals back off; they return once it is quiet.
+			c.state = "avoiding_machines"
+			alert = true
+			away_from = noise
+			spd = 1.6
+		elif float(c.flee_t) > 0.0 and c.get("threat") is Vector3:
+			c.state = "fleeing_predator"
+			alert = true
+			away_from = c.threat
+			spd = 2.4 if sp == "wetland_moth" else 1.8
+		else:
+			match sp:
+				"wetland_moth":
+					if raining:
+						c.state = "sheltering"
+						target = Vector3(c.home.x + 0.3 * sin(_elapsed * 0.6 + float(c.phase)), 0.28, c.home.z)
+						spd = 0.8
+					elif windy:
+						c.state = "riding_wind"
+						# Drift with the spore wind toward the marsh (north-east), inside the chunk.
+						var ang := _elapsed * 1.6 + float(c.phase)
+						target = Vector3(c.anchor.x + 1.8 + cos(ang) * 1.2, 0.9 + 0.2 * sin(_elapsed * 4.0 + float(c.phase)), c.anchor.z - 1.4 + sin(ang) * 0.8)
+						spd = 2.2
+					else:
+						c.state = "flocking"
+						var ang2 := _elapsed * 1.15 + float(c.phase)
+						target = Vector3(c.anchor.x + cos(ang2) * 1.4, 0.62 + 0.12 * sin(_elapsed * 3.5 + float(c.phase)), c.anchor.z + sin(ang2) * 0.9)
+						spd = 1.8
+				"moss_shellback":
+					if raining:
+						c.state = "sheltering"
+						target = c.home
+						alert = pos.distance_to(c.home) < 0.3   # tucked in its shell at home
+						spd = 1.2
+					else:
+						c.state = "foraging"
+						var t := 0.5 + 0.5 * sin(_elapsed * 0.45 + float(c.phase))
+						target = (c.home as Vector3).lerp(c.anchor as Vector3, t)
+				_:
+					var prey := _find_prey(everyone, c, 9.0) if ((night or windy) and float(c.cool_t) <= 0.0) else {}
+					if not prey.is_empty():
+						c.state = "hunting"
+						var pn: Node3D = prey.node
+						target = Vector3(pn.position.x, 0.0, pn.position.z)
+						spd = 1.7
+						if Vector2(pn.position.x - pos.x, pn.position.z - pos.z).length() < 1.1:
+							# Caught up: the prey bolts, the hunter breaks off and goes home.
+							prey["flee_t"] = 3.5
+							prey["threat"] = pos
+							c["cool_t"] = 8.0
+							c.state = "returning"
+					elif float(c.cool_t) > 0.0:
+						c.state = "returning"
+						target = c.home
+					else:
+						c.state = "patrolling"
+						var ang3 := _elapsed * 0.55 + float(c.phase)
+						target = Vector3(c.home.x + cos(ang3) * 1.8, 0.0, c.home.z + sin(ang3) * 1.4)
+
+		if alert:
 			if spr.texture != c.alert_tex and c.alert_tex != null:
 				spr.texture = c.alert_tex
 			if gl.texture != c.alert_glow and c.alert_glow != null:
 				gl.texture = c.alert_glow
-			var away := Vector2(pos.x - player_pos.x, pos.z - player_pos.z)
-			if away.length_squared() < 0.01:
-				away = Vector2(1.0, 0.0)
-			away = away.normalized()
-			var spd := 3.2 if sp == "wetland_moth" else 2.2
-			pos.x = clampf(pos.x + away.x * spd * delta, inner.position.x, inner.end.x)
-			pos.z = clampf(pos.z + away.y * spd * delta, inner.position.y, inner.end.y)
-			if sp == "wetland_moth":
-				pos.y = 0.85 + 0.14 * sin(_elapsed * 7.0 + float(c.phase))
-			spr.flip_h = away.x < 0.0
-			gl.flip_h = spr.flip_h
 		else:
 			if spr.texture != c.calm_tex and c.calm_tex != null:
 				spr.texture = c.calm_tex
 			if gl.texture != c.calm_glow and c.calm_glow != null:
 				gl.texture = c.calm_glow
-			var target: Vector3 = c.home
+
+		var step_v := Vector3.ZERO
+		if away_from != Vector3.INF:
+			var away := Vector2(pos.x - away_from.x, pos.z - away_from.z)
+			if away.length_squared() < 0.01:
+				away = Vector2(1.0, 0.0)
+			away = away.normalized()
+			step_v = Vector3(away.x, 0.0, away.y) * spd * delta
 			if sp == "wetland_moth":
-				c.state = "flocking"
-				var ang := _elapsed * 1.15 + float(c.phase)
-				target = Vector3(c.anchor.x + cos(ang) * 1.4, 0.62 + 0.12 * sin(_elapsed * 3.5 + float(c.phase)), c.anchor.z + sin(ang) * 0.9)
-			elif sp == "moss_shellback":
-				c.state = "foraging"
-				var t := 0.5 + 0.5 * sin(_elapsed * 0.45 + float(c.phase))
-				target = (c.home as Vector3).lerp(c.anchor as Vector3, t)
+				pos.y = 0.85 + 0.14 * sin(_elapsed * 7.0 + float(c.phase))
+		else:
+			var d := target - pos
+			if d.length() > 0.05:
+				step_v = d.normalized() * minf(d.length(), spd * delta)
+		if step_v.length_squared() > 0.0:
+			var np := pos + step_v
+			np.x = clampf(np.x, inner.position.x, inner.end.x)
+			np.z = clampf(np.z, inner.position.y, inner.end.y)
+			if sp == "wetland_moth" or _walkable(rect, np):
+				pos = np
 			else:
-				c.state = "patrolling"
-				var ang2 := _elapsed * 0.55 + float(c.phase)
-				target = Vector3(c.home.x + cos(ang2) * 1.8, 0.0, c.home.z + sin(ang2) * 1.4)
-			var step_v := target - pos
-			var move_spd := 1.8 if sp == "wetland_moth" else 1.05
-			if step_v.length() > 0.05:
-				var mv := step_v.normalized() * minf(step_v.length(), move_spd * delta)
-				pos += mv
-				spr.flip_h = mv.x < 0.0
+				# Blocked (trunk, rock, pond): try a side step along the obstacle.
+				var side := Vector3(-step_v.z, 0.0, step_v.x)
+				var np2 := pos + side
+				if _walkable(rect, np2) and inner.has_point(Vector2(np2.x, np2.z)):
+					pos = np2
+				c["blocked"] = int(c.get("blocked", 0)) + 1
+			if absf(step_v.x) > 0.001:
+				spr.flip_h = step_v.x < 0.0
 				gl.flip_h = spr.flip_h
 		node.position = pos
+
+
+## Real ground under a walker: a down ray must land on low, flat floor (not a
+## trunk, rock top or ledge) and the spot must not be pond water.
+func _walkable(rect: Rect2, local_pos: Vector3) -> bool:
+	var wp := local_pos
+	if host != null and host.state != null and host.state.frontier.water_at(wp):
+		return false
+	if not is_inside_tree():
+		return true
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(wp + Vector3(0, 2.5, 0), wp + Vector3(0, -1.5, 0), 1)
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return false
+	return (hit.normal as Vector3).y > 0.7 and float((hit.position as Vector3).y) < 0.45
+
+
+## The animals shown are the MAX_WILDLIFE_TOTAL nearest to the stream centre chunk
+## (ties by chunk key, then spawn index): a pure function of where the explorer is.
+func _rebalance_wildlife(center: Vector2i) -> void:
+	var cand: Array = []
+	for k in resident:
+		var rec: Dictionary = resident[k]
+		var c: Vector2i = Vector2i(rec.spec.get("cx", 0), rec.spec.get("cz", 0)) if rec.spec.has("cx") else _key_to_chunk(String(k))
+		var d2 := (c.x - center.x) * (c.x - center.x) + (c.y - center.y) * (c.y - center.y)
+		var specs: Array = rec.spec.get("wildlife", [])
+		for i in specs.size():
+			cand.append([d2, String(k), i, String(specs[i].id)])
+	cand.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else (a[1] < b[1] if a[1] != b[1] else a[2] < b[2]))
+	var want := {}
+	for i in mini(MAX_WILDLIFE_TOTAL, cand.size()):
+		want[String(cand[i][3])] = [String(cand[i][1]), int(cand[i][2])]
+	# Free the ones that lost their place, then spawn the missing ones.
+	for k in resident:
+		var rec: Dictionary = resident[k]
+		var keep: Array[Dictionary] = []
+		for c: Dictionary in rec.creatures:
+			if want.has(String(c.id)) and is_instance_valid(c.node):
+				keep.append(c)
+			elif is_instance_valid(c.node):
+				c.node.queue_free()
+		rec.creatures = keep
+	for wid in want:
+		var k: String = want[wid][0]
+		var rec: Dictionary = resident[k]
+		var have := false
+		for c: Dictionary in rec.creatures:
+			if String(c.id) == wid:
+				have = true
+		if not have:
+			rec.creatures.append(_spawn_wildlife(rec.root, rec.spec.wildlife[int(want[wid][1])]))
+
+
+static func _key_to_chunk(k: String) -> Vector2i:
+	var parts := k.split(",")
+	return Vector2i(int(parts[0]), int(parts[1])) if parts.size() == 2 else Vector2i.ZERO
+
+
+func _all_creatures() -> Array:
+	var out: Array = []
+	for k in resident:
+		out.append_array(resident[k].get("creatures", []))
+	return out
+
+
+func _find_prey(creatures: Array, hunter: Dictionary, radius: float) -> Dictionary:
+	var hp: Vector3 = (hunter.node as Node3D).position
+	var best := {}
+	var bd := radius
+	for c: Dictionary in creatures:
+		if c == hunter or String(c.species) == String(hunter.species):
+			continue
+		var n: Node3D = c.node
+		if not is_instance_valid(n) or not n.visible or float(c.get("flee_t", 0.0)) > 0.0:
+			continue
+		var d := Vector2(n.position.x - hp.x, n.position.z - hp.z).length()
+		if d < bd:
+			bd = d
+			best = c
+	return best
 
 
 func active_wildlife_count() -> int:

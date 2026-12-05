@@ -62,6 +62,8 @@ var rover: RoverState
 var drone: DroneState
 ## Phase 4E living ecosystem (wetland pollen pods, weather clock): SaveV3 "ecosystem".
 var eco: EcosystemState
+## Phase 4N Living Planet clock (seed, world_ms, seasons, weather): SaveV3 "planet_4n".
+var planet: PlanetState
 ## Phase 4F underwater exploration (oxygen, pressure, equipment, nodes, objectives): SaveV3 "underwater".
 var uw: UnderwaterState
 ## Phase 4G planet guardians progression, cores, codex & weapon/armor upgrades: SaveV3 "guardians".
@@ -123,6 +125,17 @@ func _wire_industry() -> void:
 	outpost.placement_hook = ind.placement_block
 	outpost.dismantle_hook = ind.on_dismantle
 	outpost.dismantle_block_hook = ind.dismantle_block
+	_wire_planet()
+
+
+## Phase 4N: the planet clock drives the wetland weather view, rain on beds and factory noise.
+func _wire_planet() -> void:
+	if planet == null:
+		return
+	planet.eco = eco
+	planet.outpost = outpost
+	planet.ind = ind
+	planet._apply_views()
 
 
 func reset_new_game() -> void:
@@ -133,6 +146,7 @@ func reset_new_game() -> void:
 	rover = RoverState.new(db)
 	drone = DroneState.new(db)
 	eco = EcosystemState.new(db)
+	planet = PlanetState.new(db)
 	uw = UnderwaterState.new(db)
 	guardians = GuardianState.new(db)
 	outpost = OutpostState.new(db)
@@ -196,6 +210,7 @@ func tick(delta: float) -> Dictionary:
 		changed.emit("produced")
 	route.tick(delta)
 	eco.tick(delta, planet_id == Phase2BState.HOME)
+	planet.tick(delta, planet_id == Phase2BState.HOME)
 	outpost.tick(delta, planet_id == Phase2BState.HOME)
 	ind.tick(delta, planet_id == Phase2BState.HOME)
 	frontier.tick(delta, planet_id == Phase2BState.HOME)
@@ -872,6 +887,9 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("drone set up before the rover runs")
 	if d.has("ecosystem") and (save_version != 3 or not s.eco.restore(d.ecosystem)):
 		errs.append("invalid ecosystem record")
+	# Phase 4N block (optional: older saves start a fresh planet clock at the default seed).
+	if d.has("planet_4n") and (save_version != 3 or not s.planet.restore(d.planet_4n)):
+		errs.append("invalid planet_4n record")
 	if d.has("underwater") and (save_version != 3 or not s.uw.restore(d.underwater)):
 		errs.append("invalid underwater record")
 	if d.has("guardians") and (save_version != 3 or not s.guardians.restore(d.guardians)):
@@ -931,7 +949,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self

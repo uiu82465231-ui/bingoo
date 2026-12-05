@@ -31,6 +31,8 @@ var next_id := 1
 var cargo_level := 0                       # 0 = 3 bag slots, 1 = 5 bag slots
 var structures: Dictionary = {}            # id -> Dictionary
 var _ms_accum := 0.0                       # fractional ms carryover for tick(delta)
+## Phase 4N: Grow Bed speed per mille (wet season > 1000). Set by PlanetState each tick; not saved.
+var grow_rate_pm := 1000
 ## Phase 4M protected placement: provider(layer_id) -> Array of {x, z, r, reason}
 ## (creature nests and their E access circle). Set by GameState1B; empty when unset.
 var protect_provider: Callable = Callable()
@@ -946,7 +948,7 @@ func tick_ms(dt_ms: int, on_home_planet: bool) -> void:
 		if String(g.module_id) != "grow_bed":
 			continue
 		if g.watered == true and int(g.grow_stage) >= 1 and int(g.grow_stage) < 4:
-			g.grow_ms = mini(grow_total, int(g.grow_ms) + dt_ms)
+			g.grow_ms = mini(grow_total, int(g.grow_ms) + dt_ms * grow_rate_pm / 1000)
 			if int(g.grow_ms) >= grow_total:
 				g.grow_stage = 4
 				g.produce_pending = pyield
