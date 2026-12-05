@@ -9,10 +9,10 @@
 //   5. Wait for the moths to open a pod (nothing forces it)
 //   6. Walk to the ready pod, real RMB lock-on, real [E]: the 0.9 s harvest
 //      lands one pollen; the pod turns recovering
-//   7. Real [I] Bag shows it; Esc
+//   7. Real [I] Bag shows it; Esc; real [K] mid-storm save + reload keeps the event, the recovering pod and the pollen
 //   8. Walk back to the Grow Bed: real [E] plant, real [E] water
 //   9. Real [K] save, reload: pollen planted, bed growing, the clock kept
-//      running (no restart), the harvested pod did not re-open
+//      running (no restart), the harvested pod keeps its saved state
 //  10. Zero console/page errors
 // The test only reads window.__starlit; every action is a key press or a click.
 import { createRequire } from 'node:module';
@@ -102,7 +102,11 @@ try {
   const chunks0 = ((await S(page)).frontier_rt?.active_chunks ?? []).join(' ');
   ok3 = ok3 && await walkTo(page, 40.0, -6.0);
   const s3a = await S(page);
-  ok3 = ok3 && await walkTo(page, 42.6, -12.5);
+  // Through the 1 m gap at z -18 between the Crystal Highlands west wall
+  // (x 43..44.3, z > -17.5) and the marsh rim wall (z -19..-18.5).
+  ok3 = ok3 && await walkTo(page, 42.2, -12.5);
+  ok3 = ok3 && await walkTo(page, 42.2, -18.0, 0.5);
+  ok3 = ok3 && await walkTo(page, 45.6, -18.0, 0.5);
   ok3 = ok3 && await walkTo(page, 46.2, -21.8);
   const s3 = await S(page);
   check(ok3 && s3a.pos[2] < -3.0, 'real WASD crosses the z = -3 seam and reaches the marsh bank', `pos=${s3.pos} seamZ=${s3a.pos[2]}`);
@@ -118,12 +122,19 @@ try {
   // 5. Wait for a moth to open a pod.
   const gotPod = await waitFor(page, () => Object.values(window.__starlit.eco.pods).some((p) => p.status === 'ready'), null, 150000);
   const s5 = await S(page);
-  const readyId = Object.keys(s5.eco.pods).find((k) => s5.eco.pods[k].status === 'ready');
+  // The nearest ready pod (approached from the explorer's dry-bank side).
+  const readyIds = Object.keys(s5.eco.pods).filter((k) => s5.eco.pods[k].status === 'ready');
+  const dist = (k) => { const q = s5.points?.[k] ?? [0, 0, 0]; return Math.hypot(q[0] - s5.pos[0], q[2] - s5.pos[2]); };
+  readyIds.sort((a, b) => dist(a) - dist(b));
+  const readyId = readyIds[0];
   check(gotPod && !!readyId, 'a moth opens a pod during the spore wind', JSON.stringify(s5.eco.pods));
 
   // 6. Walk to the pod (from its west / bank side), RMB lock, E.
   const pp = s5.points?.[readyId] ?? [46.8, 0, -25.1];
-  await walkTo(page, pp[0] - 1.0, pp[2], 0.6, 120);
+  const ax = s5.pos[0] - pp[0];
+  const az = s5.pos[2] - pp[2];
+  const al = Math.max(0.01, Math.hypot(ax, az));
+  await walkTo(page, pp[0] + (ax / al) * 1.1, pp[2] + (az / al) * 1.1, 0.5, 120);
   await page.waitForTimeout(500);
   const s6a = await S(page);
   const sp = s6a.points_screen?.[readyId];
@@ -145,10 +156,27 @@ try {
   await page.screenshot({ path: `${outDir}/web_4n_bag.png` });
   await page.keyboard.press('Escape');
   await waitFor(page, () => window.__starlit?.phase4j_ui?.open === false, null, 8000);
-  check(inv, 'real [I] opens the Bag with the pollen', `pollen=${bagCount(s6, 'wetland_pollen')}`);
+  check(inv && bagCount(s6, 'wetland_pollen') >= 1, 'real [I] opens the Bag with the pollen', `pollen=${bagCount(s6, 'wetland_pollen')}`);
+
+  // 7b. Save mid-event (spore wind still blowing, pod recovering) and reload.
+  await page.keyboard.press('KeyK');
+  await page.waitForTimeout(1200);
+  const mid = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY));
+  const midPod = mid.ecosystem?.pods?.[readyId] ?? {};
+  await reloadAt(page);
+  const s7 = await S(page);
+  check(mid.planet_4n.seg_idx === s7.planet.seg_idx && s7.planet.world_ms >= mid.planet_4n.world_ms && s7.planet.kind === "spore_wind"
+    && midPod.status === 'recovering' && s7.eco.pods[readyId].status === 'recovering' && s7.eco.pods[readyId].recover_ms <= midPod.recover_ms
+    && bagCount(s7, 'wetland_pollen') === pollen0 + 1,
+  'mid-storm K + reload: same weather event, pod still recovering, pollen kept',
+  JSON.stringify({ saved: { seg: mid.planet_4n.seg_idx, ms: mid.planet_4n.world_ms, pod: midPod }, now: { seg: s7.planet.seg_idx, ms: s7.planet.world_ms, w: s7.planet.weather, pod: s7.eco.pods[readyId] } }));
 
   // 8. Back to the Grow Bed.
-  let ok8 = await walkTo(page, 42.6, -12.5, 0.8, 120);
+  // Back through the z -18 gap (see step 3).
+  let ok8 = await walkTo(page, 46.2, -21.8, 0.8, 120);
+  ok8 = ok8 && await walkTo(page, 45.6, -18.0, 0.5, 120);
+  ok8 = ok8 && await walkTo(page, 42.2, -18.0, 0.5, 120);
+  ok8 = ok8 && await walkTo(page, 42.2, -12.5, 0.8, 120);
   ok8 = ok8 && await walkTo(page, 40.0, -6.0, 0.8);
   ok8 = ok8 && await walkTo(page, 40.0, 2.0, 0.8);
   const b0 = bed(await S(page));
@@ -182,7 +210,8 @@ try {
   const b9 = bed(s9);
   check(b9 && b9.grow_stage >= 2 && bagCount(s9, 'wetland_pollen') === pollen0, 'reload: bed still planted and growing, bag unchanged', JSON.stringify({ b9, bag: s9.bag }));
   check(s9.planet.world_ms >= saved.planet_4n.world_ms && s9.planet.seg_idx === saved.planet_4n.seg_idx, 'reload: the planet clock continues (no restart, no re-roll)', `${saved.planet_4n.world_ms} -> ${s9.planet.world_ms} seg ${s9.planet.seg_idx}`);
-  check(s9.eco.pods[readyId].status !== 'ready', 'reload: the harvested pod did not re-open', JSON.stringify(s9.eco.pods[readyId]));
+  const sp9 = saved.ecosystem?.pods?.[readyId] ?? {};
+  check(s9.eco.pods[readyId].status === sp9.status && (sp9.status !== 'recovering' || s9.eco.pods[readyId].recover_ms <= sp9.recover_ms), 'reload: the harvested pod keeps its saved state', JSON.stringify({ saved: sp9, now: s9.eco.pods[readyId] }));
   check(errors.length === 0, 'zero console/page errors', errors.slice(0, 5).join(' | '));
   await context.close();
 } catch (e) {

@@ -14,6 +14,7 @@ const FrontierPondShader := preload("res://shaders/frontier_pond.gdshader")
 const NIGHT_DIR := "res://assets/sprites/starlit_night/"
 const LOAD_RADIUS_CHUNKS := 1        # 3x3 neighborhood (strictly <= 9 active chunks)
 const UNLOAD_RADIUS_CHUNKS := 1      # Unload immediately outside 3x3 window
+const SEPARATION_M := 1.2
 const MAX_WILDLIFE_TOTAL := 10       # Strict global cap across all resident chunks
 
 const BIOME_COLORS := {
@@ -719,6 +720,9 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 			if sp == "wetland_moth":
 				pos.y = 0.85 + 0.14 * sin(_elapsed * 7.0 + float(c.phase))
 		else:
+			# Keep a readable gap to the other animals (flocks never stack, so a
+			# click lands on the one it is drawn on).
+			target += _separation(everyone, c, pos)
 			var d := target - pos
 			if d.length() > 0.05:
 				step_v = d.normalized() * minf(d.length(), spd * delta)
@@ -739,6 +743,28 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 				spr.flip_h = step_v.x < 0.0
 				gl.flip_h = spr.flip_h
 		node.position = pos
+
+
+## Push away from animals closer than SEPARATION_M (XZ), strongest when overlapping.
+func _separation(everyone: Array, me: Dictionary, pos: Vector3) -> Vector3:
+	var push := Vector3.ZERO
+	var my_node: Node3D = me.node
+	for o: Dictionary in everyone:
+		var on: Node3D = o.get("node")
+		if on == null or on == my_node or not is_instance_valid(on):
+			continue
+		var op := on.global_position - my_node.global_position + pos
+		var dv := Vector2(pos.x - op.x, pos.z - op.z)
+		var dl := dv.length()
+		if dl >= SEPARATION_M:
+			continue
+		if dl < 0.01:
+			# Exactly stacked: split by id order so both move apart.
+			dv = Vector2(1.0, 0.0) if String(me.id) < String(o.get("id", "")) else Vector2(-1.0, 0.0)
+			dl = 0.01
+		var k := (SEPARATION_M - dl) / SEPARATION_M * SEPARATION_M * 1.5
+		push += Vector3(dv.x / dl, 0.0, dv.y / dl) * k
+	return push
 
 
 ## Real ground under a walker: a down ray must land on low, flat floor (not a

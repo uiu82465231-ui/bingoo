@@ -13,6 +13,9 @@ extends SceneTree
 ##   6. Trader shelters under the tent in rain; its [E] point stays reachable.
 ##   7. Crystal mist: point appears, full bag keeps it, claim once, save/reload.
 ##   8. Mid-storm save/load keeps the storm; corrupt planet block refused.
+##   9. Owner bug spots under 4N weather: walk + dash north from (40, 0, 1)
+##      across z = -3, walking into a trunk, the marsh edge, RMB aim on moving
+##      animals, the minimap across chunks.
 ## Start states come from PlanetState.qa_seek (clock position only); time then
 ## advances through the real ForestLanding tick.
 
@@ -61,6 +64,7 @@ func _run() -> void:
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	InputSetup.ensure_actions()
+	root.size = Vector2i(1280, 720)
 	scene = (load("res://scenes/world/forest_landing.tscn") as PackedScene).instantiate() as ForestLanding
 	scene.save_path = SAVE_PATH
 	scene.autosave = false
@@ -74,6 +78,7 @@ func _run() -> void:
 	await _marsh()
 	await _pod_harvest()
 	await _fauna()
+	await _owner_spots()
 	await _factory()
 	await _trader()
 	await _mist()
@@ -301,6 +306,134 @@ func _fauna() -> void:
 		if String(w.species) != "wetland_moth" and scene.state.frontier.water_at(pos):
 			bad.append(w.id)
 	check(bad.is_empty(), "walkers stay out of pond water (%s)" % str(bad))
+
+
+## Click-order walk toward `goal` (WASD on foot is RMB orders); optional dash.
+func _walk_to(goal: Vector3, frames: int, dash_at := -1) -> Dictionary:
+	var min_y := scene.player.global_position.y
+	var max_y := min_y
+	var path := []
+	for t in frames:
+		if t % 20 == 0 or not scene.player.click_orders.has_move_order:
+			scene.player.click_orders.place_order({"valid": true, "kind": "floor", "surface": goal}, scene.player.global_position)
+		if t == dash_at:
+			Input.action_press("dash")
+		await physics_frame
+		await process_frame
+		if t == dash_at:
+			Input.action_release("dash")
+		var p := scene.player.global_position
+		min_y = minf(min_y, p.y)
+		max_y = maxf(max_y, p.y)
+		path.append(p)
+		if Vector2(p.x - goal.x, p.z - goal.z).length() < 0.4:
+			break
+	scene.player.click_orders.clear_move()
+	await _step(2)
+	return {"min_y": min_y, "max_y": max_y, "path": path, "end": scene.player.global_position}
+
+
+func _owner_spots() -> void:
+	# 1. Walk + dash from (40, 0, 1) north across z = -3, in the rain and in the spore wind.
+	for kind in [PlanetState.KIND_RAIN, PlanetState.KIND_SPORE]:
+		_seek(kind, PlanetState.PHASE_ACTIVE, 1000)
+		scene.player.reset_to(Vector3(40.0, 0.0, 1.0))
+		scene.frontier_ctl.ensure_floor_for(scene.player.global_position)
+		scene.camera_rig.snap_to_target()
+		await _step(10)
+		var r := await _walk_to(Vector3(40.0, 0.0, -8.0), 240, 25)
+		var e: Vector3 = r.end
+		check(e.z < -5.0 and float(r.min_y) > -0.2 and scene.player.is_on_floor() and not scene.dying,
+			"owner spot: walk + dash north from (40, 0, 1) across z = -3 in %s (end %s, min y %.2f)" % [kind, str(e), float(r.min_y)])
+		var mm_chunk: String = scene.hud.minimap.zone_name
+		check(mm_chunk != "" and FrontierState.world_to_chunk(e) == Vector2i(0, -1),
+			"owner spot: minimap follows into chunk (0,-1) (%s)" % mm_chunk)
+	# 2. Walk into a trunk: never inside its cylinder.
+	var trunk: StaticBody3D = null
+	var best := 1e9
+	for k in scene.frontier_ctl.resident:
+		var root_n: Node = scene.frontier_ctl.resident[k].get("root")
+		if root_n == null:
+			continue
+		for c in root_n.get_children():
+			if c is StaticBody3D and c.name.begins_with("PropSolid"):
+				var shape := ((c as StaticBody3D).get_child(0) as CollisionShape3D).shape as CylinderShape3D
+				var d: float = (c as Node3D).global_position.distance_to(scene.player.global_position)
+				if shape and d < best and not scene.state.frontier.water_at((c as Node3D).global_position):
+					best = d
+					trunk = c
+	check(trunk != null, "owner spot: found a Frontier trunk collider")
+	if trunk:
+		var tp := trunk.global_position
+		var rad := ((trunk.get_child(0) as CollisionShape3D).shape as CylinderShape3D).radius
+		var inside := false
+		var ok_start := false
+		for off in [Vector3(-2.6, 0, 0), Vector3(2.6, 0, 0), Vector3(0, 0, 2.6), Vector3(0, 0, -2.6)]:
+			var st: Vector3 = Vector3(tp.x, 0.0, tp.z) + off
+			if scene.state.frontier.water_at(st):
+				continue
+			scene.player.reset_to(st)
+			scene.camera_rig.snap_to_target()
+			await _step(8)
+			if absf(scene.player.global_position.y) > 0.3:
+				continue
+			ok_start = true
+			var r2 := await _walk_to(Vector3(tp.x, 0.0, tp.z) - off, 150)
+			for p in r2.path:
+				if Vector2(p.x - tp.x, p.z - tp.z).length() < rad + 0.05:
+					inside = true
+			break
+		check(ok_start and not inside, "owner spot: walking straight at a trunk (%s r %.2f) never enters it" % [str(tp), rad])
+	# 3. Marsh edge: walk along the bank and into the marsh; no fall-through, no respawn.
+	_seek(PlanetState.KIND_SPORE, PlanetState.PHASE_ACTIVE, 1000)
+	scene.player.reset_to(Vector3(46.2, 0.0, -21.8))
+	scene.frontier_ctl.ensure_floor_for(scene.player.global_position)
+	scene.camera_rig.snap_to_target()
+	await _step(10)
+	var edge_ok := true
+	var edge_info := []
+	for g in [Vector3(48.5, 0, -23.5), Vector3(47.0, 0, -26.0), Vector3(44.6, 0, -24.0), Vector3(46.2, 0, -21.8)]:
+		var r3 := await _walk_to(g, 160)
+		edge_info.append("%s->min %.2f" % [str(g), float(r3.min_y)])
+		if float(r3.min_y) < -1.2 or scene.dying or scene.player.global_position.distance_to(scene.spawn.global_position) < 4.0:
+			edge_ok = false
+	check(edge_ok, "owner spot: marsh edge walk stays on the bank / shallow water (%s)" % ", ".join(edge_info))
+	# 4. RMB aim on moving animals: the click resolves the animal it is drawn on.
+	_seek(PlanetState.KIND_CALM, PlanetState.PHASE_CALM, 0)
+	var spot := await _find_fauna_spot()
+	var tried := 0
+	var hits := 0
+	var moving := 0
+	var misses := []
+	if spot != Vector3.INF:
+		scene.player.reset_to(spot)
+		scene.camera_rig.snap_to_target()
+		await _step(30)
+		var cam := scene.get_viewport().get_camera_3d()
+		for frame in 30:
+			await _step(3)
+			for k in scene.frontier_ctl.resident:
+				for c in scene.frontier_ctl.resident[k].get("creatures", []):
+					var n: Node3D = c.get("node")
+					if n == null or not is_instance_valid(n) or n.collision_layer == 0:
+						continue
+					var wp := n.global_position + Vector3(0, 0.5, 0)
+					if cam.is_position_behind(wp):
+						continue
+					var sp := cam.unproject_position(wp)
+					var vs := scene.get_viewport().get_visible_rect().size
+					if sp.x < 40 or sp.y < 40 or sp.x > vs.x - 40 or sp.y > vs.y - 40:
+						continue
+					var before := n.global_position
+					var hit: Dictionary = scene.player._resolve_click_hit(sp)
+					tried += 1
+					if hit.get("collider") == n:
+						hits += 1
+					elif misses.size() < 8:
+						misses.append("%s %s@%s got %s %s" % [n.name, String(c.get("species", "")), str(n.global_position), String(hit.get("kind", "")), str(hit.get("collider"))])
+					if c.get("moving", false) or String(c.get("state", "")) != "idle":
+						moving += 1
+	check(tried >= 10 and hits * 100 >= tried * 90, "owner spot: RMB on a moving animal resolves that animal (%d / %d samples, %d moving) misses %s" % [hits, tried, moving, str(misses)])
 
 
 func _factory() -> void:
