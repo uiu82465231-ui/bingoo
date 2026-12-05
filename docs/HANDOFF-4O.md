@@ -2,6 +2,7 @@
 
 Branch `feature/starlit-phase-4o-alien-civilization` from `origin/playtest` `8ed44e2` (Phase 4N).
 Godot 4.7.2, GL Compatibility, Jolt. The checkpoint log below is updated at every checkpoint (O0–O10).
+Base SHA `8ed44e2` · current head: see `git log -1` on the branch (last entry below).
 
 ## Checkpoint log
 
@@ -10,7 +11,10 @@ Godot 4.7.2, GL Compatibility, Jolt. The checkpoint log below is updated at ever
 | O0 Stabilization | `689359f` | Marsh gap widened; controls audit; 10-loop memory check; Phase 4O QA suite + CI step |
 | O1–O4 rules | `22fdae4` | Factions, reputation, economy, quests (rules + data + SaveV3 blocks, 71 unit checks) |
 | O1–O4 scene | `27010da` | 4 settlements + 16 NPCs (routines), dialogue/trade window, Journal [F2] / Factions [F4] / Atlas, HUD tracker, minimap markers (66 integration checks) |
-| O5–O7 | (this commit) | 4 dungeons (5 puzzle types), 6 enemy kinds (telegraphed attacks), 10 defense buildings in Build Mode, raids, turrets, patrols; dungeons_4o / defense_4o (101 unit + 56 integration checks) |
+| O5–O7 | `e329a76` | 4 dungeons (5 puzzle types), 6 enemy kinds (telegraphed attacks), 10 defense buildings in Build Mode, raids, turrets, patrols; dungeons_4o / defense_4o (101 unit + 56 integration checks) |
+| O8 art / UI / audio | `dbe7845` | Semi-Pixel civ art (buildings, NPCs, emblems), settlement ambient loop + raid/hostile alerts, save-compat suite, 8 system docs |
+| O9 QA | `f08da23`, `a0756ba`, `7bc145a` | QA-A..QA-I (130 checks), barricade gate open/close, dungeon minimap, fixes below; Web QA-J + fixtures; benchmark; 24 screenshots; TESTING-4O |
+| O10 docs / deploy | see Deployment below | HANDOFF, AGENTS.md, merge to `playtest`, live check |
 
 ## O0 — Stabilization
 
@@ -129,3 +133,76 @@ quest unlocks, so earlier progress counts. The nav core / Cinder Spire unlock is
   "Ashen Threat" is active with a turret built, or after the Archive quest while the Ashen are Distrusted or worse.
   Raider HP is saved, so a reload mid-raid restores the same raid. Won → `defend` objective; lost → defend quests fail.
 - Ashen patrols: Burnt Road (62, 6), Slag Ridge (96, −10), Ash Wallow (58, 30); a wiped squad returns after 5–7 min.
+
+## O8 — Art, UI, audio
+
+- Semi-Pixel civilization art painted by `tools/art/paint_civ_4o.py` (buildings per faction, 16 NPC portraits,
+  faction emblems in the Factions tab), settlement ambient loop (`AudioStreamPlayer3D` per settlement, plays only
+  while the settlement is streamed in), alerts: a toast when the explorer is Hostile inside, or a raid is active
+  within 70 m of a settlement.
+- `tests/integration/test_save_compat_4o.gd`: SaveV3 with / without every 4O block, the 1B / 2A / 4N fixtures,
+  strict rejection of malformed blocks.
+
+## O9 — Integration QA, bugs found and root causes
+
+| Bug | Root cause | Fix |
+|---|---|---|
+| Explorer stuck at the marsh gap (43.5, -18) | three wall boxes left a 0.25 m free row | walls shortened (O0, see 1.1) |
+| Sanctuary crystals blocked the door lane | crystal row at z 0.5 sat on the walk lane between doors | crystals moved to z 1.6 (`dungeon_controller.gd`) |
+| 4N QA explorer killed on the Burnt Road | Ashen patrols spawned for a fresh explorer who never met the Ashen | patrols only after `ashen_outpost` is discovered (`DefenseState.patrols_active`) |
+| 4N QA moth hunt found no moths | the settlement clearing filter also removed `wetland_moth` | moths (harmless fliers, strider prey) stay in clearings |
+| 4I QA seed-difference check failed | chunk (3,0) became the fixed Ashen outpost clearing | the check uses chunk (5,0) + a road check on (3,0) |
+| Barricade Gate could not be opened | gate had no open state | `GATE_STATES` closed/open, E toggles, collider disabled while open, saved |
+| Dungeon minimap showed the surface | the widget had no zone mode | `minimap_spec()` + `MinimapWidget.update_dungeon` (visited rooms, corridors, exit) |
+| QA-J defense fixture raided on load | Distrusted Ashen + Archive claimed is itself a raid trigger | fixture keeps the Ashen Neutral; the built turret starts the raid |
+
+Balance check (`tools/qa/probe_defender_fight.gd`): standing still and firing, the explorer (5 HP) loses to the
+Ancient Defender (18 HP, 2 dmg, 0.7 s telegraph) in 7.7 s; stepping out of each telegraph wins in 11.8 s at full HP.
+The telegraph is the intended counter, so no stat change.
+
+## O9 / O10 results
+
+Headless (this branch, Linux, Godot 4.7.2):
+
+| Check | Result |
+|---|---|
+| Main suite `tests/run_tests.gd` | **2545 passed, 0 failed** |
+| `test_phase4o_qa` (O0 + QA-A..QA-I) | **130 / 0** |
+| 4N / 4M / 4L-II / 4E QA | 62 / 0 · 302 / 0 · 312 / 0 · 36 / 0 |
+| 4I, floor/minimap, wildlife/cave, camera/RMB/boss, explorer field, 4J, 4K QA | all exit 0 (CI runs each) |
+| Memory loop (10 × Surface → Frontier → Wetlands → Underground) | nodes +0, orphans +0, objects +0, static +0.0 MB |
+
+Web QA-J (`tests/web/web_playthrough_4o.mjs`, local Web export, Chromium + SwiftShader): see Deployment for the
+CI run on the merged SHA.
+
+Performance (`tools/qa/benchmark_4o.gd -- 22 2`, **headless, CPU frame cost only — NOT a GPU benchmark**;
+draw calls read 0 headless). Run without `--headless` on the owner's machine for GPU numbers:
+
+| Scenario | avg FPS | mean ms | p95 ms | p99 ms | 1% low FPS | physics ms | nodes | static MB | extra |
+|---|---|---|---|---|---|---|---|---|---|
+| A settlement (16 NPCs, rain, wildlife 10) | 144.9 | 6.90 | 11.03 | 11.58 | 79.6 | 6.1 | 3111 | 195.6 | NPC tick 105 µs (6.6 µs / NPC) |
+| B factory (242 buildings) | 143.7 | 6.96 | 16.37 | 21.17 | 44.2 | 15.1 | 5169 | 230.4 | industry 100 ms step 3.6 ms, market 25 µs |
+| C raid (ASSAULT, turret, 2 raiders) | 143.5 | 6.97 | 16.46 | 20.72 | 43.9 | 17.1 | 5203 | 230.9 | raid tick 219 µs |
+| D travel (surface → dungeon → cave → surface ×2) | 143.7 | 6.96 | 15.59 | 19.46 | 44.4 | 26.1 | 5279 | 234.7 | 2 dungeon trips |
+
+Mean frame time is capped by the headless loop; p95/p99 and 1% lows show the real spikes (factory steps and chunk
+streaming). The game has 4 NPCs per settlement (16 total), below the brief's 15–25 per settlement; scenario A
+measures all 16 and the per-NPC cost scales linearly.
+
+Screenshots: `docs/screenshots/4o/` (24 in-game shots + `captions.json`, each with seed 40291, area, position and
+SHA); the live Web F3 shot is added after deployment.
+
+## Known issues / limits
+
+- Benchmark scenario A reports `trade_view=false` (the Trade button is looked up before the window refreshes);
+  the window itself is covered by QA-C and QA-J.
+- Benchmark scenario C measures the first wave (2 scouts) shortly after ASSAULT starts; the follower is not
+  summoned in that scene, and turret shots were 0 within the 8 s window (raiders still out of range).
+- NPC count per settlement is 4 (data), lower than the brief's 15–25.
+- Headless/SwiftShader numbers only; no real-GPU measurement was possible in this container.
+
+## Next steps
+
+1. Run `godot --path . -s res://tools/qa/benchmark_4o.gd -- 22 2` on a GPU machine and add the numbers here.
+2. More NPCs per settlement (data in `tools/data/make_civilization_4o.py`) if the 15–25 target is kept.
+3. Later raid waves (2–3) and the heavy raider in real-input Web QA.
