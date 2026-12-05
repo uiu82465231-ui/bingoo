@@ -95,8 +95,15 @@ func _run() -> void:
 func _hud_and_signals() -> void:
 	await _tp(Vector3(40.0, 0.0, 1.0))
 	check(scene.hud.weather_text().contains("Calm") and scene.hud.weather_text().contains("Spore season"), "HUD weather line: season + calm at the start (%s)" % scene.hud.weather_text().replace("\n", " / "))
+	# Save feedback on screen when the forecast starts: the weather hint waits its turn.
+	scene.hud.show_toast("Game saved", 1.0)
 	_seek(PlanetState.KIND_SPORE, PlanetState.PHASE_FORECAST, 1000)
 	await _step(4)
+	check(scene.hud.toast_text() == "Game saved" and scene.planet_ctl.pending_hints().size() == 1,
+		"a weather hint never replaces the toast on screen (toast=%s pending=%s)" % [scene.hud.toast_text(), str(scene.planet_ctl.pending_hints())])
+	await _step(80)
+	check(scene.hud.toast_text().contains("reeds lean") and scene.planet_ctl.pending_hints().is_empty(),
+		"the queued forecast hint shows once the toast is gone (%s)" % scene.hud.toast_text())
 	check(scene.hud.weather_text().contains("Forecast: Spore wind") and scene.planet_ctl.motes.emitting, "forecast: HUD countdown + first motes (%s)" % scene.hud.weather_text().replace("\n", " / "))
 	_seek(PlanetState.KIND_SPORE, PlanetState.PHASE_ACTIVE, 1000)
 	await _step(4)

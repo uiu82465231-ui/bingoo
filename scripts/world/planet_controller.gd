@@ -35,6 +35,9 @@ var _trader_t := 0.0          # 0 = home, 1 = sheltered (eased)
 var _base_env := {}
 var lumen_hint_pod := ""
 var trader_sheltered := false
+## Weather hints wait for a free toast slot: they never replace save, harvest or
+## bag feedback the player is reading. At most 3 wait; older ones are dropped.
+var _hint_queue: Array[String] = []
 
 
 func setup(p_host) -> void:
@@ -192,6 +195,7 @@ func tick(delta: float) -> void:
 	_apply_light(p, surface)
 	_hud_line(p, surface)
 	_phase_events(p, surface)
+	_flush_hints()
 	_lumen_hint(delta, surface)
 	_trader_shelter(delta, p)
 	_mist(p, surface)
@@ -286,6 +290,22 @@ func _hud_line(p: PlanetState, surface: bool) -> void:
 	host.hud.set_weather(t, col)
 
 
+func _queue_hint(text: String) -> void:
+	_hint_queue.append(text)
+	while _hint_queue.size() > 3:
+		_hint_queue.pop_front()
+
+
+func _flush_hints() -> void:
+	if _hint_queue.is_empty() or host.hud == null or host.hud.toast_text() != "":
+		return
+	host.hud.show_toast(_hint_queue.pop_front(), 4.0)
+
+
+func pending_hints() -> Array[String]:
+	return _hint_queue.duplicate()
+
+
 func _phase_events(p: PlanetState, surface: bool) -> void:
 	var key := "%d|%s" % [p.seg_idx, p.phase()]
 	if key == _last_phase:
@@ -299,15 +319,15 @@ func _phase_events(p: PlanetState, surface: bool) -> void:
 	if ph == PlanetState.PHASE_FORECAST:
 		SfxSynthScript.play_tone(self, &"lumen_chime")
 		if k == PlanetState.KIND_SPORE and p.hint_once("forecast"):
-			host.hud.show_toast("The reeds lean east · a spore wind is coming to the marsh (north-east)", 4.0)
+			_queue_hint("The reeds lean east · a spore wind is coming to the marsh (north-east)")
 		elif k == PlanetState.KIND_RAIN and p.hint_once("rain"):
-			host.hud.show_toast("Clouds thicken · alien rain soon (open-air Grow Beds get watered)", 4.0)
+			_queue_hint("Clouds thicken · alien rain soon (open-air Grow Beds get watered)")
 		elif k == PlanetState.KIND_MIST and p.hint_once("mist"):
-			host.hud.show_toast("Crystals hum · a rare crystal mist is rising (follow the light beam)", 4.0)
+			_queue_hint("Crystals hum · a rare crystal mist is rising (follow the light beam)")
 	elif ph == PlanetState.PHASE_ACTIVE:
 		SfxSynthScript.play_tone(self, &"pod_open")
 		if k == PlanetState.KIND_SPORE and p.hint_once("spore"):
-			host.hud.show_toast("Spore wind! Moths carry pollen to the marsh lilies · open pods glow mint", 4.0)
+			_queue_hint("Spore wind! Moths carry pollen to the marsh lilies · open pods glow mint")
 
 
 ## Ready pods near the explorer: Lumen (Follow) points and pings the nearest one.

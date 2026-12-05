@@ -48,7 +48,7 @@ Controls are unchanged (E, RMB, I, K, V, F3); no new key.
 | Gate | Baseline f5fdb37 | 4N |
 |---|---|---|
 | Main suite | 2148 / 0 | 2215 / 0 (+67 `test_planet_rules`) |
-| QA 4N (new) | — | 60 / 0 |
+| QA 4N (new) | — | 62 / 0 |
 | QA 4M | 302 / 0 | 302 / 0 |
 | QA 4L-II | 312 / 0 | 312 / 0 |
 | QA 4E | 35 / 0 | 36 / 0 (one start-state check added, see TESTING-4N) |
@@ -123,7 +123,9 @@ SHAs. Record the fps and p95 here.
 | 791caf4 | CI: a feature-branch `workflow_dispatch` runs build + Web QA without deploying (deploy only on playtest; concurrency per branch); the Web 4N bed approach |
 | 3bf84f2 | Web 4E: focus the canvas before K, then poll for the save |
 | c2a0535 | Web suites: 120 s Playwright action timeout (screenshot waits on slow runners) |
-| (next) | Web 4M: retry the Research click like the crusher toggle; handoff CI notes |
+| 71278e4 | Web 4M: retry the Research click like the crusher toggle; handoff CI notes |
+| c0921a7 | Web 4M: diagnostics on the Research check |
+| (next) | Weather hints queue behind other toasts (game fix); Web 4N RMB retry on a steady screen point |
 
 Feature-branch CI (QA only, no deploy):
 - **47477049933** (791caf4): headless passed. Failures were the Web 4E save timing (newly in CI) and a wave3 screenshot
@@ -132,6 +134,12 @@ Feature-branch CI (QA only, no deploy):
   timeouts (`web_boot`, wave3).
 - **47482730663** (c2a0535): headless and three Web groups passed, including `web_boot` and wave3. Web 4M failed its
   Research click once; that check had passed in both earlier runs. Fixed with the same retry the crusher toggle uses.
+- **47485694964** (71278e4): Web 4M Research failed again.
+- **47488742926** (c0921a7): with the diagnostics, Web 4M passed; the Start button worked and research ran at world
+  45 s. Two real findings came out of these runs:
+  - `save_qa_1b` waited forever for "Saved in another tab". A weather hint had replaced that toast; this is now a game
+    fix, with hints queued behind visible toasts.
+  - Web 4N RMB missed once while the camera was still easing; the test now waits for a steady screen point.
 
 The CI now runs as three jobs:
 - `build-and-headless`: every headless suite, then one Web export uploaded as `web-build-<sha>`.

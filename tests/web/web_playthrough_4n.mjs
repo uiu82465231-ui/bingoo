@@ -146,12 +146,23 @@ try {
   const az = s5.pos[2] - pp[2];
   const al = Math.max(0.01, Math.hypot(ax, az));
   await walkTo(page, pp[0] + (ax / al) * 1.1, pp[2] + (az / al) * 1.1, 0.5, 120);
-  await page.waitForTimeout(500);
-  const s6a = await S(page);
-  const sp = s6a.points_screen?.[readyId];
-  if (sp) await page.mouse.click(sp[0], sp[1], { button: 'right' });
-  await page.waitForTimeout(700);
-  const s6b = await S(page);
+  // Real RMB, retried: at ~2 fps on a CI runner the camera is still easing after the walk, so
+  // wait until the pod's screen point is steady (two reads within 3 px) before each click.
+  let s6b = await S(page);
+  for (let i = 0; i < 3; i++) {
+    let sp = null;
+    for (let j = 0; j < 12; j++) {
+      await page.waitForTimeout(500);
+      const a = (await S(page)).points_screen?.[readyId];
+      await page.waitForTimeout(400);
+      const b = (await S(page)).points_screen?.[readyId];
+      if (a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) { sp = b; break; }
+    }
+    if (sp) await page.mouse.click(sp[0], sp[1], { button: 'right' });
+    await waitFor(page, () => (window.__starlit.locked_target ?? '') !== '', null, 4000);
+    s6b = await S(page);
+    if (s6b.locked_target !== '' && /Harvest wetland pollen/.test(s6b.prompt ?? '')) break;
+  }
   check(s6b.locked_target !== '' && /Harvest wetland pollen/.test(s6b.prompt ?? ''), 'real RMB locks onto the ready pod', `locked=${s6b.locked_target} prompt=${s6b.prompt}`);
   const pollen0 = bagCount(s6b, 'wetland_pollen');
   await page.keyboard.press('KeyE');
