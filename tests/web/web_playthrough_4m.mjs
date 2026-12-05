@@ -187,7 +187,10 @@ try {
     ra = await waitFor(page, () => window.__starlit.industry_4m.research_active === 'bio_tech_1', null, 10000);
   }
   if (rs && !ra) ra = await waitFor(page, () => window.__starlit.industry_4m.research_active === 'bio_tech_1', null, 10000);
-  check(rs && ra, 'Research tab: a real click starts Bio-Tech I (materials in the station)');
+  const rd = await S(page);
+  const rStation = byMid(rd.industry_4m, 'research_station')[0] ?? Object.values(rd.industry_4m.ents ?? {}).find((e) => String(e.mid).includes('research'));
+  check(rs && ra, 'Research tab: a real click starts Bio-Tech I (materials in the station)',
+    `btn=${JSON.stringify(rd.phase4j_ui?.comp_buttons?.['Act_ind_rstart_bio-tech-1'])} open=${rd.phase4j_ui?.open} tab=${rd.phase4j_ui?.ind_tab} active=${rd.industry_4m.research_active} station=${JSON.stringify(rStation)} world_ms=${rd.planet?.world_ms}`);
   await page.screenshot({ path: `${outDir}/web_4m_research_running.png` });
   const after = (await S(page)).pos;
   check(Math.hypot(after[0] - before[0], after[2] - before[2]) < 0.3, 'No click-through while clicking the window');
