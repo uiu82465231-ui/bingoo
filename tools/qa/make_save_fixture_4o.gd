@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless --path . -s res://tools/qa/make_save_fixture_4o.gd -- tests/fixtures/saves/save_v3_4o_loop.json loop
 ##   godot --headless --path . -s res://tools/qa/make_save_fixture_4o.gd -- tests/fixtures/saves/save_v3_4o_defense.json defense
 ## loop    — the start of the civilization loop: explorer on the quarry floor west of the Frontier
-##           Gate (34.5, 0, 5) (static ground), Rescue Lumen claimed, 40 Star Credits, 3 Alien wood
+##           Gate (34.5, 0, 5) (static ground), Rescue Lumen claimed, 40 Star Credits, Cargo Expansion (5-slot bag), 3 Alien wood
 ##           (the 4th is cut on the way, from the tree at (39.7, 0, 8.8)), Frontier seed 40291,
 ##           a long calm morning (Elder Thal at work, nobody sheltering).
 ## defense — late game: main steps 1-10 claimed, The Ashen Threat accepted, Ashen standing
@@ -58,6 +58,9 @@ func _initialize() -> void:
 	var note := ""
 	if mode == "loop":
 		s.checkpoint_position = START
+		# By the Frontier the explorer has the outpost Cargo Expansion (5-slot bag); with 3 slots the
+		# bought ration + the defender's loot leave no room for the chest (the game refuses, as it should).
+		s.outpost.apply_cargo_expansion(s.bag)
 		s.bag.add("alien_wood", 3)
 		if not _calm_morning(s.planet, 0.22, 90000):
 			push_error("fixture: no calm morning")
