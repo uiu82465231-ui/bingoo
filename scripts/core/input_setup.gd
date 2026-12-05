@@ -59,6 +59,9 @@ const KEY_ACTIONS := {
 	"capture": [KEY_Y],
 	# Phase 4M (the last free keys: every letter is taken)
 	"toggle_industry": [KEY_8],
+	# Phase 4O: Quest Journal and Faction Directory (all letters and digits are taken).
+	"toggle_journal": [KEY_F2],
+	"toggle_factions": [KEY_F4],
 	"build_category": [KEY_9],
 	"build_search": [KEY_0],
 }

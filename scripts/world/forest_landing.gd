@@ -77,6 +77,10 @@ var ug_ctl: UndergroundController
 var harvest_ctl: HarvestController
 var companion_ctl: CompanionController
 var phase4j_ui: Phase4JUI
+## Phase 4O settlements + NPCs (scene) and the NPC dialogue / trade window.
+var settlement_ctl: SettlementController
+var dialogue_ui: DialoguePanel
+var civ_ui: CivPanel
 var build_sha := "local"
 var build_short_sha := "local"
 ## Phase 3 forest route (river glade, swim/climb, supplies): ForestRouteController.
@@ -212,6 +216,18 @@ func _ready() -> void:
 	phase4j_ui.name = "Phase4JUI"
 	add_child(phase4j_ui)
 	phase4j_ui.setup(self)
+	settlement_ctl = SettlementController.new()
+	settlement_ctl.name = "SettlementCtl"
+	add_child(settlement_ctl)
+	settlement_ctl.setup(self)
+	dialogue_ui = DialoguePanel.new()
+	dialogue_ui.name = "DialogueUI"
+	add_child(dialogue_ui)
+	dialogue_ui.setup(self)
+	civ_ui = CivPanel.new()
+	civ_ui.name = "CivUI"
+	add_child(civ_ui)
+	civ_ui.setup(self)
 	planet_ctl = PlanetController.new()
 	add_child(planet_ctl)
 	planet_ctl.setup(self)
@@ -458,6 +474,12 @@ func _apply_world() -> void:
 		companion_ctl.apply_world()
 	if phase4j_ui:
 		phase4j_ui.close()
+	if dialogue_ui:
+		dialogue_ui.close()
+	if civ_ui:
+		civ_ui.close()
+	if settlement_ctl:
+		settlement_ctl.apply_world()
 	_last_hp = player.hp
 	last_safe_position = pos
 	player.set_flashlight(state.flashlight_on)
@@ -562,6 +584,11 @@ func _physics_process(delta: float) -> void:
 		industry_ctl.tick(delta)
 	if planet_ctl:
 		planet_ctl.tick(delta)
+	if settlement_ctl:
+		settlement_ctl.tick(delta)
+	if civ_ui:
+		civ_ui.tick(delta)
+		_update_civ_markers()
 	_track_safe_position()
 	if pet.status != state.pet_status:
 		pet.set_status(state.pet_status)
@@ -1016,6 +1043,14 @@ func _handle_input() -> void:
 		player.clear_orders()
 		_sim_actions.clear()
 		return
+	if dialogue_ui and dialogue_ui.handle_input(_pressed):
+		player.clear_orders()
+		_sim_actions.clear()
+		return
+	if civ_ui and civ_ui.handle_input(_pressed):
+		player.clear_orders()
+		_sim_actions.clear()
+		return
 	if phase4j_ui and phase4j_ui.handle_input(_pressed):
 		_sim_actions.clear()
 		return
@@ -1226,6 +1261,10 @@ func _prompt_text() -> String:
 		var cm_prompt := companion_ctl.prompt_for(interact_target)
 		if cm_prompt != "":
 			return cm_prompt
+	if settlement_ctl:
+		var st_prompt := settlement_ctl.prompt_for(interact_target)
+		if st_prompt != "":
+			return st_prompt
 	match interact_target.kind:
 		"station":
 			var s := state.station
@@ -1328,6 +1367,8 @@ func interact() -> void:
 	if harvest_ctl and harvest_ctl.interact(it):
 		return
 	if companion_ctl and companion_ctl.interact(it):
+		return
+	if settlement_ctl and settlement_ctl.interact(it):
 		return
 	match it.kind:
 		"ore":
@@ -1554,6 +1595,43 @@ func _comp_events(ce: Dictionary) -> void:
 
 # --- Web / automation ------------------------------------------------------
 
+var _civ_marker_t := 0.0
+
+
+func _update_civ_markers() -> void:
+	_civ_marker_t -= get_physics_process_delta_time()
+	if _civ_marker_t > 0.0 or hud == null or hud.minimap == null:
+		return
+	_civ_marker_t = 0.5
+	var cdb := CivDB.load_default()
+	var out: Array = []
+	for sid in cdb.settlements():
+		var s := cdb.settlement(sid)
+		out.append({"pos": Vector2(float(s.center[0]), float(s.center[1])), "kind": "settlement",
+			"color": SettlementController.faction_color(cdb, String(s.faction)), "found": state.civ.is_discovered(sid)})
+	for did in cdb.dungeons():
+		var g: Array = cdb.dungeon(did).gate
+		var dg = state.get("dungeons")
+		out.append({"pos": Vector2(float(g[0]), float(g[1])), "kind": "dungeon", "color": Color(0.95, 0.8, 0.4),
+			"found": dg != null and dg.is_discovered(did)})
+	hud.minimap.civ_markers = out
+
+
+## Phase 4O state for Web QA (window.__starlit.civ_4o).
+func _civ_debug() -> Dictionary:
+	var rep := {}
+	for fid in state.civ.rep:
+		rep[fid] = [int(state.civ.rep[fid]), state.civ.tier(fid)]
+	var qs := {}
+	for qid in state.quests.records:
+		qs[qid] = [String(state.quests.records[qid].status), (state.quests.records[qid].progress as Array).duplicate()]
+	return {"credits": state.market.credits, "rep": rep, "quests": qs, "tracked": state.quests.tracked,
+		"main_step": state.quests.main_step(), "stage": String(state.quests.progression_stage().get("name", "")),
+		"settlements": settlement_ctl.debug() if settlement_ctl else {},
+		"dialogue": dialogue_ui.debug() if dialogue_ui else {},
+		"panel": civ_ui.debug() if civ_ui else {}}
+
+
 func debug_state() -> Dictionary:
 	var cam := camera_rig.camera
 	var points := {}
@@ -1593,6 +1671,7 @@ func debug_state() -> Dictionary:
 		"companions_4l": companion_ctl.debug() if companion_ctl else {},
 		"outpost_ui": outpost_ctl.debug() if outpost_ctl else {},
 		"industry_4m": industry_ctl.debug() if industry_ctl else {},
+		"civ_4o": _civ_debug(),
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
 		"cave": cave_ctl.debug() if cave_ctl else {},

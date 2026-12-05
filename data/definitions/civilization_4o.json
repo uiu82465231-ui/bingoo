@@ -218,13 +218,13 @@
    "props": [
     [
      "glow_lantern",
-     44.0,
+     39.4,
      15.6
     ],
     [
      "planter",
      44.0,
-     21.0
+     22.4
     ],
     [
      "planter",
@@ -403,6 +403,12 @@
     13.0
    ],
    "safe_zone": true,
+   "plaza_rect": [
+    68.6,
+    13.6,
+    2.6,
+    14.8
+   ],
    "buildings": [
     {
      "id": "nh_observ",
@@ -2131,7 +2137,7 @@
      "type": "deliver",
      "target": "ore_cyan",
      "count": 3,
-     "text": "Sell or deliver 3 Cyan ore to Vex Karrow"
+     "text": "Bring 3 Cyan ore to Vex Karrow"
     }
    ],
    "reward": {
@@ -3297,25 +3303,25 @@
      "type": "explore",
      "target": "verdari_grove",
      "count": 1,
-     "text": ""
+     "text": "Reach Verdari Grove"
     },
     {
      "type": "explore",
      "target": "kharuun_forgehold",
      "count": 1,
-     "text": ""
+     "text": "Reach Kharuun Forgehold"
     },
     {
      "type": "explore",
      "target": "nymari_haven",
      "count": 1,
-     "text": ""
+     "text": "Reach Nymari Haven"
     },
     {
      "type": "explore",
      "target": "ashen_outpost",
      "count": 1,
-     "text": ""
+     "text": "Reach Ashen Trading Outpost"
     }
    ],
    "reward": {
@@ -3440,25 +3446,25 @@
      "type": "dungeon",
      "target": "sanctuary_lost_roots",
      "count": 1,
-     "text": ""
+     "text": "Clear the Sanctuary of Lost Roots"
     },
     {
      "type": "dungeon",
      "target": "broken_foundry",
      "count": 1,
-     "text": ""
+     "text": "Clear the Broken Foundry"
     },
     {
      "type": "dungeon",
      "target": "drowned_observatory",
      "count": 1,
-     "text": ""
+     "text": "Clear the Drowned Observatory"
     },
     {
      "type": "dungeon",
      "target": "silent_archive",
      "count": 1,
-     "text": ""
+     "text": "Clear the Silent Archive"
     }
    ],
    "reward": {

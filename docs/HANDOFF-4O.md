@@ -7,7 +7,9 @@ Godot 4.7.2, GL Compatibility, Jolt. The checkpoint log below is updated at ever
 
 | Checkpoint | Commit | State |
 |---|---|---|
-| O0 Stabilization | (this commit) | Marsh gap widened; controls audit; 10-loop memory check; Phase 4O QA suite + CI step |
+| O0 Stabilization | `689359f` | Marsh gap widened; controls audit; 10-loop memory check; Phase 4O QA suite + CI step |
+| O1–O4 rules | `22fdae4` | Factions, reputation, economy, quests (rules + data + SaveV3 blocks, 71 unit checks) |
+| O1–O4 scene | (this commit) | 4 settlements + 16 NPCs (routines), dialogue/trade window, Journal [F2] / Factions [F4] / Atlas, HUD tracker, minimap markers (66 integration checks) |
 
 ## O0 — Stabilization
 
@@ -61,3 +63,37 @@ Root cause: three wall boxes left a single 0.25 m capsule-centre row free at z =
 | Growth | +0 | +0 | +0 | +0 | +0.1 |
 
 The 4N figure (4786 nodes) includes a 242-building factory; this loop measures the base world. CI runs it.
+
+## O1–O4 — Factions, settlements, NPCs, economy, quests
+
+| Piece | File |
+|---|---|
+| Data (generated) | `data/definitions/civilization_4o.json` ← `python3 tools/data/make_civilization_4o.py .` (also appends the 10 Phase 4O items to `content_1b.json`, idempotent) |
+| Data access | `scripts/game/civ_db.gd` (`CivDB.load_default()`) |
+| Factions / reputation / settlements / NPC routine | `scripts/game/civilization_state.gd` (`state.civ`, SaveV3 `civilization_4o`) |
+| Star Credits, shops, dynamic prices | `scripts/game/economy_state.gd` (`state.market`, SaveV3 `economy_4o`) |
+| Quest Manager | `scripts/game/quest_state.gd` (`state.quests`, SaveV3 `quests_4o`) |
+| Settlements + NPC actors (scene) | `scripts/world/settlement_controller.gd` (`ForestLanding.settlement_ctl`, node `Level/Settlements`) |
+| Dialogue + trade window | `scripts/ui/dialogue_panel.gd` (`ForestLanding.dialogue_ui`) |
+| Journal / Factions / Atlas / Defense window + HUD tracker | `scripts/ui/civ_panel.gd` (`ForestLanding.civ_ui`) |
+| Frontier clearings | `FrontierState.in_civ_clearing()` drops procedural nodes/props/wildlife inside settlements and round dungeon gates |
+
+Settlements (all on full Frontier chunks, away from core floors):
+
+| Id | Faction | Rect (x, z, w, d) | Entrance |
+|---|---|---|---|
+| `verdari_grove` | Verdari | 38, 15, 12, 12 (south of the road, chunk 0,1) | (44, 14.6) |
+| `kharuun_forgehold` | Kharuun | 70, -17, 12, 12 (highlands, chunk 2,-1) | (76, -4.6) |
+| `nymari_haven` | Nymari | 68.5, 13.5, 15, 15 around the glow pool (chunk 2,1) | (70, 13) |
+| `ashen_outpost` | Ashen Syndicate | 86, -1, 12, 12 astride the road (chunk 3,0) | (86.4, 5) |
+
+Keys: **F2** Quest Journal, **F4** Faction Directory (every letter and digit was already bound). E on an NPC
+talks. Esc closes / goes back from Trade. The Nomad Micro-Camp trader is untouched.
+
+Economy invariant (tested over every shop × item × pressure × tier): buy multiplier is clamped to 0.60–1.80
+after reputation, sell multiplier to 0.20–0.55, buy rounds up and sell rounds down, so no sell price anywhere
+reaches any buy price anywhere.
+
+Old saves: no 4O blocks → fresh standing (start reputations), 40 Star Credits, empty journal. Predicate
+objectives (guardian bosses, AETHRON, nav core, dungeons, settlements, scans, items) credit the moment the
+quest unlocks, so earlier progress counts. The nav core / Cinder Spire unlock is not gated by quests.

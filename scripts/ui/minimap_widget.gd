@@ -31,6 +31,8 @@ var ug_explored: Dictionary = {}
 var ug_broken_walls: Dictionary = {}
 var ug_outposts: Array[Vector3] = []
 var ug_depth_m := 0
+## Phase 4O: settlement / dungeon markers [{pos: Vector2, color: Color, kind: "settlement"|"dungeon", found: bool}].
+var civ_markers: Array = []
 
 
 func _ready() -> void:
@@ -253,6 +255,23 @@ func _draw() -> void:
 				draw_circle(cp, 3.4, Color(0.78, 0.48, 1.0))
 				draw_arc(cp, 5.2, 0.0, TAU, 12, Color(0.86, 0.64, 1.0, 0.85), 1.2)
 
+		# Phase 4O markers: settlements = diamond (filled once found), dungeons = small triangle.
+		for mk: Dictionary in civ_markers:
+			var mp := _to_px(mk.pos)
+			if not frame.has_point(mp):
+				mp = _clamp_to_edge(mp, frame, 6.0) if bool(mk.found) and String(mk.kind) == "settlement" else Vector2(-999, -999)
+				if mp.x < -900:
+					continue
+			var mc: Color = mk.color
+			if String(mk.kind) == "settlement":
+				var pts := PackedVector2Array([mp + Vector2(0, -5), mp + Vector2(5, 0), mp + Vector2(0, 5), mp + Vector2(-5, 0)])
+				if bool(mk.found):
+					draw_colored_polygon(pts, mc)
+				pts.append(pts[0])
+				draw_polyline(pts, mc.lightened(0.3), 1.2)
+			else:
+				var tri := PackedVector2Array([mp + Vector2(0, -4), mp + Vector2(4, 3), mp + Vector2(-4, 3), mp + Vector2(0, -4)])
+				draw_polyline(tri, mc if bool(mk.found) else Color(0.6, 0.6, 0.66, 0.7), 1.4)
 		# Outpost markers (mint-amber hollow square)
 		for op in outpost_positions:
 			var opp := _to_px(Vector2(op.x, op.z))

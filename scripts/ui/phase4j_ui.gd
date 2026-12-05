@@ -79,6 +79,8 @@ func open_panel(tab: String) -> void:
 		return
 	active_tab = tab
 	visible = true
+	if host and host.get("civ_ui") != null and host.civ_ui.is_open():
+		host.civ_ui.close()
 	if host and host.player:
 		host.player.ui_modal_open = true
 		host.player.clear_orders()

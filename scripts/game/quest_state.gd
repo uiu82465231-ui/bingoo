@@ -211,7 +211,8 @@ func poll() -> void:
 				prog.append(0)
 			records[qid] = {"status": ACCEPTED, "progress": prog, "done": 0, "cooldown_ms": 0}
 			_events.append({"kind": "accepted", "qid": qid})
-			if tracked == "" or not is_active(tracked):
+			# The story leads: a new main step takes the tracker from side quests.
+			if tracked == "" or not is_active(tracked) or (cat == "main" and String(def(tracked).get("category")) != "main"):
 				tracked = qid
 		if not records.has(qid):
 			continue

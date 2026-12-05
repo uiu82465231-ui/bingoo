@@ -453,6 +453,13 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 				"max_charges": h_charges,
 			})
 
+	# Phase 4O: settlements and dungeon gates are handcrafted clearings on Frontier floor:
+	# nothing procedural spawns inside them (the floor, road lamps and ponds stay).
+	if overlaps_civ_clearing(rect):
+		nodes = nodes.filter(func(n: Dictionary) -> bool: return not in_civ_clearing(n.position))
+		harvest_nodes = harvest_nodes.filter(func(n: Dictionary) -> bool: return not in_civ_clearing(n.position))
+		props = props.filter(func(n: Dictionary) -> bool: return String(n.kind) == "trail_lamp" or not in_civ_clearing(n.position))
+		wildlife = wildlife.filter(func(n: Dictionary) -> bool: return not in_civ_clearing(n.home) and not in_civ_clearing(n.anchor))
 	return {
 		"key": chunk_key(cx, cz),
 		"cx": cx,
@@ -468,6 +475,45 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 		"props": props,
 		"wildlife": wildlife,
 	}
+
+
+## Phase 4O clearings: settlement rects (+1.5 m) and a 3 m circle round each dungeon gate.
+static var _civ_rects: Array = []
+static var _civ_gates: Array = []
+
+
+static func _load_civ() -> void:
+	if not _civ_rects.is_empty():
+		return
+	var c := CivDB.load_default()
+	for r: Rect2 in c.settlement_rects():
+		_civ_rects.append(r.grow(1.5))
+	for did in c.dungeons():
+		var g: Array = c.dungeon(did).get("gate", [0.0, 0.0])
+		_civ_gates.append(Vector2(float(g[0]), float(g[1])))
+
+
+static func in_civ_clearing(p: Vector3) -> bool:
+	_load_civ()
+	var q := Vector2(p.x, p.z)
+	for r: Rect2 in _civ_rects:
+		if r.has_point(q):
+			return true
+	for g: Vector2 in _civ_gates:
+		if g.distance_to(q) < 3.0:
+			return true
+	return false
+
+
+static func overlaps_civ_clearing(chunk: Rect2) -> bool:
+	_load_civ()
+	for r: Rect2 in _civ_rects:
+		if chunk.intersects(r):
+			return true
+	for g: Vector2 in _civ_gates:
+		if chunk.grow(3.0).has_point(g):
+			return true
+	return false
 
 
 func mark_discovered(cx: int, cz: int) -> bool:

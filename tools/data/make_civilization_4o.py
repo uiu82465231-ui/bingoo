@@ -55,7 +55,7 @@ SETTLEMENTS = {
             bld("vg_seedhall", "seed_hall", 41.2, 24.0, 3.4, 2.6, 2.4, "Seed Hall"),
             bld("vg_healer", "healer_hut", 47.2, 24.2, 2.6, 2.4, 2.2, "Healer's Hut"),
         ],
-        "props": [["glow_lantern", 44.0, 15.6], ["planter", 44.0, 21.0], ["planter", 38.8, 21.0], ["glow_lantern", 49.2, 21.0],
+        "props": [["glow_lantern", 39.4, 15.6], ["planter", 44.0, 22.4], ["planter", 38.8, 21.0], ["glow_lantern", 49.2, 21.0],
                   ["crate", 45.4, 17.2], ["banner_verdari", 42.6, 15.6]],
     },
     "kharuun_forgehold": {
@@ -73,6 +73,7 @@ SETTLEMENTS = {
     "nymari_haven": {
         "name": "Nymari Haven", "faction": "nymari", "chunk": [2, 1], "rect": [68.5, 13.5, 15.0, 15.0],
         "center": [70.6, 20.0], "entrance": [70.0, 13.0], "safe_zone": True,
+        "plaza_rect": [68.6, 13.6, 2.6, 14.8],
         "buildings": [
             bld("nh_observ", "stilt_observatory", 70.2, 16.0, 2.8, 2.6, 2.8, "Tide Observatory"),
             bld("nh_market", "shell_market", 70.2, 25.6, 3.0, 2.4, 2.2, "Shell Market"),
@@ -220,11 +221,16 @@ SHOPS = {
 ECONOMY = {"price_min": 0.60, "price_max": 1.80, "sell_factor": 0.45, "sell_max": 0.55, "sell_min": 0.20,
            "pressure_step": 0.05, "pressure_decay_ms": 60000, "start_credits": 40, "max_credits": 999999999}
 
+DUNGEON_NAMES = {"sanctuary_lost_roots": "the Sanctuary of Lost Roots", "broken_foundry": "the Broken Foundry",
+                 "drowned_observatory": "the Drowned Observatory", "silent_archive": "the Silent Archive"}
 # --- Quests (12 objective types) ---------------------------------------------------
 QTYPES = ["talk", "deliver", "collect", "defeat", "scan", "explore", "craft", "build", "capture", "dungeon", "defend", "boss"]
 
 def obj(kind, target, count=1, text=""):
     assert kind in QTYPES, kind
+    if not text:
+        nm = (SETTLEMENTS.get(target) or {}).get("name") or DUNGEON_NAMES.get(target) or target.replace("_", " ").title()
+        text = {"explore": "Reach %s", "dungeon": "Clear %s", "boss": "Defeat %s", "talk": "Talk to %s"}.get(kind, kind.title() + " %s") % nm
     return {"type": kind, "target": target, "count": count, "text": text}
 
 def quest(qid, cat, name, giver, objectives, reward, requires=None, faction=None, rep=0, desc="", repeat_ms=0, step=0,
@@ -249,7 +255,7 @@ Q += [
           obj("talk", "thal_verdane", 1, "Speak with Elder Thal Verdane")], {"credits": 30, "rep": {"verdari": 10}}, ["main_01_rescue_lumen"],
           desc="Strange lights glow south of the Frontier road. Someone lives here.", step=2),
     quest("main_03_trade_road", "main", "The Trade Road", "vex_karrow", [obj("explore", "ashen_outpost", 1, "Reach the Ashen Trading Outpost (east on the road)"),
-          obj("deliver", "ore_cyan", 3, "Sell or deliver 3 Cyan ore to Vex Karrow")], {"credits": 40, "rep": {"ashen": 5}}, ["main_02_first_contact"],
+          obj("deliver", "ore_cyan", 3, "Bring 3 Cyan ore to Vex Karrow")], {"credits": 40, "rep": {"ashen": 5}}, ["main_02_first_contact"],
           desc="The Verdari speak of masked traders far east. Credits could buy what you cannot craft.", step=3),
     quest("main_04_lost_roots", "main", "Roots of the Past", "thal_verdane", [obj("dungeon", "sanctuary_lost_roots", 1, "Clear the Sanctuary of Lost Roots")],
           {"credits": 80, "rep": {"verdari": 15}, "items": [["light_lens", 1]]}, ["main_02_first_contact"],
