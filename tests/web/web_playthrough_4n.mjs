@@ -188,13 +188,21 @@ try {
   ok8 = ok8 && await walkTo(page, 40.0, -6.0, 0.8);
   ok8 = ok8 && await walkTo(page, 40.0, 2.0, 0.8);
   const b0 = bed(await S(page));
-  ok8 = ok8 && await walkTo(page, b0.position[0] + 1.6, b0.position[2] - 0.6, 0.6);
-  for (let i = 0; i < 30; i++) {
-    const s = await S(page);
-    if ((s.prompt ?? '').startsWith('Grow Bed')) break;
-    await walkStep(page, b0.position[0] - s.pos[0], b0.position[2] - s.pos[2]);
-    await page.waitForTimeout(250);
+  // Approach from the open north side first (mushroom trees stand east of the
+  // bed: from there the nearest prompt can be "Cut Alien Wood"). E is pressed
+  // only once the Grow Bed prompt shows.
+  let atBed = false;
+  for (const [ox, oz] of [[0.0, -1.4], [1.6, -0.6], [-1.5, 0.0]]) {
+    await walkTo(page, b0.position[0] + ox, b0.position[2] + oz, 0.5);
+    for (let i = 0; i < 12 && !atBed; i++) {
+      const s = await S(page);
+      if ((s.prompt ?? '').startsWith('Grow Bed')) { atBed = true; break; }
+      await walkStep(page, (b0.position[0] - s.pos[0]) * 0.5, (b0.position[2] - s.pos[2]) * 0.5);
+      await page.waitForTimeout(250);
+    }
+    if (atBed) break;
   }
+  ok8 = ok8 && atBed;
   const s8a = await S(page);
   check(ok8 && (s8a.prompt ?? '').startsWith('Grow Bed (Empty)'), 'walked back: the Grow Bed prompt shows', `pos=${s8a.pos} prompt=${s8a.prompt}`);
   await page.keyboard.press('KeyE');

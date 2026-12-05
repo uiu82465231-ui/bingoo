@@ -7,8 +7,9 @@ on:
   workflow_dispatch:
 
 # Cancel superseded runs so an older push can never overwrite a newer build.
+# One group per branch: a feature-branch QA dispatch never cancels a playtest deploy.
 concurrency:
-  group: pages-playtest
+  group: pages-${{ github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -202,8 +203,11 @@ jobs:
           retention-days: 7
 
   # 3. Deploy the exact artifact that passed every check.
+  # Only playtest publishes; a workflow_dispatch on a feature branch runs the
+  # same build and QA jobs without touching gh-pages.
   deploy:
     needs: [build-and-headless, web-qa]
+    if: github.ref == 'refs/heads/playtest'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
