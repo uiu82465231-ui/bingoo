@@ -65,14 +65,37 @@ const walkTo = async (page, x, z, tol = 0.6, steps = 40) => {
   const s = await S(page);
   return Math.hypot(x - s.pos[0], z - s.pos[2]) < tol;
 };
-const clickBtn = async (page, name) => {
-  const ok = await waitFor(page, (n) => !!window.__starlit.phase4j_ui?.comp_buttons?.[n], name, 8000);
-  if (!ok) return false;
-  const b = (await S(page)).phase4j_ui.comp_buttons[name];
-  if (b[2]) return false;
+// Wait for a UI button to exist, be enabled, and hold a steady screen position across two frames
+// (prevents clicking mid-layout right after a tab switch on slow SwiftShader CI runners).
+const steadyBtn = async (page, name, timeout = 10000) => {
+  const end = Date.now() + timeout;
+  let last = null;
+  while (Date.now() < end) {
+    const b = (await S(page))?.phase4j_ui?.comp_buttons?.[name];
+    if (b && !b[2]) {
+      if (last && Math.hypot(b[0] - last[0], b[1] - last[1]) < 2.0) return b;
+      last = b;
+    } else {
+      last = null;
+    }
+    await page.waitForTimeout(250);
+  }
+  return null;
+};
+const clickBtn = async (page, name, timeout = 10000) => {
+  const b = await steadyBtn(page, name, timeout);
+  if (!b) return false;
   await page.mouse.click(b[0], b[1]);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(250);
   return true;
+};
+const switchIndTab = async (page, tab, timeout = 10000) => {
+  for (let i = 0; i < 3; i++) {
+    if ((await S(page))?.phase4j_ui?.ind_tab === tab) return true;
+    const ok = await clickBtn(page, `Act_ind_tab_${tab}`, timeout);
+    if (ok && await waitFor(page, (t) => window.__starlit.phase4j_ui?.ind_tab === t, tab, 4000)) return true;
+  }
+  return (await S(page))?.phase4j_ui?.ind_tab === tab;
 };
 const bagCount = (s, id) => (s.bag ?? []).filter((x) => x.item_id === id).reduce((a, x) => a + x.count, 0);
 const byMid = (ind, mid) => Object.entries(ind.ents ?? {}).filter(([, e]) => e.mid === mid).map(([sid, e]) => ({ sid, ...e }));
@@ -123,7 +146,8 @@ try {
   await page.waitForTimeout(400);
   const pr = (await S(page)).prompt ?? '';
   await page.keyboard.press('KeyE');
-  await page.waitForTimeout(900);
+  await waitFor(page, (sid) => (window.__starlit.bag ?? []).filter((x) => x.item_id === 'ore_cyan').reduce((a, x) => a + x.count, 0) === 0
+    && (window.__starlit.industry_4m.ents[sid]?.items?.ore_cyan ?? 0) >= 10, src.sid, 10000);
   const s3 = await S(page);
   check(bagCount(s3, 'ore_cyan') === 0 && (s3.industry_4m.ents[src.sid].items.ore_cyan ?? 0) >= 10,
     'Real [E] loads Cyan Ore from the bag into the input storage', `prompt=${pr} bag=${bagCount(s3, 'ore_cyan')} store=${JSON.stringify(s3.industry_4m.ents[src.sid].items)}`);
@@ -151,37 +175,33 @@ try {
   let tabsOk = 0;
   const tabBad = [];
   for (const tb of tabs) {
-    const ok = await clickBtn(page, `Act_ind_tab_${tb}`);
-    await waitFor(page, (t) => window.__starlit.phase4j_ui?.ind_tab === t, tb, 3000);
+    const ok = await switchIndTab(page, tb);
     const now = await S(page);
     if (ok && now.phase4j_ui.ind_tab === tb) tabsOk++;
     else tabBad.push(`${tb}(${ok ? 'clicked' : 'no button'}, tab=${now.phase4j_ui.ind_tab})`);
     await page.screenshot({ path: `${outDir}/web_4m_tab_${tb}.png` });
   }
   check(tabsOk === tabs.length, 'Real clicks open all 8 Industry tabs', `${tabsOk}/8 ${tabBad.join(' ')}`);
-  await clickBtn(page, 'Act_ind_tab_production');
-  // Real clicks, retried until the state changes: right after a tab switch the window may still be laying out
-  // and a click can land on the previous layout (seen once on a slow CI runner). Waits are for state, not time.
+  await switchIndTab(page, 'production');
+  // State-synchronized toggle: wait for steady button coordinates, click once per attempt, wait for enabled state.
   const toggleTo = async (want) => {
     for (let i = 0; i < 3; i++) {
-      await page.waitForTimeout(1500);
+      if ((await IND(page)).ents[crusher.sid]?.enabled === want) return true;
       if (!(await clickBtn(page, `Act_ind_toggle_${dash(crusher.sid)}`))) continue;
       if (await waitFor(page, ([sid, w]) => window.__starlit.industry_4m.ents[sid]?.enabled === w, [crusher.sid, want], 10000)) return true;
     }
-    return false;
+    return (await IND(page)).ents[crusher.sid]?.enabled === want;
   };
   const offOk = await toggleTo(false);
   const off = (await IND(page)).ents[crusher.sid];
   await toggleTo(true);
   const on = (await IND(page)).ents[crusher.sid];
   check(offOk && off.enabled === false && on.enabled === true, 'Production tab: real clicks turn the crusher off and on', `off=${off.enabled} on=${on.enabled}`);
-  await clickBtn(page, 'Act_ind_tab_research');
-  // Same retry as the crusher toggle: a click right after the tab switch can land on the old layout.
-  // Once research runs, its Start button is disabled, so a retry cannot start it twice.
+  await switchIndTab(page, 'research');
+  // State-synchronized Research start: steady enabled button click, then wait for research_active.
   let rs = false;
   let ra = false;
   for (let i = 0; i < 3 && !ra; i++) {
-    await page.waitForTimeout(1500);
     if (!(await clickBtn(page, 'Act_ind_rstart_bio-tech-1'))) continue;
     rs = true;
     ra = await waitFor(page, () => window.__starlit.industry_4m.research_active === 'bio_tech_1', null, 10000);

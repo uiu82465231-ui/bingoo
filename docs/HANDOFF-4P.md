@@ -1,0 +1,45 @@
+# STARLiT Phase 4P — Handoff (Advanced Engineering, Vertical Logistics, Blueprints & Modular Spaceship)
+
+- **Current phase**: Phase 4P (`P0` complete; moving into `P1` Advanced Construction)
+- **Base SHA (`origin/playtest`)**: `e3cdc68b451b7118b22eb558a29545dd3692a522` (`e3cdc68`)
+- **Feature branch**: `neon/starlit-phase-4p-advanced-engineering`
+- **Engine / Renderer**: Godot 4.7.2-stable, GL Compatibility, Jolt Physics
+- **Deployment status**: Live site verified at `e3cdc68` (HTTP 200, manifest & `window.__starlit.build_sha` match, F3 verified, 0 console/page errors).
+
+## Checkpoint Log
+
+| Checkpoint | Commit | Status | Highlights |
+|---|---|---|---|
+| **P0 Stabilization** | *(this commit)* | **DONE** | Live GitHub Pages verified on real Edge (no proxy block); `web_playthrough_4m.mjs` stabilized with steady-coord state sync (3/3 runs 16/16 PASS); RTX 3050 GPU baseline matrix recorded; reload soak 20/20 & reload/raid 54/54 & compat 27/27 verified. |
+
+## P0 — Stabilization Results
+
+### 1. Live Deployment Verification (`https://uiu82465231-ui.github.io/bingoo/`)
+- **HTTP status**: `200 OK`
+- **Manifest (`build-info.json`)**: `sha = e3cdc68b451b7118b22eb558a29545dd3692a522`, `short_sha = e3cdc68`, `branch = playtest`, `built_at = 2026-12-06T07:45:12Z`
+- **In-game `window.__starlit.build_sha`**: `e3cdc68b451b7118b22eb558a29545dd3692a522` (exact match)
+- **Browser gameplay check (real Edge, 1280×720)**: WASD moved `3.50 m`, RMB/LMB responsive, `[K]` saved to `localStorage`, reload + `[F3]` rendered cleanly, **0 console / page errors**.
+
+### 2. Web Phase 4M Stabilization (`tests/web/web_playthrough_4m.mjs`)
+- **Root cause**: Blind timeouts after tab switches and `[E]` ore loading could click a button mid-layout on slow SwiftShader runners.
+- **Fix**: Added `steadyBtn()` (two consecutive reads 250 ms apart within 2 px + enabled check), `switchIndTab()` state wait, and state-based wait on `[E]` ore transfer.
+- **Verification**: **3 / 3 consecutive runs passed 16/16** (`0` failures, `0` console/page errors) on isolated ports (`8796`, `8797`, `8798`) against local Web release export of `e3cdc68`.
+
+### 3. Headless Baseline (`e3cdc68`)
+- `tests/qa/test_reload_soak_4o.gd`: **20 / 20 PASS** (`0` alive old states at 10/50/100 loads; `nodes 2720`, `orphans 0`, `objects 6904 -> 6902`, `static_mb 195.2 -> 195.2`)
+- `test_reload_raid_4o`: **54 / 54 PASS**
+- `test_save_compat_4o`: **27 / 27 PASS**
+
+### 4. Real-GPU Baseline Matrix (RTX 3050 6GB Laptop GPU, `gl_compatibility`, `e3cdc68`)
+
+| Benchmark | Resolution / VSync | Avg FPS | Mean ms | p95 ms | Physics ms | Extra |
+|---|---|---:|---:|---:|---:|---|
+| `benchmark_4m.gd -- 15 large` (240 bldgs / 264 visuals) | 1280×720 VSync ON | **60.1** | 16.67 | 22.92 | 16.226 | `industry_step_us=4734` |
+| `benchmark_4m.gd -- 15 large` (240 bldgs / 264 visuals) | 1280×720 VSync OFF | **90.4** | 11.06 | 19.12 | 15.288 | `industry_step_us=4694` |
+| `benchmark_4m.gd -- 15 large` (240 bldgs / 264 visuals) | 1920×1080 VSync ON | **60.1** | 16.67 | 22.75 | 15.834 | `industry_step_us=4711` |
+| `benchmark_4m.gd -- 15 large` (240 bldgs / 264 visuals) | 1920×1080 VSync OFF | **90.5** | 11.06 | 19.06 | 15.364 | `industry_step_us=4780` |
+| `benchmark_4n.gd -- 22 2` (242 bldgs, round 1 / 2) | 1280×720 VSync OFF | **110.9 / 111.1** | 9.02 / 9.00 | 17.13 / 17.08 | 23.35 / 21.29 | `nodes=5250`, `static_mb=165.7->165.9` |
+| `benchmark_4l2.gd -- 15` (4 workers, 9 roster) | 1280×720 VSync OFF | **129.6** | 7.72 | 11.02 | 4.257 | `jobs=2` |
+
+## Next Step
+- **P1**: Implement Advanced Construction System (12 structural modules, elevation levels 0–3 at 2.5 m steps, structural support graph + safe dismantle blocking, Build Mode height selection & snapping, walkable/under-passable 3D colliders, SaveV3 `elevation` support, unit + scene tests).
