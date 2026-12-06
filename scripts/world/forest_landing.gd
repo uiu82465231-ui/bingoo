@@ -1696,12 +1696,11 @@ func _update_civ_markers() -> void:
 				cds.append({"pos": Vector2(float(dr.x_mm) / 1000.0, float(dr.z_mm) / 1000.0), "flying": bool(dr.flying)})
 	hud.minimap.cargo_drones = cds
 	if state.planet != null and state.planet_id == Phase2BState.HOME and cur_l == "surface":
-		if String(state.planet.seg.get("phase", "")) == PlanetState.PHASE_ACTIVE:
-			var wk := String(state.planet.seg.get("kind", ""))
-			if wk == PlanetState.KIND_RAIN:
-				SfxSynthScript.play_tone(self, &"ambient_rain", -18.0)
-			elif wk == PlanetState.KIND_SPORE:
-				SfxSynthScript.play_tone(self, &"ambient_wind", -18.0)
+		var wk := state.planet.current_weather()
+		if wk == PlanetState.KIND_RAIN:
+			SfxSynthScript.play_tone(self, &"ambient_rain", -18.0)
+		elif wk == PlanetState.KIND_SPORE:
+			SfxSynthScript.play_tone(self, &"ambient_wind", -18.0)
 
 
 ## Phase 4O state for Web QA (window.__starlit.civ_4o).

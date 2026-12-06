@@ -211,6 +211,6 @@ func interact(it: Interactable) -> bool:
 		return false
 	if host != null and host.phase4j_ui != null:
 		host.phase4j_ui.ind_tab = "shipyard"
-		host.phase4j_ui.open_tab("industry")
+		host.phase4j_ui.open_panel("industry")
 		return true
 	return false

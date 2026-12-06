@@ -163,16 +163,18 @@ func solar_light_pm(layer_id: String) -> int:
 			base = 550
 		LIGHT_NIGHT:
 			base = 250
-	var wk := String(seg.get("kind", KIND_CALM))
-	var active := String(seg.get("phase", PHASE_CALM)) == PHASE_ACTIVE
-	if active:
-		match wk:
-			KIND_RAIN:
-				base = base * 600 / 1000
-			KIND_SPORE:
-				base = base * 850 / 1000
-			KIND_MIST:
-				base = mini(1000, base * 1200 / 1000)
+	var wk := KIND_CALM
+	if seg.has("calm_ms"):
+		wk = current_weather()
+	elif String(seg.get("phase", PHASE_CALM)) == PHASE_ACTIVE:
+		wk = String(seg.get("kind", KIND_CALM))
+	match wk:
+		KIND_RAIN:
+			base = base * 600 / 1000
+		KIND_SPORE:
+			base = base * 850 / 1000
+		KIND_MIST:
+			base = mini(1000, base * 1200 / 1000)
 	return clampi(base, 0, 1000)
 
 

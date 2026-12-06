@@ -370,29 +370,43 @@ static func _research(ui, I: IndustryState, v: VBoxContainer) -> void:
 		bar.custom_minimum_size.y = 10
 		v.add_child(bar)
 		_btn(ui, _row(v), "Cancel (materials are not returned)", "rcancel", I.research_active)
+	var ready_nodes: Array = []
 	var cats := {}
 	for n in I.research_nodes():
+		var nid := String(n.id)
+		var done := I.research_done.has(nid)
+		if not done and I.research_block(nid) == "":
+			ready_nodes.append(n)
+			continue
 		if not cats.has(String(n.category)):
 			cats[String(n.category)] = []
 		(cats[String(n.category)] as Array).append(n)
+	if not ready_nodes.is_empty():
+		v.add_child(_L(ui, "READY TO START", 12, IndustryController.COL_MINT))
+		for rn in ready_nodes:
+			_research_row(ui, I, v, rn)
 	for cat in cats:
 		v.add_child(_L(ui, String(cat).replace("_", " ").to_upper(), 12, Color(0.55, 0.95, 1.0)))
 		for n in cats[cat]:
-			var nid := String(n.id)
-			var done := I.research_done.has(nid)
-			var why := "" if done else I.research_block(nid)
-			var cost := PackedStringArray()
-			for k in n.cost:
-				cost.append("%d %s" % [int(n.cost[k]), I.item_name(String(k))])
-			var deps := PackedStringArray()
-			for d in n.deps:
-				deps.append(String(I.research_node(String(d)).get("name", d)))
-			var col := IndustryController.COL_MINT if done else (IndustryController.COL_AMBER if why == "" or why.begins_with("Station needs") else IndustryController.COL_DIM)
-			_line(ui, v, "", "%s%s · %d s · cost %s%s · %s" % [String(n.name), "  [DONE]" if done else "", int(n.ms) / 1000, ", ".join(cost),
-				(" · after " + ", ".join(deps)) if not deps.is_empty() else "", String(n.description)], col)
-			if not done:
-				var row := _row(v)
-				_btn(ui, row, "Start" if why == "" else why, "rstart", nid, "", why == "")
+			_research_row(ui, I, v, n)
+
+
+static func _research_row(ui, I: IndustryState, v: VBoxContainer, n: Dictionary) -> void:
+	var nid := String(n.id)
+	var done := I.research_done.has(nid)
+	var why := "" if done else I.research_block(nid)
+	var cost := PackedStringArray()
+	for k in n.cost:
+		cost.append("%d %s" % [int(n.cost[k]), I.item_name(String(k))])
+	var deps := PackedStringArray()
+	for d in n.deps:
+		deps.append(String(I.research_node(String(d)).get("name", d)))
+	var col := IndustryController.COL_MINT if done else (IndustryController.COL_AMBER if why == "" or why.begins_with("Station needs") else IndustryController.COL_DIM)
+	_line(ui, v, "", "%s%s · %d s · cost %s%s · %s" % [String(n.name), "  [DONE]" if done else "", int(n.ms) / 1000, ", ".join(cost),
+		(" · after " + ", ".join(deps)) if not deps.is_empty() else "", String(n.description)], col)
+	if not done:
+		var row := _row(v)
+		_btn(ui, row, "Start" if why == "" else why, "rstart", nid, "", why == "")
 
 
 static func _blueprints(ui, I: IndustryState, v: VBoxContainer) -> void:

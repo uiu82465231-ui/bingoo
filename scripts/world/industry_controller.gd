@@ -173,7 +173,8 @@ func _sync_ghosts(lay: String, show: bool) -> void:
 		var g: Dictionary = bp.ghosts[gid]
 		if String(g.layer_id) != lay or _ghost_nodes.has(gid):
 			continue
-		var fp: Vector2 = host.state.outpost.module_footprint(String(g.module_id))
+		var fpa: Array = host.state.outpost.module_def(String(g.module_id)).get("footprint", [1.0, 1.0])
+		var fp := Vector2(float(fpa[0]), float(fpa[1]))
 		var wy := ConstructionState.elevation_y(lay, int(g.elevation))
 		var root := Node3D.new()
 		root.name = "Ghost_" + String(gid)

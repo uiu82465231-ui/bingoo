@@ -20,7 +20,7 @@ func run(runner) -> void:
 func _fresh() -> GameState1B:
 	var gs := GameState1B.new(ContentDB.load_default())
 	gs.locker.slots = 128
-	for iid in ["steel_plate", "refined_alloy", "basalt_core", "mechanical_gear", "treated_timber", "advanced_composite", "aerospace_alloy", "battery", "copper_conductor", "electronic_circuit", "motor_unit"]:
+	for iid in ["ore_cyan", "ore_violet", "steel_plate", "refined_alloy", "basalt_core", "mechanical_gear", "treated_timber", "advanced_composite", "aerospace_alloy", "battery", "copper_conductor", "electronic_circuit", "motor_unit"]:
 		gs.locker.add(iid, 40)
 	return gs
 
