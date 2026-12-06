@@ -26,7 +26,9 @@ func _fresh() -> GameState1B:
 			"reinforced_glass", "alien_wood", "bio_polymer", "thermal_ceramic", "industrial_bearing",
 			"crystal_fragment"]:
 		gs.locker.add(iid, 50)
-	gs.survey.reached = true
+	gs.survey.started = true
+	for pid in gs.survey.part_ids():
+		gs.survey.parts[String(pid)] = true
 	gs.survey.repaired = true
 	gs.rover.unlocked = true
 	gs.drone.unlocked = true
