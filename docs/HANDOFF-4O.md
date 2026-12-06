@@ -223,3 +223,41 @@ SHA); `4o_24_live_f3_sha.jpg` is the deployed build with F3 (SHA 1aba864).
 1. Run `godot --path . -s res://tools/qa/benchmark_4o.gd -- 22 2` on a GPU machine and add the numbers here.
 2. More NPCs per settlement (data in `tools/data/make_civilization_4o.py`) if the 15–25 target is kept.
 3. Later raid waves (2–3) and the heavy raider in real-input Web QA.
+
+## P1 hotfix (final verification)
+
+Branch `neon/starlit-phase-4o-qa-fixes` from `066142f` (playtest had no newer commits): `56ef885` (fixes),
+`d422941`, `c0959f0`, `cea2145`, and the QA-J / docs commits after it; merged into `playtest` by fast-forward.
+
+| P1 | Root cause | Fix |
+|---|---|---|
+| Ten loads kept ten old `GameState1B` alive | `QuestState.gs` was a strong back-reference: `state.quests` ↔ `state` formed a RefCounted cycle | `QuestState.gs` is a WeakRef (getter/setter, like `Phase2AState.host`) |
+| SaveV3 with raid ASSAULT and no raiders loaded and counted as won | `DefenseState.restore` validated raider rows one by one, never the raid as a whole | Active phase (WARNING/APPROACH/ASSAULT) = exactly its wave's raiders and no result; IDLE no result; RETREAT/RECOVERY/COMPLETED result = last history row; lanes inside the spawn offsets; history numbers strictly increasing, ≤ the raid number. Rejected files are INVALID with the running game and the file unchanged |
+
+All raiders at 0 HP in ASSAULT is still accepted: the game writes it when a save lands between the last kill
+and the next state tick, and the loaded raid is then won (once) on the next tick.
+
+Results (local, Linux headless + Chromium/SwiftShader Web export of this tree):
+
+| Suite | Before (`066142f`) | After |
+|---|---|---|
+| Main `tests/run_tests.gd` | 2545 / 0 | **2603 / 0** |
+| `test_reload_raid_4o` (new) | 22 / 7 on the old game code (10/10 old states alive; 6 forged raids loaded) | **54 / 0** (A reload lifecycle, B forged blocks, C every raid phase saved by the game) |
+| `test_save_compat_4o` | 23 / 0 | **27 / 0** (9b–9e) |
+| `test_reload_soak_4o` (new, 100 loads) | — | **20 / 0**: old states 0 alive at 10/50/100; nodes 2720 → 2720, orphans 0, objects 6904 → 6904 (minus the soak's own WeakRefs), static 193.2 → 193.2 MB; Quest / NPC (16 actors, 16 talk points) / Trading / Raid work after |
+| `test_phase4o_qa` | 130 / 0 | **130 / 0** |
+| 4N / 4M / 4L-II / 4K / 4J / 4I / 4E QA | 62 · 302 · 312 · 235 · 25 · 23 · 36 | same, all 0 failed |
+| floor/minimap · wildlife/cave · camera/RMB/boss · explorer field · wetland ecology | 19 · 21 · 42 · 23 · pass | same, all 0 failed |
+| Memory loop (10) | +0 nodes / +0 orphans | +0 / +0 (static +0.1 MB) |
+| Web QA-J `web_playthrough_4o.mjs` | 25 checks | **26 / 26**, 0 console errors (adds real K mid-raid + page reload: same phase, same raider HP, quest still active; quest progress after the win) |
+
+Phase 4L has no separate QA script; it is covered by the main suite (`test_companion_scene`,
+`test_companion_advanced_scene`) and Web `web_playthrough_4l.mjs` in CI. The soak's first draft showed
++1 object per load; that was the soak's own WeakRef per load (a scene probe without WeakRefs grew +0), so
+the soak now subtracts them and says so in its output.
+
+QA-J changes on the way (route / fixture only, no assertion loosened): NPC approach tries the open sides
+(Thal stands against the Root Longhouse), leave the Hall of Light from the last mirror's spot, mid-raid save
+in APPROACH or ASSAULT (the turret can finish the wave in APPROACH), quest status ACCEPTED or IN_PROGRESS.
+
+CI, deployed SHA and the live check: recorded below after the playtest run.
