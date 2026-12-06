@@ -10,8 +10,8 @@ open, and the contracts (SaveV3, tests, CI) that 4P has to keep.
 | Branch | `playtest` (fast-forward from `neon/starlit-phase-4o-qa-fixes`) |
 | Phase 4O base | `066142f` (4O deployed, before the hotfix) |
 | Hotfix commits | `56ef885` (P1 fixes) + the verification commit listed in [HANDOFF-4O](HANDOFF-4O.md#p1-hotfix-final-verification) |
-| Verified deployed game build |  — CI run 47620713987, every job green; gh-pages ; F3 "sha 0f09691" |
-| Docs after it | the HANDOFF / readiness commit on top of  (docs only; its CI run redeploys the same game code) |
+| Verified deployed game build | `0f09691` — CI run 47620713987, every job green; gh-pages `87f1932`; F3 "sha 0f09691" |
+| Docs after it | `cddb24a` + a doc-fix commit on top of `0f09691` (docs only; their CI run redeploys the same game code) |
 | Site | https://uiu82465231-ui.github.io/bingoo/ |
 
 ## 2. Phase 4O systems (done)
@@ -42,11 +42,12 @@ open, and the contracts (SaveV3, tests, CI) that 4P has to keep.
 
 | Suite | Before (`066142f`) | After |
 |---|---|---|
-| Main headless (`tests/run_tests.gd`) | 2545 / 0 | see HANDOFF-4O § P1 hotfix |
-| `test_reload_raid_4o` (new) | 22 / 7 on the old code (10/10 old states alive; forged raids loaded) | see HANDOFF-4O § P1 hotfix |
+| Main headless (`tests/run_tests.gd`) | 2545 / 0 | 2603 / 0 |
+| `test_reload_raid_4o` (new) | 22 / 7 on the old code (10/10 old states alive; forged raids loaded) | 54 / 0 |
 | `test_save_compat_4o` | 23 / 0 | 27 / 0 |
 | `test_phase4o_qa` | 130 / 0 | 130 / 0 |
-| `test_reload_soak_4o` (new, 100 loads) | — | see HANDOFF-4O § P1 hotfix |
+| `test_reload_soak_4o` (new, 100 loads) | — | 20 / 0 (nodes, orphans, objects, RAM flat at 10/50/100) |
+| Web QA-J `web_playthrough_4o.mjs` | 25 checks | 26 / 26 locally and in CI run 47620713987 |
 
 ## 5. Open limits
 

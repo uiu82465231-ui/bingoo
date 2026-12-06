@@ -264,9 +264,9 @@ in APPROACH or ASSAULT (the turret can finish the wave in APPROACH), quest statu
 
 | Run | SHA | Result |
 |---|---|---|
-| 47610436282 |  | build-and-headless ✅ (incl. new soak step), 4 Web groups ✅, civilization-4o ❌: Mira Buy read before the click landed; mid-raid K read localStorage before the save landed (slow runner) → test waits fixed () |
-| 47616236887 |  | civilization-4o ❌ (Buy check still read too early) and industry-living-planet ❌ (known 4M tab-click flake: `7/8 research(clicked, tab=overview)`) → dialogue clicks wait for the window to change, Buy waits for the bag () |
-| **47620713987** | **** | **every job green on the first attempt**: build-and-headless, boot-save-frontier, cave-camera-resources, underground-companions, industry-living-planet, civilization-4o, deploy ✅ |
+| 47610436282 | `6b7744c` | build-and-headless ✅ (incl. new soak step), 4 Web groups ✅, civilization-4o ❌: Mira Buy read before the click landed; mid-raid K read localStorage before the save landed (slow runner) → test waits fixed (`9d9b519`) |
+| 47616236887 | `9d9b519` | civilization-4o ❌ (Buy check still read too early) and industry-living-planet ❌ (known 4M tab-click flake: `7/8 research(clicked, tab=overview)`) → dialogue clicks wait for the window to change, Buy waits for the bag (`0f09691`) |
+| **47620713987** | **`0f09691`** | **every job green on the first attempt**: build-and-headless, boot-save-frontier, cave-camera-resources, underground-companions, industry-living-planet, civilization-4o, deploy ✅ |
 
 - One Web artifact per SHA: `web-build-0f0969189aca0c06799da75872f007c7909a8147` was uploaded once by
   build-and-headless; every web-qa job downloaded it (each checks `build-info.json` against `GITHUB_SHA`) and the
