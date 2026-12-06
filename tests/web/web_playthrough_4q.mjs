@@ -125,13 +125,12 @@ async function run() {
   const sc = await waitState(page, (s) => s.experience_4q?.menu_open === false, 8000);
   check(sc?.experience_4q?.menu_open === false, 'Web 4Q: [Esc] closes Main Menu and resumes gameplay');
 
-  // Test WASD movement + Inventory [I]
+  // Test WASD movement + Inventory [I] (state-synchronized for slow SwiftShader CI runners)
   const p0 = sc.pos;
   await page.keyboard.down('KeyD');
-  await page.waitForTimeout(900);
+  const s1 = await waitState(page, (s) => Math.hypot(s.pos[0] - p0[0], s.pos[2] - p0[2]) > 0.9, 10000);
   await page.keyboard.up('KeyD');
   await page.waitForTimeout(250);
-  const s1 = await page.evaluate(() => window.__starlit);
   const moved = Math.hypot(s1.pos[0] - p0[0], s1.pos[2] - p0[2]);
   check(moved > 0.8, `Web 4Q: real WASD moved explorer ${moved.toFixed(2)} m after closing Menu`);
 
