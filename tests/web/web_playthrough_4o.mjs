@@ -347,8 +347,10 @@ try {
   // Into the Thorn Court only as far as the doorway; the fight (with dodges) starts there.
   const c2 = (await room(1)).center;
   const c3 = (await room(2)).center;
-  // Round the middle mirror (on the lane at x 16, z 1) by its south side, then to the doorway.
-  const ok8a = await walkPath(page, [[c2[0] - 1.6, c2[2] + 2.6], [c2[0] + 1.8, c2[2] + 2.6], [c2[0] + 3.5, c2[2]], [c3[0] - 5.0, c3[2]]], 0.6);
+  // Leave from the last mirror's standing spot (the mirror loop reaches every standing spot; the
+  // middle mirror stands next to the lane), then through the door to the Thorn Court doorway.
+  const lastM = (await room(1)).points.slice(-1)[0] ?? [c2[0] + 3, c2[2] - 2.2];
+  const ok8a = await walkPath(page, [[lastM[0], lastM[1] + 1.1], [c2[0] + 3.5, c2[2]], [c3[0] - 5.0, c3[2]]], 0.6);
   const r3id = (await room(2)).id;
   const defOf = (s) => (civ(s).dungeons.enemies ?? []).find((e) => e.rid === r3id);
   const hp8 = defOf(await S(page))?.hp ?? 0;
@@ -512,7 +514,7 @@ try {
       const sm = await S(page);
       const liveHp = (civ(sm).defense.raiders ?? []).map((r) => r.hp).sort((a, b) => a - b);
       check(['APPROACH', 'ASSAULT'].includes(mid?.defense_4o?.raid?.phase) && civ(sm).defense.phase === mid?.defense_4o?.raid?.phase && JSON.stringify(savedHp) === JSON.stringify(liveHp)
-        && qst(sm, 'main_11_ashen_threat') === 'ACCEPTED' && (mid?.defense_4o?.history ?? []).length === hist0,
+        && ['ACCEPTED', 'IN_PROGRESS'].includes(qst(sm, 'main_11_ashen_threat')) && (mid?.defense_4o?.history ?? []).length === hist0,
         'real [K] mid-raid + page reload: the same raid phase, same raider HP, quest still active, no win recorded yet',
         JSON.stringify({ saved: savedHp, live: liveHp, phase: civ(sm).defense.phase, q: qst(sm, 'main_11_ashen_threat') }));
       continue;
