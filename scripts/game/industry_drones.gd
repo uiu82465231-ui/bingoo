@@ -13,7 +13,7 @@ extends RefCounted
 ## target layer; the trip takes layer_ms per layer and needs power.
 
 const STATES := ["Docked", "Charging", "Loading", "Flying", "Unloading", "Returning", "Waiting",
-	"Emergency Return", "No Route", "Destination Full"]
+	"Emergency Return", "No Route", "Destination Full", "Waiting for Lift", "Transferring"]
 const KINDS := ["light_cargo_drone", "industrial_cargo_drone", "heavy_transport_drone"]
 const INV_KINDS := ["drone_station", "storage", "legacy_storage", "lift"]
 
@@ -24,6 +24,8 @@ var ind: IndustryState:
 		return _ind_ref.get_ref() as IndustryState
 var drones: Dictionary = {}       # id -> drone Dictionary
 var next_id := 1
+## Runtime pickup reservations (sid|item -> count) preventing race with inserters/haulers (derived, not saved).
+var _reserved: Dictionary = {}
 
 
 func _init(p_ind: IndustryState) -> void:
@@ -33,6 +35,102 @@ func _init(p_ind: IndustryState) -> void:
 func reset() -> void:
 	drones = {}
 	next_id = 1
+	_reserved = {}
+
+
+func reserved_at(sid: String, item: String) -> int:
+	return int(_reserved.get(sid + "|" + item, 0))
+
+
+func _rebuild_reservations() -> void:
+	_reserved.clear()
+	for id in _ids():
+		var d: Dictionary = drones[id]
+		if bool(d.flying) and String(d.leg) == "pickup" and String(d.src) != "" and String(d.item) != "":
+			var cap := int(d.get("batch_size", 0))
+			if cap <= 0:
+				cap = int(stats_of(String(d.kind)).get("capacity", 10))
+			var k := String(d.src) + "|" + String(d.item)
+			_reserved[k] = int(_reserved.get(k, 0)) + cap
+
+
+func find_lift_bridge(from_layer: String, to_layer: String) -> Dictionary:
+	if from_layer == "" or to_layer == "" or from_layer == to_layer:
+		return {}
+	var from_sid := ""
+	var to_sid := ""
+	for sid in ind._sorted_sids():
+		if ind.kind_of(sid) != "lift":
+			continue
+		var lay := ind.layer_of(sid)
+		if lay == from_layer and from_sid == "":
+			from_sid = sid
+		elif lay == to_layer and to_sid == "":
+			to_sid = sid
+	if from_sid != "" and to_sid != "":
+		return {"from_lift": from_sid, "to_lift": to_sid}
+	return {}
+
+
+## Phase 4P P5: Automated cross-layer logistics dispatch pairing a source-layer drone,
+## paired Surface/Underground Transfer Hubs (or Cargo Lifts), and a destination-layer drone.
+func set_cross_layer_route(src_drone_id: String, dst_drone_id: String, src: String, dst: String,
+		item: String = "", min_stock := 0, max_stock := 0, batch_size := 0) -> String:
+	if not drones.has(src_drone_id) or not drones.has(dst_drone_id):
+		return "Cross-layer route requires an active drone on both layers"
+	var from_l := ind.layer_of(src)
+	var to_l := ind.layer_of(dst)
+	if from_l == to_l:
+		return set_route(src_drone_id, src, dst, item)
+	var br := find_lift_bridge(from_l, to_l)
+	if br.is_empty():
+		return "Build a Transfer Hub / Cargo Lift on both %s and %s first" % [from_l, to_l]
+	var fl := String(br.from_lift)
+	var tl := String(br.to_lift)
+	var err1 := set_route(src_drone_id, src, fl, item)
+	if err1 != "":
+		return err1
+	var err2 := set_route(dst_drone_id, tl, dst, item)
+	if err2 != "":
+		return err2
+	set_lift_target(fl, to_l)
+	set_route_policy(src_drone_id, min_stock, 0, batch_size)
+	set_route_policy(dst_drone_id, 0, max_stock, batch_size)
+	return ""
+
+
+func set_route_policy(id: String, min_stock := 0, max_stock := 0, batch_size := 0) -> bool:
+	if not drones.has(id):
+		return false
+	var d: Dictionary = drones[id]
+	if min_stock > 0:
+		d["min_stock"] = min_stock
+	else:
+		d.erase("min_stock")
+	if max_stock > 0:
+		d["max_stock"] = max_stock
+	else:
+		d.erase("max_stock")
+	if batch_size > 0:
+		d["batch_size"] = batch_size
+	else:
+		d.erase("batch_size")
+	return true
+
+
+func drone_eta_s(id: String) -> float:
+	if not drones.has(id):
+		return 0.0
+	var d: Dictionary = drones[id]
+	if not bool(d.flying):
+		return 0.0
+	var st := stats_of(String(d.kind))
+	if String(d.state) in ["Loading", "Unloading"]:
+		return maxf(0.0, float(int(st.get("load_ms", 2000)) - int(d.t_ms)) / 1000.0)
+	var pos := Vector2i(int(d.x_mm), int(d.z_mm))
+	var dist_m := float(_dist_mm(pos, _target_mm(d))) / 1000.0
+	var spd := maxf(0.5, float(st.get("speed_mps", 6.0)))
+	return snappedf(dist_m / spd, 0.1)
 
 
 func stats_of(kind: String) -> Dictionary:
@@ -265,11 +363,13 @@ func _cargo_n(d: Dictionary) -> int:
 
 
 func step(dt: int) -> void:
+	_rebuild_reservations()
 	for id in _ids():
 		_drone_step(drones[id], dt)
 	for sid in ind._sorted_sids():
 		if ind.kind_of(sid) == "lift":
 			_lift_step(sid, dt)
+	_rebuild_reservations()
 
 
 func _drone_step(d: Dictionary, dt: int) -> void:
@@ -283,6 +383,10 @@ func _drone_step(d: Dictionary, dt: int) -> void:
 		if int(d.energy_j) < cap:
 			var w := int(round(float(st.get("charge_kw", 6)) * 1000.0)) * ind.satisfaction(home) / 1000 + _pad_bonus(home)
 			d.energy_j = mini(cap, int(d.energy_j) + w * dt / 1000)
+		if _cargo_n(d) > 0 and (home == String(d.dst) or String(d.dst) == ""):
+			_unload_into(d, home)
+			d.state = "Destination Full" if _cargo_n(d) > 0 else ("No Route" if String(d.dst) == "" else "Docked")
+			return
 		if String(d.src) == "" or String(d.dst) == "":
 			d.state = "No Route"
 			return
@@ -293,10 +397,6 @@ func _drone_step(d: Dictionary, dt: int) -> void:
 			d.state = "Charging"
 			return
 		if _cargo_n(d) > 0:
-			if home == String(d.dst):
-				_unload_into(d, home)
-				d.state = "Destination Full" if _cargo_n(d) > 0 else "Docked"
-				return
 			_go(d, "deliver", "Flying")
 			return
 		if not _source_ready(d):
@@ -367,19 +467,40 @@ func _drone_step(d: Dictionary, dt: int) -> void:
 
 func _source_ready(d: Dictionary) -> bool:
 	var src := String(d.src)
-	if not ind.outpost.structures.has(src) or not ind.outpost.structures.has(String(d.dst)):
+	var dst := String(d.dst)
+	if not ind.outpost.structures.has(src) or not ind.outpost.structures.has(dst):
 		return false
 	var it := ind.peek_take(src, String(d.item))
-	return it != "" and ind.can_accept(String(d.dst), it)
+	if it == "" or not ind.can_accept(dst, it):
+		return false
+	var min_s := int(d.get("min_stock", 0))
+	if min_s > 0:
+		var have_src := int(ind.contents_of(src).get(it, 0))
+		if have_src <= min_s:
+			return false
+	var max_s := int(d.get("max_stock", 0))
+	if max_s > 0:
+		var have_dst := int(ind.contents_of(dst).get(it, 0))
+		if have_dst >= max_s:
+			return false
+	return true
 
 
 func _load_from(d: Dictionary, src: String) -> void:
 	var cap := int(stats_of(String(d.kind)).get("capacity", 10))
+	var bsz := int(d.get("batch_size", 0))
+	if bsz > 0:
+		cap = mini(cap, bsz)
+	var min_s := int(d.get("min_stock", 0))
 	var guard := 0
 	while _cargo_n(d) < cap and guard < 200:
 		guard += 1
 		var it := ind.peek_take(src, String(d.item))
-		if it == "" or not ind.take(src, it):
+		if it == "":
+			break
+		if min_s > 0 and int(ind.contents_of(src).get(it, 0)) <= min_s:
+			break
+		if not ind.take(src, it):
 			break
 		IndustryState._dict_add(d.cargo, it, 1)
 
@@ -454,7 +575,7 @@ func _lift_step(sid: String, dt: int) -> void:
 	if partner == "" or src.is_empty():
 		e.status = "Idle" if partner != "" else ("Set a target layer" if String(e.target_layer) == "" else "No Partner Lift")
 		return
-	var cap := int(b.get("capacity", 20))
+	var cap := int(b.get("batch", b.get("capacity", 20)))
 	var moved := 0
 	for st2 in src.stacks.duplicate(true):
 		var n2 := mini(int(st2.count), cap - moved)
@@ -464,7 +585,7 @@ func _lift_step(sid: String, dt: int) -> void:
 		tr.append([String(st2.item_id), n2])
 		moved += n2
 	var depth := absi(IndustryState.LAYER_ORDER.find(String(e.target_layer)) - IndustryState.LAYER_ORDER.find(ind.layer_of(sid)))
-	e.transit_ms = int(b.get("layer_ms", 15000)) * maxi(1, depth)
+	e.transit_ms = int(b.get("time_per_layer_ms", b.get("layer_ms", 15000))) * maxi(1, depth)
 	e.transit_to = partner
 	e.status = "Moving"
 
@@ -532,6 +653,9 @@ func load_dict(d: Variant) -> PackedStringArray:
 		nr["id"] = String(id)
 		for k in ["energy_j", "t_ms", "trips", "delivered", "x_mm", "z_mm"]:
 			nr[k] = int(r[k])
+		for ok in ["min_stock", "max_stock", "batch_size"]:
+			if r.has(ok):
+				nr[ok] = maxi(0, int(r[ok]))
 		nr["flying"] = r.flying == true
 		nr["enabled"] = r.enabled == true
 		rebuilt[String(id)] = nr

@@ -329,7 +329,9 @@ static func _drones(ui, I: IndustryState, v: VBoxContainer) -> void:
 			cargo.append("%d %s" % [int(d.cargo[k]), I.item_name(String(k))])
 		var route := "%s -> %s%s" % [_name(I, String(d.src)) if String(d.src) != "" else "?", _name(I, String(d.dst)) if String(d.dst) != "" else "?",
 			(" (%s only)" % I.item_name(String(d.item))) if String(d.item) != "" else ""]
-		_line(ui, v, String(d.kind), "%s · %s · energy %d%% · cargo %s · %s · trips %d, delivered %d" % [String(id), String(d.state),
+		var eta := I.air.drone_eta_s(String(id))
+		var eta_s := (" · ETA %.1fs" % eta) if eta > 0.0 else ""
+		_line(ui, v, String(d.kind), "%s · %s%s · energy %d%% · cargo %s · %s · trips %d, delivered %d" % [String(id), String(d.state), eta_s,
 			int(100.0 * float(d.energy_j) / float(st.get("energy_j", 1))), ", ".join(cargo) if not cargo.is_empty() else "-", route, int(d.trips), int(d.delivered)],
 			IndustryController.status_color(String(d.state)))
 		var row := _row(v)
