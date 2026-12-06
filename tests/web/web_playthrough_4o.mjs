@@ -205,6 +205,16 @@ const fight = async (page, enemyOf, wallMs = 240000) => {
   }
   return { locked, hits, dead: false };
 };
+// Real [K], then wait until the save is really in localStorage (a slow runner can take seconds;
+// reading too early returns the previous autosave). game_time_ms moves, so a new save always differs.
+const saveK = async (page) => {
+  const before = await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY);
+  await page.keyboard.press('KeyK');
+  const ok = await waitFor(page, ([k, b]) => localStorage.getItem(k) !== b, [SAVE_KEY, before], 30000);
+  if (!ok) console.log('  note: [K] did not change the stored save within 30 s');
+  await page.waitForTimeout(300);
+  return ok;
+};
 const shot = async (page, name) => page.screenshot({ path: `${outDir}/web_4o_${name}.png` });
 
 try {
@@ -281,7 +291,8 @@ try {
   let bought = '';
   let bagBefore = 0;
   if (toTrade) {
-    await page.waitForTimeout(500);
+    // The Trade list can take a few frames to lay out on a slow runner: wait for an enabled Buy.
+    await waitFor(page, () => Object.entries(window.__starlit.civ_4o.dialogue.buttons ?? {}).some(([k, b]) => k.startsWith('Buy_') && b[2]), null, 15000);
     const bs = dlg(await S(page)).buttons ?? {};
     const pick = ['Buy_trail_ration', 'Buy_fruit_forest', 'Buy_creature_feed_pellet', ...Object.keys(bs)].find((k) => k.startsWith('Buy_') && bs[k]?.[2]);
     if (pick) {
@@ -408,8 +419,7 @@ try {
   check(minY > floorY - 0.4, 'the zone floor held the whole run', `min y ${minY} vs ${floorY}`);
 
   // 11. K + reload.
-  await page.keyboard.press('KeyK');
-  await page.waitForTimeout(1500);
+  await saveK(page);
   const snapA = { cr: civ(s10b).credits, q2: qst(s10b, 'main_02_first_contact'), qw: qst(s10b, 'vq_wood_roof'), seed: bagCount(s10b, 'sanctuary_seed'), buy: bagCount(s10b, bought) };
   await reloadAt(page);
   const s11 = await S(page);
@@ -505,8 +515,7 @@ try {
     if (!midDone && ['APPROACH', 'ASSAULT'].includes(ph) && rd.length > 0) {
       // Real [K] mid-raid, real page reload: the same raid comes back (phase, raider HP, quest).
       midDone = true;
-      await page.keyboard.press('KeyK');
-      await page.waitForTimeout(1500);
+      await saveK(page);
       const mid = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY));
       const savedHp = (mid?.defense_4o?.raid?.raiders ?? []).map((r) => r.hp).filter((h) => h > 0).sort((a, b) => a - b);
       await reloadAt(page);
@@ -533,8 +542,7 @@ try {
   await shot(page, '12_raid');
 
   // 15. K + reload: one win record.
-  await page.keyboard.press('KeyK');
-  await page.waitForTimeout(1500);
+  await saveK(page);
   const saved = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY));
   const hist = saved?.defense_4o?.history ?? [];
   await reloadAt(page);
@@ -542,8 +550,7 @@ try {
   const saved2 = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY));
   check(hist.length === hist0 + 1 && hist[hist.length - 1]?.result === 'won' && (s15.outpost?.structures ?? []).some((x) => x.module_id === 'defense_turret'),
     'raid won and saved once; reload keeps the turret', JSON.stringify(hist));
-  await page.keyboard.press('KeyK');
-  await page.waitForTimeout(1500);
+  await saveK(page);
   const hist2 = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY))?.defense_4o?.history ?? [];
   check(hist2.length === hist.length && (saved2?.defense_4o?.history ?? []).length === hist.length, 'reload + save again: still one win record (no second reward)', `${hist.length} -> ${hist2.length}`);
   const q11 = saved2?.quests_4o?.records?.main_11_ashen_threat ?? {};
