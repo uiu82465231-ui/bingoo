@@ -112,6 +112,9 @@ jobs:
       - name: Run Phase 4O QA
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4o_qa.gd
 
+      - name: Run Phase 4O reload soak (100 loads, P1 hotfix)
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_reload_soak_4o.gd -- 100
+
       - name: Run Phase 4O memory loop (10 loops)
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tools/qa/memory_loop_4o.gd -- 10
 

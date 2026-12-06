@@ -6,6 +6,10 @@ extends "res://tests/integration/test_forest_landing.gd"
 ##  B. A SaveV3 whose raid is ASSAULT (or WARNING / APPROACH) with no raiders, or with raiders
 ##     that do not match its wave, is rejected as INVALID: the running game and the file on disk
 ##     are unchanged. A real mid-raid save made by the game, and older valid saves, still load.
+##  C. Game-made saves in every raid phase (IDLE, WARNING, APPROACH, ASSAULT, RETREAT, RECOVERY,
+##     COMPLETED) load back as that phase; the last raider at 0 HP saved before the next tick
+##     loads and the raid is won once; reloads never pay the win twice; duplicate raider rows,
+##     a lane out of range, a wave that is not the data's, a repeated win record -> INVALID.
 ## Saves live under user://test_saves/ only.
 
 const RL_SAVE := "user://test_saves/reload_raid_4o.json"
@@ -22,6 +26,7 @@ func run(runner) -> void:
 	scene.autosave = false
 	await _reload_frees_old_states()
 	await _raid_without_raiders_rejected()
+	await _every_phase_saves()
 	await _valid_saves_still_load()
 	scene.saver.delete_save()
 	scene.queue_free()
@@ -178,8 +183,7 @@ func _raid_without_raiders_rejected() -> void:
 	await t.physics_frames(30)
 	var h: Array = scene.state.defense.history
 	t.check(h.size() == hist0 + 1 and String(h[-1].result) == "won", "B: the reloaded raid is won once by killing its raiders")
-	scene.state.defense.raid = DefenseState._idle_raid()
-	scene.defense_ctl.apply_world()
+	_end_raid_like_the_game()
 
 
 # --- valid older saves ---------------------------------------------------------------------
@@ -194,3 +198,129 @@ func _valid_saves_still_load() -> void:
 		await t.physics_frames(2)
 		t.check(st == SaveService.Status.OK, "valid %s still loads" % fname, scene.saver.last_error)
 		scene.save_locked = false
+
+
+# --- C. every raid phase, saved by the game ---------------------------------------------------
+
+func _write_text(text: String) -> void:
+	var f := FileAccess.open(RL_SAVE, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+## Saves through the game, loads it back and checks the phase and the raider rows survived.
+func _save_load_phase(want: String) -> String:
+	var gs: GameState1B = scene.state
+	var ph0 := gs.defense.phase()
+	var rows0 := _raider_rows(gs.defense.raid.raiders)
+	var h0 := (gs.defense.history as Array).size()
+	scene.save_game("test")
+	var text := FileAccess.get_file_as_string(RL_SAVE)
+	var st := scene.load_game()
+	var d2: DefenseState = scene.state.defense
+	t.check(ph0 == want and st == SaveService.Status.OK and d2.phase() == want and _raider_rows(d2.raid.raiders) == rows0
+		and (d2.history as Array).size() == h0,
+		"C: game save in %s loads back as %s with the same raiders and history" % [want, want],
+		"saved phase %s, status %s, loaded %s" % [ph0, SaveService.status_name(st), d2.phase()])
+	await t.physics_frames(4)
+	return text
+
+
+func _skip_to(want: String, frames := 900) -> bool:
+	for i in frames:
+		if scene.state.defense.phase() == want:
+			return true
+		if int(scene.state.defense.raid.ms) > 1:
+			scene.state.defense.raid.ms = 1
+		await t.physics_frame
+	return scene.state.defense.phase() == want
+
+
+func _every_phase_saves() -> void:
+	var gs: GameState1B = scene.state
+	gs.defense.cooldown_ms = 0
+	await _save_load_phase("IDLE")
+	gs = scene.state
+	t.check(gs.defense.start_raid(), "C: a second raid starts")
+	await t.physics_frames(2)
+	await _save_load_phase("WARNING")
+	t.check(await _skip_to("APPROACH"), "C: the raid reaches APPROACH in game ticks")
+	await _save_load_phase("APPROACH")
+	t.check(await _skip_to("ASSAULT"), "C: the raid reaches ASSAULT in game ticks")
+	await t.physics_frames(6)
+	var assault_text := await _save_load_phase("ASSAULT")
+	# The last raider falls and the game saves before the next state tick: ASSAULT, all at 0 HP.
+	gs = scene.state
+	var h0 := (gs.defense.history as Array).size()
+	var rep0 := gs.civ.reputation("ashen")
+	for e in scene.defense_ctl.raiders.values():
+		var guard := 0
+		while is_instance_valid(e) and (e as Enemy4O).is_alive() and guard < 80:
+			(e as Enemy4O).apply_shot(5)
+			guard += 1
+	var zero_ok := gs.defense.phase() == "ASSAULT" and gs.defense.raiders_alive() == 0
+	scene.save_game("test")
+	var zero_text := FileAccess.get_file_as_string(RL_SAVE)
+	var zd: Dictionary = JSON.parse_string(zero_text)
+	t.check(zero_ok and String(zd.defense_4o.raid.phase) == "ASSAULT" and (zd.defense_4o.raid.raiders as Array).all(func(r): return int(r.hp) == 0),
+		"C: saved between the last kill and the next tick: ASSAULT with every raider at 0 HP")
+	var rep_after_kills := gs.civ.reputation("ashen")
+	var st := scene.load_game()
+	t.check(st == SaveService.Status.OK and scene.state.defense.phase() == "ASSAULT", "C: that game save loads (%s)" % SaveService.status_name(st), scene.saver.last_error)
+	await t.physics_frames(20)
+	gs = scene.state
+	var h1: Array = gs.defense.history
+	t.check(h1.size() == h0 + 1 and String(h1[-1].result) == "won" and gs.defense.phase() == "RETREAT",
+		"C: the loaded raid ends won on the next tick, recorded once (%d -> %d)" % [h0, h1.size()])
+	var rep_won := gs.civ.reputation("ashen")
+	# RETREAT -> RECOVERY -> COMPLETED -> IDLE: every phase saves and reloads, the win stays single.
+	await _save_load_phase("RETREAT")
+	t.check(await _skip_to("RECOVERY"), "C: RETREAT moves on to RECOVERY")
+	await _save_load_phase("RECOVERY")
+	t.check(await _skip_to("COMPLETED"), "C: RECOVERY moves on to COMPLETED")
+	var completed_text := FileAccess.get_file_as_string(RL_SAVE)
+	if scene.state.defense.phase() == "COMPLETED":
+		completed_text = await _save_load_phase("COMPLETED")
+	t.check(await _skip_to("IDLE"), "C: COMPLETED returns to IDLE with the cooldown")
+	gs = scene.state
+	t.check((gs.defense.history as Array).size() == h0 + 1 and gs.civ.reputation("ashen") == rep_won and gs.defense.cooldown_ms > 0,
+		"C: after every reload the win is recorded and paid once (rep %d -> %d after kills -> %d won, now %d)" % [rep0, rep_after_kills, rep_won, gs.civ.reputation("ashen")])
+	# Re-loading the 0-HP save again replays the same single win (no extra record on top).
+	_write_text(zero_text)
+	scene.load_game()
+	await t.physics_frames(20)
+	t.check((scene.state.defense.history as Array).size() == h0 + 1, "C: re-loading the 0-HP save gives the same single win, not a second one")
+	# More forged blocks (based on the game's ASSAULT save).
+	var base: Dictionary = JSON.parse_string(assault_text)
+	var cases := [
+		["a duplicated raider row", func(d): d.defense_4o.raid.raiders.append(d.defense_4o.raid.raiders[0].duplicate())],
+		["a raider lane out of range", func(d): d.defense_4o.raid.raiders[0].lane = 99],
+		["a wave index that is not this wave", func(d): d.defense_4o.raid.wave = 2],
+		["a wave index out of the data", func(d): d.defense_4o.raid.wave = 9],
+		["a raider kind not in the wave", func(d): d.defense_4o.raid.raiders[0].kind = "ashen_heavy"],
+		["a repeated win record", func(d): d.defense_4o.history = [{"number": 1, "result": "won"}, {"number": 1, "result": "won"}]],
+		["a win record for a raid not started yet", func(d): d.defense_4o.history = [{"number": 99, "result": "won"}]],
+	]
+	for c in cases:
+		var d: Dictionary = JSON.parse_string(JSON.stringify(base))
+		(c[1] as Callable).call(d)
+		var forged := JSON.stringify(d, "\t")
+		_write_text(forged)
+		var live_obj: GameState1B = scene.state
+		var before := _snap(live_obj)
+		var st2 := scene.load_game()
+		t.check(st2 == SaveService.Status.INVALID and scene.state == live_obj and _snap(scene.state) == before and FileAccess.get_file_as_string(RL_SAVE) == forged,
+			"C: %s -> INVALID, running game and file unchanged" % String(c[0]), SaveService.status_name(st2))
+		scene.save_locked = false
+	_end_raid_like_the_game()
+
+
+## Back to IDLE the way DefenseState does after COMPLETED: the raid number is kept (history rows
+## are numbered by raid, so a reset to 0 would describe a raid that never happened).
+func _end_raid_like_the_game() -> void:
+	var d: DefenseState = scene.state.defense
+	var n := int(d.raid.number)
+	d.raid = DefenseState._idle_raid()
+	d.raid.number = n
+	scene.defense_ctl.apply_world()
+

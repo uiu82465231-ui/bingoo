@@ -19,7 +19,8 @@
 //   12. [B], [9] to the Defense category, Tab to the Pulse Turret, mouse aim, LMB place
 //   13. [E] loads ammo
 //   14. The raid starts by itself (warning on the HUD); RMB + LMB with the turret firing
-//   15. Raid won; [K] save + reload: one win record, turret kept
+//   14b. Real [K] mid-raid + page reload: ASSAULT again with the same raider HP
+//   15. Raid won; [K] save + reload: one win record, turret kept, quest progress kept
 //   16. Zero console/page errors
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -492,6 +493,7 @@ try {
   const hist0 = (JSON.parse(readFileSync(FIX_DEF, 'utf8')).defense_4o?.history ?? []).length;
   const raidEnd = Date.now() + 900000;
   let shotsLocked = 0;
+  let midDone = false;
   while (Date.now() < raidEnd) {
     const s = await S(page);
     const ph = civ(s).defense.phase;
@@ -499,6 +501,23 @@ try {
       if (ph !== 'IDLE' || Date.now() > raidEnd - 890000) break;
     }
     const rd = civ(s).defense.raiders ?? [];
+    if (!midDone && ph === 'ASSAULT' && rd.length > 0) {
+      // Real [K] mid-raid, real page reload: the same raid comes back (phase, raider HP, quest).
+      midDone = true;
+      await page.keyboard.press('KeyK');
+      await page.waitForTimeout(1500);
+      const mid = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY));
+      const savedHp = (mid?.defense_4o?.raid?.raiders ?? []).map((r) => r.hp).filter((h) => h > 0).sort((a, b) => a - b);
+      await reloadAt(page);
+      await waitFor(page, () => (window.__starlit.civ_4o.defense.raiders ?? []).length > 0, null, 30000);
+      const sm = await S(page);
+      const liveHp = (civ(sm).defense.raiders ?? []).map((r) => r.hp).sort((a, b) => a - b);
+      check(mid?.defense_4o?.raid?.phase === 'ASSAULT' && civ(sm).defense.phase === 'ASSAULT' && JSON.stringify(savedHp) === JSON.stringify(liveHp)
+        && qst(sm, 'main_11_ashen_threat') === 'ACCEPTED' && (mid?.defense_4o?.history ?? []).length === hist0,
+        'real [K] mid-raid + page reload: ASSAULT again, same raider HP, quest still active, no win recorded yet',
+        JSON.stringify({ saved: savedHp, live: liveHp, phase: civ(sm).defense.phase, q: qst(sm, 'main_11_ashen_threat') }));
+      continue;
+    }
     if (rd.length > 0) {
       const tgt = rd.slice().sort((a, b) => Math.hypot(a.pos[0] - s.pos[0], a.pos[1] - s.pos[2]) - Math.hypot(b.pos[0] - s.pos[0], b.pos[1] - s.pos[2]))[0];
       const f = await fight(page, (x) => (civ(x).defense.raiders ?? []).find((e) => e.name === tgt.name), 40000);
@@ -526,6 +545,10 @@ try {
   await page.waitForTimeout(1500);
   const hist2 = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY))?.defense_4o?.history ?? [];
   check(hist2.length === hist.length && (saved2?.defense_4o?.history ?? []).length === hist.length, 'reload + save again: still one win record (no second reward)', `${hist.length} -> ${hist2.length}`);
+  const q11 = saved2?.quests_4o?.records?.main_11_ashen_threat ?? {};
+  const q11live = civ(s15).quests?.main_11_ashen_threat ?? [];
+  check(midDone && JSON.stringify(q11.progress ?? []) === JSON.stringify(q11live[1] ?? []) && (q11.progress ?? []).some((v) => v > 0),
+    'The Ashen Threat progress counts the defended raid and survives the reload', JSON.stringify({ saved: q11, live: q11live }));
   }
 
   check(errors.length === 0, 'zero console/page errors', errors.slice(0, 5).join(' | '));

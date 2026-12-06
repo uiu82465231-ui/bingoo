@@ -697,6 +697,12 @@ func restore(data: Variant) -> bool:
 			return false
 		if not ["won", "lost"].has(row.result):
 			return false
+		# One row per raid, in raid order, never a raid that has not happened yet: a repeated
+		# number would be a second record (and reward) for the same raid.
+		if int(row.number) <= 0 or int(row.number) > int(r.number):
+			return false
+		if not hist.is_empty() and int(row.number) <= int(hist[-1].number):
+			return false
 		hist.append({"number": int(row.number), "result": String(row.result)})
 	if hist.size() > 10:
 		return false
