@@ -7,7 +7,8 @@ extends RefCounted
 ## (Web QA clicks them by their centres, like the Companion tabs).
 
 const TABS := [["overview", "Overview"], ["production", "Production"], ["logistics", "Logistics"], ["power", "Power"],
-	["storage", "Storage"], ["workers", "Workers"], ["drones", "Drones"], ["research", "Research"]]
+	["storage", "Storage"], ["workers", "Workers"], ["drones", "Drones"], ["research", "Research"],
+	["blueprints", "Blueprints"], ["analytics", "Analytics"], ["vehicles", "Vehicles"], ["shipyard", "Shipyard"]]
 
 
 static func render(ui) -> void:
@@ -46,6 +47,14 @@ static func render(ui) -> void:
 			_drones(ui, I, body)
 		"research":
 			_research(ui, I, body)
+		"blueprints":
+			_blueprints(ui, I, body)
+		"analytics":
+			_analytics(ui, I, body)
+		"vehicles":
+			_vehicles(ui, I, body)
+		"shipyard":
+			_shipyard(ui, I, body)
 
 
 static func _counts(I: IndustryState) -> Dictionary:
@@ -256,6 +265,11 @@ static func _power(ui, I: IndustryState, v: VBoxContainer) -> void:
 			"power_controller":
 				_line(ui, v, "", "%s · battery reserve for essentials %d%%" % [_name(I, sid), int(I.ent[sid].reserve_pct)], IndustryController.COL_MINT)
 				_btn(ui, _row(v), "Reserve +10%", "reserve", sid)
+			"power_switch":
+				var cl: bool = bool(I.ent[sid].get("closed", true))
+				_line(ui, v, "", "%s · breaker %s" % [_name(I, sid), "CLOSED (bridged)" if cl else "OPEN (isolated)"],
+					IndustryController.COL_MINT if cl else IndustryController.COL_AMBER)
+				_btn(ui, _row(v), "Open Breaker" if cl else "Close Breaker", "sw", sid)
 
 
 static func _storage(ui, I: IndustryState, v: VBoxContainer) -> void:
@@ -321,7 +335,9 @@ static func _drones(ui, I: IndustryState, v: VBoxContainer) -> void:
 			cargo.append("%d %s" % [int(d.cargo[k]), I.item_name(String(k))])
 		var route := "%s -> %s%s" % [_name(I, String(d.src)) if String(d.src) != "" else "?", _name(I, String(d.dst)) if String(d.dst) != "" else "?",
 			(" (%s only)" % I.item_name(String(d.item))) if String(d.item) != "" else ""]
-		_line(ui, v, String(d.kind), "%s · %s · energy %d%% · cargo %s · %s · trips %d, delivered %d" % [String(id), String(d.state),
+		var eta := I.air.drone_eta_s(String(id))
+		var eta_s := (" · ETA %.1fs" % eta) if eta > 0.0 else ""
+		_line(ui, v, String(d.kind), "%s · %s%s · energy %d%% · cargo %s · %s · trips %d, delivered %d" % [String(id), String(d.state), eta_s,
 			int(100.0 * float(d.energy_j) / float(st.get("energy_j", 1))), ", ".join(cargo) if not cargo.is_empty() else "-", route, int(d.trips), int(d.delivered)],
 			IndustryController.status_color(String(d.state)))
 		var row := _row(v)
@@ -354,26 +370,202 @@ static func _research(ui, I: IndustryState, v: VBoxContainer) -> void:
 		bar.custom_minimum_size.y = 10
 		v.add_child(bar)
 		_btn(ui, _row(v), "Cancel (materials are not returned)", "rcancel", I.research_active)
+	var ready_nodes: Array = []
 	var cats := {}
 	for n in I.research_nodes():
+		var nid := String(n.id)
+		var done := I.research_done.has(nid)
+		if not done and I.research_block(nid) == "":
+			ready_nodes.append(n)
+			continue
 		if not cats.has(String(n.category)):
 			cats[String(n.category)] = []
 		(cats[String(n.category)] as Array).append(n)
+	if not ready_nodes.is_empty():
+		v.add_child(_L(ui, "READY TO START", 12, IndustryController.COL_MINT))
+		for rn in ready_nodes:
+			_research_row(ui, I, v, rn)
 	for cat in cats:
 		v.add_child(_L(ui, String(cat).replace("_", " ").to_upper(), 12, Color(0.55, 0.95, 1.0)))
 		for n in cats[cat]:
-			var nid := String(n.id)
-			var done := I.research_done.has(nid)
-			var why := "" if done else I.research_block(nid)
-			var cost := PackedStringArray()
-			for k in n.cost:
-				cost.append("%d %s" % [int(n.cost[k]), I.item_name(String(k))])
-			var deps := PackedStringArray()
-			for d in n.deps:
-				deps.append(String(I.research_node(String(d)).get("name", d)))
-			var col := IndustryController.COL_MINT if done else (IndustryController.COL_AMBER if why == "" or why.begins_with("Station needs") else IndustryController.COL_DIM)
-			_line(ui, v, "", "%s%s · %d s · cost %s%s · %s" % [String(n.name), "  [DONE]" if done else "", int(n.ms) / 1000, ", ".join(cost),
-				(" · after " + ", ".join(deps)) if not deps.is_empty() else "", String(n.description)], col)
-			if not done:
-				var row := _row(v)
-				_btn(ui, row, "Start" if why == "" else why, "rstart", nid, "", why == "")
+			_research_row(ui, I, v, n)
+
+
+static func _research_row(ui, I: IndustryState, v: VBoxContainer, n: Dictionary) -> void:
+	var nid := String(n.id)
+	var done := I.research_done.has(nid)
+	var why := "" if done else I.research_block(nid)
+	var cost := PackedStringArray()
+	for k in n.cost:
+		cost.append("%d %s" % [int(n.cost[k]), I.item_name(String(k))])
+	var deps := PackedStringArray()
+	for d in n.deps:
+		deps.append(String(I.research_node(String(d)).get("name", d)))
+	var col := IndustryController.COL_MINT if done else (IndustryController.COL_AMBER if why == "" or why.begins_with("Station needs") else IndustryController.COL_DIM)
+	_line(ui, v, "", "%s%s · %d s · cost %s%s · %s" % [String(n.name), "  [DONE]" if done else "", int(n.ms) / 1000, ", ".join(cost),
+		(" · after " + ", ".join(deps)) if not deps.is_empty() else "", String(n.description)], col)
+	if not done:
+		var row := _row(v)
+		_btn(ui, row, "Start" if why == "" else why, "rstart", nid, "", why == "")
+
+
+static func _blueprints(ui, I: IndustryState, v: VBoxContainer) -> void:
+	var bp: BlueprintState = ui.host.state.blueprints
+	if bp == null:
+		return
+	var top := _row(v)
+	_btn(ui, top, "Capture Nearby (12x12m)", "bp_capture", "12")
+	if not bp.ghosts.is_empty():
+		_btn(ui, top, "Complete Ghosts (%d)" % bp.ghosts.size(), "bp_complete_ghosts", "")
+		_btn(ui, top, "Clear Ghosts", "bp_clear_ghosts", "")
+	if bp.blueprints.is_empty():
+		v.add_child(_L(ui, "No blueprints saved yet. Stand near a factory layout and click Capture Nearby (up to 16x16 m, 128 buildings). Blueprints store layout, elevation, rotation, recipes and filters — never items or fuel.", 12, Color(0.75, 0.85, 0.95)))
+		return
+	for rec in bp.blueprints:
+		var bid := String(rec.id)
+		var cost := bp.cost_of(bid)
+		var cparts := PackedStringArray()
+		for k in cost:
+			cparts.append("%d %s" % [int(cost[k]), I.item_name(String(k))])
+		_line(ui, v, "", "%s · %d buildings · cost: %s" % [String(rec.name), (rec.entries as Array).size(), ", ".join(cparts) if not cparts.is_empty() else "free"], IndustryController.COL_MINT)
+		var row := _row(v)
+		_btn(ui, row, "Build All Here", "bp_build", bid)
+		_btn(ui, row, "Ghost Plan", "bp_plan", bid)
+		_btn(ui, row, "Rotate 90", "bp_rot", bid)
+		_btn(ui, row, "Mirror X", "bp_mirror", bid)
+		_btn(ui, row, "Duplicate", "bp_dup", bid)
+		_btn(ui, row, "Delete", "bp_del", bid)
+
+
+static func _analytics(ui, I: IndustryState, v: VBoxContainer) -> void:
+	if I.analytics == null:
+		return
+	var win: String = String(ui.get_meta("ana_win", "1m"))
+	var wrow := _row(v)
+	for w in ["1m", "5m", "30m"]:
+		_btn(ui, wrow, "Window %s%s" % [w, " *" if w == win else ""], "ana_win", w)
+	var sm := I.analytics.summary(win)
+	var surp: float = float(sm.power_surplus_kw)
+	_line(ui, v, "", "Power (%s): supply %.1f kW · demand %.1f kW · %s %.1f kW · battery %.0f%%" % [
+		win, float(sm.power_supply_kw), float(sm.power_demand_kw),
+		"surplus" if surp >= 0.0 else "DEFICIT", absf(surp), float(sm.battery_pct)],
+		IndustryController.COL_MINT if surp >= 0.0 else IndustryController.COL_RED)
+	_line(ui, v, "", "Machines utilization %.1f%% · Storage fill %.1f%% · Belts %.1f/m · Drones %.1f/m" % [
+		float(sm.utilization_pct), float(sm.storage_fill_pct),
+		float(sm.belt_moved_per_min), float(sm.drone_delivered_per_min)], IndustryController.COL_MINT)
+	var net: Dictionary = sm.net_per_min
+	if not net.is_empty():
+		v.add_child(_L(ui, "ITEM THROUGHPUT (%s / min)" % win, 12, Color(0.55, 0.95, 1.0)))
+		var ks := net.keys()
+		ks.sort()
+		for k in ks:
+			var prod_r := float((sm.produced_per_min as Dictionary).get(k, 0.0))
+			var cons_r := float((sm.consumed_per_min as Dictionary).get(k, 0.0))
+			var net_r := float(net[k])
+			_line(ui, v, String(k), "%s · +%.1f/m produced · -%.1f/m consumed · net %+.1f/m" % [
+				I.item_name(String(k)), prod_r, cons_r, net_r],
+				IndustryController.COL_MINT if net_r >= 0.0 else IndustryController.COL_AMBER)
+	var bns: Array = sm.bottlenecks
+	v.add_child(_L(ui, "BOTTLENECKS (%d)" % bns.size(), 12, Color(1.0, 0.72, 0.42)))
+	if bns.is_empty():
+		v.add_child(_L(ui, "No active factory bottlenecks detected.", 12, Color(0.65, 0.92, 0.75)))
+	else:
+		for b in bns:
+			var p: Array = b.pos
+			_line(ui, v, "", "%s (%s) · %s · %s Lv%d at (%.0f, %.0f)" % [
+				String(b.name), String(b.sid), String(b.reason), String(b.layer), int(b.elevation),
+				float(p[0]), float(p[2])], IndustryController.status_color(String(b.reason)))
+
+
+static func _vehicles(ui, I: IndustryState, v: VBoxContainer) -> void:
+	var ve: VehicleEngineering = ui.host.state.vehicles
+	if ve == null:
+		return
+	var ws := ve.has_workshop()
+	_line(ui, v, "", "Vehicle Workshop: %s · Rover HP %d/%d, Energy %d/%d, Cargo %d slots, Speed %.0f%% · Drone HP %d/%d, Energy %d/%d" % [
+		"ONLINE" if ws else "NOT BUILT (build in Build Mode [B] -> Transport)",
+		ve.rover_hp, ve.rover_max_hp(), ve.rover_energy, ve.rover_max_energy(), ve.rover_cargo_slots(),
+		ve.rover_speed_mult() * 100.0, ve.drone_hp, ve.drone_max_hp(), ve.drone_energy, ve.drone_max_energy()],
+		IndustryController.COL_MINT if ws else IndustryController.COL_AMBER)
+	if ws:
+		_btn(ui, _row(v), "Repair & Recharge All Vehicles", "veh_service", "")
+	v.add_child(_L(ui, "ROVER UPGRADES (8)", 12, Color(0.55, 0.95, 1.0)))
+	for uid in ve.rover_defs:
+		var ud: Dictionary = ve.rover_defs[uid]
+		var inst := ve.has_rover_upgrade(String(uid))
+		var cp := PackedStringArray()
+		for k in ud.get("cost", {}):
+			cp.append("%d %s" % [int(ud.cost[k]), I.item_name(String(k))])
+		_line(ui, v, "", "%s%s · %s · cost: %s" % [String(ud.name), " [INSTALLED]" if inst else "", String(ud.desc), ", ".join(cp)],
+			IndustryController.COL_MINT if inst else IndustryController.COL_DIM)
+		var r := _row(v)
+		if inst:
+			_btn(ui, r, "Remove", "veh_rem_r", String(uid))
+		else:
+			_btn(ui, r, "Install", "veh_inst_r", String(uid), "", ws)
+	v.add_child(_L(ui, "SURVEY DRONE UPGRADES (6)", 12, Color(0.55, 0.95, 1.0)))
+	for uid2 in ve.drone_defs:
+		var ud2: Dictionary = ve.drone_defs[uid2]
+		var inst2 := ve.has_drone_upgrade(String(uid2))
+		var cp2 := PackedStringArray()
+		for k in ud2.get("cost", {}):
+			cp2.append("%d %s" % [int(ud2.cost[k]), I.item_name(String(k))])
+		_line(ui, v, "", "%s%s · %s · cost: %s" % [String(ud2.name), " [INSTALLED]" if inst2 else "", String(ud2.desc), ", ".join(cp2)],
+			IndustryController.COL_MINT if inst2 else IndustryController.COL_DIM)
+		var r2 := _row(v)
+		if inst2:
+			_btn(ui, r2, "Remove", "veh_rem_d", String(uid2))
+		else:
+			_btn(ui, r2, "Install", "veh_inst_d", String(uid2), "", ws)
+
+
+static func _shipyard(ui, I: IndustryState, v: VBoxContainer) -> void:
+	var sp: SpaceshipState = ui.host.state.ship
+	if sp == null:
+		return
+	var m := sp.metrics()
+	var rd := sp.departure_readiness()
+	_line(ui, v, "", "STARLiT Modular Vessel · Rooms %d/%d · Components %d/%d · Mass %d t · Integrity %d · Power %+d kW · Thrust %d kN · Fuel %d/%d (%d%%)" % [
+		int(m.rooms_built), int(m.rooms_total), int(m.components_built), int(m.components_total),
+		int(m.mass), int(m.integrity), int(m.power_balance_kw), int(m.thrust_kn),
+		int(m.fuel_units), int(m.fuel_capacity), int(m.fuel_pct)],
+		IndustryController.COL_MINT if bool(rd.ready) else IndustryController.COL_AMBER)
+	var frow := _row(v)
+	_btn(ui, frow, "Load Cryogenic Fuel Cell (+25)", "ship_fuel", "1", "", int(m.fuel_capacity) > int(m.fuel_units))
+	if not sp.queue.is_empty():
+		v.add_child(_L(ui, "BUILD QUEUE (%d)" % sp.queue.size(), 12, Color(1.0, 0.78, 0.36)))
+		for qi in sp.queue.size():
+			var q: Dictionary = sp.queue[qi]
+			var pct := int(100.0 * float(int(q.total_ms) - int(q.remaining_ms)) / float(maxi(1, int(q.total_ms))))
+			_line(ui, v, "", "#%d %s: %s · %d%% (%ds left)" % [qi + 1, String(q.kind).capitalize(), String(q.id), pct, int(q.remaining_ms) / 1000], IndustryController.COL_AMBER)
+			_btn(ui, _row(v), "Cancel & Refund", "ship_cancel", str(qi))
+	v.add_child(_L(ui, "DEPARTURE READINESS (%d / %d)%s" % [int(rd.passed), int(rd.total), " — READY!" if bool(rd.ready) else ""], 12, Color(0.45, 0.98, 0.84) if bool(rd.ready) else Color(1.0, 0.78, 0.42)))
+	for it in rd.items:
+		_line(ui, v, "", "%s %s · %s" % ["[OK]" if bool(it.ok) else "[  ]", String(it.label), String(it.detail)],
+			IndustryController.COL_MINT if bool(it.ok) else IndustryController.COL_DIM)
+	v.add_child(_L(ui, "MODULAR SHIP ROOMS (11)", 12, Color(0.55, 0.95, 1.0)))
+	for rid in sp.room_defs:
+		var rdef: Dictionary = sp.room_defs[rid]
+		var built := sp.has_room(String(rid))
+		var why := "" if built else sp.build_block("room", String(rid))
+		var cp := PackedStringArray()
+		for k in rdef.get("cost", {}):
+			cp.append("%d %s" % [int(rdef.cost[k]), I.item_name(String(k))])
+		_line(ui, v, "", "%s%s · %s%s" % [String(rdef.name), " [BUILT]" if built else "", String(rdef.desc),
+			(" · cost: " + ", ".join(cp)) if not built and not cp.is_empty() else ""],
+			IndustryController.COL_MINT if built else IndustryController.COL_DIM)
+		if not built:
+			_btn(ui, _row(v), "Build Room" if why == "" else why, "ship_room", String(rid), "", why == "")
+	v.add_child(_L(ui, "EXTERNAL AEROSPACE COMPONENTS (10)", 12, Color(0.55, 0.95, 1.0)))
+	for cid in sp.comp_defs:
+		var cdef: Dictionary = sp.comp_defs[cid]
+		var inst := sp.has_component(String(cid))
+		var why2 := "" if inst else sp.build_block("component", String(cid))
+		var cp2 := PackedStringArray()
+		for k in cdef.get("cost", {}):
+			cp2.append("%d %s" % [int(cdef.cost[k]), I.item_name(String(k))])
+		_line(ui, v, "", "%s%s · %s%s" % [String(cdef.name), " [INSTALLED]" if inst else "", String(cdef.desc),
+			(" · cost: " + ", ".join(cp2)) if not inst and not cp2.is_empty() else ""],
+			IndustryController.COL_MINT if inst else IndustryController.COL_DIM)
+		if not inst:
+			_btn(ui, _row(v), "Install Component" if why2 == "" else why2, "ship_comp", String(cid), "", why2 == "")

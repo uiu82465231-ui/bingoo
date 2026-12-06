@@ -16,6 +16,8 @@ var pin := ""
 ## Loop progress: ore from the scanned site unloaded into the locker, then crafted.
 var hauled := false
 var crafted := false
+## Phase 4P P7: scan radius bonus granted by VehicleEngineering (Advanced Scanner).
+var scan_radius_bonus_m := 0.0
 
 
 func _init(p_db: ContentDB) -> void:
@@ -72,7 +74,7 @@ func unlock(bag: Inventory, rover_unlocked: bool) -> String:
 ## Nearest site within scan range of `at` (ground distance), or "".
 func site_in_range(at: Vector3) -> String:
 	var best := ""
-	var best_d := float(cfg("scan_radius_m", 7.0))
+	var best_d := float(cfg("scan_radius_m", 7.0)) + scan_radius_bonus_m
 	for id: String in site_ids():
 		var q := site_position(id)
 		var d := Vector2(q.x - at.x, q.z - at.z).length()

@@ -87,6 +87,13 @@ func snapshot(state: GameState1B) -> Dictionary:
 	body["quests_4o"] = state.quests.to_dict()
 	body["dungeons_4o"] = state.dungeons.to_dict()
 	body["defense_4o"] = state.defense.to_dict()
+	body["construction_4p"] = state.construction.to_dict()
+	if state.blueprints != null and not state.blueprints.is_empty():
+		body["blueprints_4p"] = state.blueprints.to_dict()
+	if state.vehicles != null and not state.vehicles.is_default():
+		body["vehicles_4p"] = state.vehicles.to_dict()
+	if state.ship != null and not state.ship.is_default():
+		body["ship_4p"] = state.ship.to_dict()
 	body["phase2b"] = state.p2b.to_dict()
 	return body
 

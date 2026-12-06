@@ -64,6 +64,9 @@ const KEY_ACTIONS := {
 	"toggle_factions": [KEY_F4],
 	"build_category": [KEY_9],
 	"build_search": [KEY_0],
+	# Phase 4P: Build Mode construction elevation levels 0..3
+	"build_level_up": [KEY_BRACKETRIGHT, KEY_PAGEUP],
+	"build_level_down": [KEY_BRACKETLEFT, KEY_PAGEDOWN],
 }
 
 const MOUSE_ACTIONS := {

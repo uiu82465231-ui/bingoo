@@ -49,6 +49,13 @@ const SUITES := [
 	"res://tests/integration/test_dungeon_defense_scene.gd",
 	"res://tests/unit/test_save_compat_4o.gd",
 	"res://tests/integration/test_reload_raid_4o.gd",
+	"res://tests/unit/test_construction_4p.gd",
+	"res://tests/unit/test_blueprint_4p.gd",
+	"res://tests/unit/test_vertical_logistics_4p.gd",
+	"res://tests/unit/test_energy_4p.gd",
+	"res://tests/unit/test_cargo_network_4p.gd",
+	"res://tests/unit/test_analytics_vehicles_4p.gd",
+	"res://tests/unit/test_spaceship_4p.gd",
 ]
 
 var passed := 0

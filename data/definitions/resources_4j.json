@@ -1368,6 +1368,318 @@
         "processed",
         "drone"
       ]
+    },
+    {
+      "item_id": "aerospace_alloy",
+      "display_name": "Aerospace Alloy",
+      "description": "Lightweight titanium-crystal alloy forged for structural hulls and high-stress frames.",
+      "category": "aerospace",
+      "rarity": "rare",
+      "max_stack": 8,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_aerospace_alloy.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
+    },
+    {
+      "item_id": "reinforced_hull_plate",
+      "display_name": "Reinforced Hull Plate",
+      "description": "Multi-layered armored plating rated for atmospheric re-entry and orbital debris.",
+      "category": "aerospace",
+      "rarity": "rare",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_reinforced_hull_plate.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
+    },
+    {
+      "item_id": "thermal_ceramic",
+      "display_name": "Thermal Ceramic",
+      "description": "Heat-dissipating sintered ceramic tile for thrusters, reactors and radiators.",
+      "category": "aerospace",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_thermal_ceramic.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
+    },
+    {
+      "item_id": "precision_circuit",
+      "display_name": "Precision Circuit",
+      "description": "Micro-etched crystal logic board for navigation, drones and ship avionics.",
+      "category": "aerospace",
+      "rarity": "epic",
+      "max_stack": 8,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_precision_circuit.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
+    },
+    {
+      "item_id": "navigation_matrix",
+      "display_name": "Navigation Matrix",
+      "description": "Tri-axis astrogation core capable of charting interplanetary transfer orbits.",
+      "category": "aerospace",
+      "rarity": "epic",
+      "max_stack": 3,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_navigation_matrix.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
+    },
+    {
+      "item_id": "reactor_core_assembly",
+      "display_name": "Reactor Core Assembly",
+      "description": "Contained crystal-fusion core delivering sustained megawatt shipboard power.",
+      "category": "aerospace",
+      "rarity": "legendary",
+      "max_stack": 2,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_reactor_core_assembly.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
+    },
+    {
+      "item_id": "thruster_assembly",
+      "display_name": "Thruster Assembly",
+      "description": "Gimbaled main propulsion bell with thermal lining and magnetic nozzle.",
+      "category": "aerospace",
+      "rarity": "epic",
+      "max_stack": 3,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_thruster_assembly.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
+    },
+    {
+      "item_id": "oxygen_membrane",
+      "display_name": "Oxygen Membrane",
+      "description": "Semi-permeable bio-polymer membrane for closed-loop ship life support.",
+      "category": "aerospace",
+      "rarity": "rare",
+      "max_stack": 8,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_oxygen_membrane.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
+    },
+    {
+      "item_id": "fuel_catalyst",
+      "display_name": "Fuel Catalyst",
+      "description": "High-energy catalyst compound that stabilizes cryogenic propellant burn.",
+      "category": "aerospace",
+      "rarity": "rare",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_fuel_catalyst.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
+    },
+    {
+      "item_id": "radiation_shield",
+      "display_name": "Radiation Shield",
+      "description": "Layered crystal-lead shielding protecting crew and companions in deep space.",
+      "category": "aerospace",
+      "rarity": "epic",
+      "max_stack": 4,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_radiation_shield.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
+    },
+    {
+      "item_id": "gravity_stabilizer",
+      "display_name": "Gravity Stabilizer",
+      "description": "Resonant field dampener that keeps ship decks stable under burn.",
+      "category": "aerospace",
+      "rarity": "legendary",
+      "max_stack": 3,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_gravity_stabilizer.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
+    },
+    {
+      "item_id": "cryogenic_fuel_cell",
+      "display_name": "Cryogenic Fuel Cell",
+      "description": "Pressurized deep-space propellant cell refined for interplanetary launch.",
+      "category": "aerospace",
+      "rarity": "epic",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/engineering_4p/icon_cryogenic_fuel_cell.png",
+      "source": "Advanced Engineering & Aerospace Manufacturing (Phase 4P)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "industrial",
+        "aerospace",
+        "phase4p"
+      ]
     }
   ],
   "creature_loot": {

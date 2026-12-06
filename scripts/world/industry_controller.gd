@@ -13,7 +13,7 @@ extends Node3D
 ## Interaction: kind "industry" Interactables (E load / C take / Tab cycle / U dismantle).
 
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
-const ICON_DIRS := ["res://assets/sprites/industry_4m/icon_%s.png", "res://assets/sprites/resources_4j/icon_%s.png"]
+const ICON_DIRS := ["res://assets/sprites/industry_4m/icon_%s.png", "res://assets/sprites/engineering_4p/icon_%s.png", "res://assets/sprites/resources_4j/icon_%s.png"]
 const COL_MINT := Color(0.32, 0.98, 0.80)
 const COL_AMBER := Color(1.0, 0.70, 0.26)
 const COL_RED := Color(1.0, 0.30, 0.34)
@@ -23,16 +23,20 @@ const CAT_ACCENT := {
 	"power": Color(0.55, 1.0, 0.55), "transport": Color(0.95, 0.55, 1.0), "research": Color(0.75, 0.55, 1.0),
 }
 const HEIGHTS := {"machine": 1.05, "storage": 0.95, "generator": 1.15, "battery": 0.8, "research": 1.0,
-	"drone_station": 0.35, "drone_pad": 0.12, "lift": 1.4, "power_controller": 0.9, "flow": 0.28,
-	"conveyor": 0.1, "conveyor_link": 0.32, "inserter": 0.22, "power_node": 0.12}
+	"drone_station": 0.35, "drone_pad": 0.12, "lift": 1.4, "item_lift": 2.4, "power_controller": 0.9,
+	"power_switch": 0.65, "vehicle_workshop": 1.35, "flow": 0.28, "conveyor": 0.1, "conveyor_link": 0.32,
+	"inserter": 0.22, "power_node": 0.12}
 
 var host                       # ForestLanding
 var _nodes: Dictionary = {}    # sid -> record
 var _drone_nodes: Dictionary = {}
+var _ghost_nodes: Dictionary = {}
+var _ghost_rev := -1
 var _rev := -1
 var _layer := ""
 var _t := 0.0
 var _icon_cache: Dictionary = {}
+var _sprite_cache: Dictionary = {}
 var _mats: Dictionary = {}
 var _links_mesh: MeshInstance3D
 var _links_im: ImmediateMesh
@@ -141,6 +145,44 @@ func sync_all() -> void:
 			(rec.root as Node3D).position = s.position
 			(rec.root as Node3D).rotation_degrees.y = -float(s.rotation_deg)
 	visible = show
+	_sync_ghosts(lay, show)
+
+
+func _sync_ghosts(lay: String, show: bool) -> void:
+	if host == null or host.state == null or host.state.blueprints == null:
+		return
+	var bp: BlueprintState = host.state.blueprints
+	if _ghost_rev == bp.rev and _layer == lay:
+		return
+	_ghost_rev = bp.rev
+	for gid in _ghost_nodes.keys():
+		if not bp.ghosts.has(gid) or String(bp.ghosts[gid].layer_id) != lay or not show:
+			if is_instance_valid(_ghost_nodes[gid]):
+				(_ghost_nodes[gid] as Node).queue_free()
+			_ghost_nodes.erase(gid)
+	if not show:
+		return
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.28, 0.92, 1.0, 0.32)
+	gm.emission_enabled = true
+	gm.emission = Color(0.28, 0.92, 1.0)
+	gm.emission_energy_multiplier = 0.6
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for gid in bp.ghosts:
+		var g: Dictionary = bp.ghosts[gid]
+		if String(g.layer_id) != lay or _ghost_nodes.has(gid):
+			continue
+		var fpa: Array = host.state.outpost.module_def(String(g.module_id)).get("footprint", [1.0, 1.0])
+		var fp := Vector2(float(fpa[0]), float(fpa[1]))
+		var wy := ConstructionState.elevation_y(lay, int(g.elevation))
+		var root := Node3D.new()
+		root.name = "Ghost_" + String(gid)
+		root.position = Vector3(float(g.x), wy, float(g.z))
+		root.rotation_degrees.y = -float(g.rot_deg)
+		_box(root, Vector3(fp.x, 0.75, fp.y), Vector3(0, 0.38, 0), gm)
+		add_child(root)
+		_ghost_nodes[gid] = root
 
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, nm := "") -> MeshInstance3D:
@@ -170,6 +212,26 @@ func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, mat: Material, nm :=
 		mi.name = nm
 	parent.add_child(mi)
 	return mi
+
+
+func machine_sprite(mid: String) -> Texture2D:
+	if _sprite_cache.has(mid):
+		return _sprite_cache[mid]
+	var alias := mid
+	if mid == "industrial_smelter":
+		alias = "ore_smelter"
+	elif mid == "mechanical_assembler":
+		alias = "component_fabricator"
+	elif mid == "biofuel_generator":
+		alias = "bio_fuel_generator"
+	elif mid == "industrial_battery":
+		alias = "industrial_battery_bank"
+	elif mid == "cross_layer_dock":
+		alias = "cross_layer_cargo_dock"
+	var p := "res://assets/sprites/engineering_4p/machine_%s.png" % alias
+	var tex: Texture2D = load(p) if ResourceLoader.exists(p) else null
+	_sprite_cache[mid] = tex
+	return tex
 
 
 func _spawn(s: Dictionary) -> Dictionary:
@@ -203,7 +265,12 @@ func _spawn(s: Dictionary) -> Dictionary:
 			if kind == "conveyor_link":
 				_box(root, Vector3(0.5, 0.3, 0.7), Vector3(-0.2, h + 0.1, 0), body_mat)
 			if bool(b.get("ramp", false)):
-				belt.rotation_degrees.z = 8.0
+				var dz := int(b.get("port_dz", 1))
+				belt.rotation_degrees.z = 16.0 if dz >= 0 else -16.0
+			if bool(b.get("weather_shielded", false)):
+				var glass := _mat("covered_glass", Color(0.55, 0.85, 1.0, 0.32))
+				glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				_box(root, Vector3(0.94, 0.38, 0.68), Vector3(0, h + 0.22, 0), glass)
 			for i in int(b.get("capacity", 4)):
 				var spr := Sprite3D.new()
 				spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -264,12 +331,26 @@ func _spawn(s: Dictionary) -> Dictionary:
 				rec["out_icon"] = out_ic
 			if kind == "drone_station" or kind == "drone_pad":
 				_cyl(root, size * 0.38, 0.03, Vector3(0, h + 0.02, 0), _mat("pad_ring", COL_MINT, 0.6, true))
-			if kind == "lift":
-				_box(root, Vector3(0.12, 2.6, 0.12), Vector3(size * 0.4, 1.3, size * 0.4), body_mat)
-				_box(root, Vector3(0.12, 2.6, 0.12), Vector3(-size * 0.4, 1.3, -size * 0.4), body_mat)
-				rec["cage"] = _box(root, Vector3(size * 0.6, 0.5, size * 0.6), Vector3(0, h + 0.3, 0), acc_mat)
+			if kind == "lift" or kind == "item_lift":
+				_box(root, Vector3(0.12, 2.5, 0.12), Vector3(size * 0.4, 1.25, size * 0.4), body_mat)
+				_box(root, Vector3(0.12, 2.5, 0.12), Vector3(-size * 0.4, 1.25, -size * 0.4), body_mat)
+				rec["cage"] = _box(root, Vector3(size * 0.62, 0.45, size * 0.62), Vector3(0, 0.45, 0), acc_mat)
 			if kind == "battery":
 				rec["gauge"] = _box(root, Vector3(size * 0.7, 0.05, 0.12), Vector3(0, h + 0.03, 0), _mat("gauge", COL_MINT, 1.2, true))
+			if kind == "power_switch":
+				rec["lever"] = _box(root, Vector3(0.14, 0.55, 0.14), Vector3(0, h + 0.2, 0), acc_mat)
+			# Phase 4P P10: Semi-Pixel HD-2D painted machine sprite + contact shadow overlay!
+			var mtex := machine_sprite(mid)
+			if mtex != null:
+				var mspr := Sprite3D.new()
+				mspr.name = "MachineSprite"
+				mspr.texture = mtex
+				mspr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+				mspr.pixel_size = 0.0135 * maxf(1.0, float(cells) * 0.68)
+				mspr.shaded = false
+				mspr.position = Vector3(0, h * 0.62, 0)
+				root.add_child(mspr)
+				rec["sprite"] = mspr
 			# Collider for the solid buildings.
 			var body := StaticBody3D.new()
 			body.collision_layer = 1
@@ -348,8 +429,25 @@ func tick(delta: float) -> void:
 			if rec.rotor != null and bool(rec.get("spin", false)):
 				(rec.rotor as Node3D).rotation.y += delta * (5.0 if String(rec.get("st", "")) != "Low Power" else 1.8)
 			if rec.has("cage"):
-				var moving := not (e.transit as Array).is_empty()
-				(rec.cage as Node3D).position.y = 0.6 + (absf(sin(_t * 1.2)) * 1.6 if moving else 0.0)
+				if String(rec.kind) == "item_lift":
+					var t_req := float(I.bdef(String(rec.mid)).get("transfer_ms", 1200))
+					var frac := clampf(float(e.get("t_ms", 0)) / maxf(1.0, t_req), 0.0, 1.0)
+					var up := String(e.get("dir", "up")) == "up"
+					(rec.cage as Node3D).position.y = lerpf(0.35, 2.25, frac if up else (1.0 - frac))
+				else:
+					var moving := not (e.transit as Array).is_empty()
+					(rec.cage as Node3D).position.y = 0.6 + (absf(sin(_t * 1.2)) * 1.6 if moving else 0.0)
+			if rec.has("sprite"):
+				var sp3 := rec.sprite as Sprite3D
+				if bool(rec.get("spin", false)):
+					var pulse := 1.0 + sin(_t * 7.0) * 0.025
+					sp3.scale = Vector3(pulse, 2.0 - pulse, 1.0)
+					sp3.modulate = Color(1.05, 1.03, 1.0)
+				else:
+					sp3.scale = Vector3.ONE
+					sp3.modulate = Color(0.68, 0.72, 0.80) if String(rec.get("st", "")) in ["No Power", "Disabled"] else Color(0.92, 0.94, 0.98)
+			if rec.has("lever"):
+				(rec.lever as Node3D).rotation_degrees.z = -24.0 if bool(e.get("closed", true)) else 32.0
 		if not slow:
 			continue
 		var st := _status_of(String(sid), e)
@@ -872,6 +970,13 @@ func ui_action(action: String, a: Variant = "", b: Variant = "") -> String:
 				return "Building is gone"
 			I.ent[sid].reserve_pct = (int(I.ent[sid].reserve_pct) + 10) % 60
 			return ""
+		"sw":
+			if not I.ent.has(sid):
+				return "Building is gone"
+			I.toggle_power_switch(sid)
+			SfxSynthScript.play_tone(host, &"switch_clack")
+			_links_dirty = true
+			return ""
 		"prio":
 			if not I.ent.has(sid):
 				return "Building is gone"
@@ -952,6 +1057,78 @@ func ui_action(action: String, a: Variant = "", b: Variant = "") -> String:
 		"rcancel":
 			I.cancel_research()
 			return ""
+		"bp_capture":
+			var bp: BlueprintState = host.state.blueprints
+			var pl: Vector3 = host.player.global_position
+			var half := float(sid) * 0.5 if sid.is_valid_float() else 6.0
+			var res := bp.capture_area(Vector2(pl.x, pl.z), Vector2(half, half), active_layer())
+			return "" if bool(res.ok) else String(res.get("reason", "Capture failed"))
+		"bp_rot":
+			host.state.blueprints.rotate_90(sid)
+			return ""
+		"bp_mirror":
+			host.state.blueprints.mirror_x(sid)
+			return ""
+		"bp_dup":
+			var rd: Dictionary = host.state.blueprints.duplicate_bp(sid)
+			return "" if bool(rd.ok) else String(rd.get("reason", "Duplicate failed"))
+		"bp_del":
+			host.state.blueprints.delete_bp(sid)
+			return ""
+		"bp_build", "bp_plan":
+			var bp2: BlueprintState = host.state.blueprints
+			var pl2: Vector3 = host.player.global_position
+			var origin := Vector2(round(pl2.x + 2.0), round(pl2.z))
+			var elev := int(host.outpost_ctl.build_elevation) if host.outpost_ctl != null else 0
+			var r2 := bp2.build_all(sid, origin, elev, active_layer(), 0, host.state.bag, host.state.locker) if action == "bp_build" else bp2.build_plan(sid, origin, elev, active_layer(), 0)
+			if bool(r2.ok):
+				if host.outpost_ctl != null:
+					host.outpost_ctl.sync_all()
+				if host.construction_ctl != null:
+					host.construction_ctl.sync_all()
+				sync_all()
+				return ""
+			return String(r2.get("reason", "Blueprint failed"))
+		"bp_complete_ghosts":
+			var rc: Dictionary = host.state.blueprints.complete_all_ghosts(active_layer(), host.state.bag, host.state.locker)
+			if host.outpost_ctl != null:
+				host.outpost_ctl.sync_all()
+			if host.construction_ctl != null:
+				host.construction_ctl.sync_all()
+			sync_all()
+			return "" if bool(rc.ok) else "No affordable/valid ghost plans to complete"
+		"bp_clear_ghosts":
+			host.state.blueprints.clear_ghosts(active_layer())
+			sync_all()
+			return ""
+		"ana_win":
+			ui.set_meta("ana_win", sid)
+			return ""
+		"veh_service":
+			var sr: Dictionary = host.state.vehicles.service_vehicles()
+			return "" if bool(sr.ok) else String(sr.get("reason", "Service failed"))
+		"veh_inst_r", "veh_inst_d":
+			var veh := "rover" if action == "veh_inst_r" else "drone"
+			var ir: Dictionary = host.state.vehicles.install_upgrade(veh, sid, host.state.bag, host.state.locker)
+			return "" if bool(ir.ok) else String(ir.get("reason", "Install failed"))
+		"veh_rem_r", "veh_rem_d":
+			var veh2 := "rover" if action == "veh_rem_r" else "drone"
+			host.state.vehicles.remove_upgrade(veh2, sid)
+			return ""
+		"ship_room", "ship_comp":
+			var skind := "room" if action == "ship_room" else "component"
+			var sr2: Dictionary = host.state.ship.start_build(skind, sid, host.state.bag, host.state.locker)
+			if bool(sr2.ok):
+				SfxSynthScript.play_tone(host, &"shipyard_weld")
+				if host.spaceship_ctl != null:
+					host.spaceship_ctl.sync_all()
+			return "" if bool(sr2.ok) else String(sr2.get("reason", "Shipyard build failed"))
+		"ship_cancel":
+			var cr: Dictionary = host.state.ship.cancel_build(int(sid), host.state.bag, host.state.locker)
+			return "" if bool(cr.ok) else String(cr.get("reason", "Cancel failed"))
+		"ship_fuel":
+			var fr: Dictionary = host.state.ship.load_fuel(host.state.bag, host.state.locker, int(sid) if sid.is_valid_int() else 1)
+			return "" if bool(fr.ok) else String(fr.get("reason", "Fuel load failed"))
 	return "Unknown action"
 
 

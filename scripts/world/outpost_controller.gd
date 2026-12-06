@@ -13,6 +13,7 @@ const SPRITE_DIR := "res://assets/sprites/outpost/"
 var host        # ForestLanding
 var build_mode := false
 var selected_module_idx := 0
+var build_elevation := 0
 var ghost_pos := Vector3(4.5, 0.0, 3.8)
 var ghost_rot_deg := 0.0
 var _use_mouse_aim := true
@@ -75,6 +76,7 @@ func full_module_order() -> Array:
 		out.append_array(host.state.ind.buildings_in("", ug))
 	if not ug:
 		out.append_array(OutpostState.DEFENSE_ORDER)   # Phase 4O defense buildings (surface)
+	out.append_array(OutpostState.CONSTRUCTION_ORDER)  # Phase 4P multi-level construction
 	return out
 
 
@@ -83,6 +85,7 @@ func categories() -> Array:
 	if host != null and host.state != null and host.state.ind != null:
 		out.append_array(host.state.ind.categories())
 	out.append("defense")
+	out.append("construction")
 	return out
 
 
@@ -92,6 +95,8 @@ func current_category() -> String:
 
 
 func module_category(mid: String) -> String:
+	if OutpostState.is_construction_module(mid):
+		return "construction"
 	if host.state.outpost.is_defense_module(mid):
 		return "defense"
 	if OutpostState.is_habitat_module(mid):
@@ -372,9 +377,16 @@ func handle_build_input(pressed: Callable) -> bool:
 	elif pressed.call(&"fixture_7"):
 		selected_module_idx = 6
 		_refresh_ghost()
+	if pressed.call(&"build_level_up"):
+		build_elevation = mini(ConstructionState.MAX_ELEVATION, build_elevation + 1)
+		_refresh_ghost()
+	elif pressed.call(&"build_level_down"):
+		build_elevation = maxi(0, build_elevation - 1)
+		_refresh_ghost()
 	if pressed.call(&"build_rotate"):
-		# Industrial parts face one of 4 grid directions; outpost modules keep 45 deg steps.
-		ghost_rot_deg = fmod((IndustryState.snap_rot(ghost_rot_deg) if is_industrial_selected() else ghost_rot_deg) + (90.0 if is_industrial_selected() else 45.0), 360.0)
+		# Industrial and construction parts face 90 deg grid directions; legacy outpost modules keep 45 deg steps.
+		var grid_rot := is_industrial_selected() or OutpostState.is_construction_module(selected_module_id())
+		ghost_rot_deg = fmod((IndustryState.snap_rot(ghost_rot_deg) if grid_rot else ghost_rot_deg) + (90.0 if grid_rot else 45.0), 360.0)
 		_refresh_ghost()
 	if pressed.call(&"shoot") or pressed.call(&"interact"):
 		confirm_placement()
@@ -391,8 +403,12 @@ func confirm_placement() -> Dictionary:
 	if host.state.ind.is_industrial(mid):
 		ghost_pos = host.state.ind.snap(mid, ghost_pos)
 		ghost_rot_deg = IndustryState.snap_rot(ghost_rot_deg)
+	elif OutpostState.is_construction_module(mid):
+		ghost_pos = Vector3(roundf(ghost_pos.x), ConstructionState.elevation_y(lid, build_elevation), roundf(ghost_pos.z))
+		ghost_rot_deg = IndustryState.snap_rot(ghost_rot_deg)
+	ghost_pos.y = ConstructionState.elevation_y(lid, build_elevation)
 	var op: OutpostState = host.state.outpost
-	var res: Dictionary = op.place_module(mid, ghost_pos, ghost_rot_deg, host.state.bag, host.state.locker, lid)
+	var res: Dictionary = op.place_module(mid, ghost_pos, ghost_rot_deg, host.state.bag, host.state.locker, lid, build_elevation)
 	if not res.ok:
 		host.hud.show_toast("Cannot place: %s" % String(res.reason), 2.5)
 		_refresh_ghost()
@@ -403,10 +419,14 @@ func confirm_placement() -> Dictionary:
 	if mid == "mining_elevator":
 		host.hud.show_toast("Built %s! Fast travel unlocked across discovered layers ([E] Travel · [Tab] Target)" % mname, 3.2)
 	else:
-		host.hud.show_toast("Built %s (%s)" % [mname, String(res.id)], 2.5)
+		host.hud.show_toast("Built %s (%s · Lv%d)" % [mname, String(res.id), build_elevation], 2.5)
 	sync_all()
 	if host.industry_ctl:
 		host.industry_ctl.sync_all()
+	if host.construction_ctl:
+		host.construction_ctl.sync_all()
+	if host.defense_ctl:
+		host.defense_ctl.sync_all()
 	host._autosave("outpost_build")
 	_refresh_ghost()
 	return res
@@ -422,7 +442,7 @@ func _update_ghost_from_mouse() -> void:
 	var cam: Camera3D = host.camera_rig.camera
 	var from := cam.project_ray_origin(mp)
 	var dir := cam.project_ray_normal(mp)
-	var ly := CaveGenerator.layer_y(active_layer())
+	var ly := ConstructionState.elevation_y(active_layer(), build_elevation)
 	if absf(dir.y) > 0.001:
 		var hit_t := (ly - from.y) / dir.y
 		if hit_t > 0.1 and hit_t < 120.0:
@@ -456,7 +476,10 @@ func _refresh_ghost() -> void:
 	if host.state.ind.is_industrial(mid):
 		ghost_pos = host.state.ind.snap(mid, ghost_pos)
 		ghost_rot_deg = IndustryState.snap_rot(ghost_rot_deg)
-	var ly := CaveGenerator.layer_y(lid)
+	elif OutpostState.is_construction_module(mid):
+		ghost_pos = Vector3(roundf(ghost_pos.x), ConstructionState.elevation_y(lid, build_elevation), roundf(ghost_pos.z))
+		ghost_rot_deg = IndustryState.snap_rot(ghost_rot_deg)
+	var ly := ConstructionState.elevation_y(lid, build_elevation)
 	var op: OutpostState = host.state.outpost
 	var mdef: Dictionary = op.module_def(mid)
 	var fp_arr: Array = mdef.get("footprint", [1.3, 1.0])
@@ -484,9 +507,9 @@ func _refresh_ghost() -> void:
 		"emergency_supply_locker": "emergency_supply_locker.png",
 		"underground_power_relay": "underground_power_relay.png",
 	}.get(mid, "habitat_%s.png" % mid if OutpostState.is_habitat_module(mid) else "outpost_storage_idle.png"))
-	_ghost_sprite.texture = _tex(sprite_name) if not host.state.ind.is_industrial(mid) and not op.is_defense_module(mid) else null
+	_ghost_sprite.texture = _tex(sprite_name) if not host.state.ind.is_industrial(mid) and not op.is_defense_module(mid) and not OutpostState.is_construction_module(mid) else null
 
-	var v: Dictionary = op.validate_placement(mid, ghost_pos, ghost_rot_deg, "", lid)
+	var v: Dictionary = op.validate_placement(mid, ghost_pos, ghost_rot_deg, "", lid, build_elevation)
 	var mb: Dictionary = op.material_breakdown(mid, host.state.bag, host.state.locker)
 	_last_valid = v if not v.ok else ({"ok": true, "reason": "", "zone": v.zone} if mb.ok else {"ok": false, "reason": "Need: %s" % mb.missing_text})
 	var good: bool = _last_valid.ok == true
@@ -500,7 +523,8 @@ func _refresh_ghost() -> void:
 		facing = "  ·  Faces %s" % ["East", "South", "West", "North"][IndustryState.rot_index(ghost_rot_deg)]
 		if not host.state.ind.is_unlocked(mid):
 			mode_tag += " (LOCKED)"
-	_build_title.text = "%s [%d/%d]: %s  ·  Rot %d°%s" % [mode_tag, (selected_module_idx % order.size()) + 1, order.size(), String(mdef.get("name", mid)), int(ghost_rot_deg), facing]
+	var elev_tag := "  ·  Lv%d (+%.1fm) [[/]]" % [build_elevation, float(build_elevation) * ConstructionState.ELEVATION_STEP_M]
+	_build_title.text = "%s [%d/%d]: %s  ·  Rot %d°%s%s" % [mode_tag, (selected_module_idx % order.size()) + 1, order.size(), String(mdef.get("name", mid)), int(ghost_rot_deg), facing, elev_tag]
 	var mparts := PackedStringArray()
 	for e in mb.entries:
 		var iname := String(host._db.item(e.item_id).get("name", e.item_id)).split(" ")[0]
@@ -534,8 +558,8 @@ func sync_all() -> void:
 	var cur_layer := active_layer()
 	for sid in structs:
 		var s: Dictionary = structs[sid]
-		if host.state.outpost.is_industrial_module(String(s.module_id)) or host.state.outpost.is_defense_module(String(s.module_id)):
-			continue      # drawn by IndustryController / DefenseController
+		if host.state.outpost.is_industrial_module(String(s.module_id)) or host.state.outpost.is_defense_module(String(s.module_id)) or OutpostState.is_construction_module(String(s.module_id)):
+			continue      # drawn by IndustryController / DefenseController / ConstructionController
 		if not _nodes.has(sid):
 			_nodes[sid] = _spawn_structure_node(s)
 		var rec: Dictionary = _nodes[sid]
@@ -1200,6 +1224,10 @@ func dismantle_target(it: Interactable) -> bool:
 	SfxSynthScript.play_tone(self, &"deposit")
 	host.hud.show_toast("Dismantled %s (materials refunded)" % String(host.state.outpost.module_def(String(r.module_id)).get("name", r.module_id)), 2.4)
 	sync_all()
+	if host.construction_ctl:
+		host.construction_ctl.sync_all()
+	if host.industry_ctl:
+		host.industry_ctl.sync_all()
 	host._autosave("outpost_dismantle")
 	return true
 

@@ -743,6 +743,78 @@
       "name": "Archive Memory Key",
       "kind": "resource",
       "max_stack": 1
+    },
+    {
+      "id": "aerospace_alloy",
+      "name": "Aerospace Alloy",
+      "kind": "resource",
+      "max_stack": 8
+    },
+    {
+      "id": "reinforced_hull_plate",
+      "name": "Reinforced Hull Plate",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "thermal_ceramic",
+      "name": "Thermal Ceramic",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "precision_circuit",
+      "name": "Precision Circuit",
+      "kind": "resource",
+      "max_stack": 8
+    },
+    {
+      "id": "navigation_matrix",
+      "name": "Navigation Matrix",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "reactor_core_assembly",
+      "name": "Reactor Core Assembly",
+      "kind": "resource",
+      "max_stack": 2
+    },
+    {
+      "id": "thruster_assembly",
+      "name": "Thruster Assembly",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "oxygen_membrane",
+      "name": "Oxygen Membrane",
+      "kind": "resource",
+      "max_stack": 8
+    },
+    {
+      "id": "fuel_catalyst",
+      "name": "Fuel Catalyst",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "radiation_shield",
+      "name": "Radiation Shield",
+      "kind": "resource",
+      "max_stack": 4
+    },
+    {
+      "id": "gravity_stabilizer",
+      "name": "Gravity Stabilizer",
+      "kind": "resource",
+      "max_stack": 3
+    },
+    {
+      "id": "cryogenic_fuel_cell",
+      "name": "Cryogenic Fuel Cell",
+      "kind": "resource",
+      "max_stack": 6
     }
   ],
   "recipes": [

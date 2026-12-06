@@ -36,6 +36,8 @@ var civ_markers: Array = []
 ## Phase 4O dungeon zone: {layer_id, name, rooms [{id, rect, kind, solved}], corridors, exit}.
 var dungeon_spec: Dictionary = {}
 var dungeon_visited: Dictionary = {}
+## Phase 4P P5: active cargo drones on current layer [{pos: Vector2, flying: bool}].
+var cargo_drones: Array = []
 
 
 func _ready() -> void:
@@ -406,6 +408,13 @@ func _draw() -> void:
 			var dp := _to_px(Vector2(drone_pos.x, drone_pos.z))
 			if frame.has_point(dp):
 				draw_circle(dp, 2.8, Color(0.36, 0.94, 1.0))
+	# Phase 4P P5: Cargo Drone markers on current layer (mint/cyan diamonds).
+	for cd in cargo_drones:
+		if cd is Dictionary and cd.get("pos") is Vector2:
+			var cp := _to_px(cd.pos as Vector2)
+			if frame.has_point(cp):
+				var col := Color(0.35, 1.0, 0.82) if bool(cd.get("flying", false)) else Color(0.55, 0.72, 0.88, 0.8)
+				draw_colored_polygon(PackedVector2Array([cp + Vector2(0, -3), cp + Vector2(3, 0), cp + Vector2(0, 3), cp + Vector2(-3, 0)]), col)
 
 	# Home / Frontier Gate directional arrow (computed from un-clamped WORLD vector!)
 	if on_forest and layer_name == "" and dungeon_spec.is_empty() and FrontierState.is_in_frontier(player_pos):

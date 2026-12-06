@@ -118,6 +118,9 @@ jobs:
       - name: Run Phase 4O memory loop (10 loops)
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tools/qa/memory_loop_4o.gd -- 10
 
+      - name: Run Phase 4P Advanced Engineering & Spaceship QA (incl. 100-load soak)
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4p_qa.gd
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web
@@ -156,6 +159,8 @@ jobs:
             suites: "web_playthrough_4m.mjs:8790 web_playthrough_4e.mjs:8792 web_playthrough_4n.mjs:8791"
           - group: civilization-4o
             suites: "web_playthrough_4o.mjs:8793"
+          - group: engineering-4p
+            suites: "web_playthrough_4p.mjs:8794"
     name: web-qa (${{ matrix.group }})
     steps:
       - name: Checkout exact commit (tests and fixtures)
