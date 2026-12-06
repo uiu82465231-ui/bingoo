@@ -122,9 +122,12 @@ const steadyPoint = async (page, read) => {
 const clickButton = async (page, name, timeout = 8000) => {
   const ok = await waitFor(page, (n) => !!(window.__starlit.civ_4o.dialogue.buttons ?? {})[n]?.[2], name, timeout);
   if (!ok) return false;
+  const before = await page.evaluate(() => { const d = window.__starlit.civ_4o.dialogue; return JSON.stringify([d.open, d.view, d.msg, Object.keys(d.buttons ?? {})]); });
   const b = dlg(await S(page)).buttons[name];
   await page.mouse.click(b[0], b[1]);
-  await page.waitForTimeout(700);
+  // The click is handled on a later frame (seconds on a slow runner): wait for the window to change.
+  await waitFor(page, (prev) => { const d = window.__starlit.civ_4o.dialogue; return JSON.stringify([d.open, d.view, d.msg, Object.keys(d.buttons ?? {})]) !== prev; }, before, 10000);
+  await page.waitForTimeout(300);
   return true;
 };
 // Walk next to an NPC and press E once its talk prompt shows; true when its dialogue opened.
@@ -299,6 +302,8 @@ try {
       bought = pick.slice(4);
       bagBefore = bagCount(await S(page), bought);
       await clickButton(page, pick);
+      // The purchase is applied on a later frame; on a slow runner that can take seconds.
+      await waitFor(page, ([id, n]) => (window.__starlit.bag ?? []).filter((x) => x.item_id === id).reduce((a, x) => a + x.count, 0) > n, [bought, bagBefore], 15000);
     }
   }
   const s5 = await S(page);
