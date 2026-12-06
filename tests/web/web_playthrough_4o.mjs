@@ -347,7 +347,8 @@ try {
   // Into the Thorn Court only as far as the doorway; the fight (with dodges) starts there.
   const c2 = (await room(1)).center;
   const c3 = (await room(2)).center;
-  const ok8a = await walkPath(page, [[c2[0] + 3.5, c2[2]], [c3[0] - 5.0, c3[2]]], 0.6);
+  // Round the middle mirror (on the lane at x 16, z 1) by its south side, then to the doorway.
+  const ok8a = await walkPath(page, [[c2[0] - 1.6, c2[2] + 2.6], [c2[0] + 1.8, c2[2] + 2.6], [c2[0] + 3.5, c2[2]], [c3[0] - 5.0, c3[2]]], 0.6);
   const r3id = (await room(2)).id;
   const defOf = (s) => (civ(s).dungeons.enemies ?? []).find((e) => e.rid === r3id);
   const hp8 = defOf(await S(page))?.hp ?? 0;
