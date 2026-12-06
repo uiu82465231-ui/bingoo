@@ -917,6 +917,12 @@ func ui_action(action: String, a: Variant = "", b: Variant = "") -> String:
 				return "Building is gone"
 			I.ent[sid].reserve_pct = (int(I.ent[sid].reserve_pct) + 10) % 60
 			return ""
+		"sw":
+			if not I.ent.has(sid):
+				return "Building is gone"
+			I.toggle_power_switch(sid)
+			_links_dirty = true
+			return ""
 		"prio":
 			if not I.ent.has(sid):
 				return "Building is gone"

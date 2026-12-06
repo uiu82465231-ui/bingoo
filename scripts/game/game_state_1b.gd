@@ -151,6 +151,8 @@ func _wire_planet() -> void:
 	planet.eco = eco
 	planet.outpost = outpost
 	planet.ind = ind
+	if ind != null:
+		ind.bind_planet(planet)
 	planet._apply_views()
 
 

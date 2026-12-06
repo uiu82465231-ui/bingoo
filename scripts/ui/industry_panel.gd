@@ -259,6 +259,11 @@ static func _power(ui, I: IndustryState, v: VBoxContainer) -> void:
 			"power_controller":
 				_line(ui, v, "", "%s · battery reserve for essentials %d%%" % [_name(I, sid), int(I.ent[sid].reserve_pct)], IndustryController.COL_MINT)
 				_btn(ui, _row(v), "Reserve +10%", "reserve", sid)
+			"power_switch":
+				var cl: bool = bool(I.ent[sid].get("closed", true))
+				_line(ui, v, "", "%s · breaker %s" % [_name(I, sid), "CLOSED (bridged)" if cl else "OPEN (isolated)"],
+					IndustryController.COL_MINT if cl else IndustryController.COL_AMBER)
+				_btn(ui, _row(v), "Open Breaker" if cl else "Close Breaker", "sw", sid)
 
 
 static func _storage(ui, I: IndustryState, v: VBoxContainer) -> void:

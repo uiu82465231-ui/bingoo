@@ -42,8 +42,9 @@ var step := 0                            # fixed steps run so far (saved)
 var stats := {"gen_j": 0, "used_j": 0, "charged_j": 0, "discharged_j": 0, "crafted": 0, "moved": 0}
 var air: IndustryDrones                  # drones + cargo lifts (M5)
 var labor: IndustryLabor                 # creature industrial labor (M4)
-## (layer_id) -> 0..1000 light level for solar collectors. Default: tuning values.
+## (layer_id) -> 0..1000 light level for solar collectors. Default: tuning values or live PlanetState.
 var light_provider: Callable = Callable()
+var _planet_ref: WeakRef = null
 var _acc_ms := 0
 var _topo_rev := -1
 var _cells: Dictionary = {}              # "layer|x|z" -> sid
@@ -460,12 +461,17 @@ func make_entity(sid: String) -> Dictionary:
 			var b := bdef(mid)
 			return {"inv": Inventory.new(db, int(b.get("slots", 8))), "filter": [], "reserve": {}, "max": {}, "priority": 5}
 		"generator":
-			return {"fuel": Inventory.new(db, int(bdef(mid).get("fuel_slots", 0))), "burn_j": 0, "on": true, "out_w": 0}
+			var gb := bdef(mid)
+			return {"fuel": Inventory.new(db, int(gb.get("fuel_slots", gb.get("slots", 0)))), "burn_j": 0, "on": true, "out_w": 0}
 		"battery":
 			return {"charge_j": 0}
 		"power_controller":
-			return {"reserve_pct": int(round(float(tune("battery_reserve_fraction", 0.2)) * 100.0))}
-		"power_node", "drone_pad":
+			var cb := bdef(mid)
+			var def_pct := int(cb.get("reserve_pct", int(round(float(tune("battery_reserve_fraction", 0.2)) * 100.0))))
+			return {"reserve_pct": def_pct}
+		"power_switch":
+			return {"closed": true}
+		"power_node", "drone_pad", "vehicle_workshop":
 			return {}
 		"research":
 			return {"inv": Inventory.new(db, int(bdef(mid).get("slots", 8)))}
@@ -482,10 +488,28 @@ func make_entity(sid: String) -> Dictionary:
 
 # --- Power networks ----------------------------------------------------------------------------
 
+func bind_planet(p: Object) -> void:
+	_planet_ref = weakref(p) if p != null else null
+
+
+func toggle_power_switch(sid: String) -> bool:
+	_ensure_topology()
+	if not ent.has(sid) or kind_of(sid) != "power_switch":
+		return false
+	ent[sid].closed = not bool(ent[sid].closed)
+	_topo_rev = -1
+	_ensure_topology()
+	return bool(ent[sid].closed)
+
+
 func _link_m(sid: String) -> float:
 	match kind_of(sid):
 		"generator", "battery", "power_node", "power_controller":
 			return float(bdef(String(outpost.structures[sid].module_id)).get("link_m", 3.0))
+		"power_switch":
+			if ent.has(sid) and not bool(ent[sid].get("closed", true)):
+				return 0.0
+			return float(bdef(String(outpost.structures[sid].module_id)).get("link_m", 6.0))
 		"legacy_power":
 			return 3.0
 	return 0.0
@@ -601,6 +625,10 @@ func satisfaction(sid: String) -> int:
 func light_level(layer: String) -> int:
 	if light_provider.is_valid():
 		return clampi(int(light_provider.call(layer)), 0, 1000)
+	if _planet_ref != null:
+		var pl = _planet_ref.get_ref()
+		if pl != null and pl.has_method("solar_light_pm"):
+			return clampi(int(pl.solar_light_pm(layer)), 0, 1000)
 	if layer != "surface":
 		return int(round(float(tune("light_underground", 0.0)) * 1000.0))
 	return int(round(float(tune("light_surface", 0.25)) * 1000.0))
@@ -643,13 +671,22 @@ func _gen_cap_j(sid: String, dt: int) -> int:
 	var e: Dictionary = ent[sid]
 	if not bool(e.on):
 		return 0
-	var w := int(round(float(b.get("gen_kw", 0.0)) * 1000.0))
+	var w := int(round(float(b.get("gen_kw", b.get("output_kw", 0.0))) * 1000.0))
 	var full := w * dt / 1000
+	var pl_active := false
+	if _planet_ref != null:
+		var pl = _planet_ref.get_ref()
+		if pl != null and int(pl.world_ms) > 0:
+			pl_active = true
 	match String(b.get("ambient", "")):
 		"light":
-			return full * light_level(layer_of(sid)) / 1000
+			var lv := light_level(layer_of(sid))
+			var eff_full := full * 1250 / 1000 if (pl_active and research_done.has("energy_solar")) else full
+			return eff_full * lv / 1000
 		"geothermal":
-			return full if layer_of(sid) == String(b.get("only_layer", "underground_l4")) else 0
+			if layer_of(sid) != String(b.get("only_layer", "underground_l4")):
+				return 0
+			return full * 1250 / 1000 if (pl_active and research_done.has("energy_geothermal")) else full
 	if int(e.burn_j) >= full:
 		return full
 	var fuel_j := int(e.burn_j)
@@ -792,9 +829,16 @@ func _power_step(dt: int) -> void:
 			if kind_of(g) == "generator":
 				ent[g].out_w = take * 1000 / maxi(1, dt)
 			need -= take
-		# Batteries discharge in id order.
+		# Batteries discharge in id order: standard batteries first, emergency backup units only on shortage.
 		var need_b := used_bat
+		var std_batts: Array = []
+		var emg_batts: Array = []
 		for bt in net.batts:
+			if bool(bdef(String(outpost.structures[bt].module_id)).get("emergency_only", false)):
+				emg_batts.append(bt)
+			else:
+				std_batts.append(bt)
+		for bt in std_batts + emg_batts:
 			var take := mini(need_b, int(bat_out[String(bt)]))
 			ent[bt].charge_j = int(ent[bt].charge_j) - take
 			need_b -= take
@@ -1818,6 +1862,7 @@ func load_dict(d: Variant) -> PackedStringArray:
 	research_ms = int(d.research_ms)
 	stats = new_stats
 	_acc_ms = 0
+	_topo_rev = -1
 	return errs
 
 

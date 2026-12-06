@@ -148,6 +148,34 @@ func light_phase() -> String:
 	return LIGHT_NIGHT
 
 
+## Phase 4P P4: deterministic per-mille (0..1000) surface solar light level driven by Planet Clock + weather.
+## At world_ms == 0 (fresh pre-clock state), returns 250 (Phase 4M night ambient baseline).
+func solar_light_pm(layer_id: String) -> int:
+	if layer_id != "surface":
+		return 0
+	if world_ms <= 0:
+		return 250
+	var base := 250
+	match light_phase():
+		LIGHT_DAWN:
+			base = 750
+		LIGHT_DUSK:
+			base = 550
+		LIGHT_NIGHT:
+			base = 250
+	var wk := String(seg.get("kind", KIND_CALM))
+	var active := String(seg.get("phase", PHASE_CALM)) == PHASE_ACTIVE
+	if active:
+		match wk:
+			KIND_RAIN:
+				base = base * 600 / 1000
+			KIND_SPORE:
+				base = base * 850 / 1000
+			KIND_MIST:
+				base = mini(1000, base * 1200 / 1000)
+	return clampi(base, 0, 1000)
+
+
 ## Segment `idx` that starts at `start_ms`: pure function of (seed, idx, start_ms).
 func _make_segment(idx: int, start_ms: int) -> Dictionary:
 	var kind := KIND_SPORE
