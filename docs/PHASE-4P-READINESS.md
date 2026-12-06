@@ -10,7 +10,8 @@ open, and the contracts (SaveV3, tests, CI) that 4P has to keep.
 | Branch | `playtest` (fast-forward from `neon/starlit-phase-4o-qa-fixes`) |
 | Phase 4O base | `066142f` (4O deployed, before the hotfix) |
 | Hotfix commits | `56ef885` (P1 fixes) + the verification commit listed in [HANDOFF-4O](HANDOFF-4O.md#p1-hotfix-final-verification) |
-| Deployed SHA, CI run, live check | see [HANDOFF-4O § P1 hotfix](HANDOFF-4O.md#p1-hotfix-final-verification) (recorded with the run that published it) |
+| Verified deployed game build |  — CI run 47620713987, every job green; gh-pages ; F3 "sha 0f09691" |
+| Docs after it | the HANDOFF / readiness commit on top of  (docs only; its CI run redeploys the same game code) |
 | Site | https://uiu82465231-ui.github.io/bingoo/ |
 
 ## 2. Phase 4O systems (done)

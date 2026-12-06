@@ -23,5 +23,6 @@
  "4o_21_defense_construction.jpg": "4o_21_defense_construction · Landing base · Build Mode · seed 40291 · pos (5.0, 0.0, 8.0) · calm/calm · SHA f08da23 · Pulse Turret ghost",
  "4o_22_active_raid.jpg": "4o_22_active_raid · Landing base raid · seed 40291 · pos (5.0, 0.0, 8.0) · calm/calm · SHA f08da23 · phase ASSAULT, raiders 2, turret shots 2",
  "4o_23_companion_defense.jpg": "4o_23_companion_defense · Landing base raid · seed 40291 · pos (5.0, 0.0, 8.0) · calm/calm · SHA f08da23 · Moss Shellback guarding at (4.8, 8.2)",
- "4o_24_live_f3_sha.jpg": "4o_24_live_f3_sha · deployed build 1aba864 (playtest, built 2026-12-05T15:33:08Z), F3 overlay \"sha 1aba864\" · new game, ship hub pos (2.9, 0.5, 16.3) · served from the gh-pages tree (github.io is not reachable from the QA container)"
+ "4o_24_live_f3_sha.jpg": "4o_24_live_f3_sha · deployed build 1aba864 (playtest, built 2026-12-05T15:33:08Z), F3 overlay \"sha 1aba864\" · new game, ship hub pos (2.9, 0.5, 16.3) · served from the gh-pages tree (github.io is not reachable from the QA container)",
+ "4o_25_hotfix_live_f3_sha.jpg": "4o_25_hotfix_live_f3_sha · P1 hotfix deployed build 0f09691 (playtest, built 2026-12-06T07:00:55Z), F3 overlay \"sha 0f09691\" · new game, ship hub pos (2.9, 0.5, 16.3) · served from the gh-pages tree (github.io not reachable from the QA container)"
 }

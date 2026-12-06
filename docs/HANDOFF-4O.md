@@ -260,4 +260,23 @@ QA-J changes on the way (route / fixture only, no assertion loosened): NPC appro
 (Thal stands against the Root Longhouse), leave the Hall of Light from the last mirror's spot, mid-raid save
 in APPROACH or ASSAULT (the turret can finish the wave in APPROACH), quest status ACCEPTED or IN_PROGRESS.
 
-CI, deployed SHA and the live check: recorded below after the playtest run.
+### CI and deployment
+
+| Run | SHA | Result |
+|---|---|---|
+| 47610436282 |  | build-and-headless ✅ (incl. new soak step), 4 Web groups ✅, civilization-4o ❌: Mira Buy read before the click landed; mid-raid K read localStorage before the save landed (slow runner) → test waits fixed () |
+| 47616236887 |  | civilization-4o ❌ (Buy check still read too early) and industry-living-planet ❌ (known 4M tab-click flake: `7/8 research(clicked, tab=overview)`) → dialogue clicks wait for the window to change, Buy waits for the bag () |
+| **47620713987** | **** | **every job green on the first attempt**: build-and-headless, boot-save-frontier, cave-camera-resources, underground-companions, industry-living-planet, civilization-4o, deploy ✅ |
+
+- One Web artifact per SHA: `web-build-0f0969189aca0c06799da75872f007c7909a8147` was uploaded once by
+  build-and-headless; every web-qa job downloaded it (each checks `build-info.json` against `GITHUB_SHA`) and the
+  deploy job published that same artifact.
+- gh-pages commit `87f1932` "Deploy STARLiT playtest (0f09691…)"; gh-pages `build-info.json` sha `0f0969189aca0c06799da75872f007c7909a8147`, built 2026-12-06T07:00:55Z.
+- Live check (`tools/qa/capture_4o_live.mjs` on the gh-pages tree): build-info and `build_sha` = `0f09691…`, F3 overlay
+  "sha 0f09691" (`docs/screenshots/4o/4o_25_hotfix_live_f3_sha.jpg`), real WASD moves, 4O state present, zero console
+  / page errors. https://uiu82465231-ui.github.io/bingoo/ answers 403 through this container's egress proxy, so the
+  public URL itself was not opened from here; repeat the script against it from a browser machine.
+- Follow-up suggested: harden the 4M Web QA tab / toggle clicks (wait for a stable point, retry on state) — two
+  of the last four CI runs needed a re-run or a fix because of slow-runner click timing in `web_playthrough_4m.mjs`.
+- This docs commit is pushed to `playtest` after `0f09691`; it changes docs only, and its own CI run redeploys the same
+  game code (see git log for the final head).
