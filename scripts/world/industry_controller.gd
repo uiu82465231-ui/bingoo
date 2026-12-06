@@ -36,6 +36,7 @@ var _rev := -1
 var _layer := ""
 var _t := 0.0
 var _icon_cache: Dictionary = {}
+var _sprite_cache: Dictionary = {}
 var _mats: Dictionary = {}
 var _links_mesh: MeshInstance3D
 var _links_im: ImmediateMesh
@@ -212,6 +213,26 @@ func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, mat: Material, nm :=
 	return mi
 
 
+func machine_sprite(mid: String) -> Texture2D:
+	if _sprite_cache.has(mid):
+		return _sprite_cache[mid]
+	var alias := mid
+	if mid == "industrial_smelter":
+		alias = "ore_smelter"
+	elif mid == "mechanical_assembler":
+		alias = "component_fabricator"
+	elif mid == "biofuel_generator":
+		alias = "bio_fuel_generator"
+	elif mid == "industrial_battery":
+		alias = "industrial_battery_bank"
+	elif mid == "cross_layer_dock":
+		alias = "cross_layer_cargo_dock"
+	var p := "res://assets/sprites/engineering_4p/machine_%s.png" % alias
+	var tex: Texture2D = load(p) if ResourceLoader.exists(p) else null
+	_sprite_cache[mid] = tex
+	return tex
+
+
 func _spawn(s: Dictionary) -> Dictionary:
 	var sid := String(s.id)
 	var mid := String(s.module_id)
@@ -315,6 +336,20 @@ func _spawn(s: Dictionary) -> Dictionary:
 				rec["cage"] = _box(root, Vector3(size * 0.62, 0.45, size * 0.62), Vector3(0, 0.45, 0), acc_mat)
 			if kind == "battery":
 				rec["gauge"] = _box(root, Vector3(size * 0.7, 0.05, 0.12), Vector3(0, h + 0.03, 0), _mat("gauge", COL_MINT, 1.2, true))
+			if kind == "power_switch":
+				rec["lever"] = _box(root, Vector3(0.14, 0.55, 0.14), Vector3(0, h + 0.2, 0), acc_mat)
+			# Phase 4P P10: Semi-Pixel HD-2D painted machine sprite + contact shadow overlay!
+			var mtex := machine_sprite(mid)
+			if mtex != null:
+				var mspr := Sprite3D.new()
+				mspr.name = "MachineSprite"
+				mspr.texture = mtex
+				mspr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+				mspr.pixel_size = 0.0135 * maxf(1.0, float(cells) * 0.68)
+				mspr.shaded = false
+				mspr.position = Vector3(0, h * 0.62, 0)
+				root.add_child(mspr)
+				rec["sprite"] = mspr
 			# Collider for the solid buildings.
 			var body := StaticBody3D.new()
 			body.collision_layer = 1
@@ -393,8 +428,25 @@ func tick(delta: float) -> void:
 			if rec.rotor != null and bool(rec.get("spin", false)):
 				(rec.rotor as Node3D).rotation.y += delta * (5.0 if String(rec.get("st", "")) != "Low Power" else 1.8)
 			if rec.has("cage"):
-				var moving := not (e.transit as Array).is_empty()
-				(rec.cage as Node3D).position.y = 0.6 + (absf(sin(_t * 1.2)) * 1.6 if moving else 0.0)
+				if String(rec.kind) == "item_lift":
+					var t_req := float(I.bdef(String(rec.mid)).get("transfer_ms", 1200))
+					var frac := clampf(float(e.get("t_ms", 0)) / maxf(1.0, t_req), 0.0, 1.0)
+					var up := String(e.get("dir", "up")) == "up"
+					(rec.cage as Node3D).position.y = lerpf(0.35, 2.25, frac if up else (1.0 - frac))
+				else:
+					var moving := not (e.transit as Array).is_empty()
+					(rec.cage as Node3D).position.y = 0.6 + (absf(sin(_t * 1.2)) * 1.6 if moving else 0.0)
+			if rec.has("sprite"):
+				var sp3 := rec.sprite as Sprite3D
+				if bool(rec.get("spin", false)):
+					var pulse := 1.0 + sin(_t * 7.0) * 0.025
+					sp3.scale = Vector3(pulse, 2.0 - pulse, 1.0)
+					sp3.modulate = Color(1.05, 1.03, 1.0)
+				else:
+					sp3.scale = Vector3.ONE
+					sp3.modulate = Color(0.68, 0.72, 0.80) if String(rec.get("st", "")) in ["No Power", "Disabled"] else Color(0.92, 0.94, 0.98)
+			if rec.has("lever"):
+				(rec.lever as Node3D).rotation_degrees.z = -24.0 if bool(e.get("closed", true)) else 32.0
 		if not slow:
 			continue
 		var st := _status_of(String(sid), e)
@@ -921,6 +973,7 @@ func ui_action(action: String, a: Variant = "", b: Variant = "") -> String:
 			if not I.ent.has(sid):
 				return "Building is gone"
 			I.toggle_power_switch(sid)
+			SfxSynthScript.play_tone(host, &"switch_clack")
 			_links_dirty = true
 			return ""
 		"prio":
@@ -1064,8 +1117,10 @@ func ui_action(action: String, a: Variant = "", b: Variant = "") -> String:
 		"ship_room", "ship_comp":
 			var skind := "room" if action == "ship_room" else "component"
 			var sr2: Dictionary = host.state.ship.start_build(skind, sid, host.state.bag, host.state.locker)
-			if bool(sr2.ok) and host.spaceship_ctl != null:
-				host.spaceship_ctl.sync_all()
+			if bool(sr2.ok):
+				SfxSynthScript.play_tone(host, &"shipyard_weld")
+				if host.spaceship_ctl != null:
+					host.spaceship_ctl.sync_all()
 			return "" if bool(sr2.ok) else String(sr2.get("reason", "Shipyard build failed"))
 		"ship_cancel":
 			var cr: Dictionary = host.state.ship.cancel_build(int(sid), host.state.bag, host.state.locker)

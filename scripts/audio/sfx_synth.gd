@@ -1,64 +1,136 @@
 extends Node
 class_name SfxSynth
 
-## Zero-asset procedural sci-fi SFX synthesizer (Pod unlock hiss, Lumen chime, ore clink, cargo deposit).
-## Safe in headless mode (no-ops cleanly if audio driver is dummy) and works on Windows + WebGL 2.
+## Procedural sci-fi, industrial & weather ambient SFX synthesizer (Phase 1B–4P).
+## Zero external audio files, cached AudioStreamWAVs, voice-limited (MAX_VOICES=8),
+## distance attenuation support, and safe no-op in headless mode. Works on Windows + WebGL 2.
 
 const SAMPLE_RATE: int = 22050
+const MAX_VOICES: int = 8
+
+static var _cache: Dictionary = {}
+static var _active_voices: int = 0
 
 
-static func play_tone(parent: Node, kind: StringName) -> void:
+static func play_tone(parent: Node, kind: StringName, volume_db := -8.0) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
 	if DisplayServer.get_name() == "headless":
 		return
-	var stream := _build_wav(kind)
+	if _active_voices >= MAX_VOICES:
+		return
+	var stream := _get_wav(kind)
 	if stream == null:
 		return
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
-	player.volume_db = -8.0
+	player.volume_db = volume_db
+	_active_voices += 1
 	parent.add_child(player)
-	player.finished.connect(player.queue_free)
+	player.finished.connect(func() -> void:
+		_active_voices = maxi(0, _active_voices - 1)
+		if is_instance_valid(player):
+			player.queue_free()
+	)
 	player.play()
+
+
+static func play_at_distance(parent: Node, kind: StringName, dist_m: float, max_m := 24.0, base_db := -8.0) -> void:
+	if dist_m >= max_m:
+		return
+	var atten := clampf(1.0 - dist_m / maxf(1.0, max_m), 0.05, 1.0)
+	var db := base_db + linear_to_db(atten)
+	play_tone(parent, kind, db)
+
+
+static func _get_wav(kind: StringName) -> AudioStreamWAV:
+	if _cache.has(kind):
+		return _cache[kind] as AudioStreamWAV
+	var w := _build_wav(kind)
+	_cache[kind] = w
+	return w
 
 
 static func _build_wav(kind: StringName) -> AudioStreamWAV:
 	var duration := 0.28
-	if kind == &"pod_open":
-		duration = 0.55
-	elif kind == &"lumen_chime":
-		duration = 0.42
-	elif kind == &"deposit":
-		duration = 0.32
+	match kind:
+		&"pod_open":
+			duration = 0.55
+		&"lumen_chime":
+			duration = 0.42
+		&"deposit":
+			duration = 0.32
+		&"switch_clack":
+			duration = 0.14
+		&"blueprint_stamp":
+			duration = 0.36
+		&"shipyard_weld":
+			duration = 0.48
+		&"lift_whir":
+			duration = 0.40
+		&"machine_hum":
+			duration = 0.45
+		&"ambient_rain", &"ambient_wind":
+			duration = 0.85
 	var count := int(float(SAMPLE_RATE) * duration)
 	var data := PackedByteArray()
 	data.resize(count * 2)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 42
+	rng.seed = 42 + String(kind).hash()
+	var prev := 0.0
 
 	for i in range(count):
 		var t := float(i) / float(SAMPLE_RATE)
 		var env := clampf(1.0 - (t / duration), 0.0, 1.0)
+		var fade_in := smoothstep(0.0, minf(0.05, duration * 0.2), t)
 		var sample := 0.0
 		match kind:
 			&"pod_open":
-				# Mechanical latch click + cryo steam hiss + rising sci-fi hum
 				var latch := sin(TAU * 180.0 * t) * exp(-t * 28.0) * 0.65
 				var hiss := rng.randf_range(-1.0, 1.0) * smoothstep(0.04, 0.14, t) * env * 0.25
 				var hum := sin(TAU * (320.0 + 260.0 * t) * t) * env * 0.28
 				sample = latch + hiss + hum
 			&"lumen_chime":
-				# Gentle mint bioluminescent 2-note harmonic chime
 				var freq := 587.33 if t < 0.16 else 880.0
 				sample = (sin(TAU * freq * t) * 0.55 + sin(TAU * freq * 1.5 * t) * 0.25) * env * env
 			&"ore_hit":
-				# Crisp crystal mining clink
 				sample = (sin(TAU * 1120.0 * t) * 0.45 + sin(TAU * 1680.0 * t) * 0.30) * exp(-t * 18.0)
 			&"deposit":
-				# Warm sci-fi confirmation chord
 				var f2 := 440.0 if t < 0.12 else 659.25
 				sample = sin(TAU * f2 * t) * env * 0.45
+			&"switch_clack":
+				# Crisp industrial breaker snap
+				var click := sin(TAU * 240.0 * t) * exp(-t * 45.0) * 0.7
+				var spark := rng.randf_range(-1.0, 1.0) * exp(-t * 32.0) * 0.28
+				sample = click + spark
+			&"blueprint_stamp":
+				# Three-step holographic confirmation pulse
+				var bf := 523.25 if t < 0.11 else (659.25 if t < 0.22 else 783.99)
+				sample = (sin(TAU * bf * t) * 0.42 + sin(TAU * bf * 2.0 * t) * 0.16) * env * fade_in
+			&"shipyard_weld":
+				# Arc-weld crackle + deep resonant hull lock
+				var arc := rng.randf_range(-1.0, 1.0) * exp(-t * 9.0) * 0.24
+				var lock := sin(TAU * (150.0 + 90.0 * t) * t) * env * 0.42
+				var chime := sin(TAU * 740.0 * t) * smoothstep(0.18, 0.24, t) * env * 0.32
+				sample = arc + lock + chime
+			&"lift_whir":
+				# Smooth hydraulic/electric vertical lift servo
+				var f_up := 190.0 + 180.0 * (t / duration)
+				sample = (sin(TAU * f_up * t) * 0.35 + sin(TAU * f_up * 2.0 * t) * 0.12) * fade_in * env
+			&"machine_hum":
+				# Soft warm industrial turbine hum
+				sample = (sin(TAU * 110.0 * t) * 0.30 + sin(TAU * 165.0 * t) * 0.16) * fade_in * env
+			&"ambient_rain":
+				# Low-passed alien rainfall patter
+				var white := rng.randf_range(-1.0, 1.0)
+				prev = lerpf(prev, white, 0.18)
+				sample = prev * 0.26 * fade_in * env
+			&"ambient_wind":
+				# Gentle shimmering spore-breeze gust
+				var w2 := rng.randf_range(-1.0, 1.0)
+				prev = lerpf(prev, w2, 0.08)
+				var tone := sin(TAU * (260.0 + 40.0 * sin(TAU * 1.5 * t)) * t) * 0.08
+				sample = (prev * 0.22 + tone) * fade_in * env
 			_:
 				sample = sin(TAU * 520.0 * t) * env * 0.35
 

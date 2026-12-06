@@ -1686,6 +1686,22 @@ func _update_civ_markers() -> void:
 		out.append({"pos": Vector2(float(g[0]), float(g[1])), "kind": "dungeon", "color": Color(0.95, 0.8, 0.4),
 			"found": dg != null and dg.is_discovered(did)})
 	hud.minimap.civ_markers = out
+	# Phase 4P P5: Cargo drone markers on active layer + P10 gentle weather ambient SFX.
+	var cds: Array = []
+	var cur_l := state.ug.current_layer if state.ug != null else "surface"
+	if state.ind != null and state.ind.air != null:
+		for did2 in state.ind.air.drones:
+			var dr: Dictionary = state.ind.air.drones[did2]
+			if String(dr.get("layer", "surface")) == cur_l:
+				cds.append({"pos": Vector2(float(dr.x_mm) / 1000.0, float(dr.z_mm) / 1000.0), "flying": bool(dr.flying)})
+	hud.minimap.cargo_drones = cds
+	if state.planet != null and state.planet_id == Phase2BState.HOME and cur_l == "surface":
+		if String(state.planet.seg.get("phase", "")) == PlanetState.PHASE_ACTIVE:
+			var wk := String(state.planet.seg.get("kind", ""))
+			if wk == PlanetState.KIND_RAIN:
+				SfxSynthScript.play_tone(self, &"ambient_rain", -18.0)
+			elif wk == PlanetState.KIND_SPORE:
+				SfxSynthScript.play_tone(self, &"ambient_wind", -18.0)
 
 
 ## Phase 4O state for Web QA (window.__starlit.civ_4o).
@@ -1774,6 +1790,16 @@ func debug_state() -> Dictionary:
 		"companions_4l": companion_ctl.debug() if companion_ctl else {},
 		"outpost_ui": outpost_ctl.debug() if outpost_ctl else {},
 		"industry_4m": industry_ctl.debug() if industry_ctl else {},
+		"engineering_4p": {
+			"construction_count": state.construction.construction_sids().size() if state.construction else 0,
+			"build_elevation": outpost_ctl.build_elevation if outpost_ctl else 0,
+			"blueprints": state.blueprints.blueprints.size() if state.blueprints else 0,
+			"ghosts": state.blueprints.ghosts.size() if state.blueprints else 0,
+			"rover_upgrades": state.vehicles.rover_installed.size() if state.vehicles else 0,
+			"drone_upgrades": state.vehicles.drone_installed.size() if state.vehicles else 0,
+			"ship_metrics": state.ship.metrics() if state.ship else {},
+			"ship_readiness": state.ship.departure_readiness() if state.ship else {},
+		},
 		"civ_4o": _civ_debug(),
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
