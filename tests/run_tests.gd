@@ -55,6 +55,7 @@ const SUITES := [
 	"res://tests/unit/test_energy_4p.gd",
 	"res://tests/unit/test_cargo_network_4p.gd",
 	"res://tests/unit/test_analytics_vehicles_4p.gd",
+	"res://tests/unit/test_spaceship_4p.gd",
 ]
 
 var passed := 0

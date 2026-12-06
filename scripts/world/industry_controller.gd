@@ -1061,6 +1061,18 @@ func ui_action(action: String, a: Variant = "", b: Variant = "") -> String:
 			var veh2 := "rover" if action == "veh_rem_r" else "drone"
 			host.state.vehicles.remove_upgrade(veh2, sid)
 			return ""
+		"ship_room", "ship_comp":
+			var skind := "room" if action == "ship_room" else "component"
+			var sr2: Dictionary = host.state.ship.start_build(skind, sid, host.state.bag, host.state.locker)
+			if bool(sr2.ok) and host.spaceship_ctl != null:
+				host.spaceship_ctl.sync_all()
+			return "" if bool(sr2.ok) else String(sr2.get("reason", "Shipyard build failed"))
+		"ship_cancel":
+			var cr: Dictionary = host.state.ship.cancel_build(int(sid), host.state.bag, host.state.locker)
+			return "" if bool(cr.ok) else String(cr.get("reason", "Cancel failed"))
+		"ship_fuel":
+			var fr: Dictionary = host.state.ship.load_fuel(host.state.bag, host.state.locker, int(sid) if sid.is_valid_int() else 1)
+			return "" if bool(fr.ok) else String(fr.get("reason", "Fuel load failed"))
 	return "Unknown action"
 
 

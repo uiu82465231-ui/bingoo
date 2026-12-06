@@ -185,6 +185,12 @@ func _render_map() -> void:
 	for b in chk.blockers:
 		t += "[color=#ff6a5a]✕ %s[/color]\n" % b
 	t += "\n" + state().guardians.codex_bbcode() + "\n"
+	if state().ship != null:
+		var rd := state().ship.departure_readiness()
+		var rcol := "#5ef2b8" if bool(rd.ready) else "#ffd070"
+		t += "[color=%s][b]Interplanetary Readiness:[/b] %d / %d%s[/color]\n" % [
+			rcol, int(rd.passed), int(rd.total),
+			"  [READY FOR DEPARTURE]" if bool(rd.ready) else "  (open Shipyard [8] -> Shipyard)"]
 	var nav_hint := "   [C] Activate Nav Core" if state().guardians.all_cores_collected() and not state().guardians.nav_core_activated else ""
 	t += "\n[A/D] choose   %s%s   [Esc] close" % ["[E] fly" if chk.ok else "[color=#777]E fly (blocked)[/color]", nav_hint]
 	map_text.text = t

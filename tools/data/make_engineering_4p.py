@@ -400,8 +400,8 @@ SHIP_ROOMS = OrderedDict([
     ("power_room", OrderedDict([
         ("name", "Power Room"), ("slot", [0, 1]), ("builtin", False), ("research", "aero_reactor"),
         ("cost", {"reactor_core_assembly": 1, "reinforced_hull_plate": 2, "energy_capacitor": 2}), ("build_ms", 26000),
-        ("mass", 80), ("power_w", 120), ("integrity", 130), ("ports", ["N", "S", "E", "W"]), ("role", "power"),
-        ("desc", "Main shipboard crystal-fusion reactor supplying +120 kW to all ship modules.")])),
+        ("mass", 80), ("power_w", 180), ("integrity", 130), ("ports", ["N", "S", "E", "W"]), ("role", "power"),
+        ("desc", "Main shipboard crystal-fusion reactor supplying +180 kW to all ship modules.")])),
     ("companion_habitat", OrderedDict([
         ("name", "Companion Habitat"), ("slot", [1, 1]), ("builtin", False), ("research", "aero_life_support"),
         ("cost", {"aerospace_alloy": 2, "oxygen_membrane": 2, "bio_polymer": 2}), ("build_ms", 20000),

@@ -1689,7 +1689,7 @@
    },
    "build_ms": 26000,
    "mass": 80,
-   "power_w": 120,
+   "power_w": 180,
    "integrity": 130,
    "ports": [
     "N",
@@ -1698,7 +1698,7 @@
     "W"
    ],
    "role": "power",
-   "desc": "Main shipboard crystal-fusion reactor supplying +120 kW to all ship modules."
+   "desc": "Main shipboard crystal-fusion reactor supplying +180 kW to all ship modules."
   },
   "companion_habitat": {
    "name": "Companion Habitat",

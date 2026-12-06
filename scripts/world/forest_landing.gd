@@ -82,6 +82,7 @@ var settlement_ctl: SettlementController
 var dungeon_ctl: DungeonController
 var defense_ctl: DefenseController
 var construction_ctl: ConstructionController
+var spaceship_ctl: SpaceshipController
 var dialogue_ui: DialoguePanel
 var civ_ui: CivPanel
 var build_sha := "local"
@@ -243,6 +244,10 @@ func _ready() -> void:
 	construction_ctl.name = "ConstructionCtl"
 	add_child(construction_ctl)
 	construction_ctl.setup(self)
+	spaceship_ctl = SpaceshipController.new()
+	spaceship_ctl.name = "SpaceshipCtl"
+	add_child(spaceship_ctl)
+	spaceship_ctl.setup(self)
 	planet_ctl = PlanetController.new()
 	add_child(planet_ctl)
 	planet_ctl.setup(self)
@@ -510,6 +515,8 @@ func _apply_world() -> void:
 		defense_ctl.apply_world()
 	if construction_ctl:
 		construction_ctl.apply_world()
+	if spaceship_ctl:
+		spaceship_ctl.apply_world()
 	_last_hp = player.hp
 	last_safe_position = pos
 	player.set_flashlight(state.flashlight_on)
@@ -620,6 +627,8 @@ func _physics_process(delta: float) -> void:
 		dungeon_ctl.tick(delta)
 	if defense_ctl:
 		defense_ctl.tick(delta)
+	if spaceship_ctl:
+		spaceship_ctl.sync_all()
 	if civ_ui:
 		civ_ui.tick(delta)
 		_update_civ_markers()
@@ -1414,6 +1423,8 @@ func interact() -> void:
 		return
 	if construction_ctl and construction_ctl.interact(it):
 		return
+	if spaceship_ctl and spaceship_ctl.interact(it):
+		return
 	if outpost_ctl and outpost_ctl.interact(it):
 		return
 	if industry_ctl and industry_ctl.interact(it):
@@ -1708,6 +1719,8 @@ func apply_world_surface_state() -> void:
 		defense_ctl.apply_world()
 	if construction_ctl:
 		construction_ctl.apply_world()
+	if spaceship_ctl:
+		spaceship_ctl.apply_world()
 
 
 ## Phase 4O kill feedback (dungeon fights, raids, patrols): credits, loot, items lost to a full bag.

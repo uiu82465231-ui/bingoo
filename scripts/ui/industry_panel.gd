@@ -8,7 +8,7 @@ extends RefCounted
 
 const TABS := [["overview", "Overview"], ["production", "Production"], ["logistics", "Logistics"], ["power", "Power"],
 	["storage", "Storage"], ["workers", "Workers"], ["drones", "Drones"], ["research", "Research"],
-	["blueprints", "Blueprints"], ["analytics", "Analytics"], ["vehicles", "Vehicles"]]
+	["blueprints", "Blueprints"], ["analytics", "Analytics"], ["vehicles", "Vehicles"], ["shipyard", "Shipyard"]]
 
 
 static func render(ui) -> void:
@@ -53,6 +53,8 @@ static func render(ui) -> void:
 			_analytics(ui, I, body)
 		"vehicles":
 			_vehicles(ui, I, body)
+		"shipyard":
+			_shipyard(ui, I, body)
 
 
 static func _counts(I: IndustryState) -> Dictionary:
@@ -501,3 +503,55 @@ static func _vehicles(ui, I: IndustryState, v: VBoxContainer) -> void:
 			_btn(ui, r2, "Remove", "veh_rem_d", String(uid2))
 		else:
 			_btn(ui, r2, "Install", "veh_inst_d", String(uid2), "", ws)
+
+
+static func _shipyard(ui, I: IndustryState, v: VBoxContainer) -> void:
+	var sp: SpaceshipState = ui.host.state.ship
+	if sp == null:
+		return
+	var m := sp.metrics()
+	var rd := sp.departure_readiness()
+	_line(ui, v, "", "STARLiT Modular Vessel · Rooms %d/%d · Components %d/%d · Mass %d t · Integrity %d · Power %+d kW · Thrust %d kN · Fuel %d/%d (%d%%)" % [
+		int(m.rooms_built), int(m.rooms_total), int(m.components_built), int(m.components_total),
+		int(m.mass), int(m.integrity), int(m.power_balance_kw), int(m.thrust_kn),
+		int(m.fuel_units), int(m.fuel_capacity), int(m.fuel_pct)],
+		IndustryController.COL_MINT if bool(rd.ready) else IndustryController.COL_AMBER)
+	var frow := _row(v)
+	_btn(ui, frow, "Load Cryogenic Fuel Cell (+25)", "ship_fuel", "1", "", int(m.fuel_capacity) > int(m.fuel_units))
+	if not sp.queue.is_empty():
+		v.add_child(_L(ui, "BUILD QUEUE (%d)" % sp.queue.size(), 12, Color(1.0, 0.78, 0.36)))
+		for qi in sp.queue.size():
+			var q: Dictionary = sp.queue[qi]
+			var pct := int(100.0 * float(int(q.total_ms) - int(q.remaining_ms)) / float(maxi(1, int(q.total_ms))))
+			_line(ui, v, "", "#%d %s: %s · %d%% (%ds left)" % [qi + 1, String(q.kind).capitalize(), String(q.id), pct, int(q.remaining_ms) / 1000], IndustryController.COL_AMBER)
+			_btn(ui, _row(v), "Cancel & Refund", "ship_cancel", str(qi))
+	v.add_child(_L(ui, "DEPARTURE READINESS (%d / %d)%s" % [int(rd.passed), int(rd.total), " — READY!" if bool(rd.ready) else ""], 12, Color(0.45, 0.98, 0.84) if bool(rd.ready) else Color(1.0, 0.78, 0.42)))
+	for it in rd.items:
+		_line(ui, v, "", "%s %s · %s" % ["[OK]" if bool(it.ok) else "[  ]", String(it.label), String(it.detail)],
+			IndustryController.COL_MINT if bool(it.ok) else IndustryController.COL_DIM)
+	v.add_child(_L(ui, "MODULAR SHIP ROOMS (11)", 12, Color(0.55, 0.95, 1.0)))
+	for rid in sp.room_defs:
+		var rdef: Dictionary = sp.room_defs[rid]
+		var built := sp.has_room(String(rid))
+		var why := "" if built else sp.build_block("room", String(rid))
+		var cp := PackedStringArray()
+		for k in rdef.get("cost", {}):
+			cp.append("%d %s" % [int(rdef.cost[k]), I.item_name(String(k))])
+		_line(ui, v, "", "%s%s · %s%s" % [String(rdef.name), " [BUILT]" if built else "", String(rdef.desc),
+			(" · cost: " + ", ".join(cp)) if not built and not cp.is_empty() else ""],
+			IndustryController.COL_MINT if built else IndustryController.COL_DIM)
+		if not built:
+			_btn(ui, _row(v), "Build Room" if why == "" else why, "ship_room", String(rid), "", why == "")
+	v.add_child(_L(ui, "EXTERNAL AEROSPACE COMPONENTS (10)", 12, Color(0.55, 0.95, 1.0)))
+	for cid in sp.comp_defs:
+		var cdef: Dictionary = sp.comp_defs[cid]
+		var inst := sp.has_component(String(cid))
+		var why2 := "" if inst else sp.build_block("component", String(cid))
+		var cp2 := PackedStringArray()
+		for k in cdef.get("cost", {}):
+			cp2.append("%d %s" % [int(cdef.cost[k]), I.item_name(String(k))])
+		_line(ui, v, "", "%s%s · %s%s" % [String(cdef.name), " [INSTALLED]" if inst else "", String(cdef.desc),
+			(" · cost: " + ", ".join(cp2)) if not inst and not cp2.is_empty() else ""],
+			IndustryController.COL_MINT if inst else IndustryController.COL_DIM)
+		if not inst:
+			_btn(ui, _row(v), "Install Component" if why2 == "" else why2, "ship_comp", String(cid), "", why2 == "")
