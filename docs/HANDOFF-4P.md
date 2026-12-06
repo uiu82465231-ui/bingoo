@@ -1,6 +1,6 @@
 # STARLiT Phase 4P — Handoff (Advanced Engineering, Vertical Logistics, Blueprints & Modular Spaceship)
 
-- **Current phase**: Phase 4P (`P0`, `P1` complete; moving into `P2` Factory Blueprint System)
+- **Current phase**: Phase 4P (`P0`, `P1`, `P2` complete; moving into `P3` Vertical Logistics)
 - **Base SHA (`origin/playtest`)**: `e3cdc68b451b7118b22eb558a29545dd3692a522` (`e3cdc68`)
 - **Feature branch**: `neon/starlit-phase-4p-advanced-engineering`
 - **Engine / Renderer**: Godot 4.7.2-stable, GL Compatibility, Jolt Physics
@@ -11,7 +11,8 @@
 | Checkpoint | Commit | Status | Highlights |
 |---|---|---|---|
 | **P0 Stabilization** | `79ddace` | **DONE** | Live GitHub Pages verified on real Edge (no proxy block); `web_playthrough_4m.mjs` stabilized with steady-coord state sync (3/3 runs 16/16 PASS); RTX 3050 GPU baseline matrix recorded; reload soak 20/20 & reload/raid 54/54 & compat 27/27 verified. |
-| **P1 Advanced Construction + 4P Data/Art Pack** | *(this commit)* | **DONE** | Generated `data/definitions/engineering_4p.json` (12 aerospace items, 12 construction modules, 18 P3-P7 buildings, 12 aerospace recipes, 21 DAG research nodes, 8 Rover + 6 Drone upgrades, 11 ship rooms + 10 ship components) + painted 12 aerospace icons & 20 HD-2D machine sprites (`tools/art/paint_engineering_4p.py`). Implemented `ConstructionState` (BFS structural support across levels 0-3 @ 2.5m, dismantle dependency block, hatch toggle, durability, strict SaveV3 `construction_4p`), `ConstructionController` (walkable/under-passable 3D colliders), Build Mode `[`/`]` elevation controls. Verified `test_construction_4p` 31/31, `test_industry_rules` 134/134, `test_save_compat_4o` 27/27 PASS (0 leaks). |
+| **P1 Advanced Construction + 4P Data/Art Pack** | `3be4fa9` | **DONE** | Generated `data/definitions/engineering_4p.json` + painted 12 aerospace icons & 20 HD-2D machine sprites (`tools/art/paint_engineering_4p.py`). Implemented `ConstructionState` & `ConstructionController` (levels 0-3 @ 2.5m, BFS support, dismantle guard, hatch toggle, walkable/walk-under colliders, SaveV3 `construction_4p`). Verified `test_construction_4p` 31/31, `test_industry_rules` 134/134, `test_save_compat_4o` 27/27 PASS. |
+| **P2 Factory Blueprint System** | *(this commit)* | **DONE** | Implemented `BlueprintState` (16×16m / 128-building multi-level capture, zero item/fuel/progress copying, rotate 90°, mirror X, rename, duplicate, delete, 100% atomic `build_all`, non-functional `build_plan` Ghost Plans & `complete_ghost`, strict SaveV3 `blueprints_4p`), Blueprints tab in `IndustryPanel`, 3D translucent Ghost holograms in `IndustryController`. Verified `test_blueprint_4p` 21/21 & `test_reload_raid_4o` 54/54 PASS (0 leaks). |
 
 ## P0 — Stabilization Results
 

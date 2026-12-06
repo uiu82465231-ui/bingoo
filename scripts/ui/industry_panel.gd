@@ -7,7 +7,8 @@ extends RefCounted
 ## (Web QA clicks them by their centres, like the Companion tabs).
 
 const TABS := [["overview", "Overview"], ["production", "Production"], ["logistics", "Logistics"], ["power", "Power"],
-	["storage", "Storage"], ["workers", "Workers"], ["drones", "Drones"], ["research", "Research"]]
+	["storage", "Storage"], ["workers", "Workers"], ["drones", "Drones"], ["research", "Research"],
+	["blueprints", "Blueprints"]]
 
 
 static func render(ui) -> void:
@@ -46,6 +47,8 @@ static func render(ui) -> void:
 			_drones(ui, I, body)
 		"research":
 			_research(ui, I, body)
+		"blueprints":
+			_blueprints(ui, I, body)
 
 
 static func _counts(I: IndustryState) -> Dictionary:
@@ -377,3 +380,31 @@ static func _research(ui, I: IndustryState, v: VBoxContainer) -> void:
 			if not done:
 				var row := _row(v)
 				_btn(ui, row, "Start" if why == "" else why, "rstart", nid, "", why == "")
+
+
+static func _blueprints(ui, I: IndustryState, v: VBoxContainer) -> void:
+	var bp: BlueprintState = ui.host.state.blueprints
+	if bp == null:
+		return
+	var top := _row(v)
+	_btn(ui, top, "Capture Nearby (12x12m)", "bp_capture", "12")
+	if not bp.ghosts.is_empty():
+		_btn(ui, top, "Complete Ghosts (%d)" % bp.ghosts.size(), "bp_complete_ghosts", "")
+		_btn(ui, top, "Clear Ghosts", "bp_clear_ghosts", "")
+	if bp.blueprints.is_empty():
+		v.add_child(_L(ui, "No blueprints saved yet. Stand near a factory layout and click Capture Nearby (up to 16x16 m, 128 buildings). Blueprints store layout, elevation, rotation, recipes and filters — never items or fuel.", 12, Color(0.75, 0.85, 0.95)))
+		return
+	for rec in bp.blueprints:
+		var bid := String(rec.id)
+		var cost := bp.cost_of(bid)
+		var cparts := PackedStringArray()
+		for k in cost:
+			cparts.append("%d %s" % [int(cost[k]), I.item_name(String(k))])
+		_line(ui, v, "", "%s · %d buildings · cost: %s" % [String(rec.name), (rec.entries as Array).size(), ", ".join(cparts) if not cparts.is_empty() else "free"], IndustryController.COL_MINT)
+		var row := _row(v)
+		_btn(ui, row, "Build All Here", "bp_build", bid)
+		_btn(ui, row, "Ghost Plan", "bp_plan", bid)
+		_btn(ui, row, "Rotate 90", "bp_rot", bid)
+		_btn(ui, row, "Mirror X", "bp_mirror", bid)
+		_btn(ui, row, "Duplicate", "bp_dup", bid)
+		_btn(ui, row, "Delete", "bp_del", bid)

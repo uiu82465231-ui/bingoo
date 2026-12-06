@@ -99,6 +99,8 @@ var dungeons: DungeonState
 var defense: DefenseState
 ## Phase 4P advanced multi-level construction ("construction_4p", construction_state.gd).
 var construction: ConstructionState
+## Phase 4P factory blueprints & ghost build plans ("blueprints_4p", blueprint_state.gd).
+var blueprints: BlueprintState
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -179,6 +181,7 @@ func reset_new_game() -> void:
 	defense = DefenseState.new(outpost, civ.cdb)
 	construction = ConstructionState.new(outpost)
 	outpost.bind_construction(construction)
+	blueprints = BlueprintState.new(outpost, ind)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -998,6 +1001,14 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	# Phase 4P construction block (optional; names outpost construction modules).
 	if d.has("construction_4p") and (save_version != 3 or not s.construction.restore(d.construction_4p)):
 		errs.append("invalid construction_4p record")
+	# Phase 4P blueprints & ghost plans block (optional; strict).
+	if d.has("blueprints_4p"):
+		if save_version != 3 or not (d.blueprints_4p is Dictionary):
+			errs.append("invalid blueprints_4p record")
+		else:
+			var bp_err := s.blueprints.load_dict(d.blueprints_4p)
+			if bp_err != "":
+				errs.append(bp_err)
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -1012,7 +1023,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
@@ -1028,6 +1039,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	construction.outpost = outpost
 	outpost.bind_construction(construction)
 	construction.sync_structures()
+	blueprints.bind(outpost, ind)
 	_quest_poll_ms = 0
 	_wire_industry()
 	# Older saves can hold a structure on a nest: move it aside, contents untouched.

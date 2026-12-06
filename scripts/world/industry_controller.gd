@@ -13,7 +13,7 @@ extends Node3D
 ## Interaction: kind "industry" Interactables (E load / C take / Tab cycle / U dismantle).
 
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
-const ICON_DIRS := ["res://assets/sprites/industry_4m/icon_%s.png", "res://assets/sprites/resources_4j/icon_%s.png"]
+const ICON_DIRS := ["res://assets/sprites/industry_4m/icon_%s.png", "res://assets/sprites/engineering_4p/icon_%s.png", "res://assets/sprites/resources_4j/icon_%s.png"]
 const COL_MINT := Color(0.32, 0.98, 0.80)
 const COL_AMBER := Color(1.0, 0.70, 0.26)
 const COL_RED := Color(1.0, 0.30, 0.34)
@@ -29,6 +29,8 @@ const HEIGHTS := {"machine": 1.05, "storage": 0.95, "generator": 1.15, "battery"
 var host                       # ForestLanding
 var _nodes: Dictionary = {}    # sid -> record
 var _drone_nodes: Dictionary = {}
+var _ghost_nodes: Dictionary = {}
+var _ghost_rev := -1
 var _rev := -1
 var _layer := ""
 var _t := 0.0
@@ -141,6 +143,43 @@ func sync_all() -> void:
 			(rec.root as Node3D).position = s.position
 			(rec.root as Node3D).rotation_degrees.y = -float(s.rotation_deg)
 	visible = show
+	_sync_ghosts(lay, show)
+
+
+func _sync_ghosts(lay: String, show: bool) -> void:
+	if host == null or host.state == null or host.state.blueprints == null:
+		return
+	var bp: BlueprintState = host.state.blueprints
+	if _ghost_rev == bp.rev and _layer == lay:
+		return
+	_ghost_rev = bp.rev
+	for gid in _ghost_nodes.keys():
+		if not bp.ghosts.has(gid) or String(bp.ghosts[gid].layer_id) != lay or not show:
+			if is_instance_valid(_ghost_nodes[gid]):
+				(_ghost_nodes[gid] as Node).queue_free()
+			_ghost_nodes.erase(gid)
+	if not show:
+		return
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.28, 0.92, 1.0, 0.32)
+	gm.emission_enabled = true
+	gm.emission = Color(0.28, 0.92, 1.0)
+	gm.emission_energy_multiplier = 0.6
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for gid in bp.ghosts:
+		var g: Dictionary = bp.ghosts[gid]
+		if String(g.layer_id) != lay or _ghost_nodes.has(gid):
+			continue
+		var fp: Vector2 = host.state.outpost.module_footprint(String(g.module_id))
+		var wy := ConstructionState.elevation_y(lay, int(g.elevation))
+		var root := Node3D.new()
+		root.name = "Ghost_" + String(gid)
+		root.position = Vector3(float(g.x), wy, float(g.z))
+		root.rotation_degrees.y = -float(g.rot_deg)
+		_box(root, Vector3(fp.x, 0.75, fp.y), Vector3(0, 0.38, 0), gm)
+		add_child(root)
+		_ghost_nodes[gid] = root
 
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, nm := "") -> MeshInstance3D:
@@ -951,6 +990,50 @@ func ui_action(action: String, a: Variant = "", b: Variant = "") -> String:
 			return I.start_research(sid)
 		"rcancel":
 			I.cancel_research()
+			return ""
+		"bp_capture":
+			var bp: BlueprintState = host.state.blueprints
+			var pl: Vector3 = host.player.global_position
+			var half := float(sid) * 0.5 if sid.is_valid_float() else 6.0
+			var res := bp.capture_area(Vector2(pl.x, pl.z), Vector2(half, half), active_layer())
+			return "" if bool(res.ok) else String(res.get("reason", "Capture failed"))
+		"bp_rot":
+			host.state.blueprints.rotate_90(sid)
+			return ""
+		"bp_mirror":
+			host.state.blueprints.mirror_x(sid)
+			return ""
+		"bp_dup":
+			var rd: Dictionary = host.state.blueprints.duplicate_bp(sid)
+			return "" if bool(rd.ok) else String(rd.get("reason", "Duplicate failed"))
+		"bp_del":
+			host.state.blueprints.delete_bp(sid)
+			return ""
+		"bp_build", "bp_plan":
+			var bp2: BlueprintState = host.state.blueprints
+			var pl2: Vector3 = host.player.global_position
+			var origin := Vector2(round(pl2.x + 2.0), round(pl2.z))
+			var elev := int(host.outpost_ctl.build_elevation) if host.outpost_ctl != null else 0
+			var r2 := bp2.build_all(sid, origin, elev, active_layer(), 0, host.state.bag, host.state.locker) if action == "bp_build" else bp2.build_plan(sid, origin, elev, active_layer(), 0)
+			if bool(r2.ok):
+				if host.outpost_ctl != null:
+					host.outpost_ctl.sync_all()
+				if host.construction_ctl != null:
+					host.construction_ctl.sync_all()
+				sync_all()
+				return ""
+			return String(r2.get("reason", "Blueprint failed"))
+		"bp_complete_ghosts":
+			var rc: Dictionary = host.state.blueprints.complete_all_ghosts(active_layer(), host.state.bag, host.state.locker)
+			if host.outpost_ctl != null:
+				host.outpost_ctl.sync_all()
+			if host.construction_ctl != null:
+				host.construction_ctl.sync_all()
+			sync_all()
+			return "" if bool(rc.ok) else "No affordable/valid ghost plans to complete"
+		"bp_clear_ghosts":
+			host.state.blueprints.clear_ghosts(active_layer())
+			sync_all()
 			return ""
 	return "Unknown action"
 
