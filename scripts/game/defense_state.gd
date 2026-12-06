@@ -19,6 +19,7 @@ extends RefCounted
 const SAVE_KEYS := ["version", "hp", "ammo", "filters", "raid", "history", "patrols", "cooldown_ms", "rng"]
 const RAID_KEYS := ["phase", "ms", "wave", "raiders", "anchor", "number", "result"]
 const PHASES := ["IDLE", "WARNING", "APPROACH", "ASSAULT", "RETREAT", "RECOVERY", "COMPLETED"]
+const ACTIVE_PHASES := ["WARNING", "APPROACH", "ASSAULT"]
 const FILTERS := ["hostile", "all"]
 const GATE_STATES := ["closed", "open"]
 ## Ashen patrol squads in the Frontier (fight targets for the Ashen bounty quests).
@@ -399,6 +400,23 @@ func start_raid() -> bool:
 	return true
 
 
+## The raider rows are exactly wave `wave` of the raid data (kind -> count), as start_raid() made them.
+func _wave_matches(rows: Array, wave: int) -> bool:
+	var waves: Array = rdef().get("waves", [])
+	if wave < 0 or wave >= waves.size():
+		return false
+	var want: Dictionary = waves[wave]
+	var got := {}
+	for row in rows:
+		got[String(row.kind)] = int(got.get(String(row.kind), 0)) + 1
+	if got.size() != want.size():
+		return false
+	for k in want:
+		if int(got.get(String(k), 0)) != int(want[k]):
+			return false
+	return true
+
+
 func raiders_alive() -> int:
 	var n := 0
 	for r in raid.get("raiders", []):
@@ -660,8 +678,19 @@ func restore(data: Variant) -> bool:
 		if not _whole(row.lane) or int(row.lane) < 0:
 			return false
 		rs.append({"kind": String(row.kind), "hp": int(row.hp), "lane": int(row.lane)})
-	if String(r.phase) == "IDLE" and not rs.is_empty():
+	if String(r.phase) == "IDLE" and (not rs.is_empty() or String(r.result) != ""):
 		return false
+	# An active raid (WARNING / APPROACH / ASSAULT) always carries its wave's raiders and no result
+	# yet: start_raid() builds them and _end_assault() writes the result. "ASSAULT with no raiders"
+	# would otherwise be counted as won on the first tick after loading. All raiders at 0 HP is a
+	# real state (saved between the last kill and the next tick), so HP is not checked here.
+	if String(r.phase) in ACTIVE_PHASES:
+		if rs.is_empty() or String(r.result) != "" or not _wave_matches(rs, int(r.wave)):
+			return false
+	var lanes := maxi(1, (rdef().get("spawn_offsets", []) as Array).size())
+	for row in rs:
+		if int(row.lane) >= lanes:
+			return false
 	var hist: Array = []
 	for row in d.history:
 		if not row is Dictionary or not _exact_keys(row, ["number", "result"]) or not _whole(row.number):
@@ -671,6 +700,13 @@ func restore(data: Variant) -> bool:
 		hist.append({"number": int(row.number), "result": String(row.result)})
 	if hist.size() > 10:
 		return false
+	# After the assault (RETREAT / RECOVERY / COMPLETED) the raid has its result, recorded once as
+	# the last history row.
+	if String(r.phase) in ["RETREAT", "RECOVERY", "COMPLETED"]:
+		if String(r.result) == "" or hist.is_empty():
+			return false
+		if int(hist[-1].number) != int(r.number) or String(hist[-1].result) != String(r.result):
+			return false
 	var pt := {}
 	for pid in PATROLS:
 		if not (d.patrols as Dictionary).has(pid):

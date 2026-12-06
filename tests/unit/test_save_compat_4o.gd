@@ -3,7 +3,8 @@ extends RefCounted
 ## Every file goes through SaveService under user://test_saves/ (never the player save).
 ##   1-3  older saves (SaveV1 1B, SaveV2 2A, SaveV3 4N) load with fresh 4O standing
 ##   4    a full 4O save round-trips every 4O block exactly
-##   5-9  a bad 4O block rejects the whole file and leaves the running state untouched
+##   5-9e a bad 4O block rejects the whole file and leaves the running state untouched
+##        (9b-9e: raid phases must carry their wave's raiders / their recorded result)
 ##   10   4O blocks inside a SaveV2 are rejected
 ## Anti-duplication: dungeon reward, quest reward, shop trades and turret ammo cannot be
 ## doubled through save + reload.
@@ -113,6 +114,10 @@ func _bad_blocks() -> void:
 		["7: quests_4o unknown quest id", func(d): d.quests_4o.records["no_such_quest"] = {"status": "ACCEPTED", "progress": [], "done": 0, "cooldown_ms": 0}],
 		["8: dungeons_4o inside an undiscovered site", func(d): d.dungeons_4o.inside = "silent_archive"],
 		["9: defense_4o names a missing structure", func(d): d.defense_4o.hp["s999"] = 10],
+		["9b: defense_4o raid ASSAULT with no raiders", func(d): d.defense_4o.raid.phase = "ASSAULT"; d.defense_4o.raid.raiders = []],
+		["9c: defense_4o raid WARNING with no raiders", func(d): d.defense_4o.raid.raiders = []],
+		["9d: defense_4o raid raiders not matching the wave", func(d): d.defense_4o.raid.raiders.append(d.defense_4o.raid.raiders[0].duplicate())],
+		["9e: defense_4o raid RECOVERY without a history row", func(d): d.defense_4o.raid.phase = "RECOVERY"; d.defense_4o.raid.result = "won"],
 	]
 	for c in cases:
 		var d: Dictionary = JSON.parse_string(JSON.stringify(base))

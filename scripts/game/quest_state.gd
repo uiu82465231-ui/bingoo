@@ -26,7 +26,15 @@ const SAVE_KEYS := ["version", "records", "tracked"]
 const REC_KEYS := ["status", "progress", "done", "cooldown_ms"]
 
 var cdb: CivDB
-var gs = null                 # GameState1B (wired by the host); predicates read it
+## Owning GameState1B (wired by the host); predicates read it. Held weakly: state.quests -> this
+## and this -> state would otherwise form a RefCounted cycle, so every replaced state (each load)
+## stayed in memory with its whole world (see Phase2AState.host).
+var gs:
+	get:
+		return _gs_ref.get_ref() if _gs_ref != null else null
+	set(v):
+		_gs_ref = weakref(v) if v != null else null
+var _gs_ref: WeakRef
 var records: Dictionary = {}  # qid -> {status, progress: Array[int], done: int, cooldown_ms: int}
 var tracked := ""             # quest pinned on the HUD
 var _events: Array = []       # runtime log for the scene: [{kind, qid}]
