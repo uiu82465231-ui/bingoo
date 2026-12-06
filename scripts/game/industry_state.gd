@@ -16,6 +16,7 @@ extends RefCounted
 ## SaveV3 block `industry_4m` (optional; strict restore).
 
 const DEF_PATH := "res://data/definitions/industry_4m.json"
+const ENG_DEF_PATH := "res://data/definitions/engineering_4p.json"
 ## rotation index (rot_deg / 90) -> forward cell offset.
 const DIRS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 const MACHINE_STATUSES := ["Working", "Idle", "No Recipe", "Waiting for Input", "Output Full", "No Power",
@@ -30,6 +31,9 @@ var db: ContentDB
 var ug: UndergroundState = null
 var reg: ResourceRegistry
 var defs: Dictionary = {}
+var defs_4p: Dictionary = {}
+var _all_recipes_cache: Array = []
+var _all_research_cache: Array = []
 var ent: Dictionary = {}                 # structure id -> runtime Dictionary
 var research_done: Dictionary = {}       # node id -> true
 var research_active := ""
@@ -66,6 +70,16 @@ func _load_defs() -> void:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DEF_PATH))
 		if parsed is Dictionary:
 			defs = parsed
+	if FileAccess.file_exists(ENG_DEF_PATH):
+		var p4: Variant = JSON.parse_string(FileAccess.get_file_as_string(ENG_DEF_PATH))
+		if p4 is Dictionary:
+			defs_4p = p4
+	_all_recipes_cache = []
+	_all_recipes_cache.append_array(defs.get("recipes", []))
+	_all_recipes_cache.append_array(defs_4p.get("recipes", []))
+	_all_research_cache = []
+	_all_research_cache.append_array(defs.get("research", []))
+	_all_research_cache.append_array(defs_4p.get("research", []))
 
 
 func reset() -> void:
@@ -89,11 +103,14 @@ func tune(key: String, fallback: Variant) -> Variant:
 # --- Definitions ---------------------------------------------------------------------------
 
 func bdef(mid: String) -> Dictionary:
-	return (defs.get("buildings", {}) as Dictionary).get(mid, {})
+	var b4m: Dictionary = defs.get("buildings", {})
+	if b4m.has(mid):
+		return b4m[mid]
+	return (defs_4p.get("buildings", {}) as Dictionary).get(mid, {})
 
 
 func is_industrial(mid: String) -> bool:
-	return (defs.get("buildings", {}) as Dictionary).has(mid)
+	return (defs.get("buildings", {}) as Dictionary).has(mid) or (defs_4p.get("buildings", {}) as Dictionary).has(mid)
 
 
 func kind_of(sid: String) -> String:
@@ -123,7 +140,7 @@ func _kind_uncached(sid: String) -> String:
 
 
 func recipe(rid: String) -> Dictionary:
-	for r in defs.get("recipes", []):
+	for r in _all_recipes_cache:
 		if String(r.id) == rid:
 			return r
 	return {}
@@ -131,21 +148,21 @@ func recipe(rid: String) -> Dictionary:
 
 func recipes_for(mid: String) -> Array:
 	var out: Array = []
-	for r in defs.get("recipes", []):
+	for r in _all_recipes_cache:
 		if (r.machines as Array).has(mid):
 			out.append(r)
 	return out
 
 
 func research_node(nid: String) -> Dictionary:
-	for n in defs.get("research", []):
+	for n in _all_research_cache:
 		if String(n.id) == nid:
 			return n
 	return {}
 
 
 func research_nodes() -> Array:
-	return defs.get("research", [])
+	return _all_research_cache
 
 
 func item_name(iid: String) -> String:
@@ -163,13 +180,14 @@ func item_category(iid: String) -> String:
 ## Buildings shown in Build Mode for a category ("" = all), in data order.
 func buildings_in(category: String, underground: bool) -> Array:
 	var out: Array = []
-	for bid in (defs.get("buildings", {}) as Dictionary):
-		var b: Dictionary = bdef(String(bid))
-		if category != "" and String(b.category) != category:
-			continue
-		if underground and not bool(b.get("underground_allowed", true)):
-			continue
-		out.append(String(bid))
+	for src in [defs.get("buildings", {}), defs_4p.get("buildings", {})]:
+		for bid in (src as Dictionary):
+			var b: Dictionary = bdef(String(bid))
+			if category != "" and String(b.category) != category:
+				continue
+			if underground and not bool(b.get("underground_allowed", true)):
+				continue
+			out.append(String(bid))
 	return out
 
 
@@ -323,16 +341,20 @@ func cells_of_structure(s: Dictionary) -> Array[Vector2i]:
 	return out
 
 
-static func _ck(layer: String, c: Vector2i) -> String:
-	return "%s|%d|%d" % [layer, c.x, c.y]
+static func _ck(layer: String, c: Vector2i, elev := 0) -> String:
+	return "%s|%d|%d|%d" % [layer, c.x, c.y, elev]
 
 
-func at_cell(layer: String, c: Vector2i) -> String:
-	return String(_cells.get(_ck(layer, c), ""))
+func at_cell(layer: String, c: Vector2i, elev := 0) -> String:
+	return String(_cells.get(_ck(layer, c, elev), ""))
 
 
 func layer_of(sid: String) -> String:
 	return String(outpost.structures[sid].get("layer_id", "surface")) if outpost.structures.has(sid) else ""
+
+
+func elev_of(sid: String) -> int:
+	return int(outpost.structures[sid].get("elevation", 0)) if outpost.structures.has(sid) else 0
 
 
 ## Structure ids in creation order. Cached per outpost revision (and size, for
@@ -381,15 +403,18 @@ func _ensure_topology() -> void:
 			ent.erase(sid)
 	for sid in _sorted_sids():
 		var s: Dictionary = outpost.structures[sid]
+		if OutpostState.is_construction_module(String(s.module_id)):
+			continue
 		var cl := cells_of_structure(s)
 		_cells_of[sid] = cl
+		var el := int(s.get("elevation", 0))
 		for c in cl:
-			_cells[_ck(String(s.get("layer_id", "surface")), c)] = sid
+			_cells[_ck(String(s.get("layer_id", "surface")), c, el)] = sid
 		if not ent.has(sid):
 			var e := make_entity(sid)
 			if not e.is_empty():
 				ent[sid] = e
-	# Underground conveyor links: an entry pairs with the next link ahead (same facing).
+	# Underground conveyor links: an entry pairs with the next link ahead (same facing & elevation).
 	var exits := {}
 	for sid in _sorted_sids():
 		if kind_of(sid) != "conveyor_link" or exits.has(sid):
@@ -397,8 +422,9 @@ func _ensure_topology() -> void:
 		var s: Dictionary = outpost.structures[sid]
 		var f := fwd(float(s.rotation_deg))
 		var c0: Vector2i = (_cells_of[sid] as Array)[0]
+		var el := elev_of(sid)
 		for k in range(2, int(bdef(String(s.module_id)).get("max_span", 5)) + 2):
-			var o := at_cell(layer_of(sid), c0 + f * k)
+			var o := at_cell(layer_of(sid), c0 + f * k, el)
 			if o != "" and kind_of(o) == "conveyor_link" and rot_index(float(outpost.structures[o].rotation_deg)) == rot_index(float(s.rotation_deg)):
 				_links[sid] = o
 				exits[o] = true
@@ -447,6 +473,8 @@ func make_entity(sid: String) -> Dictionary:
 			return {"inv": Inventory.new(db, int(bdef(mid).get("slots", 12))), "docks": []}
 		"lift":
 			return {"inv": Inventory.new(db, int(bdef(mid).get("slots", 12))), "target_layer": "", "transit": [], "transit_ms": 0, "transit_to": "", "status": "Idle"}
+		"item_lift":
+			return {"in_buf": [], "transit": [], "out_buf": [], "t_ms": 0, "dir": String(bdef(mid).get("direction", "up")), "status": "Idle"}
 		"legacy_processor":
 			return {"partial": {}}
 	return {}
@@ -597,6 +625,8 @@ func _demand_j(sid: String, dt: int) -> int:
 			want = air.wants_charge(sid)
 		"lift":
 			want = not (e.transit as Array).is_empty()
+		"item_lift":
+			want = not (e.in_buf as Array).is_empty() or not (e.transit as Array).is_empty()
 		_:
 			want = false
 	if not want:
@@ -948,6 +978,8 @@ func can_accept(sid: String, item: String, from_c: Vector2i = Vector2i(999999, 9
 			return int(items[-1][1]) >= spacing
 		"flow":
 			return (ent[sid].buf as Array).size() < 2
+		"item_lift":
+			return (ent[sid].in_buf as Array).size() < int(bdef(String(s.module_id)).get("buffer_slots", 4))
 		"storage", "drone_station", "lift":
 			if kind_of(sid) == "lift" and not (ent[sid].transit as Array).is_empty():
 				return false
@@ -982,6 +1014,8 @@ func accept(sid: String, item: String, from_c: Vector2i = Vector2i(999999, 99999
 			(ent[sid].items as Array).append([item, 0])
 		"flow":
 			(ent[sid].buf as Array).append(item)
+		"item_lift":
+			(ent[sid].in_buf as Array).append(item)
 		"storage", "drone_station", "lift", "research":
 			(ent[sid].inv as Inventory).add(item, 1)
 		"generator":
@@ -1049,6 +1083,10 @@ func peek_take(sid: String, filter: String = "") -> String:
 			var buf: Array = ent[sid].buf
 			if not buf.is_empty() and (filter == "" or String(buf[0]) == filter):
 				return String(buf[0])
+		"item_lift":
+			var obuf: Array = ent[sid].out_buf
+			if not obuf.is_empty() and (filter == "" or String(obuf[0]) == filter):
+				return String(obuf[0])
 		"storage", "drone_station", "lift":
 			var e: Dictionary = ent[sid]
 			if kind_of(sid) == "lift" and not (e.transit as Array).is_empty():
@@ -1080,6 +1118,8 @@ func take(sid: String, item: String) -> bool:
 			(ent[sid].items as Array).remove_at(0)
 		"flow":
 			(ent[sid].buf as Array).remove_at(0)
+		"item_lift":
+			(ent[sid].out_buf as Array).remove_at(0)
 		"storage", "drone_station", "lift":
 			(ent[sid].inv as Inventory).remove({item: 1})
 		"legacy_storage":
@@ -1095,8 +1135,23 @@ func _belt_target(sid: String) -> String:
 	if _links.has(sid):
 		return String(_links[sid])
 	var s: Dictionary = outpost.structures[sid]
+	var mid := String(s.module_id)
+	var b := bdef(mid)
 	var c0: Vector2i = (_cells_of[sid] as Array)[0]
-	return at_cell(layer_of(sid), c0 + fwd(float(s.rotation_deg)))
+	var nxt := c0 + fwd(float(s.rotation_deg))
+	var el := elev_of(sid)
+	var lay := layer_of(sid)
+	var dz := int(b.get("port_dz", 1 if mid == "conveyor_ramp" else 0))
+	if dz != 0:
+		var target_el := clampi(el + dz, 0, ConstructionState.MAX_ELEVATION)
+		var v_tgt := at_cell(lay, nxt, target_el)
+		if v_tgt != "":
+			return v_tgt
+		# Keep Phase 4M flat conveyor_ramp layouts compatible when no upper belt exists.
+		if mid == "conveyor_ramp":
+			return at_cell(lay, nxt, el)
+		return ""
+	return at_cell(lay, nxt, el)
 
 
 func _belt_travel(sid: String) -> int:
@@ -1153,9 +1208,11 @@ func _flow_outputs(sid: String, item: String) -> Array:
 	var left := Vector2i(f.y, -f.x)
 	var right := Vector2i(-f.y, f.x)
 	var c0: Vector2i = (_cells_of[sid] as Array)[0]
-	var L := at_cell(layer_of(sid), c0 + left)
-	var F := at_cell(layer_of(sid), c0 + f)
-	var R := at_cell(layer_of(sid), c0 + right)
+	var el := elev_of(sid)
+	var lay := layer_of(sid)
+	var L := at_cell(lay, c0 + left, el)
+	var F := at_cell(lay, c0 + f, el)
+	var R := at_cell(lay, c0 + right, el)
 	match String(bdef(String(s.module_id)).get("flow", "")):
 		"splitter":
 			return [L, R] if int(e.rr) % 2 == 0 else [R, L]
@@ -1182,7 +1239,7 @@ func gate_open(sid: String) -> bool:
 	# Threshold mode: open while the storage ahead holds fewer than `threshold` items.
 	var s: Dictionary = outpost.structures[sid]
 	var c0: Vector2i = (_cells_of[sid] as Array)[0]
-	var ahead := at_cell(layer_of(sid), c0 + fwd(float(s.rotation_deg)) * 2)
+	var ahead := at_cell(layer_of(sid), c0 + fwd(float(s.rotation_deg)) * 2, elev_of(sid))
 	if ahead == "" or not ent.has(ahead) or not (ent[ahead] as Dictionary).has("inv"):
 		return true
 	return (ent[ahead].inv as Inventory).total() < int(e.threshold)
@@ -1216,7 +1273,8 @@ func _ins_cells(sid: String) -> Array:
 func _ins_ends(sid: String) -> Array:
 	var cl := _ins_cells(sid)
 	var lay := layer_of(sid)
-	return [at_cell(lay, cl[0]), at_cell(lay, cl[1])]
+	var el := elev_of(sid)
+	return [at_cell(lay, cl[0], el), at_cell(lay, cl[1], el)]
 
 
 func _inserter_source_has(sid: String) -> bool:
@@ -1309,11 +1367,11 @@ func _machine_output(sid: String) -> void:
 			var nc: Vector2i = c + d
 			if own.has(nc):
 				continue
-			var b := at_cell(lay, nc)
-			if b == "" or kind_of(b) != "conveyor":
+			var b := at_cell(lay, nc, elev_of(sid))
+			if b == "" or (kind_of(b) != "conveyor" and kind_of(b) != "item_lift"):
 				continue
-			# Only belts that point away from the machine.
-			if fwd(float(outpost.structures[b].rotation_deg)) != d:
+			# Only belts that point away from the machine (item_lifts accept from any side).
+			if kind_of(b) == "conveyor" and fwd(float(outpost.structures[b].rotation_deg)) != d:
 				continue
 			for k in keys:
 				if int((e.outb as Dictionary).get(k, 0)) > 0 and accept(b, String(k), c):
@@ -1373,9 +1431,103 @@ func step_ms_run(dt: int) -> void:
 	for sid in ids:
 		if kind_of(sid) == "machine":
 			_machine_output(sid)
+	for sid in ids:
+		if kind_of(sid) == "item_lift":
+			_item_lift_step(sid, dt)
 	air.step(dt)
 	_research_step(dt)
 	labor.step(dt)
+
+
+# --- Phase 4P P3: Vertical Item Lift (elevation levels 0..3 at same cell) -------------------------
+
+func toggle_item_lift_dir(sid: String) -> String:
+	_ensure_topology()
+	if not ent.has(sid) or kind_of(sid) != "item_lift":
+		return ""
+	ent[sid].dir = "down" if String(ent[sid].dir) == "up" else "up"
+	return String(ent[sid].dir)
+
+
+func _item_lift_partner(sid: String, dir: String) -> String:
+	var lay := layer_of(sid)
+	var el := elev_of(sid)
+	var c0: Vector2i = (_cells_of[sid] as Array)[0]
+	var step_e := 1 if dir == "up" else -1
+	var e := el + step_e
+	while e >= 0 and e <= ConstructionState.MAX_ELEVATION:
+		var cand := at_cell(lay, c0, e)
+		if cand != "" and kind_of(cand) == "item_lift":
+			return cand
+		e += step_e
+	return ""
+
+
+func _item_lift_step(sid: String, dt: int) -> void:
+	var e: Dictionary = ent[sid]
+	var b := bdef(String(outpost.structures[sid].module_id))
+	var t_req := int(b.get("transfer_ms", 1200))
+	var cap := int(b.get("buffer_slots", 4))
+	var dir := String(e.get("dir", "up"))
+	var lay := layer_of(sid)
+	var el := elev_of(sid)
+	var c0: Vector2i = (_cells_of[sid] as Array)[0]
+	var f := fwd(float(outpost.structures[sid].rotation_deg))
+	# 1. Auto-push any item in out_buf onto an outward belt/building at this elevation.
+	var obuf: Array = e.out_buf
+	if not obuf.is_empty():
+		var ahead := at_cell(lay, c0 + f, el)
+		if ahead != "" and accept(ahead, String(obuf[0]), c0):
+			obuf.remove_at(0)
+			stats.moved = int(stats.moved) + 1
+	# 2. Vertical transfer from in_buf -> transit -> partner out_buf (or direct exit at el +- 1).
+	var ibuf: Array = e.in_buf
+	var trans: Array = e.transit
+	if trans.is_empty() and ibuf.is_empty():
+		e.t_ms = 0
+		e.status = "Idle"
+		return
+	var sat := satisfaction(sid)
+	if sat <= 0:
+		e.status = "No Power"
+		return
+	if trans.is_empty() and not ibuf.is_empty():
+		trans.append([String(ibuf[0]), 1])
+		ibuf.remove_at(0)
+		e.t_ms = 0
+	var eff := dt * sat / 1000
+	e.t_ms = mini(t_req, int(e.t_ms) + eff)
+	if int(e.t_ms) < t_req:
+		e.status = "Working" if sat >= 1000 else "Low Power"
+		return
+	# Arrived at destination elevation: deliver to partner lift's out_buf OR direct adjacent receiver at target elevation!
+	var item := String(trans[0][0])
+	var partner := _item_lift_partner(sid, dir)
+	if partner != "" and ent.has(partner):
+		var pob: Array = ent[partner].out_buf
+		if pob.size() < cap:
+			pob.append(item)
+			trans.remove_at(0)
+			e.t_ms = 0
+			e.status = "Working"
+			stats.moved = int(stats.moved) + 1
+		else:
+			e.status = "Output Full"
+		return
+	var target_el := clampi(el + (1 if dir == "up" else -1), 0, ConstructionState.MAX_ELEVATION)
+	if target_el == el:
+		e.status = "No Target"
+		return
+	var direct := at_cell(lay, c0 + f, target_el)
+	if direct != "" and accept(direct, item, c0):
+		trans.remove_at(0)
+		e.t_ms = 0
+		e.status = "Working"
+		stats.moved = int(stats.moved) + 1
+	elif direct == "":
+		e.status = "No Target"
+	else:
+		e.status = "Output Full"
 
 
 func _research_step(dt: int) -> void:
@@ -1460,6 +1612,10 @@ func contents_of(sid: String) -> Dictionary:
 	if e.has("buf"):
 		for it in e.buf:
 			_dict_add(out, String(it), 1)
+	for bk in ["in_buf", "out_buf"]:
+		if e.has(bk):
+			for it in e[bk]:
+				_dict_add(out, String(it), 1)
 	if e.has("held") and String(e.held) != "":
 		_dict_add(out, String(e.held), 1)
 	if e.has("transit"):
@@ -1674,10 +1830,10 @@ func _load_array_field(k: String, v: Array, errs: PackedStringArray, sid: String
 					errs.append("industry_4m.%s.items: bad belt item" % sid)
 					continue
 				out.append([String(it[0]), int(it[1])])
-		"buf":
+		"buf", "in_buf", "out_buf":
 			for it in v:
 				if db != null and not db.has_item(String(it)):
-					errs.append("industry_4m.%s.buf: unknown item" % sid)
+					errs.append("industry_4m.%s.%s: unknown item" % [sid, k])
 					continue
 				out.append(String(it))
 		"filter", "docks":
@@ -1725,4 +1881,12 @@ func _validate_entity(sid: String, e: Dictionary) -> String:
 			var tl := String(e.target_layer)
 			if tl != "" and not LAYER_ORDER.has(tl):
 				return "unknown target layer"
+		"item_lift":
+			if not String(e.dir) in ["up", "down"]:
+				return "bad item_lift dir"
+			var bcap := int(bdef(mid).get("buffer_slots", 4))
+			if (e.in_buf as Array).size() > bcap or (e.out_buf as Array).size() > bcap:
+				return "item_lift buffer overflow"
+			if int(e.t_ms) > int(bdef(mid).get("transfer_ms", 1200)):
+				return "item_lift timer past end"
 	return ""

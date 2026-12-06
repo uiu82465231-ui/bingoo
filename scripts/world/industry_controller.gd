@@ -23,8 +23,9 @@ const CAT_ACCENT := {
 	"power": Color(0.55, 1.0, 0.55), "transport": Color(0.95, 0.55, 1.0), "research": Color(0.75, 0.55, 1.0),
 }
 const HEIGHTS := {"machine": 1.05, "storage": 0.95, "generator": 1.15, "battery": 0.8, "research": 1.0,
-	"drone_station": 0.35, "drone_pad": 0.12, "lift": 1.4, "power_controller": 0.9, "flow": 0.28,
-	"conveyor": 0.1, "conveyor_link": 0.32, "inserter": 0.22, "power_node": 0.12}
+	"drone_station": 0.35, "drone_pad": 0.12, "lift": 1.4, "item_lift": 2.4, "power_controller": 0.9,
+	"power_switch": 0.65, "vehicle_workshop": 1.35, "flow": 0.28, "conveyor": 0.1, "conveyor_link": 0.32,
+	"inserter": 0.22, "power_node": 0.12}
 
 var host                       # ForestLanding
 var _nodes: Dictionary = {}    # sid -> record
@@ -242,7 +243,12 @@ func _spawn(s: Dictionary) -> Dictionary:
 			if kind == "conveyor_link":
 				_box(root, Vector3(0.5, 0.3, 0.7), Vector3(-0.2, h + 0.1, 0), body_mat)
 			if bool(b.get("ramp", false)):
-				belt.rotation_degrees.z = 8.0
+				var dz := int(b.get("port_dz", 1))
+				belt.rotation_degrees.z = 16.0 if dz >= 0 else -16.0
+			if bool(b.get("weather_shielded", false)):
+				var glass := _mat("covered_glass", Color(0.55, 0.85, 1.0, 0.32))
+				glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				_box(root, Vector3(0.94, 0.38, 0.68), Vector3(0, h + 0.22, 0), glass)
 			for i in int(b.get("capacity", 4)):
 				var spr := Sprite3D.new()
 				spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -303,10 +309,10 @@ func _spawn(s: Dictionary) -> Dictionary:
 				rec["out_icon"] = out_ic
 			if kind == "drone_station" or kind == "drone_pad":
 				_cyl(root, size * 0.38, 0.03, Vector3(0, h + 0.02, 0), _mat("pad_ring", COL_MINT, 0.6, true))
-			if kind == "lift":
-				_box(root, Vector3(0.12, 2.6, 0.12), Vector3(size * 0.4, 1.3, size * 0.4), body_mat)
-				_box(root, Vector3(0.12, 2.6, 0.12), Vector3(-size * 0.4, 1.3, -size * 0.4), body_mat)
-				rec["cage"] = _box(root, Vector3(size * 0.6, 0.5, size * 0.6), Vector3(0, h + 0.3, 0), acc_mat)
+			if kind == "lift" or kind == "item_lift":
+				_box(root, Vector3(0.12, 2.5, 0.12), Vector3(size * 0.4, 1.25, size * 0.4), body_mat)
+				_box(root, Vector3(0.12, 2.5, 0.12), Vector3(-size * 0.4, 1.25, -size * 0.4), body_mat)
+				rec["cage"] = _box(root, Vector3(size * 0.62, 0.45, size * 0.62), Vector3(0, 0.45, 0), acc_mat)
 			if kind == "battery":
 				rec["gauge"] = _box(root, Vector3(size * 0.7, 0.05, 0.12), Vector3(0, h + 0.03, 0), _mat("gauge", COL_MINT, 1.2, true))
 			# Collider for the solid buildings.

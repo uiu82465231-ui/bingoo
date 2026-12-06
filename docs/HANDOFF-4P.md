@@ -1,6 +1,6 @@
 # STARLiT Phase 4P — Handoff (Advanced Engineering, Vertical Logistics, Blueprints & Modular Spaceship)
 
-- **Current phase**: Phase 4P (`P0`, `P1`, `P2` complete; moving into `P3` Vertical Logistics)
+- **Current phase**: Phase 4P (`P0`, `P1`, `P2`, `P3` complete; moving into `P4` Advanced Energy Network)
 - **Base SHA (`origin/playtest`)**: `e3cdc68b451b7118b22eb558a29545dd3692a522` (`e3cdc68`)
 - **Feature branch**: `neon/starlit-phase-4p-advanced-engineering`
 - **Engine / Renderer**: Godot 4.7.2-stable, GL Compatibility, Jolt Physics
@@ -12,7 +12,8 @@
 |---|---|---|---|
 | **P0 Stabilization** | `79ddace` | **DONE** | Live GitHub Pages verified on real Edge (no proxy block); `web_playthrough_4m.mjs` stabilized with steady-coord state sync (3/3 runs 16/16 PASS); RTX 3050 GPU baseline matrix recorded; reload soak 20/20 & reload/raid 54/54 & compat 27/27 verified. |
 | **P1 Advanced Construction + 4P Data/Art Pack** | `3be4fa9` | **DONE** | Generated `data/definitions/engineering_4p.json` + painted 12 aerospace icons & 20 HD-2D machine sprites (`tools/art/paint_engineering_4p.py`). Implemented `ConstructionState` & `ConstructionController` (levels 0-3 @ 2.5m, BFS support, dismantle guard, hatch toggle, walkable/walk-under colliders, SaveV3 `construction_4p`). Verified `test_construction_4p` 31/31, `test_industry_rules` 134/134, `test_save_compat_4o` 27/27 PASS. |
-| **P2 Factory Blueprint System** | *(this commit)* | **DONE** | Implemented `BlueprintState` (16×16m / 128-building multi-level capture, zero item/fuel/progress copying, rotate 90°, mirror X, rename, duplicate, delete, 100% atomic `build_all`, non-functional `build_plan` Ghost Plans & `complete_ghost`, strict SaveV3 `blueprints_4p`), Blueprints tab in `IndustryPanel`, 3D translucent Ghost holograms in `IndustryController`. Verified `test_blueprint_4p` 21/21 & `test_reload_raid_4o` 54/54 PASS (0 leaks). |
+| **P2 Factory Blueprint System** | `afef75f` | **DONE** | Implemented `BlueprintState` (16×16m / 128-building multi-level capture, zero item/fuel/progress copying, rotate 90°, mirror X, rename, duplicate, delete, 100% atomic `build_all`, non-functional `build_plan` Ghost Plans & `complete_ghost`, strict SaveV3 `blueprints_4p`), Blueprints tab in `IndustryPanel`, 3D translucent Ghost holograms in `IndustryController`. Verified `test_blueprint_4p` 21/21 & `test_reload_raid_4o` 54/54 PASS (0 leaks). |
+| **P3 Vertical Logistics + 4P Industrial Definitions** | *(this commit)* | **DONE** | Loaded all 18 Phase 4P buildings, 12 aerospace recipes, and 21 DAG research nodes into `IndustryState` (`defs_4p`) & `OutpostState` with 0 Phase 4M regressions. Made logistics cell grid elevation-aware (`layer|x|z|elev`, skipping structural decks), wired `conveyor_ramp` (`+1`), `conveyor_ramp_down` (`-1`), `conveyor_elevated`, `conveyor_covered`, and `vertical_item_lift` (`kind == "item_lift"` across levels 0-3 with integer item conservation, power-off/output-full safe hold, and mid-transit SaveV3 reload). Verified `test_vertical_logistics_4p` 42/42 & `test_industry_rules` 134/134 PASS. |
 
 ## P0 — Stabilization Results
 

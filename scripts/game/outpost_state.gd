@@ -93,13 +93,22 @@ func _load_defs() -> void:
 					"description": "%s · %d HP%s" % [String(src.role).capitalize(), int(src.hp), (" · %d W" % int(src.power_w)) if int(src.power_w) > 0 else ""],
 					"footprint": [float(sz[0]), float(sz[1])] if String(src.role) in ["block", "gate"] else [1.0, 1.0],
 					"cost": cost, "defense": true, "role": String(src.role)}
-	# Phase 4P: multi-level structural construction modules (surface & underground).
+	# Phase 4P: multi-level structural construction + engineering buildings (surface & underground).
 	if FileAccess.file_exists(ENG_DEF_PATH) and defs.has("modules"):
 		var eng: Variant = JSON.parse_string(FileAccess.get_file_as_string(ENG_DEF_PATH))
-		if eng is Dictionary and eng.has("construction"):
+		if eng is Dictionary:
 			var mods3: Dictionary = defs.modules
-			for cid in (eng.construction as Dictionary):
-				mods3[String(cid)] = (eng.construction[cid] as Dictionary).duplicate(true)
+			if eng.has("construction"):
+				for cid in (eng.construction as Dictionary):
+					mods3[String(cid)] = (eng.construction[cid] as Dictionary).duplicate(true)
+			if eng.has("buildings"):
+				for bid in (eng.buildings as Dictionary):
+					var eb: Dictionary = (eng.buildings[bid] as Dictionary).duplicate(true)
+					eb["id"] = String(bid)
+					eb["industrial"] = true
+					if not eb.has("short"):
+						eb["short"] = String(eb.get("name", bid)).get_slice(" ", 0)
+					mods3[String(bid)] = eb
 
 
 func bind_construction(c: Object) -> void:
