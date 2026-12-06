@@ -81,6 +81,7 @@ var phase4j_ui: Phase4JUI
 var settlement_ctl: SettlementController
 var dungeon_ctl: DungeonController
 var defense_ctl: DefenseController
+var construction_ctl: ConstructionController
 var dialogue_ui: DialoguePanel
 var civ_ui: CivPanel
 var build_sha := "local"
@@ -238,6 +239,10 @@ func _ready() -> void:
 	defense_ctl.name = "DefenseCtl"
 	add_child(defense_ctl)
 	defense_ctl.setup(self)
+	construction_ctl = ConstructionController.new()
+	construction_ctl.name = "ConstructionCtl"
+	add_child(construction_ctl)
+	construction_ctl.setup(self)
 	planet_ctl = PlanetController.new()
 	add_child(planet_ctl)
 	planet_ctl.setup(self)
@@ -347,7 +352,9 @@ func load_game(at_boot := false) -> SaveService.Status:
 		var fresh_dg: bool = fresh.planet_id == Phase2BState.HOME and fresh.in_dungeon() and dungeon_ctl != null
 		if fresh_dg:
 			fresh.checkpoint_position = dungeon_ctl.safe_load_point(fresh.dungeons, fresh.checkpoint_position)
-		var recovered := not fresh_dg and (not _supported_checkpoint(fresh.checkpoint_position, fresh_ug, fresh.ug) \
+		var fresh_layer := fresh.ug.current_layer if fresh_ug else "surface"
+		var on_const_deck: bool = fresh.planet_id == Phase2BState.HOME and fresh.construction.has_walkable_deck_at(fresh.checkpoint_position, fresh_layer)
+		var recovered := not fresh_dg and not on_const_deck and (not _supported_checkpoint(fresh.checkpoint_position, fresh_ug, fresh.ug) \
 			or (fresh.planet_id == Phase2BState.HOME and not fresh_ug and forest_route.unsafe_checkpoint(fresh.checkpoint_position)))
 		var route_safe = forest_route.safe_point_for(fresh.checkpoint_position) if recovered and fresh.planet_id == Phase2BState.HOME else null
 		if route_safe == null and recovered and fresh.planet_id == Phase2BState.HOME:
@@ -426,14 +433,17 @@ func _supported_checkpoint(point: Vector3, underground := false, ug_ref: Undergr
 			var spec := ug_s.current_spec()
 			if not spec.is_empty() and absf(point.y - float(spec.layer_y)) <= 0.45 and CaveGenerator.point_in_walkable(spec, Vector2(point.x, point.z)):
 				return true
-	# Layer-separated raycast around point.y so underground caves (y=-40..-200) never mix with surface (y=0)!
-	var ray_from := Vector3(point.x, point.y + 4.0, point.z) if underground else Vector3(point.x, 6.0, point.z)
-	var ray_to := Vector3(point.x, point.y - 1.5, point.z) if underground else Vector3(point.x, -1.0, point.z)
+	# Layer-separated raycast around point.y so underground caves (y=-40..-200) never mix with surface (y=0)
+	# and elevated Phase 4P platforms (y=2.5..7.5) are detected cleanly at point.y!
+	var ray_from := Vector3(point.x, point.y + 4.0, point.z) if (underground or point.y > 0.6) else Vector3(point.x, 6.0, point.z)
+	var ray_to := Vector3(point.x, point.y - 1.5, point.z) if (underground or point.y > 0.6) else Vector3(point.x, -1.0, point.z)
 	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to,
 		ShotResolver.LAYER_WORLD, [rover_ctl.body.get_rid()] if rover_ctl else [])
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return false
+	if hit.collider is Node and (hit.collider as Node).is_in_group("construction_floor") and absf(hit.position.y - point.y) <= 0.35:
+		return true
 	if underground:
 		return cave_ctl != null and cave_ctl.is_supported_floor(hit.collider) and absf(hit.position.y - point.y) <= 0.25
 	var ok_col: bool = hit.collider in [$Level/Ground, $Level/Ship/Deck, $Level/Ship/Ramp, $Level/ForestRoute/Cliff,
@@ -498,6 +508,8 @@ func _apply_world() -> void:
 		dungeon_ctl.apply_world()
 	if defense_ctl:
 		defense_ctl.apply_world()
+	if construction_ctl:
+		construction_ctl.apply_world()
 	_last_hp = player.hp
 	last_safe_position = pos
 	player.set_flashlight(state.flashlight_on)
@@ -1271,6 +1283,10 @@ func _prompt_text() -> String:
 		var df_prompt := defense_ctl.prompt_for(interact_target)
 		if df_prompt != "":
 			return df_prompt
+	if construction_ctl:
+		var cs_prompt := construction_ctl.prompt_for(interact_target)
+		if cs_prompt != "":
+			return cs_prompt
 	if outpost_ctl:
 		var o_prompt := outpost_ctl.prompt_for(interact_target)
 		if o_prompt != "":
@@ -1395,6 +1411,8 @@ func interact() -> void:
 	if dungeon_ctl and dungeon_ctl.interact(it):
 		return
 	if defense_ctl and defense_ctl.interact(it):
+		return
+	if construction_ctl and construction_ctl.interact(it):
 		return
 	if outpost_ctl and outpost_ctl.interact(it):
 		return
@@ -1688,6 +1706,8 @@ func apply_world_surface_state() -> void:
 		outpost_ctl.sync_all()
 	if defense_ctl:
 		defense_ctl.apply_world()
+	if construction_ctl:
+		construction_ctl.apply_world()
 
 
 ## Phase 4O kill feedback (dungeon fights, raids, patrols): credits, loot, items lost to a full bag.

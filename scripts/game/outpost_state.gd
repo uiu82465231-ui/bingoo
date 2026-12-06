@@ -43,13 +43,18 @@ var protect_provider: Callable = Callable()
 var placement_hook: Callable = Callable()
 var dismantle_hook: Callable = Callable()
 var dismantle_block_hook: Callable = Callable()
+## Phase 4P weak ref to ConstructionState (structural support & dismantle guard; zero cycles).
+var _construction_ref: WeakRef
 ## Bumped on every place / dismantle / relocate / load so caches (industrial grid, power) rebuild.
 var rev := 0
 const INDUSTRY_DEF_PATH := "res://data/definitions/industry_4m.json"
 const CIV_DEF_PATH := "res://data/definitions/civilization_4o.json"
+const ENG_DEF_PATH := "res://data/definitions/engineering_4p.json"
 ## Phase 4O defense buildings in Build Mode order (surface only).
 const DEFENSE_ORDER := ["defense_wall", "defense_gate", "defense_turret", "defense_heavy_turret", "defense_spike_trap",
 	"defense_shield_pylon", "defense_sensor", "defense_repair_station", "defense_ammo_depot", "defense_beacon"]
+## Phase 4P multi-level construction modules in Build Mode order.
+const CONSTRUCTION_ORDER := ConstructionState.CONSTRUCTION_ORDER
 
 
 func _init(p_db: ContentDB = null) -> void:
@@ -88,6 +93,21 @@ func _load_defs() -> void:
 					"description": "%s · %d HP%s" % [String(src.role).capitalize(), int(src.hp), (" · %d W" % int(src.power_w)) if int(src.power_w) > 0 else ""],
 					"footprint": [float(sz[0]), float(sz[1])] if String(src.role) in ["block", "gate"] else [1.0, 1.0],
 					"cost": cost, "defense": true, "role": String(src.role)}
+	# Phase 4P: multi-level structural construction modules (surface & underground).
+	if FileAccess.file_exists(ENG_DEF_PATH) and defs.has("modules"):
+		var eng: Variant = JSON.parse_string(FileAccess.get_file_as_string(ENG_DEF_PATH))
+		if eng is Dictionary and eng.has("construction"):
+			var mods3: Dictionary = defs.modules
+			for cid in (eng.construction as Dictionary):
+				mods3[String(cid)] = (eng.construction[cid] as Dictionary).duplicate(true)
+
+
+func bind_construction(c: Object) -> void:
+	_construction_ref = weakref(c) if c != null else null
+
+
+static func is_construction_module(module_id: String) -> bool:
+	return CONSTRUCTION_ORDER.has(module_id)
 
 
 func reset() -> void:
@@ -193,9 +213,14 @@ static func _polys_overlap(a: Array[Vector2], b: Array[Vector2]) -> bool:
 	return true
 
 
-func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_id: String = "", layer_id: String = "surface") -> Dictionary:
+func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_id: String = "", layer_id: String = "surface", elevation: int = -1) -> Dictionary:
 	if not has_module(module_id):
 		return {"ok": false, "reason": "Unknown module"}
+	var ly_base := CaveGenerator.layer_y(layer_id)
+	var elev := elevation if elevation >= 0 else ConstructionState.elevation_from_y(layer_id, pos.y)
+	if elev < 0 or elev > ConstructionState.MAX_ELEVATION:
+		return {"ok": false, "reason": "Elevation level out of range (0-%d)" % ConstructionState.MAX_ELEVATION}
+	var expected_y := ly_base + float(elev) * ConstructionState.ELEVATION_STEP_M
 	var fp_arr: Array = module_def(module_id).get("footprint", [1.2, 1.0])
 	var fp := Vector2(float(fp_arr[0]), float(fp_arr[1]))
 	var corners := _footprint_corners(pos, fp, rot_deg)
@@ -205,19 +230,19 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 		if why != "":
 			return {"ok": false, "reason": why}
 	if layer_id != "surface":
-		if not is_underground_module(module_id) and not is_habitat_module(module_id) and not is_industrial_module(module_id):
+		if not is_underground_module(module_id) and not is_habitat_module(module_id) and not is_industrial_module(module_id) and not is_construction_module(module_id):
 			return {"ok": false, "reason": "Use Underground modules [1-7] below surface"}
 		var spec: Dictionary = ug.spec_for(layer_id) if ug != null else CaveGenerator.generate_layer(FrontierState.DEFAULT_SEED, layer_id)
 		if spec.is_empty():
 			return {"ok": false, "reason": "Unknown underground layer"}
 		var ly: float = float(spec.layer_y)
-		if absf(pos.y - ly) > 0.55:
+		if absf(pos.y - (ly + float(elev) * ConstructionState.ELEVATION_STEP_M)) > 0.55:
 			return {"ok": false, "reason": "Ground too steep or uneven"}
 		for c in corners:
 			var wp := Vector3(c.x, ly, c.y)
 			if not CaveGenerator.point_in_walkable(spec, c):
 				return {"ok": false, "reason": "Outside cavern floor"}
-			if CaveGenerator.water_at(spec, wp):
+			if elev == 0 and CaveGenerator.water_at(spec, wp):
 				return {"ok": false, "reason": "Cannot build on subterranean water"}
 		for key_pt in ["entry_pos", "exit_pos", "next_layer_pos", "shortcut_up_pos"]:
 			var pt = spec.get(key_pt, null)
@@ -230,7 +255,7 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 	else:
 		if is_underground_module(module_id):
 			return {"ok": false, "reason": "Underground infrastructure module (build inside caverns)"}
-		if absf(pos.y) > 0.35:
+		if absf(pos.y - expected_y) > 0.45:
 			return {"ok": false, "reason": "Ground too steep or uneven"}
 		var zones: Array = defs.get("build_zones", [])
 		# Every rotated corner must lie inside at least one valid build zone OR valid Seeded Frontier ground
@@ -252,8 +277,8 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 					zone_name = "Seeded Frontier (%d,%d)" % [fc.x, fc.y]
 			if not inside:
 				return {"ok": false, "reason": "Outside buildable outpost ground"}
-		# Check rotated footprint against curved Frontier pond shorelines across seams (exact pond_radial)
-		if frontier != null and not frontier_chunks.is_empty():
+		# Check rotated footprint against curved Frontier pond shorelines across seams (elevated bridges/platforms may span water!)
+		if elev == 0 and frontier != null and not frontier_chunks.is_empty():
 			for k in frontier_chunks:
 				var fc: Vector2i = frontier_chunks[k]
 				if frontier.water_blocks_footprint(corners, Vector2(pos.x, pos.z), fc.x, fc.y):
@@ -266,8 +291,19 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 	var blocked := protected_hit(corners, layer_id)
 	if blocked != "":
 		return {"ok": false, "reason": blocked}
-	# Check rotated footprint against all existing structures on the SAME layer (SAT with 0.15m margin)
-	var margin_fp := fp + Vector2(0.15, 0.15)
+	# Phase 4P structural support validation (for elevation > 0 or construction role constraints).
+	if _construction_ref != null:
+		var cobj = _construction_ref.get_ref()
+		if cobj != null:
+			var sup_v: Dictionary = cobj.validate_support(module_id, Vector3(pos.x, expected_y, pos.z), elev, layer_id, ignore_id)
+			if not bool(sup_v.ok):
+				return sup_v
+	elif elev > 0:
+		return {"ok": false, "reason": "Missing foundation"}
+	# Check rotated footprint against existing structures on the SAME (layer_id, elevation) (SAT with margin).
+	var new_is_const := is_construction_module(module_id)
+	var new_role := String(module_def(module_id).get("role", ""))
+	var margin_fp := fp + Vector2(-0.08, -0.08) if new_is_const else fp + Vector2(0.15, 0.15)
 	var my_poly := _footprint_corners(pos, margin_fp, rot_deg)
 	for sid in structures:
 		if sid == ignore_id:
@@ -275,12 +311,22 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 		var s: Dictionary = structures[sid]
 		if String(s.get("layer_id", "surface")) != layer_id:
 			continue
-		var sfp_arr: Array = module_def(String(s.module_id)).get("footprint", [1.2, 1.0])
+		if int(s.get("elevation", 0)) != elev:
+			continue
+		var smid := String(s.module_id)
+		var other_is_const := is_construction_module(smid)
+		var other_role := String(module_def(smid).get("role", ""))
+		# Non-deck items (machines, turrets, pillars, railings, stairs, ramps) may stand ON TOP of a floor/foundation/platform/bridge/walkway at the same elevation!
+		if (not new_is_const or new_role in ["pillar", "railing", "stair", "ramp"]) and other_is_const and other_role in ["foundation", "floor", "platform", "walkway", "bridge", "beam"]:
+			continue
+		if new_is_const and new_role in ["foundation", "floor", "platform", "walkway", "bridge", "beam"] and (not other_is_const or other_role in ["pillar", "railing", "stair", "ramp"]):
+			continue
+		var sfp_arr: Array = module_def(smid).get("footprint", [1.2, 1.0])
 		var sfp := Vector2(float(sfp_arr[0]), float(sfp_arr[1]))
 		var other_poly := _footprint_corners(s.position, sfp, float(s.rotation_deg))
 		if _polys_overlap(my_poly, other_poly):
-			return {"ok": false, "reason": "Overlaps existing %s" % String(module_def(String(s.module_id)).get("name", s.module_id))}
-	return {"ok": true, "reason": "", "zone": zone_name}
+			return {"ok": false, "reason": "Overlaps existing %s" % String(module_def(smid).get("name", smid))}
+	return {"ok": true, "reason": "", "zone": zone_name, "elevation": elev}
 
 
 # --- Phase 4M: protected areas (nests, egg access) ---------------------------
@@ -424,8 +470,8 @@ func _deduct_combined(cost: Dictionary, bag: Inventory, locker: Inventory) -> Di
 	return {"ok": true, "from_bag": from_bag, "from_locker": from_locker}
 
 
-func place_module(module_id: String, pos: Vector3, rot_deg: float, bag: Inventory, locker: Inventory, layer_id: String = "surface") -> Dictionary:
-	var v := validate_placement(module_id, pos, rot_deg, "", layer_id)
+func place_module(module_id: String, pos: Vector3, rot_deg: float, bag: Inventory, locker: Inventory, layer_id: String = "surface", elevation: int = -1) -> Dictionary:
+	var v := validate_placement(module_id, pos, rot_deg, "", layer_id, elevation)
 	if not v.ok:
 		return {"ok": false, "reason": v.reason}
 	var mb := material_breakdown(module_id, bag, locker)
@@ -439,8 +485,9 @@ func place_module(module_id: String, pos: Vector3, rot_deg: float, bag: Inventor
 	var snapped_rot := float(int(round(rot_deg)) % 360)
 	if snapped_rot < 0.0:
 		snapped_rot += 360.0
-	var ly := CaveGenerator.layer_y(layer_id)
-	var s := _make_structure(sid, module_id, Vector3(snappedf(pos.x, 0.01), ly, snappedf(pos.z, 0.01)), snapped_rot, layer_id)
+	var elev := int(v.get("elevation", 0))
+	var ly := ConstructionState.elevation_y(layer_id, elev)
+	var s := _make_structure(sid, module_id, Vector3(snappedf(pos.x, 0.01), ly, snappedf(pos.z, 0.01)), snapped_rot, layer_id, elev)
 	structures[sid] = s
 	rev += 1
 	if module_id == "mining_elevator" and ug != null:
@@ -448,13 +495,14 @@ func place_module(module_id: String, pos: Vector3, rot_deg: float, bag: Inventor
 	return {"ok": true, "id": sid, "structure": s, "from_bag": ded.from_bag, "from_locker": ded.from_locker}
 
 
-func _make_structure(sid: String, module_id: String, pos: Vector3, rot_deg: float, layer_id: String = "surface") -> Dictionary:
+func _make_structure(sid: String, module_id: String, pos: Vector3, rot_deg: float, layer_id: String = "surface", elevation: int = 0) -> Dictionary:
 	var s := {
 		"id": sid,
 		"module_id": module_id,
 		"position": pos,
 		"rotation_deg": rot_deg,
 		"layer_id": layer_id,
+		"elevation": clampi(elevation, 0, ConstructionState.MAX_ELEVATION),
 	}
 	match module_id:
 		"field_storage", "underground_shelter", "emergency_supply_locker":
@@ -828,6 +876,12 @@ func dismantle(sid: String, bag: Inventory, locker: Inventory) -> Dictionary:
 		var why := String(dismantle_block_hook.call(sid))
 		if why != "":
 			return {"ok": false, "reason": why}
+	if _construction_ref != null:
+		var cobj = _construction_ref.get_ref()
+		if cobj != null:
+			var cwhy := String(cobj.dismantle_block(sid))
+			if cwhy != "":
+				return {"ok": false, "reason": cwhy}
 	var cost := module_cost(mid)
 	var inside: Dictionary = dismantle_hook.call(sid) if dismantle_hook.is_valid() else {}
 	for iid: String in inside:
@@ -998,6 +1052,9 @@ func to_dict() -> Dictionary:
 		var lid := String(s.get("layer_id", "surface"))
 		if lid != "surface":
 			entry["layer_id"] = lid
+		var elev := int(s.get("elevation", 0))
+		if elev > 0:
+			entry["elevation"] = elev
 		match String(s.module_id):
 			"field_storage", "underground_shelter", "emergency_supply_locker":
 				entry["storage"] = (s.storage as Inventory).to_array()
@@ -1072,7 +1129,11 @@ func load_dict(d) -> PackedStringArray:
 		if lid != "surface" and not CaveGenerator.LAYER_IDS.has(lid):
 			errs.append("outpost: unknown layer_id '%s' for %s" % [lid, sid])
 			continue
-		var s := _make_structure(sid, mid, pos, float(int(rdeg)), lid)
+		var elev_raw = entry.get("elevation", 0)
+		if not _is_whole_int(elev_raw) or int(elev_raw) < 0 or int(elev_raw) > ConstructionState.MAX_ELEVATION:
+			errs.append("outpost: bad elevation for %s" % sid)
+			continue
+		var s := _make_structure(sid, mid, pos, float(int(rdeg)), lid, int(elev_raw))
 		match mid:
 			"field_storage", "underground_shelter", "emergency_supply_locker":
 				var st_arr = entry.get("storage", [])
