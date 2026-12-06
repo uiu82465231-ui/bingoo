@@ -16,12 +16,17 @@ STARLIT_TEST_ONLY=test_dungeon_defense_scene godot --headless --path . -s res://
 
 # Phase 4O QA (sections QA-A .. QA-I, real held keys / clicks in the real scene)
 godot --headless --path . -s res://tests/qa/test_phase4o_qa.gd
+
+# P1 hotfix: reload / raid save integrity (main suite) and the 100-load soak
+STARLIT_TEST_ONLY=test_reload_raid_4o godot --headless --path . -s res://tests/run_tests.gd
+STARLIT_TEST_ONLY=test_save_compat_4o godot --headless --path . -s res://tests/run_tests.gd
+godot --headless --path . -s res://tests/qa/test_reload_soak_4o.gd -- 100
 QA4O_ONLY=eg godot --headless --path . -s res://tests/qa/test_phase4o_qa.gd   # only QA-E and QA-G
 
 # regressions run by CI on every playtest push
 for q in test_phase4i_qa test_frontier_floor_minimap_qa test_frontier_wildlife_cave_qa test_camera_rmb_boss_qa \
          test_explorer_field test_phase4j_qa test_phase4k_qa test_phase4l_advanced_qa test_phase4m_qa \
-         test_phase4e_qa test_phase4n_qa test_phase4o_qa; do
+         test_phase4e_qa test_phase4n_qa test_phase4o_qa test_reload_soak_4o; do
   godot --headless --path . -s res://tests/qa/$q.gd || break
 done
 godot --headless --path . -s res://tools/qa/memory_loop_4o.gd -- 10
@@ -61,6 +66,8 @@ Tests write only under `user://test_saves/…`; the player save is never touched
 | `tests/integration/test_settlement_scene.gd` | scene | 4 settlements, 16 NPCs, routines, shelter, dialogue/trade/journal windows at 4 resolutions, ambient + alerts, emblems |
 | `tests/integration/test_dungeon_defense_scene.gd` | scene | gates, zones, puzzles by E, enemies, chest, exit, save inside, Build Mode defense, turrets, raids, patrols |
 | `tests/integration/test_save_compat_4o.gd` | scene | SaveV3 with / without every 4O block, fixtures from 1B/2A/4N, strict rejection of bad blocks |
+| `tests/integration/test_reload_raid_4o.gd` | scene | P1: 10 loads free every replaced GameState1B and quests still work; forged raid blocks (no raiders, wrong wave / lane / kind, result in the wrong phase, repeated or future win record) are INVALID with game and file unchanged; game-made saves in every raid phase (incl. last raider at 0 HP before the next tick) load and the raid is won and paid once; 5 fixtures still load |
+| `tests/qa/test_reload_soak_4o.gd` | QA | P1: 100 loads after a warm-up; old states freed at 10 / 50 / 100; nodes, orphans, objects (minus the soak's own WeakRefs), static RAM flat; Quest / NPC / Trading / Raid afterwards |
 | `tests/qa/test_phase4o_qa.gd` | QA | O0 marsh gap + controls; QA-A..QA-I (see §3) |
 | `tests/web/web_playthrough_4o.mjs` | Web | QA-J real-input loop (see §4) |
 
@@ -86,7 +93,8 @@ E talk to Thal (First Contact pays) → click Accept + Turn in (Mending the Long
 click Buy → walk to the Sanctuary gate → E enter → E mirrors → RMB + LMB the Ancient Defender → walk the plates
 in order → E chest (once) → walk back → E portal → K save → reload, everything persists.
 Part B (defense fixture): B, 9 (Defense), Tab (Pulse Turret), mouse aim, LMB place → E load ammo → the raid
-starts by itself → RMB + LMB with the turret firing → raid won → K + reload → one win record → 0 console errors.
+starts by itself → real K mid-raid + page reload (same phase, same raider HP, quest still active) → RMB + LMB with the
+turret firing → raid won → K + reload → one win record, quest progress kept → 0 console errors.
 CI runs it in the `web-qa (civilization-4o)` job on the single Web artifact of the commit.
 
 ## 5. Results

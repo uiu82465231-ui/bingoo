@@ -128,19 +128,16 @@ const clickButton = async (page, name, timeout = 8000) => {
   return true;
 };
 // Walk next to an NPC and press E once its talk prompt shows; true when its dialogue opened.
+// The NPC may stand by a wall (Thal is just south of the Root Longhouse), so the approach tries
+// the open sides one by one instead of the straight line from the explorer.
 const talkTo = async (page, nid, label) => {
-  for (let attempt = 0; attempt < 5; attempt++) {
+  const sides = [[0, 1.2], [1.2, 0], [-1.2, 0], [0, -1.2], [0.9, 0.9], [-0.9, 0.9]];
+  for (const [ox, oz] of sides) {
     const s = await S(page);
     const p = s.points?.[nid];
     if (!p) return false;
-    const ax = s.pos[0] - p[0];
-    const az = s.pos[2] - p[2];
-    const al = Math.max(0.01, Math.hypot(ax, az));
-    await walkTo(page, p[0] + (ax / al) * 1.2, p[2] + (az / al) * 1.2, 0.5, 60);
-    if (!await waitFor(page, (l) => (window.__starlit.prompt ?? '').includes(l), label, 2500)) {
-      await walkStep(page, (p[0] - s.pos[0]) * 0.3, (p[2] - s.pos[2]) * 0.3);
-      if (!await waitFor(page, (l) => (window.__starlit.prompt ?? '').includes(l), label, 2000)) continue;
-    }
+    await walkTo(page, p[0] + ox, p[2] + oz, 0.45, 70);
+    if (!await waitFor(page, (l) => (window.__starlit.prompt ?? '').includes(l), label, 2500)) continue;
     await page.keyboard.press('KeyE');
     if (await waitFor(page, (n) => window.__starlit.civ_4o.dialogue.open && window.__starlit.civ_4o.dialogue.npc === n, nid, 6000)) return true;
     await page.keyboard.press('Escape');
@@ -234,7 +231,8 @@ try {
   const cr0 = civ(s0).credits;
 
   // 1. Past the gate to the Alien wood tree; RMB lock + E.
-  let ok1 = await walkPath(page, [[36.5, 6.0], [38.3, 8.6, 0.5]]);
+  // West of the tree (39.7, 8.8), clear of its trunk.
+  let ok1 = await walkPath(page, [[36.5, 6.0], [38.1, 8.8, 0.6]]);
   let cutLock = false;
   for (let i = 0; i < 3 && !cutLock; i++) {
     const sp = await steadyPoint(page, (s) => s.points_screen?.fh_0_0_0);
@@ -501,7 +499,7 @@ try {
       if (ph !== 'IDLE' || Date.now() > raidEnd - 890000) break;
     }
     const rd = civ(s).defense.raiders ?? [];
-    if (!midDone && ph === 'ASSAULT' && rd.length > 0) {
+    if (!midDone && ['APPROACH', 'ASSAULT'].includes(ph) && rd.length > 0) {
       // Real [K] mid-raid, real page reload: the same raid comes back (phase, raider HP, quest).
       midDone = true;
       await page.keyboard.press('KeyK');
@@ -512,9 +510,9 @@ try {
       await waitFor(page, () => (window.__starlit.civ_4o.defense.raiders ?? []).length > 0, null, 30000);
       const sm = await S(page);
       const liveHp = (civ(sm).defense.raiders ?? []).map((r) => r.hp).sort((a, b) => a - b);
-      check(mid?.defense_4o?.raid?.phase === 'ASSAULT' && civ(sm).defense.phase === 'ASSAULT' && JSON.stringify(savedHp) === JSON.stringify(liveHp)
+      check(['APPROACH', 'ASSAULT'].includes(mid?.defense_4o?.raid?.phase) && civ(sm).defense.phase === mid?.defense_4o?.raid?.phase && JSON.stringify(savedHp) === JSON.stringify(liveHp)
         && qst(sm, 'main_11_ashen_threat') === 'ACCEPTED' && (mid?.defense_4o?.history ?? []).length === hist0,
-        'real [K] mid-raid + page reload: ASSAULT again, same raider HP, quest still active, no win recorded yet',
+        'real [K] mid-raid + page reload: the same raid phase, same raider HP, quest still active, no win recorded yet',
         JSON.stringify({ saved: savedHp, live: liveHp, phase: civ(sm).defense.phase, q: qst(sm, 'main_11_ashen_threat') }));
       continue;
     }
