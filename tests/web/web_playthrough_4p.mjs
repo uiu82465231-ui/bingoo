@@ -82,15 +82,14 @@ async function run() {
   const s0 = await waitState(page, (s) => Array.isArray(s.pos) && s.engineering_4p, 45000);
   check(Boolean(s0 && s0.engineering_4p), 'Web 4P: booted with window.__starlit.engineering_4p telemetry');
 
-  // Focus canvas & test real WASD movement
+  // Focus canvas & test real WASD movement (state-synchronized for slow SwiftShader CI runners)
   await page.mouse.click(640, 690);
   await page.waitForTimeout(300);
   const p0 = s0.pos;
   await page.keyboard.down('KeyD');
-  await page.waitForTimeout(900);
+  const s1 = await waitState(page, (s) => Math.hypot(s.pos[0] - p0[0], s.pos[2] - p0[2]) > 0.9, 10000);
   await page.keyboard.up('KeyD');
-  await page.waitForTimeout(300);
-  const s1 = await page.evaluate(() => window.__starlit);
+  await page.waitForTimeout(250);
   const moved = Math.hypot(s1.pos[0] - p0[0], s1.pos[2] - p0[2]);
   check(moved > 0.8, `Web 4P: real WASD moved explorer ${moved.toFixed(2)} m`);
 
