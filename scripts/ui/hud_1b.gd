@@ -13,6 +13,8 @@ const MinimapWidgetScript := preload("res://scripts/ui/minimap_widget.gd")
 var reticle: TextureRect
 var _toast: Label
 var _toast_left := 0.0
+var _toast_queue: Array[Dictionary] = []
+var _toast_history: Array[String] = []
 var _objective: Label
 var _prompt: Label
 var _status: Label
@@ -329,9 +331,30 @@ func weather_text() -> String:
 
 
 func show_toast(text: String, seconds := 3.0) -> void:
+	if text == "":
+		return
 	_toast.text = text
 	_toast.visible = true
 	_toast_left = seconds
+	if _toast_history.is_empty() or _toast_history[-1] != text:
+		_toast_history.append(text)
+		if _toast_history.size() > 16:
+			_toast_history.pop_front()
+
+
+func queue_notification(text: String, seconds := 2.8) -> void:
+	if text == "":
+		return
+	if not _toast.visible:
+		show_toast(text, seconds)
+		return
+	if _toast.text == text:
+		return
+	for item in _toast_queue:
+		if String(item.text) == text:
+			return
+	if _toast_queue.size() < 8:
+		_toast_queue.append({"text": text, "seconds": seconds})
 
 
 func toast_text() -> String:
@@ -476,7 +499,11 @@ func _process(delta: float) -> void:
 	if _toast_left > 0.0:
 		_toast_left -= delta
 		if _toast_left <= 0.0:
-			_toast.visible = false
+			if not _toast_queue.is_empty():
+				var nxt: Dictionary = _toast_queue.pop_front()
+				show_toast(String(nxt.text), float(nxt.seconds))
+			else:
+				_toast.visible = false
 
 
 func set_reticle(mouse: Vector2, blocked: bool) -> void:

@@ -356,6 +356,22 @@ func _render_inventory() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(sp)
+	var merge_btn := _styled_button("Merge/Sort", Color(0.10, 0.24, 0.30), Color(0.45, 0.98, 0.88), 12)
+	merge_btn.name = "Act_inv_merge"
+	merge_btn.pressed.connect(func() -> void:
+		st.bag.sort_stacks()
+		st.locker.sort_stacks()
+		refresh())
+	bar.add_child(merge_btn)
+	var dep_btn := _styled_button("Deposit All -> Locker", Color(0.12, 0.24, 0.20), Color(0.55, 1.0, 0.78), 12)
+	dep_btn.name = "Act_inv_deposit_all"
+	dep_btn.disabled = st.bag.is_empty()
+	dep_btn.pressed.connect(func() -> void:
+		var n := st.bag.deposit_all_to(st.locker)
+		if n > 0 and host and host.hud:
+			host.hud.show_toast("Deposited %d item(s) into Ship Locker" % n, 2.0)
+		refresh())
+	bar.add_child(dep_btn)
 	var sort_btn := _styled_button("Sort: %s" % SORT_MODES[inv_sort_idx].capitalize(), Color(0.12, 0.16, 0.28), Color(1.0, 0.78, 0.36), 12)
 	sort_btn.pressed.connect(cycle_inv_sort)
 	bar.add_child(sort_btn)

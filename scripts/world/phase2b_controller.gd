@@ -191,6 +191,13 @@ func _render_map() -> void:
 		t += "[color=%s][b]Interplanetary Readiness:[/b] %d / %d%s[/color]\n" % [
 			rcol, int(rd.passed), int(rd.total),
 			"  [READY FOR DEPARTURE]" if bool(rd.ready) else "  (open Shipyard [8] -> Shipyard)"]
+	if state().exp4q != null:
+		var csum: Dictionary = state().exp4q.completion_summary()
+		var pcol := "#5ef2b8" if bool(csum.planet_complete) else "#a8d8ff"
+		t += "[color=%s][b]First Planet Story:[/b] %d / %d Chapters · Discoveries %d/%d%s[/color]\n" % [
+			pcol, int(csum.chapters_done), int(csum.chapters_total),
+			int(csum.discoveries_done), int(csum.discoveries_total),
+			"  [PLANET COMPLETE · PHASE 5 READY]" if bool(csum.planet_complete) else ""]
 	var nav_hint := "   [C] Activate Nav Core" if state().guardians.all_cores_collected() and not state().guardians.nav_core_activated else ""
 	t += "\n[A/D] choose   %s%s   [Esc] close" % ["[E] fly" if chk.ok else "[color=#777]E fly (blocked)[/color]", nav_hint]
 	map_text.text = t

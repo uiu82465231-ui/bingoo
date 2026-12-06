@@ -1,0 +1,20 @@
+# STARLiT Phase 4Q — Bug & Quality Register (Final)
+
+Severity levels:
+- **P0**: Game unbootable, save corruption, or permanent progress loss (`0` open)
+- **P1**: Core system unplayable, item duplication/loss, or falling through world (`0` open)
+- **P2**: Partial system defect with workaround, missing UX/gameplay wiring (`0` open)
+- **P3**: Visual, audio, UI polish, or ergonomic quality improvement (`0` open)
+
+| ID | Severity | Area | Summary | Root Cause | Applied Fix | Regression Evidence | Status |
+|---|---|---|---|---|---|---|---|
+| **BUG-4Q-01** | **P2** | Defense / Construction (4P Gap) | Raid enemies & Repair Stations did not affect `ConstructionState` walls/pillars | `DefenseState` checked only `is_defense(mid)` | Added `DefenseState.bind_construction()`, `damage_construction()` (with Shield Generator 50% absorption) & `defense_repair_station` auto-heal | `test_phase4q_systems` (`70 -> 90` HP recovery) | **FIXED** |
+| **BUG-4Q-02** | **P2** | Input Safety (Q9) | System modifier chords (`Win+Shift+S`, `Alt+Shift`, `Alt+Tab`) or focus loss could trigger gameplay actions | Unchecked `Alt`/`Ctrl`/`Meta` modifiers and missing focus-out cleanup | Added `_system_modifier_held()` gate & `_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)` in `forest_landing.gd` | Verified in `test_phase4q_qa.gd` & `web_playthrough_4q.mjs` | **FIXED** |
+| **BUG-4Q-03** | **P2** | New Player Experience (Q1) | Missing Main Menu, New Game Setup, Opening Sequence & Contextual Tips | Direct boot without menu overlay or persistent onboarding state | Built `ExperienceState` (`experience_4q`) & `MainMenuOverlay` (`[Esc]` / `Menu [Esc]` / `?menu=1`) | `test_phase4q_systems`, `test_phase4q_qa`, `web_playthrough_4q.mjs` (13/13) | **FIXED** |
+| **BUG-4Q-04** | **P2** | Survival Difficulty (Q3) | Missing `Explorer` difficulty profile | `Phase2AState.DIFFICULTIES` only had `standard` / `hardcore` | Added `explorer` (`0.5x`), `standard` (`1.0x`), `hardcore` (`1.5x`) via `survival_drain_mult()` | `test_phase4q_systems` (`74.0 > 68.0 > 62.0`) | **FIXED** |
+| **BUG-4Q-05** | **P2** | Inventory UX (Q3) | Lacked Sort, Merge, Split & Deposit All -> Locker | Flat inventory view without batch operations | Added `sort_stacks`, `merge_stacks`, `split_stack`, `transfer_item_to`, `deposit_all_to` + UI buttons | `test_phase4q_systems` & `test_phase4q_qa` (100% conservation) | **FIXED** |
+| **BUG-4Q-06** | **P2** | HUD Notifications (Q9) | Back-to-back toasts overwrote each other | `Hud1B.show_toast()` lacked a FIFO queue | Added `_toast_queue` + `queue_notification()` with duplicate suppression | `test_phase4q_qa` PASS | **FIXED** |
+| **BUG-4Q-07** | **P2** | Settings & Save Portability (Q9/S14) | No persistent Settings screen or JSON Save Export/Import | Hardcoded defaults, no JSON import/export helpers | Built `SettingsState` (`user://starlit_settings.json` / Web `localStorage`) + `SaveService.export_json()`/`import_json()` | `test_phase4q_systems` & `web_playthrough_4q.mjs` (persisted across reload) | **FIXED** |
+| **BUG-4Q-08** | **P2** | Story & Planet Completion (Q7/Q8) | No unified 7-Chapter story arc or Planet Completion Summary | Milestones tracked separately across phases | Added `ExperienceState.story_chapters()` (retroactive credit) & `completion_summary()` in Menu & Star Map | `test_phase4q_systems` (7/7 + 9/9) & shots `07`/`09` | **FIXED** |
+| **BUG-4Q-09** | **P3** | 4P Energy & Analytics Regression (Q0 Gap) | Needed consolidated test for Bio-Fuel, Crystal Resonance, and 30m Analytics rollover | Tested separately across phases | Added explicit assertions in `test_phase4q_systems` (`20 kW` Bio-Fuel, `35 kW` Crystal Gen, 30m 60-slot ring rollover) | `test_phase4q_systems` 28/28 PASS | **FIXED** |
+| **BUG-4Q-10** | **P3** | Combined Stress GPU Benchmark (Q12 Gap) | Needed Combined Stress (228+ multi-level structs + Full Ship + Active Raid + Rain) with 1% low, p99, draws & VRAM | Previous bench lacked active Raid + VRAM/draws | Built `tools/qa/benchmark_4q.gd` on real RTX 3050 (`82.0 FPS` 1080p VSync OFF / `60.0 FPS` VSync ON, `0` orphans) | `docs/PERFORMANCE-4Q.md` | **FIXED** |

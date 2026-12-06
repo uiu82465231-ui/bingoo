@@ -121,6 +121,9 @@ jobs:
       - name: Run Phase 4P Advanced Engineering & Spaceship QA (incl. 100-load soak)
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4p_qa.gd
 
+      - name: Run Phase 4Q First Planet Completion QA (incl. 100-load soak)
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4q_qa.gd
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web
@@ -160,7 +163,7 @@ jobs:
           - group: civilization-4o
             suites: "web_playthrough_4o.mjs:8793"
           - group: engineering-4p
-            suites: "web_playthrough_4p.mjs:8794"
+            suites: "web_playthrough_4p.mjs:8794 web_playthrough_4q.mjs:8795"
     name: web-qa (${{ matrix.group }})
     steps:
       - name: Checkout exact commit (tests and fixtures)

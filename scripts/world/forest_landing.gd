@@ -30,6 +30,7 @@ var mining: MiningAction
 var mining_node: OreNode
 var _pod_action: MiningAction          # Phase 4N timed pod harvest
 var planet_ctl: PlanetController       # Phase 4N living planet (weather, light, hints)
+var menu_ui: MainMenuOverlay           # Phase 4Q Main Menu, Settings, Story & Tips
 var _pod_target: Interactable
 var last_safe_position := Vector3.ZERO
 var dying := false
@@ -251,6 +252,10 @@ func _ready() -> void:
 	planet_ctl = PlanetController.new()
 	add_child(planet_ctl)
 	planet_ctl.setup(self)
+	menu_ui = MainMenuOverlay.new()
+	menu_ui.name = "MainMenuUI"
+	add_child(menu_ui)
+	menu_ui.setup(self)
 	player.frontier_water_check = func(wp: Vector3) -> bool:
 		if state.planet_id != Phase2BState.HOME:
 			return false
@@ -621,6 +626,8 @@ func _physics_process(delta: float) -> void:
 		industry_ctl.tick(delta)
 	if planet_ctl:
 		planet_ctl.tick(delta)
+	if menu_ui:
+		menu_ui.tick(delta)
 	if settlement_ctl:
 		settlement_ctl.tick(delta)
 	if dungeon_ctl:
@@ -1072,17 +1079,39 @@ func sim_press(action: StringName) -> void:
 	_sim_actions.append(action)
 
 
+func _system_modifier_held() -> bool:
+	return Input.is_key_pressed(KEY_ALT) or Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if player != null:
+			player.clear_orders()
+
+
 func _pressed(action: StringName) -> bool:
-	return _sim_actions.has(action) or Input.is_action_just_pressed(action)
+	if _sim_actions.has(action):
+		return true
+	if _system_modifier_held():
+		return false
+	return Input.is_action_just_pressed(action)
 
 
 func _move_input() -> Vector2:
 	if player.use_sim_input:
 		return player.sim_move
+	if _system_modifier_held():
+		return Vector2.ZERO
 	return Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 
 
 func _handle_input() -> void:
+	if menu_ui and menu_ui.is_open:
+		player.clear_orders()
+		if _pressed(&"star_map_close"):
+			menu_ui.close()
+		_sim_actions.clear()
+		return
 	if phase2b.map_open:
 		player.clear_orders()
 		phase2b.handle_map_input(_pressed)
@@ -1109,6 +1138,13 @@ func _handle_input() -> void:
 		player.build_mode_active = outpost_ctl.build_mode
 		if outpost_ctl.build_mode:
 			player.clear_orders()
+			if state and state.exp4q:
+				state.exp4q.trigger_tip("build_mode")
+		_sim_actions.clear()
+		return
+	if _pressed(&"star_map_close") and menu_ui:
+		menu_ui.open("main")
+		player.clear_orders()
 		_sim_actions.clear()
 		return
 	if _pressed(&"flashlight"):
@@ -1799,6 +1835,7 @@ func debug_state() -> Dictionary:
 			"ship_metrics": state.ship.metrics() if state.ship else {},
 			"ship_readiness": state.ship.departure_readiness() if state.ship else {},
 		},
+		"experience_4q": menu_ui.debug() if menu_ui else {},
 		"civ_4o": _civ_debug(),
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},

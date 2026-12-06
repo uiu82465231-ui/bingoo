@@ -16,7 +16,15 @@ const STATUS_CRITICAL := "critical"
 const STATUS_DEAD := "dead"
 ## Kit PetInstance.status values used by 2A pets.
 const PET_STATUSES := [STATUS_SHIP, STATUS_FOLLOWING, STATUS_IN_POD, STATUS_CRITICAL, STATUS_DEAD]
-const DIFFICULTIES := ["standard", "hardcore"]
+const DIFFICULTIES := ["explorer", "standard", "hardcore"]
+
+
+func survival_drain_mult() -> float:
+	if difficulty == "explorer":
+		return 0.5
+	if difficulty == "hardcore":
+		return 1.5
+	return 1.0
 const NEST_ID := "brood_nest"
 const EGG_ID := "egg_ember"
 const SHARD_ID := "egg_shard"

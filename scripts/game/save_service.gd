@@ -94,8 +94,36 @@ func snapshot(state: GameState1B) -> Dictionary:
 		body["vehicles_4p"] = state.vehicles.to_dict()
 	if state.ship != null and not state.ship.is_default():
 		body["ship_4p"] = state.ship.to_dict()
+	if state.exp4q != null:
+		body["experience_4q"] = state.exp4q.to_dict()
 	body["phase2b"] = state.p2b.to_dict()
 	return body
+
+
+func export_json(state: GameState1B) -> String:
+	return JSON.stringify(snapshot(state), "\t")
+
+
+func import_json(text: String, target_state: GameState1B) -> Status:
+	var json := JSON.new()
+	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
+		_fail(Status.CORRUPT, "imported save is not valid JSON")
+		return Status.CORRUPT
+	var data: Dictionary = json.data
+	var v = data.get("save_version")
+	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
+		_fail(Status.CORRUPT, "save_version missing")
+		return Status.CORRUPT
+	if float(int(v)) != float(v) or int(v) < MIN_SAVE_VERSION or int(v) > SAVE_VERSION:
+		_fail(Status.UNSUPPORTED_VERSION, "unsupported save_version %s" % str(v))
+		return Status.UNSUPPORTED_VERSION
+	var errs := target_state.load_dict(data)
+	if not errs.is_empty():
+		_fail(Status.INVALID, "; ".join(errs))
+		return Status.INVALID
+	last_status = Status.OK
+	last_error = ""
+	return Status.OK
 
 
 func save(state: GameState1B, rejected := false, confirm_conflict := false) -> bool:
