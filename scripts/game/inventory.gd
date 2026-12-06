@@ -113,6 +113,80 @@ func remove(requirements: Dictionary) -> bool:
 	return true
 
 
+## Phase 4Q QOL: merge partial stacks of the same item up to max_stack (exact conservation).
+func merge_stacks() -> void:
+	var totals: Dictionary = {}
+	var order: Array[String] = []
+	for s in stacks:
+		var iid := String(s.item_id)
+		var c := int(s.count)
+		if c <= 0:
+			continue
+		if not totals.has(iid):
+			order.append(iid)
+			totals[iid] = 0
+		totals[iid] = int(totals[iid]) + c
+	stacks.clear()
+	for iid in order:
+		add(iid, int(totals[iid]))
+
+
+## Phase 4Q QOL: deterministic sort by item_id (merges first, exact conservation).
+func sort_stacks() -> void:
+	merge_stacks()
+	stacks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return String(a.item_id) < String(b.item_id)
+	)
+
+
+## Phase 4Q QOL: split a stack of >= 2 items into two stacks if a slot is available.
+func split_stack(index: int) -> bool:
+	if index < 0 or index >= stacks.size():
+		return false
+	if slots > 0 and stacks.size() >= slots:
+		return false
+	var c := int(stacks[index].count)
+	if c < 2:
+		return false
+	var half := c / 2
+	stacks[index].count = c - half
+	stacks.insert(index + 1, {"item_id": String(stacks[index].item_id), "count": half})
+	return true
+
+
+## Phase 4Q QOL: move selected item count into target inventory (returns actual moved count).
+func transfer_item_to(item_id: String, amount: int, target: Inventory) -> int:
+	if target == null or amount <= 0:
+		return 0
+	var avail := mini(amount, count(item_id))
+	var room := target.space_for(item_id)
+	var move := mini(avail, room)
+	if move <= 0:
+		return 0
+	if remove({item_id: move}):
+		var leftover := target.add(item_id, move)
+		if leftover > 0:
+			add(item_id, leftover)
+			return move - leftover
+		return move
+	return 0
+
+
+## Phase 4Q QOL: deposit all transferable items into target (returns total items moved).
+func deposit_all_to(target: Inventory) -> int:
+	if target == null:
+		return 0
+	var moved := 0
+	var ids: Array[String] = []
+	for s in stacks:
+		var iid := String(s.item_id)
+		if not ids.has(iid):
+			ids.append(iid)
+	for iid in ids:
+		moved += transfer_item_to(iid, count(iid), target)
+	return moved
+
+
 ## Removes every stack and returns them (used when dropping field loot).
 func take_all() -> Array[Dictionary]:
 	var out := stacks.duplicate(true)

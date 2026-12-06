@@ -31,6 +31,7 @@ const PATROLS := {
 
 var cdb: CivDB
 var outpost: OutpostState
+var _const_ref: WeakRef          # Phase 4Q: weak ref to ConstructionState for Raid damage/repair
 var hp: Dictionary = {}        # outpost sid -> int (defense modules only)
 var ammo: Dictionary = {}      # sid -> int shots (turrets) / packs (ammo depot)
 var filters: Dictionary = {}   # turret sid -> "hostile" | "all"
@@ -46,6 +47,14 @@ func _init(p_outpost: OutpostState = null, p_cdb: CivDB = null) -> void:
 	cdb = p_cdb if p_cdb != null else CivDB.load_default()
 	outpost = p_outpost
 	reset()
+
+
+func bind_construction(c: ConstructionState) -> void:
+	_const_ref = weakref(c) if c != null else null
+
+
+func _construction() -> ConstructionState:
+	return _const_ref.get_ref() as ConstructionState if _const_ref != null else null
 
 
 func reset() -> void:
@@ -165,6 +174,24 @@ func damage_structure(sid: String, amount: int) -> int:
 	if int(hp[sid]) == 0:
 		_events.append({"kind": "broken", "sid": sid})
 	return dealt
+
+
+## Phase 4Q: Raids can also damage Phase 4P structural walls/pillars (shielded by nearby Shield Generators).
+func damage_construction(sid: String, amount: int) -> int:
+	var cs := _construction()
+	if cs == null or amount <= 0 or not cs.hp.has(sid):
+		return 0
+	var pos := _pos(sid)
+	var dealt := amount
+	for pid in defense_sids():
+		var d := ddef(String(structure(pid).module_id))
+		if String(d.get("role")) == "shield" and not is_broken(pid) and is_powered(pid) and pos.distance_to(_pos(pid)) <= float(d.get("radius", 4.0)):
+			dealt = maxi(1, int(floor(float(amount) * (1.0 - float(d.get("absorb", 0.5))))))
+			break
+	var actual := cs.damage_structure(sid, dealt)
+	if actual > 0:
+		_events.append({"kind": "construction_damaged", "sid": sid, "dealt": actual})
+	return actual
 
 
 ## E with a Repair Kit: +40 HP (one kit).
@@ -534,10 +561,18 @@ func _tick_repair(dt: int) -> void:
 		return
 	var secs := _repair_acc / 1000
 	_repair_acc -= secs * 1000
+	var cs := _construction()
 	for rid in defense_sids():
 		var d := ddef(String(structure(rid).module_id))
 		if String(d.get("role")) != "repair" or is_broken(rid) or not is_powered(rid):
 			continue
+		if cs != null:
+			var rpos := _pos(rid)
+			var rad := float(d.get("radius", 6.0))
+			var heal := int(d.get("repair_per_s", 4)) * secs
+			for csid in cs.construction_sids():
+				if rpos.distance_to(_pos(csid)) <= rad + 0.01:
+					cs.repair_structure(csid, heal)
 		for sid in defense_sids():
 			if sid != rid and _pos(sid).distance_to(_pos(rid)) <= 6.0:
 				hp[sid] = mini(max_hp(sid), int(hp[sid]) + int(d.get("heal_per_s", 2)) * secs)

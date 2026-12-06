@@ -105,6 +105,8 @@ var blueprints: BlueprintState
 var vehicles: VehicleEngineering
 ## Phase 4P modular spaceship construction & departure readiness ("ship_4p", spaceship_state.gd).
 var ship: SpaceshipState
+## Phase 4Q new player experience, contextual tips, 7-chapter story & planet completion ("experience_4q").
+var exp4q: ExperienceState
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -187,9 +189,11 @@ func reset_new_game() -> void:
 	defense = DefenseState.new(outpost, civ.cdb)
 	construction = ConstructionState.new(outpost)
 	outpost.bind_construction(construction)
+	defense.bind_construction(construction)
 	blueprints = BlueprintState.new(outpost, ind)
 	vehicles = VehicleEngineering.new(rover, drone, outpost, ind)
 	ship = SpaceshipState.new(ind, guardians, ug)
+	exp4q = ExperienceState.new(self)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -241,8 +245,11 @@ func tick(delta: float) -> Dictionary:
 				emptied = true
 	if produced > 0:
 		changed.emit("produced")
-	route.tick(delta)
+	var diff_mult: float = p2.survival_drain_mult() if p2 != null else 1.0
+	route.tick(delta * diff_mult)
 	eco.tick(delta, planet_id == Phase2BState.HOME)
+	if exp4q != null:
+		exp4q.tick(delta)
 	planet.tick(delta, planet_id == Phase2BState.HOME)
 	outpost.tick(delta, planet_id == Phase2BState.HOME)
 	ind.tick(delta, planet_id == Phase2BState.HOME)
@@ -1035,6 +1042,16 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 			var sp_err := s.ship.load_dict(d.ship_4p)
 			if sp_err != "":
 				errs.append(sp_err)
+	# Phase 4Q experience, tutorial, story & discoveries block (optional; strict).
+	if d.has("experience_4q"):
+		if save_version != 3:
+			errs.append("invalid experience_4q record")
+		else:
+			var eq_err := ExperienceState.validate_dict(d.experience_4q)
+			if eq_err != "":
+				errs.append(eq_err)
+			else:
+				s.exp4q.load_dict(d.experience_4q)
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -1049,10 +1066,11 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
+	exp4q._gs_ref = weakref(self)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -1064,6 +1082,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	defense.sync_structures()
 	construction.outpost = outpost
 	outpost.bind_construction(construction)
+	defense.bind_construction(construction)
 	construction.sync_structures()
 	blueprints.bind(outpost, ind)
 	vehicles.bind(rover, drone, outpost, ind)
