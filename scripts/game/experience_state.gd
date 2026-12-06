@@ -189,12 +189,17 @@ func story_chapters() -> Array[Dictionary]:
 	var ch7 := false
 	if gs != null:
 		ch1 = gs.pet_status != "ship" or gs.trips.size() > 0 or gs.outpost.structures.size() > 0
-		ch2 = (gs.civ != null and (gs.civ.settlements.size() > 0 or gs.civ.met.size() > 0)) \
-			or (gs.quests != null and gs.quests.completed_ids().size() > 0)
+		var any_q_done := false
+		if gs.quests != null:
+			for qrec in (gs.quests.records as Dictionary).values():
+				if String((qrec as Dictionary).get("status", "")) in ["COMPLETED", "CLAIMED"]:
+					any_q_done = true
+					break
+		ch2 = (gs.civ != null and (gs.civ.settlements.size() > 0 or gs.civ.met.size() > 0)) or any_q_done
 		ch3 = (gs.res4j != null and gs.res4j.codex_discovered.size() >= 5) \
 			or (gs.comp != null and gs.comp.roster.size() > 0)
 		ch4 = (gs.ug != null and (gs.ug.explored_rooms.size() > 0 or gs.ug.current_layer != "surface")) \
-			or (gs.dungeons != null and gs.dungeons.cleared_count() > 0)
+			or (gs.dungeons != null and gs.dungeons.cleared.size() > 0)
 		ch5 = gs.guardians != null and gs.guardians.cores.size() >= 3
 		ch6 = (gs.ug != null and gs.ug.aethron_defeated) or (gs.guardians != null and gs.guardians.cores.has("aethron_core"))
 		ch7 = gs.ship != null and bool(gs.ship.departure_readiness().get("ready", false))

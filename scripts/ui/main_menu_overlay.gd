@@ -174,7 +174,7 @@ func tick(_delta: float) -> void:
 		return
 	var eq: ExperienceState = host.state.exp4q
 	var op := eq.current_opening_prompt()
-	var show_banner: bool = not is_open and not op.is_empty() and (host.phase4j_ui == null or not host.phase4j_ui.is_open())
+	var show_banner: bool = not is_open and not op.is_empty() and (host.phase4j_ui == null or not host.phase4j_ui.is_open()) and (host.phase2b == null or not host.phase2b.map_open)
 	_banner_panel.visible = show_banner
 	if show_banner:
 		_banner_title.text = "STARLiT · %s (%d/%d)" % [String(op.title), eq.opening_step + 1, ExperienceState.OPENING_STEPS.size()]
