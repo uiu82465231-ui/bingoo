@@ -8,7 +8,7 @@ extends RefCounted
 
 const TABS := [["overview", "Overview"], ["production", "Production"], ["logistics", "Logistics"], ["power", "Power"],
 	["storage", "Storage"], ["workers", "Workers"], ["drones", "Drones"], ["research", "Research"],
-	["blueprints", "Blueprints"]]
+	["blueprints", "Blueprints"], ["analytics", "Analytics"], ["vehicles", "Vehicles"]]
 
 
 static func render(ui) -> void:
@@ -49,6 +49,10 @@ static func render(ui) -> void:
 			_research(ui, I, body)
 		"blueprints":
 			_blueprints(ui, I, body)
+		"analytics":
+			_analytics(ui, I, body)
+		"vehicles":
+			_vehicles(ui, I, body)
 
 
 static func _counts(I: IndustryState) -> Dictionary:
@@ -415,3 +419,85 @@ static func _blueprints(ui, I: IndustryState, v: VBoxContainer) -> void:
 		_btn(ui, row, "Mirror X", "bp_mirror", bid)
 		_btn(ui, row, "Duplicate", "bp_dup", bid)
 		_btn(ui, row, "Delete", "bp_del", bid)
+
+
+static func _analytics(ui, I: IndustryState, v: VBoxContainer) -> void:
+	if I.analytics == null:
+		return
+	var win: String = String(ui.get_meta("ana_win", "1m"))
+	var wrow := _row(v)
+	for w in ["1m", "5m", "30m"]:
+		_btn(ui, wrow, "Window %s%s" % [w, " *" if w == win else ""], "ana_win", w)
+	var sm := I.analytics.summary(win)
+	var surp: float = float(sm.power_surplus_kw)
+	_line(ui, v, "", "Power (%s): supply %.1f kW · demand %.1f kW · %s %.1f kW · battery %.0f%%" % [
+		win, float(sm.power_supply_kw), float(sm.power_demand_kw),
+		"surplus" if surp >= 0.0 else "DEFICIT", absf(surp), float(sm.battery_pct)],
+		IndustryController.COL_MINT if surp >= 0.0 else IndustryController.COL_RED)
+	_line(ui, v, "", "Machines utilization %.1f%% · Storage fill %.1f%% · Belts %.1f/m · Drones %.1f/m" % [
+		float(sm.utilization_pct), float(sm.storage_fill_pct),
+		float(sm.belt_moved_per_min), float(sm.drone_delivered_per_min)], IndustryController.COL_MINT)
+	var net: Dictionary = sm.net_per_min
+	if not net.is_empty():
+		v.add_child(_L(ui, "ITEM THROUGHPUT (%s / min)" % win, 12, Color(0.55, 0.95, 1.0)))
+		var ks := net.keys()
+		ks.sort()
+		for k in ks:
+			var prod_r := float((sm.produced_per_min as Dictionary).get(k, 0.0))
+			var cons_r := float((sm.consumed_per_min as Dictionary).get(k, 0.0))
+			var net_r := float(net[k])
+			_line(ui, v, String(k), "%s · +%.1f/m produced · -%.1f/m consumed · net %+.1f/m" % [
+				I.item_name(String(k)), prod_r, cons_r, net_r],
+				IndustryController.COL_MINT if net_r >= 0.0 else IndustryController.COL_AMBER)
+	var bns: Array = sm.bottlenecks
+	v.add_child(_L(ui, "BOTTLENECKS (%d)" % bns.size(), 12, Color(1.0, 0.72, 0.42)))
+	if bns.is_empty():
+		v.add_child(_L(ui, "No active factory bottlenecks detected.", 12, Color(0.65, 0.92, 0.75)))
+	else:
+		for b in bns:
+			var p: Array = b.pos
+			_line(ui, v, "", "%s (%s) · %s · %s Lv%d at (%.0f, %.0f)" % [
+				String(b.name), String(b.sid), String(b.reason), String(b.layer), int(b.elevation),
+				float(p[0]), float(p[2])], IndustryController.status_color(String(b.reason)))
+
+
+static func _vehicles(ui, I: IndustryState, v: VBoxContainer) -> void:
+	var ve: VehicleEngineering = ui.host.state.vehicles
+	if ve == null:
+		return
+	var ws := ve.has_workshop()
+	_line(ui, v, "", "Vehicle Workshop: %s · Rover HP %d/%d, Energy %d/%d, Cargo %d slots, Speed %.0f%% · Drone HP %d/%d, Energy %d/%d" % [
+		"ONLINE" if ws else "NOT BUILT (build in Build Mode [B] -> Transport)",
+		ve.rover_hp, ve.rover_max_hp(), ve.rover_energy, ve.rover_max_energy(), ve.rover_cargo_slots(),
+		ve.rover_speed_mult() * 100.0, ve.drone_hp, ve.drone_max_hp(), ve.drone_energy, ve.drone_max_energy()],
+		IndustryController.COL_MINT if ws else IndustryController.COL_AMBER)
+	if ws:
+		_btn(ui, _row(v), "Repair & Recharge All Vehicles", "veh_service", "")
+	v.add_child(_L(ui, "ROVER UPGRADES (8)", 12, Color(0.55, 0.95, 1.0)))
+	for uid in ve.rover_defs:
+		var ud: Dictionary = ve.rover_defs[uid]
+		var inst := ve.has_rover_upgrade(String(uid))
+		var cp := PackedStringArray()
+		for k in ud.get("cost", {}):
+			cp.append("%d %s" % [int(ud.cost[k]), I.item_name(String(k))])
+		_line(ui, v, "", "%s%s · %s · cost: %s" % [String(ud.name), " [INSTALLED]" if inst else "", String(ud.desc), ", ".join(cp)],
+			IndustryController.COL_MINT if inst else IndustryController.COL_DIM)
+		var r := _row(v)
+		if inst:
+			_btn(ui, r, "Remove", "veh_rem_r", String(uid))
+		else:
+			_btn(ui, r, "Install", "veh_inst_r", String(uid), "", ws)
+	v.add_child(_L(ui, "SURVEY DRONE UPGRADES (6)", 12, Color(0.55, 0.95, 1.0)))
+	for uid2 in ve.drone_defs:
+		var ud2: Dictionary = ve.drone_defs[uid2]
+		var inst2 := ve.has_drone_upgrade(String(uid2))
+		var cp2 := PackedStringArray()
+		for k in ud2.get("cost", {}):
+			cp2.append("%d %s" % [int(ud2.cost[k]), I.item_name(String(k))])
+		_line(ui, v, "", "%s%s · %s · cost: %s" % [String(ud2.name), " [INSTALLED]" if inst2 else "", String(ud2.desc), ", ".join(cp2)],
+			IndustryController.COL_MINT if inst2 else IndustryController.COL_DIM)
+		var r2 := _row(v)
+		if inst2:
+			_btn(ui, r2, "Remove", "veh_rem_d", String(uid2))
+		else:
+			_btn(ui, r2, "Install", "veh_inst_d", String(uid2), "", ws)

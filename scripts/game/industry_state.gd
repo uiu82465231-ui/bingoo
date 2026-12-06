@@ -42,6 +42,7 @@ var step := 0                            # fixed steps run so far (saved)
 var stats := {"gen_j": 0, "used_j": 0, "charged_j": 0, "discharged_j": 0, "crafted": 0, "moved": 0}
 var air: IndustryDrones                  # drones + cargo lifts (M5)
 var labor: IndustryLabor                 # creature industrial labor (M4)
+var analytics: FactoryAnalytics          # bounded 1m/5m/30m production & bottleneck metrics (4P P6)
 ## (layer_id) -> 0..1000 light level for solar collectors. Default: tuning values or live PlanetState.
 var light_provider: Callable = Callable()
 var _planet_ref: WeakRef = null
@@ -63,6 +64,7 @@ func _init(p_outpost: OutpostState, p_db: ContentDB = null) -> void:
 	reg = ResourceRegistry.load_default()
 	air = IndustryDrones.new(self)
 	labor = IndustryLabor.new(self)
+	analytics = FactoryAnalytics.new(self)
 	reset()
 
 
@@ -95,6 +97,8 @@ func reset() -> void:
 	_sat = {}
 	air.reset()
 	labor.reset()
+	if analytics != null:
+		analytics.reset()
 
 
 func tune(key: String, fallback: Variant) -> Variant:
@@ -971,6 +975,8 @@ func _machine_step(sid: String, dt: int) -> void:
 		# Inputs are taken when the cycle starts (never twice).
 		for iid: String in r.inputs:
 			_dict_add(e.inb, iid, -int(r.inputs[iid]))
+		if analytics != null:
+			analytics.record_consumed(r.inputs)
 		e.progress_ms = 1
 		eff -= 1
 	e.status = "Working" if sat >= 1000 or boost > 0 else "Low Power"
@@ -978,6 +984,8 @@ func _machine_step(sid: String, dt: int) -> void:
 	if int(e.progress_ms) >= int(r.ms):
 		for iid: String in r.outputs:
 			_dict_add(e.outb, iid, int(r.outputs[iid]))
+		if analytics != null:
+			analytics.record_produced(r.outputs)
 		e.progress_ms = 0
 		e.crafted = int(e.crafted) + 1
 		stats.crafted = int(stats.crafted) + 1
@@ -1481,6 +1489,8 @@ func step_ms_run(dt: int) -> void:
 	air.step(dt)
 	_research_step(dt)
 	labor.step(dt)
+	if analytics != null:
+		analytics.sample(dt)
 
 
 # --- Phase 4P P3: Vertical Item Lift (elevation levels 0..3 at same cell) -------------------------

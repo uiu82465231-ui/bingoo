@@ -1047,6 +1047,20 @@ func ui_action(action: String, a: Variant = "", b: Variant = "") -> String:
 			host.state.blueprints.clear_ghosts(active_layer())
 			sync_all()
 			return ""
+		"ana_win":
+			ui.set_meta("ana_win", sid)
+			return ""
+		"veh_service":
+			var sr: Dictionary = host.state.vehicles.service_vehicles()
+			return "" if bool(sr.ok) else String(sr.get("reason", "Service failed"))
+		"veh_inst_r", "veh_inst_d":
+			var veh := "rover" if action == "veh_inst_r" else "drone"
+			var ir: Dictionary = host.state.vehicles.install_upgrade(veh, sid, host.state.bag, host.state.locker)
+			return "" if bool(ir.ok) else String(ir.get("reason", "Install failed"))
+		"veh_rem_r", "veh_rem_d":
+			var veh2 := "rover" if action == "veh_rem_r" else "drone"
+			host.state.vehicles.remove_upgrade(veh2, sid)
+			return ""
 	return "Unknown action"
 
 
