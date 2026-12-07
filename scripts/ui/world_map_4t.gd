@@ -134,11 +134,19 @@ static func render(ui, body: Control) -> void:
 		ui.map_msg = ("Waypoint placed at (%.0f, %.0f)" % [xz.x, xz.y]) if bool(r.ok) else String(r.reason)
 		ui.refresh())
 	split.add_child(canvas)
+	# The side list scrolls, so the map always fits the window (800x600 .. 1920x1080).
+	var side_scroll := ScrollContainer.new()
+	side_scroll.name = "WorldMapSide"
+	side_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side_scroll.size_flags_stretch_ratio = 1.0
+	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side_scroll.custom_minimum_size = Vector2(220, 200)
+	split.add_child(side_scroll)
 	var side := VBoxContainer.new()
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side.size_flags_stretch_ratio = 1.0
 	side.add_theme_constant_override("separation", 5)
-	split.add_child(side)
+	side_scroll.add_child(side)
 	var g := e.active_guidance(host.player.global_position)
 	side.add_child(ui._mk_label("Waypoints %d / %d · click the map to add" % [e.waypoints.size(), ExplorationState4T.MAX_WAYPOINTS], 13, Color(0.55, 0.98, 0.90)))
 	if not g.is_empty():

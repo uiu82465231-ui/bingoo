@@ -130,6 +130,9 @@ jobs:
       - name: Run Phase 4S Player Freedom, 7 Weapons, Loadouts, Companions & Batch Craft QA (incl. 100-load soak)
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4s_qa.gd
 
+      - name: Run Phase 4T QA (world exploration)
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4t_qa.gd
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web
