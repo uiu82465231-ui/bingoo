@@ -61,5 +61,13 @@ STARLIT_TEST_ONLY=world_4t godot --headless --path . -s res://tests/run_tests.gd
 
 ## Deployment status
 
-Fast-forward merge into `playtest` after the local full regression (TESTING-4T); the CI run and live Pages check are
-recorded in the final report of this phase.
+- `playtest` fast-forwarded `39cb5ac..c831f89` (no merge commit, no force-push).
+- CI run 47860882498 on `c831f89`: all 9 jobs success (build-and-headless incl. Phase 4T QA; Web groups boot-save-frontier,
+  cave-camera-resources, underground-companions, industry-living-planet, civilization-4o, engineering-4p,
+  core-gameplay-4r, world-4t; deploy).
+- `gh-pages` `build-info.json`: sha `c831f8992aacf0352e6702ef0c0f04f1afc54386`, built 2026-12-07T16:00:02Z.
+- Live check: the public github.io host is not reachable from the agent container (proxy), so the deployed
+  `gh-pages` tree was served locally and checked with `tools/qa/capture_4o_live.mjs`: build-info and in-game F3 SHA
+  match, WASD moves, 0 console / page errors -> `docs/screenshots/4t/24_live_f3_sha.jpg`. Opening
+  https://uiu82465231-ui.github.io/bingoo/ in a real browser is still recommended (UNVERIFIED from here).
+- This docs commit follows on `playtest`; game code is unchanged from `c831f89`.
