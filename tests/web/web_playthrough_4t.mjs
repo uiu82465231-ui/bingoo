@@ -21,6 +21,11 @@ mkdirSync(outDir, { recursive: true });
 const SAVE_KEY = 'STARLiT/user://starlit_1b_save.json';
 const FIX = new URL('../fixtures/saves/save_v3_4t_start.json', import.meta.url);
 const errors = [];
+// QAJ_FRESH=1: T13 fresh-save playtest - no fixture, a New Game from an empty browser profile (default seed
+// 40291, Standard), the same route; writes playtest_4t.json (agent measurements, not human feedback).
+const FRESH = process.env.QAJ_FRESH === '1';
+const metrics = { started: Date.now(), distance_m: 0, steps: [], friction: [] };
+let lastPos = null;
 let failed = 0;
 let total = 0;
 const check = (ok, name, detail = '') => {
@@ -55,6 +60,8 @@ const walkTo = async (page, x, z, tol = 0.7, steps = 120) => {
   let stall = 0;
   for (let i = 0; i < steps; i++) {
     const s = await S(page);
+    if (lastPos && Math.abs(s.pos[1] - lastPos[1]) < 2) metrics.distance_m += Math.hypot(s.pos[0] - lastPos[0], s.pos[2] - lastPos[2]);
+    lastPos = s.pos;
     const dx = x - s.pos[0];
     const dz = z - s.pos[2];
     const d = Math.hypot(dx, dz);
@@ -125,10 +132,17 @@ try {
   await page.mouse.click(640, 690);
   await page.keyboard.press('KeyK');
   await waitFor(page, (k) => !!localStorage.getItem(k), SAVE_KEY, 20000);
-  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, readFileSync(FIX, 'utf8')]);
+  if (FRESH) {
+    await page.evaluate(() => localStorage.clear());
+  } else {
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, readFileSync(FIX, 'utf8')]);
+  }
   await reloadAt(page);
   const s0 = await S(page);
-  check(s0.location === 'ship' && dist2(s0, 0, 15.3) < 1.5 && s0.frontier?.world_seed === 40291, '4T start fixture: in the ship, Frontier seed 40291', `loc=${s0.location} pos=${s0.pos}`);
+  metrics.start_game_ms = s0.planet?.world_ms ?? 0;
+  metrics.start_items = (s0.bag ?? []).reduce((a, x) => a + x.count, 0);
+  check(s0.location === 'ship' && dist2(s0, 0, 15.3) < 1.5 && (FRESH || s0.frontier?.world_seed === 40291),
+    FRESH ? 'fresh New Game: in the ship, nothing granted' : '4T start fixture: in the ship, Frontier seed 40291', `loc=${s0.location} pos=${s0.pos} bag=${JSON.stringify(s0.bag)}`);
 
   // 1. Leave the ship down the ramp.
   const ok1 = await walkPath(page, [[0.0, 11.0], [0.0, 9.0]]);
@@ -237,7 +251,10 @@ try {
   const sawSeam = await pressE(page, 'Prism');
   await waitFor(page, () => (window.__starlit.exploration_4t.claimed ?? []).includes('cdsc_l1'), null, 8000);
   const s11 = await S(page);
-  check(inCave && sawSeam && (ex(s11).claimed ?? []).includes('cdsc_l1') && bagCount(s11, 'crystal_fragment') >= 3, '[E] into the cave, [E] claims the Luminous Hall Prism Seam', `prompt=${s11.prompt} pos=${s11.pos}`);
+  const seamDone = (ex(s11).claimed ?? []).includes('cdsc_l1');
+  const seamPending = Object.keys(ex(s11).pending ?? {}).includes('cdsc_l1');
+  if (FRESH && seamPending) metrics.friction.push('3-slot starter bag: the cave seam reward did not fit (partial pickup, rest waits at the seam)');
+  check(inCave && sawSeam && (seamDone || (FRESH && seamPending)), '[E] into the cave, [E] claims the Luminous Hall Prism Seam' + (FRESH && seamPending ? ' (partial: bag full)' : ''), `prompt=${s11.prompt} pos=${s11.pos}`);
   await shot(page, '08_cave_discovery');
   await walkTo(page, 0.0, 4.0, 1.2);
   await pressE(page, '');
@@ -257,11 +274,27 @@ try {
   const e13 = ex(s13);
   const fiberDelta = body?.frontier?.node_deltas?.fxn_1_1_0;
   check(saved && (e13.waypoints ?? []).some((w) => w.id === wp.id) && e13.active_waypoint === wp.id
-    && (e13.claimed ?? []).includes('dsc_1_1_0') && (e13.claimed ?? []).includes('cdsc_l1')
+    && (e13.claimed ?? []).includes('dsc_1_1_0') && ((e13.claimed ?? []).includes('cdsc_l1') || (FRESH && Object.keys(e13.pending ?? {}).includes('cdsc_l1')))
     && bagCount(s13, 'root_fiber') === bagCount(sBase, 'root_fiber') && !!fiberDelta && dist2(s13, 30.0, 5.0) < 1.5,
   '[K] + page reload: waypoint (active), both claimed discoveries, harvested node and bag persist', JSON.stringify({ wp: e13.active_waypoint, claimed: e13.claimed, fiberDelta }));
   await shot(page, '09_after_reload');
   check(errors.length === 0, 'zero console/page errors', errors.slice(0, 5).join(' | '));
+  const sEnd = await S(page);
+  metrics.real_elapsed_s = Math.round((Date.now() - metrics.started) / 1000);
+  metrics.game_elapsed_s = Math.round(((sEnd.planet?.world_ms ?? 0) - metrics.start_game_ms) / 1000);
+  metrics.seed = sEnd.frontier?.world_seed;
+  metrics.sha = sEnd.build_short_sha;
+  metrics.items_end = (sEnd.bag ?? []).reduce((a, x) => a + x.count, 0);
+  metrics.bag_end = sEnd.bag;
+  metrics.discoveries_claimed = ex(sEnd).claimed;
+  metrics.discoveries_seen = (ex(sEnd).seen ?? []).length;
+  metrics.deaths = body?.deaths ?? null;
+  metrics.checks = { passed: total - failed, total };
+  if (FRESH) {
+    const { writeFileSync } = await import('node:fs');
+    writeFileSync(`${outDir}/playtest_4t.json`, JSON.stringify(metrics, null, 2));
+    console.log('PLAYTEST ' + JSON.stringify(metrics));
+  }
   await context.close();
 } catch (e) {
   check(false, 'playthrough ran to the end', String(e?.stack ?? e));

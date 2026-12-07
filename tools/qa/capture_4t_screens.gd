@@ -109,7 +109,7 @@ func _run() -> void:
 	await _at(Vector3(36.0, 0.0, -23.0))
 	await _shot("02_giant_root_forest", "Giant Root Forest")
 	var rc := _feature(["root_corridor"])
-	await _at(_fc(rc, 3.0))
+	await _at(_fc(rc, 1.6))
 	await _shot("03_root_bridge", "Root bridge over a root mass (%s)" % String(rc.id))
 	var mc := _feature(["moss_clearing"])
 	await _at(_fc(mc, 3.0))

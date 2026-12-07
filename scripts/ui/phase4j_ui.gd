@@ -1002,7 +1002,7 @@ func _render_underground_map() -> void:
 	if map_selected_layer == "surface":
 		_header_sub.text = "World Map · Surface · %d Frontier chunks found · Seed %d" % [st.frontier.discovered.size(), st.frontier.world_seed]
 		for lid2: String in CaveGenerator.LAYER_IDS:
-			var b2 := _styled_button(String(ug.layer_def(lid2).get("short", lid2)), Color(0.08, 0.13, 0.22), Color(0.34, 0.62, 0.78), 12)
+			var b2 := _styled_button("L-%d" % (CaveGenerator.LAYER_IDS.find(lid2) + 1), Color(0.08, 0.13, 0.22), Color(0.34, 0.62, 0.78), 12)
 			b2.name = "Act_map_layer_" + lid2
 			var cap2 := lid2
 			b2.pressed.connect(func() -> void: select_map_layer(cap2))
