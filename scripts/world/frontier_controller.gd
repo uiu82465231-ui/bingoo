@@ -308,6 +308,18 @@ func _load_chunk(cx: int, cz: int) -> void:
 	var floor_rects: Array = spec.get("floor_rects", [])
 	if floor_rects.is_empty():
 		return
+	# Phase 4T: the chunk's terrain feature (seeded; suppressed over old bases). Its extra resource
+	# nodes join the chunk's node list (same harvest rules, own ids); decorative props inside its
+	# footprint are hidden (landmarks never are).
+	var feature: Dictionary = host.state.exp4t.feature_at(cx, cz) if host.state.exp4t != null else {}
+	if not feature.is_empty():
+		spec = spec.duplicate()
+		var fr4: Rect2 = (feature.rect as Rect2).grow(0.4)
+		spec.props = (spec.props as Array).filter(func(pr: Dictionary) -> bool:
+			return String(pr.kind) in FrontierFeatures.LANDMARK_PROPS or not fr4.has_point(Vector2((pr.position as Vector3).x, (pr.position as Vector3).z)))
+		var merged: Array = (spec.nodes as Array).duplicate()
+		merged.append_array(feature.nodes)
+		spec.nodes = merged
 	var root := Node3D.new()
 	root.name = "Frontier_" + k.replace(",", "_").replace("-", "m")
 	chunks_root.add_child(root)
@@ -530,7 +542,10 @@ func _load_chunk(cx: int, cz: int) -> void:
 	# resident set and the stream centre only (not the order chunks loaded in), so walking back
 	# to the same spot always shows the same animals.
 	var creatures: Array[Dictionary] = []
-	var rec := {"root": root, "spec": spec, "node_vis": node_vis, "creatures": creatures}
+	var feat_nodes := {}
+	if not feature.is_empty():
+		feat_nodes = FeatureBuilder4T.build(self, root, feature, host.state.exp4t)
+	var rec := {"root": root, "spec": spec, "node_vis": node_vis, "creatures": creatures, "feature": feature, "feature_nodes": feat_nodes}
 	resident[k] = rec
 	loads += 1
 	_sync_chunk_nodes(rec)
@@ -931,5 +946,27 @@ func debug() -> Dictionary:
 		"loads": loads,
 		"unloads": unloads,
 		"wildlife_count": active_wildlife_count(),
+		"features": features_debug(),
 		"wildlife": wildlife_summary(),
 	}
+
+
+## Phase 4T: resident chunk features (id, variant, rect, discoveries, open shortcuts) for QA.
+func features_debug() -> Array:
+	var out: Array = []
+	for k in resident:
+		var f: Dictionary = resident[k].get("feature", {})
+		if f.is_empty():
+			continue
+		var r: Rect2 = f.rect
+		out.append({"id": String(f.id), "variant": String(f.variant), "chunk": k,
+			"rect": [r.position.x, r.position.y, r.size.x, r.size.y],
+			"discoveries": (f.discoveries as Array).map(func(d): return String(d.id)),
+			"shortcuts": (f.shortcuts as Array).map(func(sc): return String(sc.id))})
+	return out
+
+
+## Phase 4T: the resident feature record of a chunk key ({} when none).
+func feature_rec(k: String) -> Dictionary:
+	return resident.get(k, {})
+

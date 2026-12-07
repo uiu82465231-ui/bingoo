@@ -100,6 +100,8 @@ func snapshot(state: GameState1B) -> Dictionary:
 		body["guardians_4r"] = state.guardian4r.to_dict()
 	if state.s4s != null:
 		body["sandbox_4s"] = state.s4s.to_dict()
+	if state.exp4t != null:
+		body["exploration_4t"] = state.exp4t.to_dict()
 	body["phase2b"] = state.p2b.to_dict()
 	return body
 
