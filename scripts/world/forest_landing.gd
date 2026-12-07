@@ -1279,8 +1279,9 @@ func _update_interaction() -> void:
 			survey_route.clear_confirm_if_away(interact_target)
 			return
 	var best_d := INF
-	# 4T/4Q discovery markers are low priority: any other usable point in range wins,
-	# so a cache marker never steals E from a seat, cargo hatch, door or ore.
+	# 4T/4Q discovery markers compete by distance only with field resources (ore, veins,
+	# flora); any other usable point in range (seat, cargo hatch, station, door, NPC) wins,
+	# so a cache marker never steals E from the rover or the survey station.
 	var disc_target: Interactable = null
 	var disc_d := INF
 	for n in get_tree().get_nodes_in_group("interactables"):
@@ -1303,9 +1304,19 @@ func _update_interaction() -> void:
 		if d < best_d:
 			best_d = d
 			interact_target = it
-	if interact_target == null:
+	if disc_target != null and (interact_target == null or (_is_field_resource(interact_target.kind) and disc_d < best_d)):
 		interact_target = disc_target
 	survey_route.clear_confirm_if_away(interact_target)
+
+
+## Field resources (picked by distance against discovery markers; everything else outranks a marker).
+const FIELD_RESOURCE_KINDS := ["ore", "frontier_ore", "frontier_gather", "cave_vein", "harvest_node", "uw_resource",
+	"reed", "tree", "giant_tree", "crystal_spire", "spore_crystal", "wetland_pollen", "rock_low", "rock_outcrop",
+	"flora_fins", "flora_fibers", "flora_cups", "creature_loot", "nest_drop"]
+
+
+func _is_field_resource(k: String) -> bool:
+	return k in FIELD_RESOURCE_KINDS
 
 
 func _prompt_text() -> String:
