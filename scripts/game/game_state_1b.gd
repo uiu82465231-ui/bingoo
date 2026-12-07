@@ -107,6 +107,8 @@ var vehicles: VehicleEngineering
 var ship: SpaceshipState
 ## Phase 4Q new player experience, contextual tips, 7-chapter story & planet completion ("experience_4q").
 var exp4q: ExperienceState
+## Phase 4R core survival sandbox: Guardian attunement, rematch, 12 materials, 6 modules, 15 recipes & Energy Capsule ("guardians_4r").
+var guardian4r: GuardianProgression4R
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -194,6 +196,8 @@ func reset_new_game() -> void:
 	vehicles = VehicleEngineering.new(rover, drone, outpost, ind)
 	ship = SpaceshipState.new(ind, guardians, ug)
 	exp4q = ExperienceState.new(self)
+	guardian4r = GuardianProgression4R.new(self)
+	ship.bind_guardian4r(guardian4r)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -250,12 +254,16 @@ func tick(delta: float) -> Dictionary:
 	eco.tick(delta, planet_id == Phase2BState.HOME)
 	if exp4q != null:
 		exp4q.tick(delta)
+	if guardian4r != null:
+		guardian4r.tick_ms(int(roundf(maxf(0.0, delta) * 1000.0)))
 	planet.tick(delta, planet_id == Phase2BState.HOME)
 	outpost.tick(delta, planet_id == Phase2BState.HOME)
 	ind.tick(delta, planet_id == Phase2BState.HOME)
 	frontier.tick(delta, planet_id == Phase2BState.HOME)
 	res4j.tick(delta, planet_id == Phase2BState.HOME)
-	var uwev := uw.tick(delta, planet_id == Phase2BState.HOME)
+	var o2_mul := guardian4r.oxygen_drain_mult() if guardian4r != null else 1.0
+	var p_imm := guardian4r.pressure_immune() if guardian4r != null else false
+	var uwev := uw.tick(delta, planet_id == Phase2BState.HOME, false, o2_mul, p_imm)
 	var p2ev := p2.tick(delta)
 	# Phase 4L: whole milliseconds into the companion rules.
 	_comp_ms_acc += delta * 1000.0
@@ -1052,6 +1060,16 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append(eq_err)
 			else:
 				s.exp4q.load_dict(d.experience_4q)
+	# Phase 4R Guardian attunement, rematch, modules, tech & Energy Capsule block (optional; strict).
+	if d.has("guardians_4r"):
+		if save_version != 3:
+			errs.append("invalid guardians_4r record")
+		else:
+			var g4r_err := s.guardian4r.validate_dict(d.guardians_4r)
+			if g4r_err != "":
+				errs.append(g4r_err)
+			else:
+				s.guardian4r.load_dict(d.guardians_4r)
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -1066,11 +1084,13 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
 	exp4q._gs_ref = weakref(self)
+	guardian4r.bind(self)
+	ship.bind_guardian4r(guardian4r)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas

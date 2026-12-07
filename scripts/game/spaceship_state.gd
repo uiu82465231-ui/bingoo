@@ -18,6 +18,15 @@ const FUEL_PER_CELL := 25
 var _ind_ref: WeakRef = null
 var _guard_ref: WeakRef = null
 var _ug_ref: WeakRef = null
+var _g4r_ref: WeakRef = null
+
+
+func bind_guardian4r(g4r: GuardianProgression4R) -> void:
+	_g4r_ref = weakref(g4r) if g4r != null else null
+
+
+func _g4r() -> GuardianProgression4R:
+	return _g4r_ref.get_ref() as GuardianProgression4R if _g4r_ref != null else null
 
 var room_defs: Dictionary = {}
 var comp_defs: Dictionary = {}
@@ -318,6 +327,9 @@ func metrics() -> Dictionary:
 		else:
 			puse += -pw2
 		thrust += int(cd.get("thrust_kn", 0))
+	var g4r := _g4r()
+	if g4r != null:
+		pgen += g4r.capsule_power_bonus_kw()
 	var fcap := fuel_capacity()
 	return {
 		"rooms_built": rooms_built.size(),

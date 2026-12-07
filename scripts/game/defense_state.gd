@@ -503,7 +503,8 @@ func tick_ms(dt: int, gs = null) -> void:
 	_tick_repair(dt)
 	match phase():
 		"IDLE":
-			if raid_due(gs):
+			var peaceful: bool = gs != null and gs.guardian4r != null and String(gs.guardian4r.raid_mode) == "peaceful"
+			if not peaceful and raid_due(gs):
 				start_raid()
 		"WARNING":
 			raid.ms = int(raid.ms) - dt
@@ -534,7 +535,8 @@ func tick_ms(dt: int, gs = null) -> void:
 			if int(raid.ms) <= 0:
 				_set_phase("COMPLETED", 0)
 		"COMPLETED":
-			cooldown_ms = int(rdef().get("min_interval_ms", 480000))
+			var rmul: float = gs.guardian4r.raid_interval_mult() if (gs != null and gs.guardian4r != null) else 1.0
+			cooldown_ms = int(roundf(float(rdef().get("min_interval_ms", 480000)) * maxf(0.25, rmul)))
 			var number := int(raid.number)
 			raid = _idle_raid()
 			raid.number = number

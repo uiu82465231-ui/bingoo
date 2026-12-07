@@ -10,7 +10,7 @@ extends CanvasLayer
 var host
 var settings: SettingsState
 var is_open := false
-var screen := "main"            # main | new_game | save | settings | story | controls | credits
+var screen := "main"            # main | guardians | new_game | save | settings | story | controls | credits
 var _confirm_overwrite := false
 var _status_msg := ""
 var _status_bad := false
@@ -194,7 +194,12 @@ func _clear() -> void:
 func _render() -> void:
 	_clear()
 	_content.add_child(_mk_label("STARLiT · VERDANT MOON", 20, Color(0.55, 1.0, 0.90)))
-	var sub := "Phase 4Q · First Planet Completion · Difficulty: %s" % (String(host.state.p2.difficulty).capitalize() if host and host.state and host.state.p2 else "Standard")
+	var g4r_tag := ""
+	if host and host.state and host.state.guardian4r:
+		g4r_tag = " · Guardians %d/3 · Raids: %s" % [host.state.guardian4r.attuned_count(), host.state.guardian4r.raid_mode.capitalize()]
+	var sub := "Phase 4R · Open-World Survival Sandbox · Difficulty: %s%s" % [
+		String(host.state.p2.difficulty).capitalize() if host and host.state and host.state.p2 else "Standard",
+		g4r_tag]
 	_content.add_child(_mk_label(sub, 12, Color(0.68, 0.84, 0.96)))
 	if _status_msg != "":
 		_content.add_child(_mk_label(_status_msg, 12, Color(1.0, 0.55, 0.50) if _status_bad else Color(0.50, 1.0, 0.74)))
@@ -202,6 +207,8 @@ func _render() -> void:
 	match screen:
 		"main":
 			_render_main()
+		"guardians":
+			_render_guardians()
 		"new_game":
 			_render_new_game()
 		"save":
@@ -223,10 +230,11 @@ func _render_main() -> void:
 	b_cont.pressed.connect(func() -> void: close())
 	_content.add_child(b_cont)
 
+	_add_nav("Guardian Arsenal, Suit Modules & Ship Energy Capsule", "Menu_guardians", "guardians")
 	_add_nav("New Game Setup", "Menu_new_game", "new_game")
 	_add_nav("Load / Export / Import Save", "Menu_save", "save")
 	_add_nav("First Planet Story & Completion (7 Chapters)", "Menu_story", "story")
-	_add_nav("Settings (Graphics, Audio & Accessibility)", "Menu_settings", "settings")
+	_add_nav("Settings (Graphics, Audio, Raids & Accessibility)", "Menu_settings", "settings")
 	_add_nav("Controls Reference", "Menu_controls", "controls")
 	_add_nav("Credits", "Menu_credits", "credits")
 
@@ -370,6 +378,22 @@ func _render_settings() -> void:
 	_add_toggle("Damage Numbers", settings.damage_numbers, "Menu_set_dmgnum", func(v: bool) -> void: settings.damage_numbers = v)
 	_add_toggle("Shape + Color Target Indicators", settings.shape_indicators, "Menu_set_shapes", func(v: bool) -> void: settings.shape_indicators = v)
 
+	# Phase 4R Raid Frequency Mode selector (Peaceful / Relaxed / Standard / High)
+	if host and host.state and host.state.guardian4r:
+		var cur_rm: String = host.state.guardian4r.raid_mode
+		var brm := _styled_btn("Base Raid Frequency: %s (click to cycle)" % cur_rm.capitalize(),
+			Color(0.12, 0.24, 0.32), Color(0.62, 0.96, 1.0), 12)
+		brm.name = "Menu_set_raid_mode"
+		brm.pressed.connect(func() -> void:
+			var modes: Array = GuardianProgression4R.RAID_MODES
+			var idx := (modes.find(host.state.guardian4r.raid_mode) + 1) % modes.size()
+			host.state.guardian4r.set_raid_mode(String(modes[idx]))
+			_status_msg = "Raid Frequency set to %s" % host.state.guardian4r.raid_mode.capitalize()
+			_status_bad = false
+			_render()
+		)
+		_content.add_child(brm)
+
 	var arow := HBoxContainer.new()
 	arow.add_theme_constant_override("separation", 6)
 	_content.add_child(arow)
@@ -451,8 +475,184 @@ func _render_credits() -> void:
 	_content.add_child(_mk_label("CREDITS", 15, Color(0.55, 0.96, 1.0)))
 	_content.add_child(_mk_label("STARLiT — Open-World Sci-Fi Survival, Factory Automation & Modular Spaceship Adventure", 13, Color(0.92, 0.96, 1.0)))
 	_content.add_child(_mk_label("Engine: Godot 4.7.2-stable (GL Compatibility / Jolt Physics) · Semi-Pixel HD-2D Art Pipeline", 12, Color(0.75, 0.86, 0.96)))
-	_content.add_child(_mk_label("Phases 1A–4Q: Verdant Moon First Planet Complete Edition", 12, Color(0.60, 0.96, 0.86)))
+	_content.add_child(_mk_label("Phases 1A–4R: Verdant Moon Open-World Survival Sandbox & Guardian Arsenal Edition", 12, Color(0.60, 0.96, 0.86)))
 	_add_back()
+
+
+func _render_guardians() -> void:
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 8)
+	_content.add_child(hrow)
+	var hlbl := _mk_label("GUARDIAN ARSENAL · SUIT MODULES · SHIP ENERGY CAPSULE", 14, Color(0.96, 0.60, 1.0))
+	hlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hrow.add_child(hlbl)
+	var btop := _styled_btn("< Back", Color(0.10, 0.15, 0.24), Color(0.75, 0.88, 1.0), 12)
+	btop.name = "Menu_back"
+	btop.pressed.connect(func() -> void:
+		screen = "main"
+		_confirm_overwrite = false
+		_status_msg = ""
+		_render()
+	)
+	hrow.add_child(btop)
+	if host == null or host.state == null or host.state.guardian4r == null:
+		return
+	var g4r: GuardianProgression4R = host.state.guardian4r
+	var bag: Inventory = host.state.bag
+	var locker: Inventory = host.state.locker
+	var sum := g4r.summary()
+	var total_rem := 0
+	for k in (sum.rematch_clears as Dictionary):
+		total_rem += int((sum.rematch_clears as Dictionary)[k])
+	_content.add_child(_mk_label(
+		"Planet Guardians Attuned: %d/3 · Rematch Clears: %d · Clues: %d/3 · Capsule: %s (+%d kW)" % [
+			int(sum.attuned_count), total_rem, int(sum.clues_found),
+			String(sum.capsule_state).to_upper(), int(sum.capsule_power_kw)],
+		12, Color(0.62, 1.0, 0.90)))
+
+	# Guardian Tracker (3 Planet Guardians + Rematch counts)
+	var names := {"vespara": "Vespara (Spore Jungle)", "kryolith": "Kryolith (Crystal Highlands)", "neravoss": "Neravoss (Crystal Abyss)"}
+	for gid: String in GuardianState.GUARDIAN_IDS:
+		var att: bool = g4r.is_attuned(gid)
+		var rem: int = int(g4r.rematch_clears.get(gid, 0))
+		var act: bool = g4r.rematch_active.has(gid)
+		var st_str := "REMATCH ACTIVE" if act else ("ATTUNED · %d Rematches" % rem if att else "ACTIVE IN BIOME")
+		_content.add_child(_mk_label("  • %s — %s" % [String(names.get(gid, gid)), st_str], 12,
+			Color(0.55, 1.0, 0.78) if att else Color(0.86, 0.74, 0.96)))
+
+	# Ship Guardian Energy Capsule Panel
+	_content.add_child(HSeparator.new())
+	_content.add_child(_mk_label("SHIP GUARDIAN ENERGY CAPSULE (3-CHAMBER CORE · +120 kW / +500 kJ)", 13, Color(0.58, 0.94, 1.0)))
+	var crow := HBoxContainer.new()
+	crow.add_theme_constant_override("separation", 8)
+	_content.add_child(crow)
+	if g4r.capsule_state == "locked":
+		var chk := g4r.can_build_capsule(bag, locker)
+		var bb := _styled_btn("Build Guardian Energy Capsule" if bool(chk.ok) else "Capsule Locked (%s)" % String(chk.reason),
+			Color(0.14, 0.34, 0.38) if bool(chk.ok) else Color(0.14, 0.14, 0.20),
+			Color(0.55, 1.0, 0.90) if bool(chk.ok) else Color(0.66, 0.70, 0.78), 12)
+		bb.name = "GrdCapsule_build"
+		bb.disabled = not bool(chk.ok)
+		bb.pressed.connect(func() -> void:
+			var r := g4r.start_capsule_build(bag, locker)
+			_status_msg = "Guardian Energy Capsule assembly started!" if bool(r.ok) else String(r.reason)
+			_status_bad = not bool(r.ok)
+			_render()
+		)
+		crow.add_child(bb)
+	elif g4r.capsule_state == "building":
+		var total_ms := maxf(1.0, float(g4r.capsule_def().get("build_ms", 15000)))
+		var pct := int(roundf(clampf(1.0 - float(g4r.capsule_remaining_ms) / total_ms, 0.0, 1.0) * 100.0))
+		_content.add_child(_mk_label("Assembly in progress: %d%% (%ds left)" % [pct, int(ceil(float(g4r.capsule_remaining_ms) / 1000.0))], 12, Color(1.0, 0.86, 0.44)))
+		var bc := _styled_btn("Cancel Build (100% Refund)", Color(0.32, 0.14, 0.16), Color(1.0, 0.76, 0.74), 12)
+		bc.name = "GrdCapsule_cancel"
+		bc.pressed.connect(func() -> void:
+			var r := g4r.cancel_capsule_build(bag, locker)
+			_status_msg = "Capsule assembly cancelled — materials refunded." if bool(r.ok) else String(r.reason)
+			_status_bad = not bool(r.ok)
+			_render()
+		)
+		crow.add_child(bc)
+	elif g4r.capsule_state == "installed":
+		var ba := _styled_btn("Activate Tri-Chamber Energy Capsule (+120 kW)", Color(0.12, 0.40, 0.30), Color(0.55, 1.0, 0.80), 12)
+		ba.name = "GrdCapsule_activate"
+		ba.pressed.connect(func() -> void:
+			var r := g4r.activate_capsule()
+			_status_msg = "GUARDIAN ENERGY CAPSULE ONLINE (+120 kW Ship Power)!" if bool(r.ok) else String(r.reason)
+			_status_bad = not bool(r.ok)
+			_render()
+		)
+		crow.add_child(ba)
+	else:
+		_content.add_child(_mk_label("STATUS: ONLINE — Generating +120 kW continuous power & +500 kJ reserve inside Ship Hub.", 12, Color(0.45, 1.0, 0.75)))
+
+	# Swappable Suit Modules (6 modules, 2 slots)
+	_content.add_child(HSeparator.new())
+	_content.add_child(_mk_label("SWAPPABLE SUIT MODULES (%d/%d SLOTS EQUIPPED)" % [g4r.equipped_modules.size(), GuardianProgression4R.MAX_MODULE_SLOTS], 13, Color(1.0, 0.84, 0.48)))
+	for m in (g4r.defs.get("modules", []) as Array):
+		var md: Dictionary = m
+		var mid := String(md.get("id", ""))
+		var owned: int = bag.count(mid) + locker.count(mid)
+		var eq := g4r.equipped_modules.has(mid)
+		var mrow := HBoxContainer.new()
+		mrow.add_theme_constant_override("separation", 6)
+		_content.add_child(mrow)
+		var lbl := _mk_label("%s — %s [In Storage: %d%s]" % [
+			String(md.get("name", mid)), String(md.get("description", "")),
+			owned, " · EQUIPPED" if eq else ""], 11, Color(0.55, 1.0, 0.84) if eq else Color(0.84, 0.90, 0.98))
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mrow.add_child(lbl)
+		var bmc := _styled_btn("Craft", Color(0.10, 0.22, 0.30), Color(0.75, 0.94, 1.0), 11)
+		bmc.name = "ModCraft_%s" % mid
+		var mid_cap := mid
+		bmc.pressed.connect(func() -> void:
+			var r := g4r.craft_module(mid_cap, bag, locker)
+			_status_msg = "Crafted %s" % String(r.get("name", mid_cap)) if bool(r.ok) else String(r.reason)
+			_status_bad = not bool(r.ok)
+			_render()
+		)
+		mrow.add_child(bmc)
+		if eq:
+			var bmu := _styled_btn("Unequip", Color(0.26, 0.16, 0.16), Color(1.0, 0.80, 0.75), 11)
+			bmu.name = "ModUnequip_%s" % mid
+			bmu.pressed.connect(func() -> void:
+				var r := g4r.unequip_module(mid_cap, bag, locker)
+				_status_msg = "Unequipped %s" % mid_cap if bool(r.ok) else String(r.reason)
+				_status_bad = not bool(r.ok)
+				_render()
+			)
+			mrow.add_child(bmu)
+		elif owned > 0:
+			var bme := _styled_btn("Equip", Color(0.12, 0.34, 0.26), Color(0.55, 1.0, 0.80), 11)
+			bme.name = "ModEquip_%s" % mid
+			bme.pressed.connect(func() -> void:
+				var r := g4r.equip_module(mid_cap, bag, locker)
+				_status_msg = "Equipped %s" % mid_cap if bool(r.ok) else String(r.reason)
+				_status_bad = not bool(r.ok)
+				_render()
+			)
+			mrow.add_child(bme)
+
+	# 15 Real-Effect Guardian Equipment Recipes
+	_content.add_child(HSeparator.new())
+	_content.add_child(_mk_label("GUARDIAN EQUIPMENT FORGE (%d/15 CRAFTED)" % g4r.crafted_tech.size(), 13, Color(0.86, 0.72, 1.0)))
+	for rec in g4r.guardian_recipes():
+		var rd: Dictionary = rec
+		var rid := String(rd.get("id", ""))
+		var crafted: bool = bool(g4r.crafted_tech.get(rid, false))
+		var slot := String(rd.get("slot", ""))
+		var is_sel: bool = (slot == "weapon" and g4r.active_weapon == rid) or (slot == "armor" and g4r.active_armor == rid)
+		var rrow := HBoxContainer.new()
+		rrow.add_theme_constant_override("separation", 6)
+		_content.add_child(rrow)
+		var rlbl := _mk_label("%s [%s] — %s%s" % [
+			String(rd.get("name", rid)), slot.to_upper(), String(rd.get("desc", "")),
+			" · ACTIVE" if is_sel else (" · CRAFTED" if crafted else "")],
+			11, Color(0.52, 1.0, 0.82) if is_sel else (Color(0.80, 0.92, 1.0) if crafted else Color(0.76, 0.80, 0.90)))
+		rlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rrow.add_child(rlbl)
+		var rid_cap := rid
+		var rname_cap := String(rd.get("name", rid))
+		if not crafted:
+			var brc := _styled_btn("Craft", Color(0.18, 0.16, 0.34), Color(0.88, 0.80, 1.0), 11)
+			brc.name = "GrdCraft_%s" % rid
+			brc.pressed.connect(func() -> void:
+				var r := g4r.craft_guardian_item(rid_cap, bag, locker)
+				_status_msg = "Forged %s!" % rname_cap if bool(r.ok) else String(r.reason)
+				_status_bad = not bool(r.ok)
+				_render()
+			)
+			rrow.add_child(brc)
+		elif slot in ["weapon", "armor"] and not is_sel:
+			var bre := _styled_btn("Equip", Color(0.12, 0.34, 0.28), Color(0.55, 1.0, 0.84), 11)
+			bre.name = "GrdEquip_%s" % rid
+			bre.pressed.connect(func() -> void:
+				var ok: bool = g4r.select_guardian_equipment(rid_cap)
+				_status_msg = "Equipped %s!" % rname_cap if ok else "Cannot equip %s" % rname_cap
+				_status_bad = not ok
+				_render()
+			)
+			rrow.add_child(bre)
 
 
 func _add_nav(label: String, bname: String, target: String) -> void:

@@ -193,6 +193,9 @@ func start_harvest(node: HarvestNode) -> bool:
 		host.hud.show_toast(String(chk.reason), 2.4)
 		return false
 	var dur_ms := res4j.harvest_duration_ms(node.item_id)
+	if host.state != null and host.state.guardian4r != null:
+		var spd: float = float(host.state.guardian4r.mining_speed_mult()) if node.node_type in ["rock", "vein"] else float(host.state.guardian4r.harvest_speed_mult())
+		dur_ms = maxf(180.0, dur_ms / maxf(1.0, spd))
 	var hit_ms := maxf(140.0, dur_ms * 0.52)
 	active_action = MiningAction.new(node.target_id, hit_ms, dur_ms)
 	active_node = node
@@ -231,8 +234,15 @@ func _tick_harvest(delta: float) -> void:
 			var burst_col := _burst_color_for(active_node.item_id)
 			ActionJuiceScript.spawn_burst(host, burst_pos, burst_col, 11, 2.5, 0.12, 0.38)
 			SfxSynthScript.play_tone(self, &"ore_hit" if active_node.node_type in ["rock", "vein"] else &"deposit")
-			var msg := "+%d %s" % [int(res.quantity), active_node.display_name]
+			var qty := int(res.quantity)
+			if host.state != null and host.state.guardian4r != null and active_node.node_type in ["flora", "tree"]:
+				var bonus: int = int(host.state.guardian4r.bio_yield_bonus())
+				if bonus > 0 and host.state.bag.space_for(active_node.item_id) >= bonus:
+					host.state.bag.add(active_node.item_id, bonus)
+					qty += bonus
+			var msg := "+%d %s" % [qty, active_node.display_name]
 			active_node.play_pickup_pop(msg)
+			ActionJuiceScript.spawn_floating_text(host, burst_pos + Vector3(0.0, 0.35, 0.0), msg, burst_col)
 			if not bool(res.get("newly_discovered", false)):
 				host.hud.show_toast("%s (%d left)" % [msg, int(res.charges_left)], 1.6)
 			if int(res.charges_left) <= 0 and host.player.click_orders and host.player.click_orders.target == active_node:

@@ -485,7 +485,7 @@ func _apply_world() -> void:
 	if pos == Vector3.ZERO:
 		pos = spawn.global_position
 	player.reset_to(pos)
-	player.max_hp = 5 + state.guardians.bonus_max_hp()
+	player.max_hp = 5 + state.guardians.bonus_max_hp() + (state.guardian4r.bonus_max_hp() if state.guardian4r != null else 0)
 	state.max_hp = player.max_hp
 	player.hp = mini(state.hp, player.max_hp)
 	player.health_changed.emit(player.hp, player.max_hp)
@@ -1600,11 +1600,12 @@ func _tick_underwater(ppos: Vector3) -> void:
 		state.uw.note_zone("AbyssalRootCaverns")
 	elif Rect2(44.0, -81.0, 20.0, 16.0).has_point(p2):
 		state.uw.note_zone("CrystalAbyss")
-	# Pet underwater environmental restrictions
+	# Pet underwater environmental restrictions (Phase 4R Abyssal Companion Harness grants aquatic safety)
+	var pet_aq := state.guardian4r != null and state.guardian4r.companion_aquatic_safe()
 	if state.pet_status == GameState1B.STATUS_FOLLOWING:
-		pet.visible = state.uw.can_pet_dive("lumen")
+		pet.visible = pet_aq or state.uw.can_pet_dive("lumen")
 	if phase2a and phase2a.ember and state.p2.ember_following():
-		phase2a.ember.visible = false
+		phase2a.ember.visible = pet_aq
 
 
 func toggle_dive() -> bool:
@@ -1849,6 +1850,7 @@ func debug_state() -> Dictionary:
 		"enemy_screen": _v2(cam.unproject_position(enemy.global_position + Vector3.UP * 0.7)) if (enemy and is_instance_valid(enemy)) else [],
 		"enemy_hp": enemy.hp if (enemy and is_instance_valid(enemy)) else 0,
 		"boss_rt": _boss_debug(cam),
+		"guardians_4r": state.guardian4r.summary() if state.guardian4r != null else {},
 		"camera": {"pitch_deg": camera_rig.pitch_deg, "yaw_deg": camera_rig.yaw_deg, "ortho_size": camera_rig.ortho_size},
 		"build_sha": build_sha,
 		"build_short_sha": build_short_sha,

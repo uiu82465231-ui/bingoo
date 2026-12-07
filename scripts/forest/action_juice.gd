@@ -61,3 +61,50 @@ static func spawn_burst(parent: Node, world_pos: Vector3, color: Color, amount: 
 	timer.autostart = true
 	p.add_child(timer)
 	timer.timeout.connect(p.queue_free)
+
+
+## Phase 4R R1: crisp floating 3D feedback text (+1 Cyan Ore, -42 CRIT!, Weak Point!).
+## Bounded auto-freeing Label3D (GL Compatibility & WebGL2 safe).
+static func spawn_floating_text(parent: Node, world_pos: Vector3, text: String, color := Color(1.0, 0.94, 0.55), font_px := 28, lifetime := 0.85) -> void:
+	if parent == null or not parent.is_inside_tree() or text == "":
+		return
+	var lbl := Label3D.new()
+	lbl.text = text
+	lbl.font_size = font_px
+	lbl.outline_size = 6
+	lbl.outline_modulate = Color(0.03, 0.04, 0.09, 0.95)
+	lbl.modulate = color
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.render_priority = 12
+	lbl.pixel_size = 0.011
+	parent.add_child(lbl)
+	lbl.global_position = world_pos
+	var tw := lbl.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "global_position:y", world_pos.y + 0.95, lifetime).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, lifetime).set_delay(lifetime * 0.45)
+	tw.chain().tween_callback(lbl.queue_free)
+
+
+## Phase 4R R4: crisp crimson/magenta/cyan ground telegraph ring for Guardian attacks.
+static func spawn_telegraph_ring(parent: Node, world_pos: Vector3, radius: float, color := Color(1.0, 0.22, 0.52, 0.72), duration := 0.65) -> void:
+	if parent == null or not parent.is_inside_tree():
+		return
+	var mi := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = maxf(0.15, radius - 0.16)
+	tm.outer_radius = radius
+	tm.rings = 24
+	tm.ring_segments = 6
+	mi.mesh = tm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = color
+	mi.material_override = mat
+	parent.add_child(mi)
+	mi.global_position = Vector3(world_pos.x, world_pos.y + 0.06, world_pos.z)
+	var tw := mi.create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, duration)
+	tw.tween_callback(mi.queue_free)

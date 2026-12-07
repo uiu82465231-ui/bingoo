@@ -815,6 +815,102 @@
       "name": "Cryogenic Fuel Cell",
       "kind": "resource",
       "max_stack": 6
+    },
+    {
+      "id": "brood_shard",
+      "name": "Brood Shard",
+      "kind": "resource",
+      "max_stack": 20
+    },
+    {
+      "id": "sovereign_carapace",
+      "name": "Sovereign Carapace",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "resonant_bio_tissue",
+      "name": "Resonant Bio Tissue",
+      "kind": "resource",
+      "max_stack": 15
+    },
+    {
+      "id": "venom_gland",
+      "name": "Venom Gland",
+      "kind": "resource",
+      "max_stack": 15
+    },
+    {
+      "id": "resonant_crystal",
+      "name": "Resonant Crystal",
+      "kind": "resource",
+      "max_stack": 15
+    },
+    {
+      "id": "titan_heart_fragment",
+      "name": "Titan Heart Fragment",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "reinforced_mineral_plate",
+      "name": "Reinforced Mineral Plate",
+      "kind": "resource",
+      "max_stack": 15
+    },
+    {
+      "id": "abyssal_shard",
+      "name": "Abyssal Shard",
+      "kind": "resource",
+      "max_stack": 20
+    },
+    {
+      "id": "pressure_membrane",
+      "name": "Pressure Membrane",
+      "kind": "resource",
+      "max_stack": 15
+    },
+    {
+      "id": "abyssal_resonance_tissue",
+      "name": "Abyssal Resonance Tissue",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "mod_damage",
+      "name": "Overclocked Damage Module",
+      "kind": "tool",
+      "max_stack": 5
+    },
+    {
+      "id": "mod_efficiency",
+      "name": "Flux Efficiency Module",
+      "kind": "tool",
+      "max_stack": 5
+    },
+    {
+      "id": "mod_mobility",
+      "name": "Thruster Mobility Module",
+      "kind": "tool",
+      "max_stack": 5
+    },
+    {
+      "id": "mod_shield",
+      "name": "Kinetic Shield Module",
+      "kind": "tool",
+      "max_stack": 5
+    },
+    {
+      "id": "mod_mining",
+      "name": "Harmonic Mining Module",
+      "kind": "tool",
+      "max_stack": 5
+    },
+    {
+      "id": "mod_env",
+      "name": "Bio-Environment Module",
+      "kind": "tool",
+      "max_stack": 5
     }
   ],
   "recipes": [

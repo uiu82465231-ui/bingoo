@@ -55,14 +55,21 @@ var _textures := {}
 var _glows := {}
 
 
-func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater := false) -> void:
+var is_rematch := false
+var _dot_left := 0.0
+var _dot_dps := 0.0
+var _dot_acc := 0.0
+
+
+func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater := false, p_rematch := false) -> void:
 	host = p_host
 	guardian_id = gid
 	home_pos = p_home
 	arena_rect = p_arena
 	underwater_only = p_underwater
+	is_rematch = p_rematch
 	def = host.state.guardians.guardian_def(gid)
-	display_name = String(def.get("name", gid.capitalize()))
+	display_name = String(def.get("name", gid.capitalize())) + (" (Rematch)" if is_rematch else "")
 	max_hp = float(def.get("max_hp", 600))
 	hp = max_hp
 	phase = 1
@@ -72,7 +79,7 @@ func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater :=
 	position = home_pos
 	_load_sprites()
 	_build_body()
-	boss_state = BossState.DEFEATED if host.state.guardians.is_defeated(gid) else BossState.DORMANT
+	boss_state = BossState.DEFEATED if (not is_rematch and host.state.guardians.is_defeated(gid)) else BossState.DORMANT
 	if boss_state == BossState.DEFEATED:
 		visible = false
 		collision_layer = 0
@@ -172,6 +179,17 @@ func take_hit(_raw_dmg: int, _from: Vector3 = Vector3.ZERO) -> void:
 		if host and host.hud:
 			host.hud.show_toast("Guardian Awakened: %s!" % display_name, 2.6)
 	var dmg: float = host.state.guardians.guardian_shot_damage(weak_point_open)
+	var g4r: GuardianProgression4R = host.state.guardian4r if host != null and host.state != null else null
+	if g4r != null:
+		dmg = (dmg + g4r.weapon_damage_bonus()) * g4r.weapon_damage_mult()
+		if weak_point_open and g4r.weak_point_bonus() > 0.0:
+			dmg *= (1.0 + g4r.weak_point_bonus())
+		if underwater_only and g4r.underwater_damage_bonus() > 0.0:
+			dmg *= (1.0 + g4r.underwater_damage_bonus())
+		var dot := g4r.weapon_dot_dps()
+		if dot > 0.0:
+			_dot_dps = dot
+			_dot_left = 3.0
 	var base_armor := float(def.get("armor", 1.0))
 	var armor := base_armor
 	var scanned: bool = host.state.guardians.is_scanned(guardian_id)
@@ -218,7 +236,10 @@ func _on_defeated() -> void:
 	if _warn_label:
 		_warn_label.visible = false
 	collision_layer = 0
-	host.state.guardians.mark_defeated(guardian_id)
+	if not is_rematch:
+		host.state.guardians.mark_defeated(guardian_id)
+	elif host != null and host.state != null and host.state.guardian4r != null:
+		host.state.guardian4r.on_rematch_defeated(guardian_id)
 	if is_inside_tree():
 		ActionJuiceScript.spawn_burst(host, global_position + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.86, 0.36, 0.95), 20, 4.0, 0.18, 0.65)
 	defeated.emit(guardian_id)
@@ -271,6 +292,9 @@ func _enter_state(s: BossState) -> void:
 	attack_warning = _telegraph_label() if s == BossState.TELEGRAPH else ""
 	if s == BossState.AWAKENING:
 		host.state.guardians.mark_discovered(guardian_id)
+	elif s == BossState.TELEGRAPH and is_inside_tree() and host != null:
+		var rcol := Color(1.0, 0.22, 0.56, 0.78) if guardian_id == "vespara" else (Color(0.68, 0.36, 1.0, 0.78) if guardian_id == "kryolith" else Color(0.24, 0.90, 1.0, 0.78))
+		ActionJuiceScript.spawn_telegraph_ring(host, global_position, 2.8 + float(phase) * 0.45, rcol, float(def.get("telegraph_s", 0.9)))
 
 
 func _physics_process(delta: float) -> void:
@@ -280,6 +304,18 @@ func _physics_process(delta: float) -> void:
 	_state_t += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_flash_t = maxf(0.0, _flash_t - delta)
+	if _dot_left > 0.0 and hp > 0.0:
+		_dot_left = maxf(0.0, _dot_left - delta)
+		_dot_acc += delta
+		if _dot_acc >= 0.5:
+			_dot_acc -= 0.5
+			var tick_dmg := _dot_dps * 0.5
+			hp = maxf(0.0, hp - tick_dmg)
+			_spawn_status_popup("-%d VENOM" % int(round(tick_dmg)), Color(0.62, 1.0, 0.48), 24)
+			_check_phase_transition()
+			if hp <= 0.0:
+				_on_defeated()
+				return
 	if _prop and _prop.sprite:
 		_prop.sprite.modulate = Color(1.5, 0.6, 0.6) if _flash_t > 0.0 else Color.WHITE
 

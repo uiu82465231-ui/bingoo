@@ -897,7 +897,7 @@
       "rarity": "epic",
       "max_stack": 1,
       "icon_path": "res://assets/sprites/resources_4j/icon_ancient_technology_core.png",
-      "source": "AETHRON — The Forgotten Sentinel (L-5)",
+      "source": "AETHRON \u2014 The Forgotten Sentinel (L-5)",
       "biome": [
         "forgotten_civilization"
       ],
@@ -1679,6 +1679,426 @@
         "industrial",
         "aerospace",
         "phase4p"
+      ]
+    },
+    {
+      "item_id": "brood_shard",
+      "display_name": "Brood Shard",
+      "description": "Concentrated biological resonance shard dropped by Vespara.",
+      "category": "guardian_material",
+      "rarity": "rare",
+      "max_stack": 20,
+      "icon_path": "res://assets/sprites/guardians_4r/item_brood_shard.png",
+      "source": "Defeat or Rematch Vespara",
+      "biome": [
+        "Brood Sanctuary"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "vespara",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "sovereign_carapace",
+      "display_name": "Sovereign Carapace",
+      "description": "Armored chitin plate shed by Vespara, The Brood Sovereign.",
+      "category": "guardian_material",
+      "rarity": "epic",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/guardians_4r/item_sovereign_carapace.png",
+      "source": "Defeat or Rematch Vespara",
+      "biome": [
+        "Brood Sanctuary"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "vespara",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "resonant_bio_tissue",
+      "display_name": "Resonant Bio Tissue",
+      "description": "Living bioluminescent muscle fiber harvested from Vespara.",
+      "category": "guardian_material",
+      "rarity": "rare",
+      "max_stack": 15,
+      "icon_path": "res://assets/sprites/guardians_4r/item_resonant_bio_tissue.png",
+      "source": "Defeat or Rematch Vespara",
+      "biome": [
+        "Brood Sanctuary"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "vespara",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "venom_gland",
+      "display_name": "Venom Gland",
+      "description": "Corrosive bio-plasma sac from Vespara's brood sac.",
+      "category": "guardian_material",
+      "rarity": "rare",
+      "max_stack": 15,
+      "icon_path": "res://assets/sprites/guardians_4r/item_venom_gland.png",
+      "source": "Defeat or Rematch Vespara",
+      "biome": [
+        "Brood Sanctuary"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "vespara",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "titan_shard",
+      "display_name": "Titan Shard",
+      "description": "High-density resonant shard dropped by Kryolith.",
+      "category": "guardian_material",
+      "rarity": "rare",
+      "max_stack": 20,
+      "icon_path": "res://assets/sprites/guardians_4r/item_titan_shard.png",
+      "source": "Defeat or Rematch Kryolith",
+      "biome": [
+        "Crystal Highlands"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "kryolith",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "resonant_crystal",
+      "display_name": "Resonant Crystal",
+      "description": "Harmonic crystal prism tuned to Kryolith's power field.",
+      "category": "guardian_material",
+      "rarity": "epic",
+      "max_stack": 15,
+      "icon_path": "res://assets/sprites/guardians_4r/item_resonant_crystal.png",
+      "source": "Defeat or Rematch Kryolith",
+      "biome": [
+        "Crystal Highlands"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "kryolith",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "titan_heart_fragment",
+      "display_name": "Titan Heart Fragment",
+      "description": "Core crystalline fragment pulsing with seismic energy.",
+      "category": "guardian_material",
+      "rarity": "epic",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/guardians_4r/item_titan_heart_fragment.png",
+      "source": "Defeat or Rematch Kryolith",
+      "biome": [
+        "Crystal Highlands"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "kryolith",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "reinforced_mineral_plate",
+      "display_name": "Reinforced Mineral Plate",
+      "description": "Compressed tectonic armor plate from Kryolith.",
+      "category": "guardian_material",
+      "rarity": "rare",
+      "max_stack": 15,
+      "icon_path": "res://assets/sprites/guardians_4r/item_reinforced_mineral_plate.png",
+      "source": "Defeat or Rematch Kryolith",
+      "biome": [
+        "Crystal Highlands"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "kryolith",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "abyssal_shard",
+      "display_name": "Abyssal Shard",
+      "description": "Deep-pressure luminescence shard dropped by Neravoss.",
+      "category": "guardian_material",
+      "rarity": "rare",
+      "max_stack": 20,
+      "icon_path": "res://assets/sprites/guardians_4r/item_abyssal_shard.png",
+      "source": "Defeat or Rematch Neravoss",
+      "biome": [
+        "Crystal Abyss"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "neravoss",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "leviathan_scale",
+      "display_name": "Leviathan Scale",
+      "description": "Hydrodynamic armored scale from Neravoss, The Abyssal Leviathan.",
+      "category": "guardian_material",
+      "rarity": "epic",
+      "max_stack": 15,
+      "icon_path": "res://assets/sprites/guardians_4r/item_leviathan_scale.png",
+      "source": "Defeat or Rematch Neravoss",
+      "biome": [
+        "Crystal Abyss"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "neravoss",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "pressure_membrane",
+      "display_name": "Pressure Membrane",
+      "description": "Flexible abyssal tissue impervious to crushing ocean depths.",
+      "category": "guardian_material",
+      "rarity": "rare",
+      "max_stack": 15,
+      "icon_path": "res://assets/sprites/guardians_4r/item_pressure_membrane.png",
+      "source": "Defeat or Rematch Neravoss",
+      "biome": [
+        "Crystal Abyss"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "neravoss",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "abyssal_resonance_tissue",
+      "display_name": "Abyssal Resonance Tissue",
+      "description": "Cryo-conductive neural tissue harvested from Neravoss.",
+      "category": "guardian_material",
+      "rarity": "epic",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/guardians_4r/item_abyssal_resonance_tissue.png",
+      "source": "Defeat or Rematch Neravoss",
+      "biome": [
+        "Crystal Abyss"
+      ],
+      "required_tool": "combat",
+      "required_tool_tier": 1,
+      "harvest_time": 0.0,
+      "harvest_quantity": 2,
+      "regeneration_rule": "guardian_rematch",
+      "crafting_tags": [
+        "guardian",
+        "neravoss",
+        "equipment",
+        "energy_capsule"
+      ]
+    },
+    {
+      "item_id": "mod_damage",
+      "display_name": "Overclocked Damage Module",
+      "description": "Suit module: +18% weapon & boss damage.",
+      "category": "equipment_module",
+      "rarity": "rare",
+      "max_stack": 5,
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_damage.png",
+      "source": "Crafted at Workbench / Guardian Arsenal",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "module",
+        "suit_upgrade"
+      ]
+    },
+    {
+      "item_id": "mod_efficiency",
+      "display_name": "Flux Efficiency Module",
+      "description": "Suit module: -25% flashlight & O2 drain.",
+      "category": "equipment_module",
+      "rarity": "rare",
+      "max_stack": 5,
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_efficiency.png",
+      "source": "Crafted at Workbench / Guardian Arsenal",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "module",
+        "suit_upgrade"
+      ]
+    },
+    {
+      "item_id": "mod_mobility",
+      "display_name": "Thruster Mobility Module",
+      "description": "Suit module: +14% movement speed.",
+      "category": "equipment_module",
+      "rarity": "rare",
+      "max_stack": 5,
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_mobility.png",
+      "source": "Crafted at Workbench / Guardian Arsenal",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "module",
+        "suit_upgrade"
+      ]
+    },
+    {
+      "item_id": "mod_shield",
+      "display_name": "Kinetic Shield Module",
+      "description": "Suit module: -15% incoming combat damage.",
+      "category": "equipment_module",
+      "rarity": "rare",
+      "max_stack": 5,
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_shield.png",
+      "source": "Crafted at Workbench / Guardian Arsenal",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "module",
+        "suit_upgrade"
+      ]
+    },
+    {
+      "item_id": "mod_mining",
+      "display_name": "Harmonic Mining Module",
+      "description": "Suit module: +30% faster mining & harvesting.",
+      "category": "equipment_module",
+      "rarity": "rare",
+      "max_stack": 5,
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_mining.png",
+      "source": "Crafted at Workbench / Guardian Arsenal",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "module",
+        "suit_upgrade"
+      ]
+    },
+    {
+      "item_id": "mod_env",
+      "display_name": "Bio-Environment Module",
+      "description": "Suit module: +30% underwater O2 & hazard resistance.",
+      "category": "equipment_module",
+      "rarity": "rare",
+      "max_stack": 5,
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_env.png",
+      "source": "Crafted at Workbench / Guardian Arsenal",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "module",
+        "suit_upgrade"
       ]
     }
   ],
