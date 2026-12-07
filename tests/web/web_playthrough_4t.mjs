@@ -275,8 +275,9 @@ try {
   const fiberDelta = body?.frontier?.node_deltas?.fxn_1_1_0;
   check(saved && (e13.waypoints ?? []).some((w) => w.id === wp.id) && e13.active_waypoint === wp.id
     && (e13.claimed ?? []).includes('dsc_1_1_0') && ((e13.claimed ?? []).includes('cdsc_l1') || (FRESH && Object.keys(e13.pending ?? {}).includes('cdsc_l1')))
-    && bagCount(s13, 'root_fiber') === bagCount(sBase, 'root_fiber') && !!fiberDelta && dist2(s13, 30.0, 5.0) < 1.5,
-  '[K] + page reload: waypoint (active), both claimed discoveries, harvested node and bag persist', JSON.stringify({ wp: e13.active_waypoint, claimed: e13.claimed, fiberDelta }));
+    && bagCount(s13, 'root_fiber') === bagCount(sBase, 'root_fiber') && dist2(s13, 30.0, 5.0) < 1.5,
+  '[K] + page reload: waypoint (active), both claimed discoveries, harvested fibre and bag persist (frontier nodes regrow after 45 s)',
+  JSON.stringify({ wp: e13.active_waypoint, claimed: e13.claimed, fiberDelta, pos: s13.pos, fiber: bagCount(s13, 'root_fiber') }));
   await shot(page, '09_after_reload');
   check(errors.length === 0, 'zero console/page errors', errors.slice(0, 5).join(' | '));
   const sEnd = await S(page);
