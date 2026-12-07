@@ -4,7 +4,7 @@
 |---|---|
 | Base SHA | `39cb5ac4136ab150fc48e9a00d900056abd8b19e` (`origin/playtest`, Phase 4S merge, CI 47784659720) |
 | Feature branch | `claude/starlit-phase-4t-world-exploration` |
-| Latest pushed SHA | see `git log -1 origin/claude/starlit-phase-4t-world-exploration` (each checkpoint below lists its commit) |
+| Latest code SHA | `b4f0987` (docs commits follow; see `git log -1 origin/playtest`) |
 | Engine | Godot 4.7.2-stable, GL Compatibility, Jolt |
 | Deployment | not yet merged into `playtest` (see "Deployment status") |
 
@@ -22,11 +22,11 @@
 | T7 Wildlife habitats | PARTIAL | `482a9c4` | Shellbacks shelter in feature habitats in rain (moths, striders keep their 4N behaviour) |
 | T8 Exploration tools | DONE | `482a9c4` | Cutting / mining shortcuts, Tier-2 mining seams, flashlight inscriptions, drone scan + 6 companion abilities reveal discoveries |
 | T9 Map & waypoints | DONE | `482a9c4` | Surface World Map tab, waypoints (24, saved), minimap guidance; beacon fast travel not added |
-| T10 Resources | IN PROGRESS | — | 10-seed required-resource check passes; timing measurements in PLAYTHROUGH-4T |
-| T11 Visual quality | IN PROGRESS | — | contact shadows, navy rims on features; asset register + image prompts pending |
-| T12 QA | IN PROGRESS | — | rules 46 / 0, scene 21 / 0; `test_phase4t_qa` + `web_playthrough_4t.mjs` pending |
-| T13 Fresh-save playtest | PENDING | — | |
-| T14 Performance & release | PENDING | — | |
+| T10 Resources | DONE | `482a9c4` | 10-seed required-resource check passes (`RESOURCE-DISTRIBUTION-4T`); timings in PLAYTHROUGH-4T |
+| T11 Visual quality | PARTIAL | `482a9c4` | Contact shadows, navy rims on features; `ASSET-REGISTER-4T` with image prompts (no new painted art: reuses existing sprites + primitives) |
+| T12 QA | DONE | `b4f0987` | rules 46 / 0, scene 21 / 0, `test_phase4t_qa` 24 / 0, Web QA-J 16 / 0, full regression green (TESTING-4T); regression 4T-D5 fixed |
+| T13 Fresh-save playtest | PARTIAL | `cb67085` | Agent run on a New Game (`QAJ_FRESH=1`): 16 / 16, 7.8 min real time, 0 deaths, 0 console errors; not a 30-minute human session (PLAYTHROUGH-4T) |
+| T14 Performance & release | PARTIAL | `cb67085` | Headless benchmark 10 scenarios + 10-round transit PASS (nodes / objects / orphans +0); RTX 3050 GPU numbers UNVERIFIED (no GPU in the container); screenshots 01–23 in `docs/screenshots/4t` at `b4f0987` |
 
 ## Systems and files
 
@@ -52,6 +52,14 @@ godot --headless --path . --editor --import
 STARLIT_TEST_ONLY=world_4t godot --headless --path . -s res://tests/run_tests.gd
 ```
 
+## Known limits / not done
+
+- Exploration Beacon fast travel (4S data) not added: waypoints cover navigation (4T-04 PARTIAL).
+- No cavern waterfall cave template (cave generator v1 kept so saved caves do not move).
+- Rover has no new ramps onto feature tops (features are on foot).
+- GPU performance UNVERIFIED; T13 is an agent playtest, not a human one.
+
 ## Deployment status
 
-Not deployed yet. Merge into `playtest` only after the full CI list (TESTING-4T) is green on the final SHA.
+Fast-forward merge into `playtest` after the local full regression (TESTING-4T); the CI run and live Pages check are
+recorded in the final report of this phase.
