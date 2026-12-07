@@ -2,7 +2,7 @@ extends SceneTree
 ## Writes the Phase 4T Web fixture (tests/fixtures/saves/save_v3_4t_start.json) from the current
 ## build's rules (no scene):
 ##   godot --headless --path . -s res://tools/qa/make_save_fixture_4t.gd -- tests/fixtures/saves/save_v3_4t_start.json
-## A new game in the ship (spawn, location "ship"), Rescue Lumen claimed, Frontier seed 40291 fixed
+## A new game in the ship (spawn, location "ship"), Rescue Lumen claimed, Cargo Expansion (5-slot bag), Frontier seed 40291 fixed
 ## (so the moss clearing at (58-63, 15-17) and the wetland pond at (57, 8) exist), a long calm daytime
 ## stretch. Nothing else is granted: QA-J does every action with real input.
 
@@ -16,6 +16,9 @@ func _initialize() -> void:
 	s.location = "ship"
 	s.checkpoint_position = START
 	s.frontier.ensure_seed(40291)
+	# Cargo Expansion (5-slot bag), as in the 4O loop fixture: with 3 slots the cave seam reward does
+	# not fit after the clearing cache and stays pending (partial pickup is covered headless).
+	s.outpost.apply_cargo_expansion(s.bag)
 	var prog: Array = []
 	for o in s.quests.def("main_01_rescue_lumen").objectives:
 		prog.append(int(o.get("count", 1)))

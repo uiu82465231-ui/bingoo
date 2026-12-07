@@ -423,7 +423,7 @@
 		"violet_field_b": 2
 	},
 	"outpost": {
-		"cargo_level": 0,
+		"cargo_level": 1,
 		"next_id": 1,
 		"structures": []
 	},
