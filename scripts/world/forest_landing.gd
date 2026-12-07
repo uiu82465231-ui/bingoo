@@ -1279,6 +1279,10 @@ func _update_interaction() -> void:
 			survey_route.clear_confirm_if_away(interact_target)
 			return
 	var best_d := INF
+	# 4T/4Q discovery markers are low priority: any other usable point in range wins,
+	# so a cache marker never steals E from a seat, cargo hatch, door or ore.
+	var disc_target: Interactable = null
+	var disc_d := INF
 	for n in get_tree().get_nodes_in_group("interactables"):
 		var it := n as Interactable
 		if it == null or absf(it.global_position.y - player.global_position.y) > 4.0 or not it.can_use_from(player.global_position, player.aim_dir):
@@ -1291,9 +1295,16 @@ func _update_interaction() -> void:
 		to.y = 0.0
 		if to.length() > 0.05:
 			d *= 1.0 - 0.4 * maxf(0.0, player.aim_dir.dot(to.normalized()))
+		if it.kind == "discovery_4t" or it.kind == "discovery_4q":
+			if d < disc_d:
+				disc_d = d
+				disc_target = it
+			continue
 		if d < best_d:
 			best_d = d
 			interact_target = it
+	if interact_target == null:
+		interact_target = disc_target
 	survey_route.clear_confirm_if_away(interact_target)
 
 
