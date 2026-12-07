@@ -71,3 +71,18 @@ Phase 4G introduces **3 Planet Guardians** on Verdant Moon (`forest_planet`) bui
 Generated via `tools/art/paint_phase4g_guardians.py` in Semi-Pixel HD-2D with true alpha transparency and additive glow maps (`assets/sprites/guardians/`, 38 PNGs):
 - 6 animation poses × 2 maps (base + `_glow`) for each Guardian (`idle_01`, `idle_02`, `telegraph`, `attack`, `enraged`, `defeated`) = 36 sprites.
 - `guardian_core_pedestal.png` + `guardian_core_pedestal_glow.png` = 2 sprites.
+
+
+---
+
+## Phase 4R Enhancements — Telegraph Rings, Weapon Synergies & Repeatable Rematch
+
+1. **Readable Ground Attack Telegraph Rings**:
+   - `GuardianBoss._enter_state(BossState.TELEGRAPH)` now spawns biome-colored expanding ground telegraph rings (`ActionJuice.spawn_telegraph_ring`): crimson-magenta for **Vespara**, violet for **Kryolith**, and cyan for **Neravoss**.
+2. **Real-Effect Guardian Weapon Synergies**:
+   - `GuardianBoss.take_hit()` integrates `GuardianProgression4R` weapon damage bonuses, Suit Module damage multipliers (`mod_damage`), Crystal Resonance weak-point multipliers, Tidal Pulse underwater damage multipliers, and live **Venom Pulse Rifle DoT ticks** (`-N VENOM` 3D popups every `0.5s` for `3.0s`).
+3. **Resonance Altar & Repeatable Rematch Loop**:
+   - After a Guardian's First-Clear Core Pedestal is claimed, `GuardianController` spawns a glowing **Resonance Altar** (`kind = "guardian_altar"`) at the arena center.
+   - Interacting (`[E]`) starts a live **Rematch Encounter** (`is_rematch = true`). Defeating the Rematch boss arms repeatable Guardian Materials at the Altar with **bag-first -> locker overflow** recovery and **strict zero unique-Core duplication**.
+4. **Role Separation with AETHRON**:
+   - Verdant Moon's 3 core **Planet Guardians** are **Vespara**, **Kryolith**, and **Neravoss**. **AETHRON** (L-5 Forgotten Civilization) remains an optional ancient underground miniboss.

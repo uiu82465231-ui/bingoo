@@ -221,30 +221,39 @@ func _sync_energy_capsule() -> void:
 		return
 	var root := Node3D.new()
 	root.name = "GuardianEnergyCapsule3D"
-	# Positioned neatly along the north-east interior wall of Ship Hub (clear of Pet Pad, Incubator, Cargo & Star Map)
-	root.position = Vector3(1.9, 0.25, 13.3)
+	# Positioned prominently inside Ship Hub on the main deck (y=0.45) between Ramp and CargoLocker
+	root.position = Vector3(0.75, 0.45, 14.15)
 	var frame_m := _mat(Color(0.24, 0.28, 0.38))
-	_box(root, Vector3(2.3, 0.24, 0.85), Vector3(0.0, 0.12, 0.0), frame_m)
-	_box(root, Vector3(2.3, 0.18, 0.85), Vector3(0.0, 1.55, 0.0), frame_m)
+	_box(root, Vector3(2.15, 0.22, 0.80), Vector3(0.0, 0.11, 0.0), frame_m)
+	_box(root, Vector3(2.15, 0.18, 0.80), Vector3(0.0, 1.72, 0.0), frame_m)
 	var cols := [Color(0.96, 0.28, 0.68), Color(0.68, 0.42, 1.0), Color(0.24, 0.92, 1.0)]
-	var glow_strength := 1.8 if st == "active" else (0.95 if st == "installed" else 0.45)
+	var glow_strength := 2.2 if st == "active" else (1.1 if st == "installed" else 0.50)
 	for i in 3:
-		var cx := -0.72 + float(i) * 0.72
+		var cx := -0.66 + float(i) * 0.66
 		var cm := CylinderMesh.new()
-		cm.top_radius = 0.22
-		cm.bottom_radius = 0.22
-		cm.height = 1.20
+		cm.top_radius = 0.24
+		cm.bottom_radius = 0.24
+		cm.height = 1.40
 		var mi := MeshInstance3D.new()
 		mi.mesh = cm
-		mi.position = Vector3(cx, 0.84, 0.0)
+		mi.position = Vector3(cx, 0.92, 0.0)
 		var gmat := _mat(cols[i], glow_strength)
 		mi.material_override = gmat
 		root.add_child(mi)
+	var sign := Label3D.new()
+	sign.text = "ENERGY CAPSULE +120 kW" if st == "active" else ("ENERGY CAPSULE [READY]" if st == "installed" else "ENERGY CAPSULE [BUILDING]")
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.font_size = 34
+	sign.outline_size = 8
+	sign.pixel_size = 0.005
+	sign.position = Vector3(0.0, 2.15, 0.0)
+	sign.modulate = Color(0.55, 1.0, 0.92) if st == "active" else Color(1.0, 0.84, 0.44)
+	root.add_child(sign)
 	var light := OmniLight3D.new()
-	light.position = Vector3(0.0, 1.15, 0.45)
+	light.position = Vector3(0.0, 1.25, 0.55)
 	light.light_color = Color(0.65, 0.86, 1.0) if st == "active" else Color(1.0, 0.78, 0.42)
-	light.light_energy = 2.4 if st == "active" else 1.1
-	light.omni_range = 6.5
+	light.light_energy = 2.6 if st == "active" else 1.2
+	light.omni_range = 7.0
 	root.add_child(light)
 	add_child(root)
 	_capsule_node = root

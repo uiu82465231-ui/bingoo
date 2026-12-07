@@ -545,7 +545,8 @@ func _populate_item_detail(dv: VBoxContainer, item_id: String, st: GameState1B, 
 	if not rdef.is_empty():
 		dv.add_child(HSeparator.new())
 		dv.add_child(_mk_label("Source: %s" % String(rdef.get("source", "")), 12, Color(0.62, 0.94, 0.86)))
-		var biomes: Array = rdef.get("biome", [])
+		var raw_b: Variant = rdef.get("biome", [])
+		var biomes: Array = raw_b if raw_b is Array else [String(raw_b)]
 		var bnames := PackedStringArray()
 		for b in biomes:
 			bnames.append(String(b).replace("_", " ").capitalize())

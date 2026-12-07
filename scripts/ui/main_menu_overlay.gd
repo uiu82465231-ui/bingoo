@@ -480,9 +480,22 @@ func _render_credits() -> void:
 
 
 func _render_guardians() -> void:
-	_content.add_child(_mk_label("GUARDIAN ARSENAL · SUIT MODULES · SHIP ENERGY CAPSULE", 15, Color(0.96, 0.60, 1.0)))
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 8)
+	_content.add_child(hrow)
+	var hlbl := _mk_label("GUARDIAN ARSENAL · SUIT MODULES · SHIP ENERGY CAPSULE", 14, Color(0.96, 0.60, 1.0))
+	hlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hrow.add_child(hlbl)
+	var btop := _styled_btn("< Back", Color(0.10, 0.15, 0.24), Color(0.75, 0.88, 1.0), 12)
+	btop.name = "Menu_back"
+	btop.pressed.connect(func() -> void:
+		screen = "main"
+		_confirm_overwrite = false
+		_status_msg = ""
+		_render()
+	)
+	hrow.add_child(btop)
 	if host == null or host.state == null or host.state.guardian4r == null:
-		_add_back()
 		return
 	var g4r: GuardianProgression4R = host.state.guardian4r
 	var bag: Inventory = host.state.bag
@@ -640,8 +653,6 @@ func _render_guardians() -> void:
 				_render()
 			)
 			rrow.add_child(bre)
-
-	_add_back()
 
 
 func _add_nav(label: String, bname: String, target: String) -> void:

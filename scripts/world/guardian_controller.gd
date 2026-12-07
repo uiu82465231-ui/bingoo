@@ -233,6 +233,8 @@ func prompt_for(it: Interactable) -> String:
 
 
 func interact(it: Interactable) -> bool:
+	if it == null:
+		return false
 	if it.kind == "guardian_altar":
 		var g4r: GuardianProgression4R = host.state.guardian4r
 		if g4r == null:

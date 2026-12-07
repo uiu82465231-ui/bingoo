@@ -184,7 +184,7 @@ def main():
                 "category": "guardian_material", "rarity": rarity, "max_stack": mstack,
                 "icon_path": f"res://assets/sprites/guardians_4r/item_{mid}.png",
                 "source": f"Defeat or Rematch {gid.capitalize()}",
-                "biome": biome_map[gid], "required_tool": "combat", "required_tool_tier": 1,
+                "biome": [biome_map[gid]], "required_tool": "combat", "required_tool_tier": 1,
                 "harvest_time": 0.0, "harvest_quantity": 2, "regeneration_rule": "guardian_rematch",
                 "crafting_tags": ["guardian", gid, "equipment", "energy_capsule"],
             })
@@ -197,7 +197,7 @@ def main():
                 "category": "equipment_module", "rarity": "rare", "max_stack": 5,
                 "icon_path": f"res://assets/sprites/guardians_4r/item_{mid}.png",
                 "source": "Crafted at Workbench / Guardian Arsenal",
-                "biome": "Ship Hub", "required_tool": "none", "required_tool_tier": 0,
+                "biome": ["Ship Hub"], "required_tool": "none", "required_tool_tier": 0,
                 "harvest_time": 0.0, "harvest_quantity": 1, "regeneration_rule": "crafted",
                 "crafting_tags": ["module", "suit_upgrade"],
             })
