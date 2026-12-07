@@ -12,6 +12,8 @@ var host
 var _room_nodes: Dictionary = {}
 var _comp_nodes: Dictionary = {}
 var _terminal_node: Node3D = null
+var _capsule_node: Node3D = null       # Phase 4R R7: 3-chamber glowing Guardian Energy Capsule inside Ship!
+var _capsule_state_vis := ""
 var _rev := -1
 
 ## Origin of the modular expansion drydock wing immediately northwest of Ship Hub
@@ -174,6 +176,7 @@ func sync_all() -> void:
 	var show_home: bool = host.state.planet_id == Phase2BState.HOME and not host.state.in_dungeon() \
 		and (host.state.ug == null or host.state.ug.current_layer == "surface")
 	visible = show_home
+	_sync_energy_capsule()
 	if _rev == sp.rev:
 		return
 	_rev = sp.rev
@@ -199,7 +202,52 @@ func sync_all() -> void:
 
 func apply_world() -> void:
 	_rev = -1
+	_capsule_state_vis = ""
 	sync_all()
+
+
+## Phase 4R R7: Renders the tri-chamber Guardian Energy Capsule (Brood magenta, Crystal violet, Abyssal cyan)
+## inside the landed Ship bay matching the owner's concept art!
+func _sync_energy_capsule() -> void:
+	var g4r: GuardianProgression4R = host.state.guardian4r if host != null and host.state != null else null
+	var st := g4r.capsule_state if g4r != null else "locked"
+	if st == _capsule_state_vis:
+		return
+	_capsule_state_vis = st
+	if _capsule_node != null and is_instance_valid(_capsule_node):
+		_capsule_node.queue_free()
+		_capsule_node = null
+	if st == "locked":
+		return
+	var root := Node3D.new()
+	root.name = "GuardianEnergyCapsule3D"
+	# Positioned neatly along the north-east interior wall of Ship Hub (clear of Pet Pad, Incubator, Cargo & Star Map)
+	root.position = Vector3(1.9, 0.25, 13.3)
+	var frame_m := _mat(Color(0.24, 0.28, 0.38))
+	_box(root, Vector3(2.3, 0.24, 0.85), Vector3(0.0, 0.12, 0.0), frame_m)
+	_box(root, Vector3(2.3, 0.18, 0.85), Vector3(0.0, 1.55, 0.0), frame_m)
+	var cols := [Color(0.96, 0.28, 0.68), Color(0.68, 0.42, 1.0), Color(0.24, 0.92, 1.0)]
+	var glow_strength := 1.8 if st == "active" else (0.95 if st == "installed" else 0.45)
+	for i in 3:
+		var cx := -0.72 + float(i) * 0.72
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.22
+		cm.bottom_radius = 0.22
+		cm.height = 1.20
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		mi.position = Vector3(cx, 0.84, 0.0)
+		var gmat := _mat(cols[i], glow_strength)
+		mi.material_override = gmat
+		root.add_child(mi)
+	var light := OmniLight3D.new()
+	light.position = Vector3(0.0, 1.15, 0.45)
+	light.light_color = Color(0.65, 0.86, 1.0) if st == "active" else Color(1.0, 0.78, 0.42)
+	light.light_energy = 2.4 if st == "active" else 1.1
+	light.omni_range = 6.5
+	root.add_child(light)
+	add_child(root)
+	_capsule_node = root
 
 
 func handles(it: Interactable) -> bool:

@@ -1,0 +1,541 @@
+{
+  "version": 1,
+  "materials": [
+    {
+      "id": "brood_shard",
+      "name": "Brood Shard",
+      "guardian": "vespara",
+      "rarity": "rare",
+      "max_stack": 20,
+      "description": "Concentrated biological resonance shard dropped by Vespara.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_brood_shard.png"
+    },
+    {
+      "id": "sovereign_carapace",
+      "name": "Sovereign Carapace",
+      "guardian": "vespara",
+      "rarity": "epic",
+      "max_stack": 10,
+      "description": "Armored chitin plate shed by Vespara, The Brood Sovereign.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_sovereign_carapace.png"
+    },
+    {
+      "id": "resonant_bio_tissue",
+      "name": "Resonant Bio Tissue",
+      "guardian": "vespara",
+      "rarity": "rare",
+      "max_stack": 15,
+      "description": "Living bioluminescent muscle fiber harvested from Vespara.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_resonant_bio_tissue.png"
+    },
+    {
+      "id": "venom_gland",
+      "name": "Venom Gland",
+      "guardian": "vespara",
+      "rarity": "rare",
+      "max_stack": 15,
+      "description": "Corrosive bio-plasma sac from Vespara's brood sac.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_venom_gland.png"
+    },
+    {
+      "id": "titan_shard",
+      "name": "Titan Shard",
+      "guardian": "kryolith",
+      "rarity": "rare",
+      "max_stack": 20,
+      "description": "High-density resonant shard dropped by Kryolith.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_titan_shard.png"
+    },
+    {
+      "id": "resonant_crystal",
+      "name": "Resonant Crystal",
+      "guardian": "kryolith",
+      "rarity": "epic",
+      "max_stack": 15,
+      "description": "Harmonic crystal prism tuned to Kryolith's power field.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_resonant_crystal.png"
+    },
+    {
+      "id": "titan_heart_fragment",
+      "name": "Titan Heart Fragment",
+      "guardian": "kryolith",
+      "rarity": "epic",
+      "max_stack": 10,
+      "description": "Core crystalline fragment pulsing with seismic energy.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_titan_heart_fragment.png"
+    },
+    {
+      "id": "reinforced_mineral_plate",
+      "name": "Reinforced Mineral Plate",
+      "guardian": "kryolith",
+      "rarity": "rare",
+      "max_stack": 15,
+      "description": "Compressed tectonic armor plate from Kryolith.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_reinforced_mineral_plate.png"
+    },
+    {
+      "id": "abyssal_shard",
+      "name": "Abyssal Shard",
+      "guardian": "neravoss",
+      "rarity": "rare",
+      "max_stack": 20,
+      "description": "Deep-pressure luminescence shard dropped by Neravoss.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_abyssal_shard.png"
+    },
+    {
+      "id": "leviathan_scale",
+      "name": "Leviathan Scale",
+      "guardian": "neravoss",
+      "rarity": "epic",
+      "max_stack": 15,
+      "description": "Hydrodynamic armored scale from Neravoss, The Abyssal Leviathan.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_leviathan_scale.png"
+    },
+    {
+      "id": "pressure_membrane",
+      "name": "Pressure Membrane",
+      "guardian": "neravoss",
+      "rarity": "rare",
+      "max_stack": 15,
+      "description": "Flexible abyssal tissue impervious to crushing ocean depths.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_pressure_membrane.png"
+    },
+    {
+      "id": "abyssal_resonance_tissue",
+      "name": "Abyssal Resonance Tissue",
+      "guardian": "neravoss",
+      "rarity": "epic",
+      "max_stack": 10,
+      "description": "Cryo-conductive neural tissue harvested from Neravoss.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_abyssal_resonance_tissue.png"
+    }
+  ],
+  "modules": [
+    {
+      "id": "mod_damage",
+      "name": "Overclocked Damage Module",
+      "cost": {
+        "ore_cyan": 3,
+        "crystal_fragment": 2
+      },
+      "effects": {
+        "damage_mult": 0.18
+      },
+      "description": "Suit module: +18% weapon & boss damage.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_damage.png"
+    },
+    {
+      "id": "mod_efficiency",
+      "name": "Flux Efficiency Module",
+      "cost": {
+        "ore_violet": 2,
+        "battery": 2
+      },
+      "effects": {
+        "energy_save": 0.25
+      },
+      "description": "Suit module: -25% flashlight & O2 drain.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_efficiency.png"
+    },
+    {
+      "id": "mod_mobility",
+      "name": "Thruster Mobility Module",
+      "cost": {
+        "alien_wood": 3,
+        "lumina_sap": 2
+      },
+      "effects": {
+        "speed_mult": 0.14
+      },
+      "description": "Suit module: +14% movement speed.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_mobility.png"
+    },
+    {
+      "id": "mod_shield",
+      "name": "Kinetic Shield Module",
+      "cost": {
+        "steel_plate": 2,
+        "ore_cyan": 2
+      },
+      "effects": {
+        "dmg_reduce": 0.15
+      },
+      "description": "Suit module: -15% incoming combat damage.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_shield.png"
+    },
+    {
+      "id": "mod_mining",
+      "name": "Harmonic Mining Module",
+      "cost": {
+        "refined_alloy": 2,
+        "crystal_fragment": 2
+      },
+      "effects": {
+        "mining_mult": 0.3
+      },
+      "description": "Suit module: +30% faster mining & harvesting.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_mining.png"
+    },
+    {
+      "id": "mod_env",
+      "name": "Bio-Environment Module",
+      "cost": {
+        "bio_filament": 2,
+        "lumina_sap": 2
+      },
+      "effects": {
+        "env_resist": 0.3
+      },
+      "description": "Suit module: +30% underwater O2 & hazard resistance.",
+      "icon_path": "res://assets/sprites/guardians_4r/item_mod_env.png"
+    }
+  ],
+  "guardian_recipes": [
+    {
+      "id": "brood_carapace_armor",
+      "name": "Brood Carapace Armor",
+      "family": "brood",
+      "guardian": "vespara",
+      "slot": "armor",
+      "cost": {
+        "brood_shard": 2,
+        "sovereign_carapace": 1,
+        "resonant_bio_tissue": 1
+      },
+      "effects": {
+        "armor_reduce": 0.22,
+        "bonus_hp": 3,
+        "bio_resist": 0.35
+      },
+      "desc": "Living chitin exo-armor: -22% damage taken, +3 Max HP, +35% spore/toxin resistance."
+    },
+    {
+      "id": "venom_pulse_weapon",
+      "name": "Venom Pulse Rifle",
+      "family": "brood",
+      "guardian": "vespara",
+      "slot": "weapon",
+      "cost": {
+        "brood_shard": 2,
+        "venom_gland": 2
+      },
+      "effects": {
+        "damage_bonus": 16,
+        "dot_dps": 8,
+        "fire_rate_mult": 1.1
+      },
+      "desc": "Bio-plasma rifle: +16 shot damage, +8/s corrosive venom burn, +10% fire rate."
+    },
+    {
+      "id": "bio_harvester_upgrade",
+      "name": "Bio Harvester Upgrade",
+      "family": "brood",
+      "guardian": "vespara",
+      "slot": "tool",
+      "cost": {
+        "brood_shard": 1,
+        "resonant_bio_tissue": 2
+      },
+      "effects": {
+        "harvest_speed": 0.35,
+        "bio_yield_bonus": 1
+      },
+      "desc": "+35% flora/wood harvesting speed and +1 bonus biological yield."
+    },
+    {
+      "id": "companion_bio_harness",
+      "name": "Companion Bio Harness",
+      "family": "brood",
+      "guardian": "vespara",
+      "slot": "companion",
+      "cost": {
+        "brood_shard": 1,
+        "sovereign_carapace": 1,
+        "resonant_bio_tissue": 1
+      },
+      "effects": {
+        "companion_damage_mult": 0.3,
+        "companion_stamina_mult": 0.25
+      },
+      "desc": "Boosts active companion combat power (+30%) and labor stamina (+25%)."
+    },
+    {
+      "id": "advanced_bio_reactor",
+      "name": "Advanced Bio Reactor Core",
+      "family": "brood",
+      "guardian": "vespara",
+      "slot": "industry",
+      "cost": {
+        "brood_shard": 2,
+        "venom_gland": 1,
+        "resonant_bio_tissue": 2
+      },
+      "effects": {
+        "bio_power_bonus_pct": 25
+      },
+      "desc": "Permanent upgrade: +25% power output on all Bio-Fuel Generators."
+    },
+    {
+      "id": "crystal_resonance_weapon",
+      "name": "Crystal Resonance Lance",
+      "family": "crystal",
+      "guardian": "kryolith",
+      "slot": "weapon",
+      "cost": {
+        "titan_shard": 2,
+        "resonant_crystal": 2
+      },
+      "effects": {
+        "damage_bonus": 24,
+        "weak_point_bonus": 0.25
+      },
+      "desc": "High-impact crystal emitter: +24 shot damage and +25% weak-point bonus."
+    },
+    {
+      "id": "titan_guard_armor",
+      "name": "Titan Guard Armor",
+      "family": "crystal",
+      "guardian": "kryolith",
+      "slot": "armor",
+      "cost": {
+        "titan_shard": 2,
+        "reinforced_mineral_plate": 2,
+        "titan_heart_fragment": 1
+      },
+      "effects": {
+        "armor_reduce": 0.32,
+        "bonus_hp": 5,
+        "speed_penalty": -0.05
+      },
+      "desc": "Heavy tectonic armor: -32% damage taken, +5 Max HP (-5% sprint speed trade-off)."
+    },
+    {
+      "id": "resonance_mining_module",
+      "name": "Resonance Mining Drill",
+      "family": "crystal",
+      "guardian": "kryolith",
+      "slot": "tool",
+      "cost": {
+        "titan_shard": 2,
+        "resonant_crystal": 1,
+        "reinforced_mineral_plate": 1
+      },
+      "effects": {
+        "mining_speed": 0.5
+      },
+      "desc": "+50% mining & cave wall excavation speed across all mineral tiers."
+    },
+    {
+      "id": "crystal_power_upgrade",
+      "name": "Crystal Grid Amplifier",
+      "family": "crystal",
+      "guardian": "kryolith",
+      "slot": "industry",
+      "cost": {
+        "titan_shard": 2,
+        "titan_heart_fragment": 1,
+        "resonant_crystal": 1
+      },
+      "effects": {
+        "crystal_power_bonus_pct": 25
+      },
+      "desc": "Permanent upgrade: +25% power output on Crystal Resonance Generators."
+    },
+    {
+      "id": "advanced_energy_storage",
+      "name": "Resonant Capacitor Array",
+      "family": "crystal",
+      "guardian": "kryolith",
+      "slot": "industry",
+      "cost": {
+        "titan_shard": 2,
+        "resonant_crystal": 2
+      },
+      "effects": {
+        "battery_cap_bonus_pct": 25
+      },
+      "desc": "Permanent upgrade: +25% maximum capacity on industrial battery banks."
+    },
+    {
+      "id": "abyssal_pressure_suit",
+      "name": "Abyssal Pressure Suit",
+      "family": "abyssal",
+      "guardian": "neravoss",
+      "slot": "armor",
+      "cost": {
+        "abyssal_shard": 2,
+        "leviathan_scale": 2,
+        "pressure_membrane": 1
+      },
+      "effects": {
+        "armor_reduce": 0.25,
+        "bonus_hp": 4,
+        "pressure_immune": true,
+        "swim_speed_mult": 0.25
+      },
+      "desc": "Deep-ocean exo-suit: -25% damage, +4 Max HP, full abyssal pressure immunity, +25% swim speed."
+    },
+    {
+      "id": "tidal_pulse_weapon",
+      "name": "Tidal Pulse Cannon",
+      "family": "abyssal",
+      "guardian": "neravoss",
+      "slot": "weapon",
+      "cost": {
+        "abyssal_shard": 2,
+        "leviathan_scale": 1,
+        "abyssal_resonance_tissue": 1
+      },
+      "effects": {
+        "damage_bonus": 20,
+        "underwater_bonus": 0.35,
+        "fire_rate_mult": 1.15
+      },
+      "desc": "Hydrodynamic pulse weapon: +20 shot damage (+35% underwater), +15% fire rate."
+    },
+    {
+      "id": "abyssal_rebreather",
+      "name": "Abyssal Rebreather",
+      "family": "abyssal",
+      "guardian": "neravoss",
+      "slot": "tool",
+      "cost": {
+        "abyssal_shard": 1,
+        "pressure_membrane": 2
+      },
+      "effects": {
+        "oxygen_drain_mult": 0.5
+      },
+      "desc": "Closed-circuit deep-sea rebreather: cuts underwater & underground O2 drain by 50%."
+    },
+    {
+      "id": "pressure_companion_gear",
+      "name": "Abyssal Companion Suit",
+      "family": "abyssal",
+      "guardian": "neravoss",
+      "slot": "companion",
+      "cost": {
+        "abyssal_shard": 1,
+        "pressure_membrane": 1,
+        "leviathan_scale": 1
+      },
+      "effects": {
+        "companion_aquatic_safe": true,
+        "companion_armor": 0.2
+      },
+      "desc": "Grants underwater/pressure safety and +20% defense to active companions."
+    },
+    {
+      "id": "industrial_cooling_module",
+      "name": "Cryo-Abyssal Machine Cooler",
+      "family": "abyssal",
+      "guardian": "neravoss",
+      "slot": "industry",
+      "cost": {
+        "abyssal_shard": 2,
+        "abyssal_resonance_tissue": 2
+      },
+      "effects": {
+        "machine_speed_bonus_pct": 15
+      },
+      "desc": "Permanent upgrade: +15% processing speed on industrial smelters & fabricators."
+    }
+  ],
+  "rematch_loot": {
+    "vespara": {
+      "first_clear": {
+        "brood_shard": 3,
+        "sovereign_carapace": 2,
+        "resonant_bio_tissue": 2,
+        "venom_gland": 2
+      },
+      "rematch": {
+        "brood_shard": 2,
+        "sovereign_carapace": 1,
+        "resonant_bio_tissue": 1,
+        "venom_gland": 1
+      }
+    },
+    "kryolith": {
+      "first_clear": {
+        "titan_shard": 3,
+        "resonant_crystal": 2,
+        "titan_heart_fragment": 2,
+        "reinforced_mineral_plate": 2
+      },
+      "rematch": {
+        "titan_shard": 2,
+        "resonant_crystal": 1,
+        "titan_heart_fragment": 1,
+        "reinforced_mineral_plate": 1
+      }
+    },
+    "neravoss": {
+      "first_clear": {
+        "abyssal_shard": 3,
+        "leviathan_scale": 2,
+        "pressure_membrane": 2,
+        "abyssal_resonance_tissue": 2
+      },
+      "rematch": {
+        "abyssal_shard": 2,
+        "leviathan_scale": 1,
+        "pressure_membrane": 1,
+        "abyssal_resonance_tissue": 1
+      }
+    }
+  },
+  "energy_capsule": {
+    "id": "guardian_energy_capsule",
+    "name": "Guardian Energy Capsule",
+    "required_guardians": [
+      "vespara",
+      "kryolith",
+      "neravoss"
+    ],
+    "cost": {
+      "brood_shard": 2,
+      "titan_shard": 2,
+      "abyssal_shard": 2,
+      "resonant_crystal": 1,
+      "resonant_bio_tissue": 1,
+      "abyssal_resonance_tissue": 1
+    },
+    "build_ms": 15000,
+    "power_bonus_kw": 120,
+    "energy_reserve_kj": 500,
+    "desc": "Tri-chamber ship power core uniting Biological, Crystal, and Abyssal Guardian resonance (+120 kW ship power, +500 kJ reserve)."
+  },
+  "guardian_clues": {
+    "clue_vespara_web": {
+      "guardian": "vespara",
+      "name": "Sovereign Brood Webbing",
+      "pos": [
+        -11.5,
+        0.0,
+        -7.0
+      ],
+      "text": "Thick magenta webbing and shed chitin lead northwest into the Brood Sanctuary. Aim for the glowing abdomen after charges!"
+    },
+    "clue_kryolith_fault": {
+      "guardian": "kryolith",
+      "name": "Crystalline Tectonic Fracture",
+      "pos": [
+        44.0,
+        0.0,
+        -7.5
+      ],
+      "text": "Harmonic tremors radiate from Crystal Highlands east. Scan or shatter Kryolith's resonance shield to expose its core!"
+    },
+    "clue_neravoss_scale": {
+      "guardian": "neravoss",
+      "name": "Luminous Abyssal Scale",
+      "pos": [
+        46.0,
+        0.0,
+        -64.0
+      ],
+      "text": "Bioluminescent scales drift above the Crystal Abyss. Refill O2 at the glowing Oxygen Vent while evading vortex rushes!"
+    }
+  }
+}

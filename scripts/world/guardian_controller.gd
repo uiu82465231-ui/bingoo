@@ -33,6 +33,7 @@ const OXYGEN_VENT_POS := Vector3(48.0, 0.0, -68.5)
 var host        # ForestLanding
 var bosses: Dictionary = {}          # gid -> GuardianBoss
 var pedestals: Dictionary = {}       # gid -> Interactable
+var altars: Dictionary = {}          # gid -> Interactable (Phase 4R Resonance Altar for Rematches)
 var active_boss: GuardianBoss = null
 var _vent_bubble_t := 0.0
 
@@ -61,6 +62,10 @@ func _clear_all() -> void:
 		if is_instance_valid(pedestals[gid]):
 			pedestals[gid].queue_free()
 	pedestals.clear()
+	for gid in altars.keys():
+		if is_instance_valid(altars[gid]):
+			altars[gid].queue_free()
+	altars.clear()
 	active_boss = null
 
 
@@ -79,13 +84,16 @@ func _sync_all() -> void:
 		var loaded := _chunk_loaded(String(cfg.chunk))
 		var defeated: bool = host.state.guardians.is_defeated(gid)
 		var claimed: bool = host.state.guardians.is_reward_claimed(gid)
-		# Boss node
-		if loaded and not defeated:
+		var g4r: GuardianProgression4R = host.state.guardian4r if host.state else null
+		var rematch_on: bool = g4r != null and g4r.rematch_active.has(gid)
+		var rematch_pend: bool = g4r != null and g4r.rematch_pending.has(gid)
+		# Boss node (first encounter OR active Phase 4R Rematch)
+		if loaded and (not defeated or rematch_on):
 			if not bosses.has(gid) or not is_instance_valid(bosses[gid]):
 				var b := GuardianBoss.new()
 				b.name = "Guardian_" + gid.capitalize()
 				add_child(b)
-				b.setup(host, gid, cfg.home, cfg.rect, cfg.underwater)
+				b.setup(host, gid, cfg.home, cfg.rect, cfg.underwater, rematch_on)
 				b.defeated.connect(_on_guardian_defeated)
 				bosses[gid] = b
 		else:
@@ -93,7 +101,7 @@ func _sync_all() -> void:
 				if is_instance_valid(bosses[gid]):
 					bosses[gid].queue_free()
 				bosses.erase(gid)
-		# Reward pedestal if defeated and unclaimed
+		# Reward pedestal if defeated and first-clear unclaimed
 		if loaded and defeated and not claimed:
 			if not pedestals.has(gid) or not is_instance_valid(pedestals[gid]):
 				_spawn_pedestal(gid, cfg.home)
@@ -102,6 +110,17 @@ func _sync_all() -> void:
 				if is_instance_valid(pedestals[gid]):
 					pedestals[gid].queue_free()
 				pedestals.erase(gid)
+		# Phase 4R Resonance Altar (Rematch & Rematch Reward Claim) once first-clear is claimed
+		if loaded and defeated and claimed and not rematch_on:
+			if not altars.has(gid) or not is_instance_valid(altars[gid]):
+				_spawn_altar(gid, cfg.home)
+			if altars.has(gid) and is_instance_valid(altars[gid]):
+				(altars[gid] as Interactable).prompt = "Claim Rematch Materials" if rematch_pend else "Resonance Altar (Rematch)"
+		else:
+			if altars.has(gid):
+				if is_instance_valid(altars[gid]):
+					altars[gid].queue_free()
+				altars.erase(gid)
 
 
 func _spawn_pedestal(gid: String, pos: Vector3) -> void:
@@ -130,6 +149,33 @@ func _spawn_pedestal(gid: String, pos: Vector3) -> void:
 	l.omni_range = 5.5
 	it.add_child(l)
 	pedestals[gid] = it
+
+
+func _spawn_altar(gid: String, pos: Vector3) -> void:
+	var it := Interactable.new()
+	it.name = "ResonanceAltar_" + gid
+	it.kind = "guardian_altar"
+	it.target_id = gid
+	it.prompt = "Resonance Altar (Rematch)"
+	it.range_m = 2.4
+	it.needs_facing = false
+	it.position = pos
+	add_child(it)
+	var pillar := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.42
+	cm.bottom_radius = 0.56
+	cm.height = 0.95
+	pillar.mesh = cm
+	pillar.position.y = 0.48
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.18, 0.22, 0.36)
+	mat.emission_enabled = true
+	mat.emission = Color(0.95, 0.30, 0.68) if gid == "vespara" else (Color(0.68, 0.40, 1.0) if gid == "kryolith" else Color(0.24, 0.92, 1.0))
+	mat.emission_energy_multiplier = 1.2
+	pillar.material_override = mat
+	it.add_child(pillar)
+	altars[gid] = it
 
 
 func _on_guardian_defeated(gid: String) -> void:
@@ -177,23 +223,50 @@ func prompt_for(it: Interactable) -> String:
 	if it.kind == "guardian_reward":
 		var gdef: Dictionary = host.state.guardians.guardian_def(it.target_id)
 		var core_name := String(gdef.get("core_id", "core")).replace("_", " ").capitalize()
-		return "[E] Claim %s & Guardian Rewards" % core_name
+		return "[E] Claim %s & Guardian Materials" % core_name
+	if it.kind == "guardian_altar":
+		var g4r: GuardianProgression4R = host.state.guardian4r
+		if g4r != null and g4r.rematch_pending.has(it.target_id):
+			return "[E] Claim %s Rematch Materials" % it.target_id.capitalize()
+		return "[E] Activate Resonance Altar — Start %s Rematch" % it.target_id.capitalize()
 	return ""
 
 
 func interact(it: Interactable) -> bool:
+	if it.kind == "guardian_altar":
+		var g4r: GuardianProgression4R = host.state.guardian4r
+		if g4r == null:
+			return false
+		if g4r.rematch_pending.has(it.target_id):
+			var rres := g4r.claim_rematch_reward(it.target_id, host.state.bag, host.state.locker)
+			if bool(rres.ok):
+				host.hud.show_toast("Claimed %s Rematch Materials!" % it.target_id.capitalize(), 3.2)
+				SfxSynthScript.play_tone(self, &"lumen_chime")
+				_sync_all()
+				host._autosave("guardian_rematch_claim_" + it.target_id)
+			return true
+		var sres := g4r.start_rematch(it.target_id)
+		if bool(sres.ok):
+			host.hud.show_toast("Resonance Altar Awakened: %s Rematch!" % it.target_id.capitalize(), 3.2)
+			SfxSynthScript.play_tone(self, &"pod_open")
+			_sync_all()
+		else:
+			host.hud.show_toast(String(sres.reason), 2.2)
+		return true
 	if it.kind != "guardian_reward":
 		return false
 	var res: Dictionary = host.state.guardians.claim_reward(it.target_id, host.state.bag, host.state.locker)
 	if not res.ok:
 		host.hud.show_toast(String(res.reason), 2.2)
 		return true
+	if host.state.guardian4r != null:
+		host.state.guardian4r.on_first_clear_claimed(it.target_id, host.state.bag, host.state.locker)
 	var core_name := String(res.core_id).replace("_", " ").capitalize()
 	var count: int = host.state.guardians.cores_count()
-	var msg := "Obtained %s (%d/3 Cores)!" % [core_name, count]
+	var msg := "Obtained %s + Guardian Materials (%d/3 Cores)!" % [core_name, count]
 	if host.state.guardians.all_cores_collected():
-		msg += " Return to Ship Cockpit Star Map [E] to Activate Navigation Core!"
-	host.hud.show_toast(msg, 4.0)
+		msg += " Return to Ship [Esc] -> Guardian Arsenal to build the Guardian Energy Capsule!"
+	host.hud.show_toast(msg, 4.2)
 	SfxSynthScript.play_tone(self, &"lumen_chime")
 	_sync_all()
 	host._autosave("guardian_core_" + it.target_id)

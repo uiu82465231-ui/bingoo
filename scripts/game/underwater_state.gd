@@ -141,7 +141,7 @@ func note_zone(zone_id: String) -> void:
 		discovered_zones.append(zone_id)
 
 
-func tick(delta: float, on_forest: bool, sprinting := false) -> Dictionary:
+func tick(delta: float, on_forest: bool, sprinting := false, o2_drain_mult := 1.0, pressure_immune := false) -> Dictionary:
 	var out := {"oxygen_dmg": 0, "pressure_dmg": 0}
 	if delta <= 0.0:
 		return out
@@ -164,8 +164,8 @@ func tick(delta: float, on_forest: bool, sprinting := false) -> Dictionary:
 		_o2_dmg_t = 0.0
 		_press_dmg_t = 0.0
 		return out
-	# Underwater oxygen drain
-	var drain := float(cfg("oxygen_drain_per_s", 1.0))
+	# Underwater oxygen drain (Phase 4R: Abyssal Pressure Suit & suit modules reduce drain)
+	var drain := float(cfg("oxygen_drain_per_s", 1.0)) * maxf(0.15, o2_drain_mult)
 	if sprinting:
 		drain *= float(cfg("sprint_drain_mul", 1.8))
 	oxygen = maxf(0.0, oxygen - drain * delta)
@@ -177,7 +177,7 @@ func tick(delta: float, on_forest: bool, sprinting := false) -> Dictionary:
 			out.oxygen_dmg = 1
 	else:
 		_o2_dmg_t = 0.0
-	if is_over_pressure():
+	if is_over_pressure() and not pressure_immune:
 		_press_dmg_t += delta
 		var piv := float(cfg("pressure_damage_interval_s", 2.0))
 		if _press_dmg_t >= piv:
