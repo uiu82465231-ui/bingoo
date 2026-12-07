@@ -22,7 +22,16 @@ try {
   const read = (page, suffix = '') => page.evaluate(k => localStorage.getItem(k), key + suffix);
   const press = async (page, code, message) => {
     await page.bringToFront();
-    await page.keyboard.press(code);
+    await page.evaluate(() => document.querySelector('canvas')?.focus());
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await page.keyboard.press(code);
+      try {
+        await page.waitForFunction(msg => window.__starlit && window.__starlit.toast.includes(msg), message, { timeout: 15000 });
+        return;
+      } catch {
+        await page.evaluate(() => document.querySelector('canvas')?.focus());
+      }
+    }
     await toast(page, message);
   };
   const open = async () => {
