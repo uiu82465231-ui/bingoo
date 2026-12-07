@@ -45,3 +45,18 @@ Instead of serializing large mesh or tile arrays, SaveV3 stores compact, determi
 - `ruins_switches`, `ruins_machine_repaired`, `ruins_vault_opened`, `ruins_logs_found`, `ruins_scanned`
 - `aethron_defeated`, `aethron_core_claimed`
 - `gas_exposure`, `heat_exposure`, `ug_oxygen`
+
+## Phase 4T additions (generator v1 unchanged)
+
+Saved cave layouts must not move, so 4T keeps `CaveGenerator.GENERATOR_VERSION = 1` and adds only checks and
+discoveries on top:
+
+- **Seed sweep** (`tests/unit/test_world_4t_rules.gd`): 10 seeds x 5 layers pass `verify_connectivity`
+  (entrance -> exit, next layer, boss chamber, every room) and no cave resource lies outside a walkable rect.
+- **Room templates in use** (room `kind`): main (large cavern), resource (ore-rich alcove), secret (hidden
+  resource pocket / crystal chamber), descent, entry, safe (abandoned miner refuge), shortcut, research / energy
+  (ancient machinery), vault, boss, artifact; corridors are the narrow passages; L-3 is the underground lake.
+  A cavern waterfall template does **not** exist yet (Phase 4U backlog).
+- **Cave discoveries** `cdsc_l1..cdsc_l5` (`ExplorationState4T.CAVE_DISCOVERIES`): one per layer, placed 1.2 m
+  off the centre of the first room of the listed kinds in the seeded layer; the rules suite checks they are on
+  walkable floor for every seed. L-5 needs the flashlight (Archive Wall Glyphs).
