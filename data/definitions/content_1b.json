@@ -911,6 +911,72 @@
       "name": "Bio-Environment Module",
       "kind": "tool",
       "max_stack": 5
+    },
+    {
+      "id": "restorative_broth",
+      "name": "Restorative Broth",
+      "kind": "consumable",
+      "max_stack": 10
+    },
+    {
+      "id": "mineral_drink",
+      "name": "Mineral Electrolyte Drink",
+      "kind": "consumable",
+      "max_stack": 10
+    },
+    {
+      "id": "abyssal_supply_pack",
+      "name": "Abyssal Dive Supply Pack",
+      "kind": "consumable",
+      "max_stack": 8
+    },
+    {
+      "id": "companion_feed_pack",
+      "name": "Companion Nutrient Pack",
+      "kind": "consumable",
+      "max_stack": 12
+    },
+    {
+      "id": "pulse_rifle",
+      "name": "Pulse Rifle",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "plasma_shotgun",
+      "name": "Plasma Shotgun",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "crystal_resonance_weapon",
+      "name": "Crystal Resonance Lance",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "venom_pulse_weapon",
+      "name": "Venom Pulse Rifle",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "arc_blaster",
+      "name": "Arc Blaster",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "plasma_blade",
+      "name": "Plasma Blade",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "tidal_pulse_weapon",
+      "name": "Tidal Pulse Cannon",
+      "kind": "tool",
+      "max_stack": 1
     }
   ],
   "recipes": [

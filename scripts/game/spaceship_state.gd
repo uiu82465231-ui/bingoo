@@ -34,6 +34,7 @@ var rooms_built: Dictionary = {}       # room_id -> true
 var components_built: Dictionary = {}  # comp_id -> true
 var queue: Array[Dictionary] = []      # [{kind, id, remaining_ms, total_ms, spent}]
 var fuel_units := 0
+var energy_stored_kj := 0.0
 var rev := 0
 
 
@@ -74,6 +75,7 @@ func reset() -> void:
 	components_built.clear()
 	queue.clear()
 	fuel_units = 0
+	energy_stored_kj = 0.0
 	for rid in room_defs:
 		if bool(room_defs[rid].get("builtin", false)):
 			rooms_built[String(rid)] = true
@@ -233,7 +235,18 @@ func cancel_build(idx: int, bag: Inventory, locker: Inventory) -> Dictionary:
 
 func tick_ms(dt_ms: int) -> Array[Dictionary]:
 	var completed: Array[Dictionary] = []
-	if dt_ms <= 0 or queue.is_empty():
+	if dt_ms <= 0:
+		return completed
+	# Phase 4S S0: live +500 kJ Guardian Energy Capsule reserve simulation (charge/discharge)
+	var g4r := _g4r()
+	var rcap := float(g4r.capsule_energy_reserve_kj()) if g4r != null else 0.0
+	if rcap <= 0.0:
+		energy_stored_kj = 0.0
+	else:
+		var m := metrics()
+		var bal_kw := float(m.power_balance_kw)
+		energy_stored_kj = clampf(energy_stored_kj + bal_kw * (float(dt_ms) / 1000.0), 0.0, rcap)
+	if queue.is_empty():
 		return completed
 	var left := dt_ms
 	while left > 0 and not queue.is_empty():
@@ -252,6 +265,14 @@ func tick_ms(dt_ms: int) -> Array[Dictionary]:
 			head.remaining_ms = rem - left
 			left = 0
 	return completed
+
+
+func consume_reserve_kj(amount: float) -> bool:
+	if amount <= 0.0 or energy_stored_kj < amount:
+		return false
+	energy_stored_kj -= amount
+	rev += 1
+	return true
 
 
 # --- Cryogenic Fuel Loading ---------------------------------------------------------------
@@ -328,8 +349,10 @@ func metrics() -> Dictionary:
 			puse += -pw2
 		thrust += int(cd.get("thrust_kn", 0))
 	var g4r := _g4r()
+	var res_cap := 0
 	if g4r != null:
 		pgen += g4r.capsule_power_bonus_kw()
+		res_cap = g4r.capsule_energy_reserve_kj()
 	var fcap := fuel_capacity()
 	return {
 		"rooms_built": rooms_built.size(),
@@ -341,6 +364,8 @@ func metrics() -> Dictionary:
 		"power_gen_kw": pgen,
 		"power_use_kw": puse,
 		"power_balance_kw": pgen - puse,
+		"energy_reserve_kj": res_cap,
+		"energy_stored_kj": snappedf(minf(energy_stored_kj, float(res_cap)), 0.1),
 		"thrust_kn": thrust,
 		"twr": snappedf(float(thrust) / float(maxi(1, mass)), 0.02),
 		"fuel_units": fuel_units,

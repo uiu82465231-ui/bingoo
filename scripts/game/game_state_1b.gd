@@ -109,6 +109,9 @@ var ship: SpaceshipState
 var exp4q: ExperienceState
 ## Phase 4R core survival sandbox: Guardian attunement, rematch, 12 materials, 6 modules, 15 recipes & Energy Capsule ("guardians_4r").
 var guardian4r: GuardianProgression4R
+## Phase 4S player freedom & sandbox depth: 7 weapon families, 3 loadouts, 6-slot quickbar,
+## companion abilities & cargo, functional base utilities, supplies, batch/nearby crafting ("sandbox_4s").
+var s4s: SandboxState4S
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -198,6 +201,7 @@ func reset_new_game() -> void:
 	exp4q = ExperienceState.new(self)
 	guardian4r = GuardianProgression4R.new(self)
 	ship.bind_guardian4r(guardian4r)
+	s4s = SandboxState4S.new(self)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -254,8 +258,11 @@ func tick(delta: float) -> Dictionary:
 	eco.tick(delta, planet_id == Phase2BState.HOME)
 	if exp4q != null:
 		exp4q.tick(delta)
+	var dt_ms_4r := int(roundf(maxf(0.0, delta) * 1000.0))
 	if guardian4r != null:
-		guardian4r.tick_ms(int(roundf(maxf(0.0, delta) * 1000.0)))
+		guardian4r.tick_ms(dt_ms_4r)
+	if s4s != null:
+		s4s.tick_ms(dt_ms_4r)
 	planet.tick(delta, planet_id == Phase2BState.HOME)
 	outpost.tick(delta, planet_id == Phase2BState.HOME)
 	ind.tick(delta, planet_id == Phase2BState.HOME)
@@ -1070,6 +1077,15 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append(g4r_err)
 			else:
 				s.guardian4r.load_dict(d.guardians_4r)
+	if d.has("sandbox_4s"):
+		if typeof(d.sandbox_4s) != TYPE_DICTIONARY:
+			errs.append("invalid sandbox_4s record")
+		else:
+			var s4s_err := s.s4s.validate_dict(d.sandbox_4s)
+			if s4s_err != "":
+				errs.append(s4s_err)
+			else:
+				s.s4s.load_dict(d.sandbox_4s)
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -1084,13 +1100,14 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
 	exp4q._gs_ref = weakref(self)
 	guardian4r.bind(self)
 	ship.bind_guardian4r(guardian4r)
+	s4s.bind(self)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas

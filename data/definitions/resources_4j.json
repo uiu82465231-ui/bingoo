@@ -2100,6 +2100,252 @@
         "module",
         "suit_upgrade"
       ]
+    },
+    {
+      "item_id": "restorative_broth",
+      "display_name": "Restorative Broth",
+      "description": "Warm bioluminescent broth: restores +3 HP, +25 Food, +15 Water.",
+      "category": "survival_supply",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/sandbox_4s/item_restorative_broth.png",
+      "source": "Crafted or Purchased Supply",
+      "biome": [
+        "Ship Hub",
+        "Field Camp"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "supply",
+        "survival"
+      ]
+    },
+    {
+      "item_id": "mineral_drink",
+      "display_name": "Mineral Electrolyte Drink",
+      "description": "Crisp mineral infusion: +40 Water and 20s sustained sprint stamina.",
+      "category": "survival_supply",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/sandbox_4s/item_mineral_drink.png",
+      "source": "Crafted or Purchased Supply",
+      "biome": [
+        "Ship Hub",
+        "Field Camp"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "supply",
+        "survival"
+      ]
+    },
+    {
+      "item_id": "abyssal_supply_pack",
+      "display_name": "Abyssal Dive Supply Pack",
+      "description": "Emergency dive kit: restores +60 Oxygen and +1 HP underwater or in caves.",
+      "category": "survival_supply",
+      "rarity": "uncommon",
+      "max_stack": 8,
+      "icon_path": "res://assets/sprites/sandbox_4s/item_abyssal_supply_pack.png",
+      "source": "Crafted or Purchased Supply",
+      "biome": [
+        "Ship Hub",
+        "Field Camp"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "supply",
+        "survival"
+      ]
+    },
+    {
+      "item_id": "companion_feed_pack",
+      "display_name": "Companion Nutrient Pack",
+      "description": "High-energy treat that heals active companion HP and strengthens Bond.",
+      "category": "survival_supply",
+      "rarity": "uncommon",
+      "max_stack": 12,
+      "icon_path": "res://assets/sprites/sandbox_4s/item_companion_feed_pack.png",
+      "source": "Crafted or Purchased Supply",
+      "biome": [
+        "Ship Hub",
+        "Field Camp"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "supply",
+        "survival"
+      ]
+    },
+    {
+      "item_id": "pulse_rifle",
+      "display_name": "Pulse Rifle",
+      "description": "Balanced mid-range starter energy rifle with steady sustained fire.",
+      "category": "weapon",
+      "rarity": "rare",
+      "max_stack": 1,
+      "icon_path": "res://assets/sprites/sandbox_4s/item_pulse_rifle.png",
+      "source": "Armory / Guardian Forge",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "weapon",
+        "pulse_rifle"
+      ]
+    },
+    {
+      "item_id": "plasma_shotgun",
+      "display_name": "Plasma Shotgun",
+      "description": "5-pellet close-quarters plasma spread: huge burst up close with distance falloff.",
+      "category": "weapon",
+      "rarity": "rare",
+      "max_stack": 1,
+      "icon_path": "res://assets/sprites/sandbox_4s/item_plasma_shotgun.png",
+      "source": "Armory / Guardian Forge",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "weapon",
+        "plasma_shotgun"
+      ]
+    },
+    {
+      "item_id": "crystal_resonance_weapon",
+      "display_name": "Crystal Resonance Lance",
+      "description": "Long-range precision crystal beam with 40% armor penetration and +65% weak-point multiplier.",
+      "category": "weapon",
+      "rarity": "epic",
+      "max_stack": 1,
+      "icon_path": "res://assets/sprites/sandbox_4s/item_crystal_resonance_weapon.png",
+      "source": "Armory / Guardian Forge",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "weapon",
+        "precision_beam"
+      ]
+    },
+    {
+      "item_id": "venom_pulse_weapon",
+      "display_name": "Venom Pulse Rifle",
+      "description": "Rapid bio-plasma rifle applying corrosive 8/s Venom DoT for 3s (refreshes cleanly).",
+      "category": "weapon",
+      "rarity": "epic",
+      "max_stack": 1,
+      "icon_path": "res://assets/sprites/sandbox_4s/item_venom_pulse_weapon.png",
+      "source": "Armory / Guardian Forge",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "weapon",
+        "venom_rifle"
+      ]
+    },
+    {
+      "item_id": "arc_blaster",
+      "display_name": "Arc Blaster",
+      "description": "Chains electric arcs to up to 2 nearby hostile targets (-25% per hop); never hits allies.",
+      "category": "weapon",
+      "rarity": "rare",
+      "max_stack": 1,
+      "icon_path": "res://assets/sprites/sandbox_4s/item_arc_blaster.png",
+      "source": "Armory / Guardian Forge",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "weapon",
+        "arc_blaster"
+      ]
+    },
+    {
+      "item_id": "plasma_blade",
+      "display_name": "Plasma Blade",
+      "description": "Zero-energy 120-degree melee plasma sweep with fast recovery; pairs cleanly with Dash.",
+      "category": "weapon",
+      "rarity": "rare",
+      "max_stack": 1,
+      "icon_path": "res://assets/sprites/sandbox_4s/item_plasma_blade.png",
+      "source": "Armory / Guardian Forge",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "weapon",
+        "plasma_blade"
+      ]
+    },
+    {
+      "item_id": "tidal_pulse_weapon",
+      "display_name": "Tidal Pulse Cannon",
+      "description": "Hydrodynamic Guardian pulse cannon with +35% underwater damage bonus and rapid cadence.",
+      "category": "weapon",
+      "rarity": "epic",
+      "max_stack": 1,
+      "icon_path": "res://assets/sprites/sandbox_4s/item_tidal_pulse_weapon.png",
+      "source": "Armory / Guardian Forge",
+      "biome": [
+        "Ship Hub"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0.0,
+      "harvest_quantity": 1,
+      "regeneration_rule": "crafted",
+      "crafting_tags": [
+        "weapon",
+        "tidal_cannon"
+      ]
     }
   ],
   "creature_loot": {
