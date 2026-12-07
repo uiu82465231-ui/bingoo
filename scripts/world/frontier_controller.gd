@@ -686,8 +686,12 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 				"moss_shellback":
 					if raining:
 						c.state = "sheltering"
-						target = c.home
-						alert = pos.distance_to(c.home) < 0.3   # tucked in its shell at home
+						# Phase 4T habitat: under the chunk's root corridor / clearing / grove when there is one.
+						var shelter: Vector3 = (rec.get("feature", {}) as Dictionary).get("shelter", Vector3.INF)
+						target = shelter if shelter.is_finite() else c.home
+						if shelter.is_finite():
+							c.state = "sheltering_in_habitat"
+						alert = pos.distance_to(target) < 0.3   # tucked in its shell
 						spd = 1.2
 					else:
 						c.state = "foraging"

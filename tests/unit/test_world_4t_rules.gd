@@ -24,6 +24,8 @@ func run(runner) -> void:
 	_waypoints()
 	_save_block()
 	_migration()
+	_caves()
+	_aquatic()
 	_weakref()
 
 
@@ -323,3 +325,49 @@ func _weakref() -> void:
 	var e := gs.exp4t
 	gs = null
 	t.check(w.get_ref() == null and e.feature_at(0, 0).is_empty(), "QA-I ExplorationState4T holds its GameState1B weakly (no cycle)")
+
+
+## QA-D caves: 10 seeds x 5 layers connect entrance -> exit / next layer / boss / every room; no
+## resource or 4T cave discovery is buried in rock; the cave templates the brief names exist.
+func _caves() -> void:
+	var bad: Array = []
+	var buried: Array = []
+	var kinds := {}
+	for s in SEEDS:
+		for lid in CaveGenerator.LAYER_IDS:
+			var spec := CaveGenerator.generate_layer(int(s), String(lid))
+			var v := CaveGenerator.verify_connectivity(spec)
+			if not bool(v.ok):
+				bad.append("%d:%s %s" % [s, lid, str(v)])
+			for r in spec.get("resources", []):
+				var p: Vector3 = r.get("pos", r.get("position", Vector3.INF))
+				if p.is_finite() and not CaveGenerator.point_in_walkable(spec, Vector2(p.x, p.z)):
+					buried.append("%d:%s:%s" % [s, lid, str(r.get("id", ""))])
+			for room in spec.rooms:
+				kinds[String(room.kind)] = true
+			var gs := _gs(int(s))
+			gs.ug.world_seed = int(s)
+			for cid in ExplorationState4T.CAVE_DISCOVERIES:
+				if String(ExplorationState4T.CAVE_DISCOVERIES[cid].layer) != String(lid):
+					continue
+				var d := gs.exp4t.discovery_def(String(cid))
+				if d.is_empty() or not CaveGenerator.point_in_walkable(spec, Vector2(d.position.x, d.position.z)):
+					buried.append("%d:%s" % [s, cid])
+	t.check(bad.is_empty(), "QA-D 10 seeds x 5 layers: entrance reaches exit, next layer, boss and every room", str(bad.slice(0, 3)))
+	t.check(buried.is_empty(), "QA-D no cave resource or 4T cave discovery is buried in rock", str(buried.slice(0, 4)))
+	t.check(kinds.size() >= 9, "QA-D room templates in use: %s" % str(kinds.keys()))
+
+
+## QA-E aquatic: the underwater discoveries sit inside the reef / caverns / abyss water volume and
+## need a dive; surface ones are on land.
+func _aquatic() -> void:
+	var water := Rect2(44.0, -82.0, 20.0, 53.0)
+	var ok := true
+	for id in ExplorationState4T.WORLD_DISCOVERIES:
+		var w: Dictionary = ExplorationState4T.WORLD_DISCOVERIES[id]
+		var p: Array = w.position
+		var inside := water.has_point(Vector2(float(p[0]), float(p[2])))
+		if String(w.layer) == "underwater" and (not inside or String(w.get("cond", "")) != "dive"):
+			ok = false
+	t.check(ok, "QA-E underwater discoveries lie in the water zones and need a dive")
+

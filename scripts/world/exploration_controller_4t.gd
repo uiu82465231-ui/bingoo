@@ -16,10 +16,14 @@ const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 var host                          # ForestLanding
 var world_root: Node3D
 var world_markers: Dictionary = {}   # id -> Node3D
+var cave_markers: Dictionary = {}    # cdsc id -> Node3D
+var _cave_seed := -1
 var q_markers: Dictionary = {}       # 4Q discovery id -> Node3D
 var last_claim: Dictionary = {}
 var _seen_t := 0.0
 var toasts: Array = []
+var _pip_key := ""
+var last_ability: Dictionary = {}
 
 
 func setup(p_host) -> void:
@@ -38,6 +42,7 @@ func _build_world_markers() -> void:
 	for id in ExplorationState4T.WORLD_DISCOVERIES:
 		var def := st().discovery_def(String(id))
 		world_markers[id] = FeatureBuilder4T.discovery_marker(world_root, def, st())
+	_build_cave_markers()
 	for qid in ExperienceState.DISCOVERY_DEFS:
 		var q: Dictionary = ExperienceState.DISCOVERY_DEFS[qid]
 		var p: Array = q.pos
@@ -49,8 +54,26 @@ func _build_world_markers() -> void:
 	refresh_markers()
 
 
+## Cave discovery markers for the current underground seed (rebuilt if the seed changes).
+func _build_cave_markers() -> void:
+	var seed_now: int = host.state.ug.world_seed if host.state.ug != null else 0
+	if seed_now == _cave_seed:
+		return
+	_cave_seed = seed_now
+	for id in cave_markers:
+		if is_instance_valid(cave_markers[id]):
+			(cave_markers[id] as Node).queue_free()
+	cave_markers.clear()
+	for id in ExplorationState4T.CAVE_DISCOVERIES:
+		var def := st().discovery_def(String(id))
+		if not def.is_empty():
+			cave_markers[id] = FeatureBuilder4T.discovery_marker(world_root, def, st())
+
+
 ## Recolours claimed markers (after a load or a claim).
 func refresh_markers() -> void:
+	for id in cave_markers:
+		_dim(cave_markers[id], st().is_claimed(String(id)))
 	for id in world_markers:
 		_dim(world_markers[id], st().is_claimed(String(id)))
 	for qid in q_markers:
@@ -75,6 +98,8 @@ static func _dim(n: Node3D, claimed: bool) -> void:
 
 
 func apply_world() -> void:
+	_pip_key = ""
+	_build_cave_markers()
 	world_root.visible = host.state.planet_id == Phase2BState.HOME
 	refresh_markers()
 
@@ -84,6 +109,9 @@ func discovery_points() -> Dictionary:
 	var out := {}
 	for id in ExplorationState4T.WORLD_DISCOVERIES:
 		out[id] = st().discovery_def(String(id)).position
+	for id in cave_markers:
+		if is_instance_valid(cave_markers[id]):
+			out[id] = (cave_markers[id] as Node3D).position
 	if host.frontier_ctl:
 		for k in host.frontier_ctl.resident:
 			var f: Dictionary = host.frontier_ctl.resident[k].get("feature", {})
@@ -95,6 +123,9 @@ func discovery_points() -> Dictionary:
 func tick(delta: float) -> void:
 	if host.state.planet_id != Phase2BState.HOME:
 		return
+	_update_minimap()
+	if host.state.ug != null and host.state.ug.world_seed != _cave_seed:
+		_build_cave_markers()
 	_seen_t += delta
 	if _seen_t < 0.4:
 		return
@@ -234,4 +265,73 @@ func debug() -> Dictionary:
 			row.append(roundi(sp.y))
 		d.points[id] = row
 	d["toasts"] = toasts.slice(-6)
+	d["last_ability"] = last_ability
 	return d
+
+
+## Feeds the HUD minimap: active waypoint and seen surface discoveries.
+func _update_minimap() -> void:
+	if host.hud == null or host.hud.minimap == null:
+		return
+	var mm = host.hud.minimap
+	var w := st().waypoint(st().active_waypoint)
+	if w.is_empty():
+		mm.waypoint = {}
+	else:
+		mm.waypoint = {"name": String(w.name), "x": float(w.x), "z": float(w.z), "layer": String(w.layer),
+			"color": WorldMap4T.COLORS.get(String(w.color), Color.WHITE)}
+	var pkey := "%d|%d|%d" % [st().seen.size(), st().claimed.size(), host.state.frontier.world_seed]
+	if pkey == _pip_key:
+		return
+	_pip_key = pkey
+	var pips: Array = []
+	for id in st().seen:
+		var d := st().discovery_def(String(id))
+		if d.is_empty() or String(d.get("layer", "surface")) != "surface":
+			continue
+		var q: Vector3 = d.position
+		pips.append({"xz": Vector2(q.x, q.z), "claimed": st().is_claimed(String(id))})
+	mm.discovery_pips = pips
+
+
+## World candidates for the 4S companion abilities (resident Frontier nodes and harvest nodes,
+## wildlife), in the format SandboxState4S.use_companion_ability expects.
+func ability_candidates(pos: Vector3, layer: String) -> Array:
+	var out: Array = []
+	if layer != "surface" or host.frontier_ctl == null:
+		return out
+	for k in host.frontier_ctl.resident:
+		var spec: Dictionary = host.frontier_ctl.resident[k].spec
+		for n in spec.get("nodes", []):
+			var left: int = host.state.frontier.node_charges_left(String(n.id), int(n.max_charges))
+			out.append({"id": String(n.id), "pos": n.position, "kind": "ore" if String(n.kind) == "frontier_ore" else "plant", "charges": left, "layer": "surface"})
+		for h in spec.get("harvest_nodes", []):
+			out.append({"id": String(h.id), "pos": h.position, "kind": String(h.type), "charges": 1, "layer": "surface"})
+	return out
+
+
+## Phase 4T world effect of a 4S companion ability: reveal discoveries of the matching kind.
+const ABILITY_REVEALS := {
+	"detect_ore_nodes": ["rare_mineral", "hidden_cave", "ancient_tech"],
+	"detect_flora_nodes": ["research_specimen", "weather_resource", "creature_habitat"],
+	"illuminate_and_reveal_hazards": ["ancient_inscription", "hidden_cave", "lost_equipment"],
+	"detect_enemies_and_boost_crit": ["guardian_trace", "creature_habitat"],
+	"mount_speed_and_cargo": ["expedition_cache", "scenic_landmark"],
+	"shield_reduce_25pct_8s": [],
+}
+
+
+func on_companion_ability(effect: String, pos: Vector3, detected: Array) -> String:
+	var types: Array = ABILITY_REVEALS.get(effect, [])
+	var found: Array = []
+	if not types.is_empty():
+		found = reveal_near(pos, 24.0, types)
+	last_ability = {"effect": effect, "detected": detected.size(), "revealed": found}
+	var msg := ""
+	if detected.size() > 0:
+		msg += " %d node%s pinged" % [detected.size(), "" if detected.size() == 1 else "s"]
+	if not found.is_empty():
+		msg += " · %d discover%s marked on the map" % [found.size(), "y" if found.size() == 1 else "ies"]
+		host.hud.show_toast("Companion ability:" + msg, 2.6)
+	return msg
+

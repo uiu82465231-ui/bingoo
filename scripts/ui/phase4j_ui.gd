@@ -43,7 +43,9 @@ var inv_sort_idx := 0
 var inv_selected_id := ""
 var craft_cat := "tools"
 var codex_selected_id := "alien_wood"
-var map_selected_layer := "underground_l1"
+var map_selected_layer := "surface"
+## Phase 4T World Map status line (waypoint placed / refused).
+var map_msg := ""
 var comp_selected := ""       # Phase 4L Companion tab selection
 var comp_tab := "overview"    # Phase 4L-II Companion sub-tab
 var comp_structure := ""      # Phase 4L-II habitat opened with [E] (outpost id)
@@ -154,6 +156,8 @@ func handle_input(pressed: Callable) -> bool:
 	if pressed.call(&"toggle_map"):
 		if host and host.state and host.state.ug and host.state.ug.is_underground():
 			map_selected_layer = host.state.ug.current_layer
+		else:
+			map_selected_layer = "surface"
 		open_panel("ug_map")
 		return true
 	if is_open():
@@ -225,7 +229,7 @@ func _build_shell() -> void:
 		{"id": "inventory", "label": "[I] Inventory"},
 		{"id": "crafting",  "label": "[O] Crafting Workbench"},
 		{"id": "codex",     "label": "[J] Resource Codex"},
-		{"id": "ug_map",    "label": "[M] Underground Map"},
+		{"id": "ug_map",    "label": "[M] World Map"},
 		{"id": "companions", "label": "[H] Companions"},
 		{"id": "industry", "label": "[8] Industry"},
 	]:
@@ -985,10 +989,26 @@ func _render_underground_map() -> void:
 			disc_cnt += 1
 	_header_sub.text = "Depth Map · %d / %d Layers Discovered · Seed %d" % [disc_cnt, CaveGenerator.LAYER_IDS.size(), ug.world_seed]
 
-	# Layer selector bar
+	# Layer selector bar (Phase 4T: Surface first)
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 6)
 	_body_host.add_child(bar)
+	var sbtn := _styled_button("Surface" + (" ★" if not ug.is_underground() else ""),
+		Color(0.18, 0.34, 0.46) if map_selected_layer == "surface" else Color(0.08, 0.13, 0.22),
+		Color(0.45, 0.98, 0.90) if map_selected_layer == "surface" else Color(0.34, 0.62, 0.78), 12)
+	sbtn.name = "Act_map_layer_surface"
+	sbtn.pressed.connect(func() -> void: select_map_layer("surface"))
+	bar.add_child(sbtn)
+	if map_selected_layer == "surface":
+		_header_sub.text = "World Map · Surface · %d Frontier chunks found · Seed %d" % [st.frontier.discovered.size(), st.frontier.world_seed]
+		for lid2: String in CaveGenerator.LAYER_IDS:
+			var b2 := _styled_button(String(ug.layer_def(lid2).get("short", lid2)), Color(0.08, 0.13, 0.22), Color(0.34, 0.62, 0.78), 12)
+			b2.name = "Act_map_layer_" + lid2
+			var cap2 := lid2
+			b2.pressed.connect(func() -> void: select_map_layer(cap2))
+			bar.add_child(b2)
+		WorldMap4T.render(self, _body_host)
+		return
 	for lid: String in CaveGenerator.LAYER_IDS:
 		var ldef := ug.layer_def(lid)
 		var disc := ug.is_discovered(lid)
@@ -1109,7 +1129,7 @@ func industry_action(action: String, a: Variant = "", b: Variant = "") -> String
 ## Web QA: centres of the Companion / Industry tab's action buttons (real mouse clicks).
 func _comp_button_points() -> Dictionary:
 	var out := {}
-	if not is_open() or not (active_tab in ["companions", "industry"]):
+	if not is_open() or not (active_tab in ["companions", "industry", "ug_map"]):
 		return out
 	for b in _body_host.find_children("Act_*", "Button", true, false):
 		var btn := b as Button
@@ -1142,5 +1162,7 @@ func debug() -> Dictionary:
 		"craft_cat": craft_cat,
 		"codex_selected": codex_selected_id,
 		"map_layer": map_selected_layer,
+		"map_msg": map_msg,
+		"map_view": WorldMap4T.last_view if (is_open() and active_tab == "ug_map" and map_selected_layer == "surface") else {},
 		"codex_discovered": host.state.res4j.discovered_count() if (host and host.state and host.state.res4j) else 0,
 	}

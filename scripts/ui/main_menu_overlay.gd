@@ -1000,8 +1000,12 @@ func _render_sandbox_4s() -> void:
 		bab.pressed.connect(func() -> void:
 			var ppos: Vector3 = host.player.global_position if host.player else Vector3.ZERO
 			var lyr: String = String(host.state.ug.current_layer) if host.state.ug else "surface"
-			var r := s4s.use_companion_ability(uid, sid, ppos, lyr, [])
-			_status_msg = "Activated %s!" % String(r.get("name", "")) if bool(r.ok) else String(r.reason)
+			var cands: Array = host.exploration_ctl.ability_candidates(ppos, lyr) if host.get("exploration_ctl") else []
+			var r := s4s.use_companion_ability(uid, sid, ppos, lyr, cands)
+			var extra := ""
+			if bool(r.ok) and host.get("exploration_ctl"):
+				extra = host.exploration_ctl.on_companion_ability(String(r.effect), ppos, r.get("detected", []))
+			_status_msg = ("Activated %s!%s" % [String(r.get("name", "")), extra]) if bool(r.ok) else String(r.reason)
 			_status_bad = not bool(r.ok)
 			_render()
 		)

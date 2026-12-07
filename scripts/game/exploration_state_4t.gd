@@ -27,12 +27,27 @@ const WORLD_DISCOVERIES := {
 		"reward": {"creature_feed_pellet": 2}, "biome": "biolum_wetlands"},
 	"wd_highland_trace": {"type": "guardian_trace", "name": "Shattered Crystal Plates", "layer": "surface", "position": [55.0, 0.0, -9.0],
 		"guardian": "kryolith", "reward": {}, "biome": "crystal_highlands"},
-	"wd_reef_vent": {"type": "research_specimen", "name": "Glow Reef Oxygen Vent", "layer": "underwater", "position": [52.0, -6.0, -40.0],
+	"wd_reef_vent": {"type": "research_specimen", "name": "Glow Reef Oxygen Vent", "layer": "underwater", "position": [52.0, 0.0, -46.0],
 		"reward": {"bio_filament": 2, "luminous_tissue": 1}, "biome": "shallow_glow_reef", "cond": "dive"},
-	"wd_sunken_ruin": {"type": "ancient_tech", "name": "Sunken Ruin Plinth", "layer": "underwater", "position": [56.0, -10.0, -56.0],
+	"wd_sunken_ruin": {"type": "ancient_tech", "name": "Sunken Ruin Plinth", "layer": "underwater", "position": [53.5, 0.0, -64.5],
 		"reward": {"proto_tech_fragment": 1, "ancient_circuit": 1}, "biome": "abyssal_root_caverns", "cond": "dive"},
-	"wd_abyss_trace": {"type": "guardian_trace", "name": "Leviathan Scale Marks", "layer": "underwater", "position": [54.0, -14.0, -70.0],
+	"wd_abyss_trace": {"type": "guardian_trace", "name": "Leviathan Scale Marks", "layer": "underwater", "position": [50.5, 0.0, -76.0],
 		"guardian": "neravoss", "reward": {}, "biome": "crystal_abyss", "cond": "dive"},
+}
+
+## Phase 4T cave discoveries, one per underground layer, placed in an existing room of the seeded
+## layer (CaveGenerator v1 is not changed): ids "cdsc_l1".."cdsc_l5".
+const CAVE_DISCOVERIES := {
+	"cdsc_l1": {"layer": "underground_l1", "type": "rare_mineral", "name": "Hidden Prism Seam", "kinds": ["secret", "resource"],
+		"reward": {"crystal_fragment": 3, "ore_violet": 2}, "cond": ""},
+	"cdsc_l2": {"layer": "underground_l2", "type": "creature_habitat", "name": "Spore-Weaver Roost", "kinds": ["resource", "safe"],
+		"reward": {"creature_feed_pellet": 3, "mycelium_cluster": 2}, "cond": ""},
+	"cdsc_l3": {"layer": "underground_l3", "type": "research_specimen", "name": "Pearl Grotto Specimen", "kinds": ["secret", "main"],
+		"reward": {"bio_filament": 2, "luminous_tissue": 1}, "cond": ""},
+	"cdsc_l4": {"layer": "underground_l4", "type": "lost_equipment", "name": "Abandoned Mining Station", "kinds": ["safe", "secret"],
+		"reward": {"repair_kit": 1, "steel_plate": 2, "battery": 2}, "cond": ""},
+	"cdsc_l5": {"layer": "underground_l5", "type": "ancient_inscription", "name": "Archive Wall Glyphs", "kinds": ["entry", "research"],
+		"reward": {"ancient_circuit": 1, "crystal_fragment": 2}, "cond": "flashlight"},
 }
 
 var _gs_ref: WeakRef = null
@@ -194,6 +209,24 @@ func discovery_def(id: String) -> Dictionary:
 			w["info"] = String(FrontierFeatures.TRACE_TEXT[g]) if g != "" else String(FrontierFeatures.DISCOVERY_TYPES[String(w.type)].codex)
 		w["tier"] = 2
 		return w
+	if CAVE_DISCOVERIES.has(id):
+		var gs0 = _gs()
+		if gs0 == null or gs0.ug == null:
+			return {}
+		var cd: Dictionary = CAVE_DISCOVERIES[id]
+		var lid := String(cd.layer)
+		var spec := CaveGenerator.generate_layer(gs0.ug.world_seed if gs0.ug.world_seed > 0 else FrontierState.DEFAULT_SEED, lid)
+		var pos := Vector3.INF
+		for kind in cd.kinds:
+			for r in spec.get("rooms", []):
+				if String(r.kind) == String(kind) and pos == Vector3.INF:
+					var rc := (r.rect as Rect2).get_center()
+					pos = Vector3(rc.x + 1.2, CaveGenerator.layer_y(lid), rc.y + 1.2)
+		if pos == Vector3.INF:
+			return {}
+		return {"id": id, "type": String(cd.type), "name": String(cd.name), "layer": lid, "position": pos,
+			"reward": (cd.reward as Dictionary).duplicate(), "cond": String(cd.cond), "tier": 2, "biome": "underground",
+			"info": String(FrontierFeatures.DISCOVERY_TYPES[String(cd.type)].codex)}
 	if id.begins_with("dsc_"):
 		var parts := id.split("_")
 		if parts.size() != 4:
@@ -440,14 +473,14 @@ func validate_dict(d: Variant) -> String:
 		return "exploration_4t version"
 	if not _whole(d.feature_version) or int(d.feature_version) < 1 or int(d.feature_version) > FrontierFeatures.FEATURE_VERSION:
 		return "exploration_4t feature_version %s" % str(d.feature_version)
-	if not _id_list(d.claimed, ["dsc_", "wd_"]) or not _id_list(d.seen, ["dsc_", "wd_"]):
+	if not _id_list(d.claimed, ["dsc_", "wd_", "cdsc_"]) or not _id_list(d.seen, ["dsc_", "wd_", "cdsc_"]):
 		return "exploration_4t discovery ids"
 	if not _id_list(d.shortcuts, ["sc_"]) or not _id_list(d.suppressed, ["fx_"]):
 		return "exploration_4t shortcut / feature ids"
 	if not d.pending is Dictionary:
 		return "exploration_4t pending"
 	for k in d.pending:
-		if not String(k).begins_with("dsc_") and not String(k).begins_with("wd_"):
+		if not String(k).begins_with("dsc_") and not String(k).begins_with("wd_") and not String(k).begins_with("cdsc_"):
 			return "exploration_4t pending id"
 		if (d.claimed as Array).has(k):
 			return "exploration_4t pending and claimed %s" % k

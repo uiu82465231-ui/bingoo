@@ -397,6 +397,11 @@ func _ground_below(p: Vector3) -> Variant:
 
 func scan() -> void:
 	var r := drone().scan(body.global_position)
+	# Phase 4T: the scan also reveals discoveries (caches, traces, caves, minerals) within 16 m.
+	if host.get("exploration_ctl") and host.exploration_ctl:
+		var found: Array = host.exploration_ctl.reveal_near(body.global_position, 16.0)
+		if not found.is_empty():
+			host.hud.show_toast("Scan: %d discovery signal%s marked on the map" % [found.size(), "" if found.size() == 1 else "s"], 2.6)
 	if r.site == "":
 		return
 	_refresh()

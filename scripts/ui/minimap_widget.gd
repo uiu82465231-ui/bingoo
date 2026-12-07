@@ -38,6 +38,9 @@ var dungeon_spec: Dictionary = {}
 var dungeon_visited: Dictionary = {}
 ## Phase 4P P5: active cargo drones on current layer [{pos: Vector2, flying: bool}].
 var cargo_drones: Array = []
+## Phase 4T: active waypoint {name, x, z, color, layer} and seen discoveries (surface xz, claimed).
+var waypoint: Dictionary = {}
+var discovery_pips: Array = []
 
 
 func _ready() -> void:
@@ -429,6 +432,29 @@ func _draw() -> void:
 			if not frame.has_point(gate_px):
 				var edge_home := _clamp_to_edge(ep + wdir * 200.0, frame, 6.0)
 				draw_circle(edge_home, 3.0, Color(1.0, 0.76, 0.24))
+
+	# Phase 4T: seen discoveries (mint = to inspect, grey = recorded) and the active waypoint.
+	if on_forest and layer_name == "" and dungeon_spec.is_empty():
+		for dp in discovery_pips:
+			var dpx := _to_px(dp.xz)
+			if frame.has_point(dpx):
+				var dcol := Color(0.45, 0.5, 0.56) if bool(dp.claimed) else Color(0.45, 1.0, 0.86)
+				draw_colored_polygon(PackedVector2Array([dpx + Vector2(0, -3.5), dpx + Vector2(3, 0), dpx + Vector2(0, 3.5), dpx + Vector2(-3, 0)]), dcol)
+		if not waypoint.is_empty() and String(waypoint.get("layer", "surface")) == "surface":
+			var wxz := Vector2(float(waypoint.x), float(waypoint.z))
+			var wcol: Color = waypoint.get("color", Color(0.40, 0.95, 1.0))
+			var wpx := _to_px(wxz)
+			if frame.has_point(wpx):
+				draw_circle(wpx, 3.5, wcol)
+				draw_arc(wpx, 6.0, 0.0, TAU, 14, wcol, 1.4)
+			else:
+				var wdir2 := (wxz - Vector2(player_pos.x, player_pos.z)).normalized()
+				var wedge := _clamp_to_edge(ep + wdir2 * 200.0, frame, 6.0)
+				_draw_arrow_head(wedge, wdir2, wcol, 6.0)
+			var fnt := ThemeDB.fallback_font
+			if fnt:
+				var dist := wxz.distance_to(Vector2(player_pos.x, player_pos.z))
+				draw_string(fnt, frame.position + Vector2(4.0, 11.0), "%s %.0fm" % [String(waypoint.get("name", "WP")), dist], HORIZONTAL_ALIGNMENT_LEFT, frame.size.x - 8.0, 10, wcol)
 
 	# Explorer blip (always centered at ep) + facing tick
 	var dir2 := Vector2(aim_dir.x, aim_dir.z)
