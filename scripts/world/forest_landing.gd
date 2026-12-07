@@ -1851,6 +1851,7 @@ func debug_state() -> Dictionary:
 		"enemy_hp": enemy.hp if (enemy and is_instance_valid(enemy)) else 0,
 		"boss_rt": _boss_debug(cam),
 		"guardians_4r": state.guardian4r.summary() if state.guardian4r != null else {},
+		"sandbox_4s": state.s4s.summary() if state.s4s != null else {},
 		"camera": {"pitch_deg": camera_rig.pitch_deg, "yaw_deg": camera_rig.yaw_deg, "ortho_size": camera_rig.ortho_size},
 		"build_sha": build_sha,
 		"build_short_sha": build_short_sha,

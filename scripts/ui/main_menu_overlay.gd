@@ -10,7 +10,8 @@ extends CanvasLayer
 var host
 var settings: SettingsState
 var is_open := false
-var screen := "main"            # main | guardians | new_game | save | settings | story | controls | credits
+var screen := "main"            # main | sandbox_4s | guardians | new_game | save | settings | story | controls | credits
+var _s4s_tab := "weapons"       # weapons | loadouts | companions | base | crafting
 var _confirm_overwrite := false
 var _status_msg := ""
 var _status_bad := false
@@ -25,6 +26,9 @@ var _banner_skip: Button
 var _tip_panel: PanelContainer
 var _tip_label: Label
 var _menu_btn: Button
+var _qb_panel: PanelContainer
+var _qb_row: HBoxContainer
+var _qb_rev := -1
 
 # New Game Setup fields
 var _ng_player := "Explorer"
@@ -114,6 +118,21 @@ func _build_ui() -> void:
 	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip_panel.add_child(_tip_label)
 
+	# Phase 4S S7: Compact bottom-center 6-slot Quickbar strip (clear of control hint & HUD)
+	_qb_panel = PanelContainer.new()
+	_qb_panel.name = "QuickbarPanel"
+	_qb_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_qb_panel.offset_left = -265
+	_qb_panel.offset_right = 265
+	_qb_panel.offset_top = -62
+	_qb_panel.offset_bottom = -28
+	_qb_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.03, 0.06, 0.12, 0.86), Color(0.36, 0.86, 0.92, 0.75)))
+	_qb_panel.visible = false
+	root.add_child(_qb_panel)
+	_qb_row = HBoxContainer.new()
+	_qb_row.add_theme_constant_override("separation", 4)
+	_qb_panel.add_child(_qb_row)
+
 	# Modal Backdrop + Centered Menu Card
 	_backdrop = ColorRect.new()
 	_backdrop.name = "MenuBackdrop"
@@ -183,6 +202,13 @@ func tick(_delta: float) -> void:
 	_tip_panel.visible = not is_open and tip != ""
 	if _tip_panel.visible:
 		_tip_label.text = tip
+	# Refresh Quickbar strip only on state rev change (O(1) steady-state cost)
+	var show_qb: bool = not is_open and host.state.s4s != null and (host.phase4j_ui == null or not host.phase4j_ui.is_open()) and (host.phase2b == null or not host.phase2b.map_open)
+	if _qb_panel != null:
+		_qb_panel.visible = show_qb
+		if show_qb and _qb_rev != host.state.s4s.rev:
+			_qb_rev = host.state.s4s.rev
+			_rebuild_quickbar()
 
 
 func _clear() -> void:
@@ -197,7 +223,7 @@ func _render() -> void:
 	var g4r_tag := ""
 	if host and host.state and host.state.guardian4r:
 		g4r_tag = " · Guardians %d/3 · Raids: %s" % [host.state.guardian4r.attuned_count(), host.state.guardian4r.raid_mode.capitalize()]
-	var sub := "Phase 4R · Open-World Survival Sandbox · Difficulty: %s%s" % [
+	var sub := "Phase 4S · Open-World Survival Sandbox · Difficulty: %s%s" % [
 		String(host.state.p2.difficulty).capitalize() if host and host.state and host.state.p2 else "Standard",
 		g4r_tag]
 	_content.add_child(_mk_label(sub, 12, Color(0.68, 0.84, 0.96)))
@@ -207,6 +233,8 @@ func _render() -> void:
 	match screen:
 		"main":
 			_render_main()
+		"sandbox_4s":
+			_render_sandbox_4s()
 		"guardians":
 			_render_guardians()
 		"new_game":
@@ -230,6 +258,7 @@ func _render_main() -> void:
 	b_cont.pressed.connect(func() -> void: close())
 	_content.add_child(b_cont)
 
+	_add_nav("Sandbox Armory, Loadouts, Companions & Batch Craft", "Menu_sandbox_4s", "sandbox_4s")
 	_add_nav("Guardian Arsenal, Suit Modules & Ship Energy Capsule", "Menu_guardians", "guardians")
 	_add_nav("New Game Setup", "Menu_new_game", "new_game")
 	_add_nav("Load / Export / Import Save", "Menu_save", "save")
@@ -739,14 +768,18 @@ func debug() -> Dictionary:
 	var btns := {}
 	if is_open:
 		_collect_btns(_content, btns)
-	elif _menu_btn != null and _menu_btn.visible:
-		var r := _menu_btn.get_global_rect()
-		btns[_menu_btn.name] = [r.position.x + r.size.x * 0.5, r.position.y + r.size.y * 0.5, _menu_btn.disabled]
+	else:
+		if _menu_btn != null and _menu_btn.visible:
+			var r := _menu_btn.get_global_rect()
+			btns[_menu_btn.name] = [r.position.x + r.size.x * 0.5, r.position.y + r.size.y * 0.5, _menu_btn.disabled]
+		if _qb_panel != null and _qb_panel.visible:
+			_collect_btns(_qb_row, btns)
 	var eq: ExperienceState = host.state.exp4q if host and host.state else null
 	var sum := eq.completion_summary() if eq != null else {}
 	return {
 		"menu_open": is_open,
 		"screen": screen,
+		"s4s_tab": _s4s_tab,
 		"opening_step": eq.opening_step if eq != null else 0,
 		"opening_done": eq.opening_done if eq != null else false,
 		"active_tip": eq.active_tip() if eq != null else "",
@@ -756,6 +789,317 @@ func debug() -> Dictionary:
 		"settings": settings.to_dict() if settings != null else {},
 		"buttons": btns,
 	}
+
+
+func _rebuild_quickbar() -> void:
+	if _qb_row == null or host == null or host.state == null or host.state.s4s == null:
+		return
+	for c in _qb_row.get_children():
+		_qb_row.remove_child(c)
+		c.queue_free()
+	var s4s: SandboxState4S = host.state.s4s
+	var bag: Inventory = host.state.bag
+	var locker: Inventory = host.state.locker
+	for i in SandboxState4S.QUICKBAR_SLOTS:
+		var iid := s4s.quickbar[i]
+		var short_lbl := "%d: ---" % (i + 1)
+		if iid != "":
+			var w := s4s.weapon_def(iid)
+			if String(w.get("weapon_id", "")) == iid:
+				var mark := "*" if s4s.primary_weapon == iid else ""
+				short_lbl = "%d:%s%s" % [i + 1, mark, String(w.name).left(8)]
+			else:
+				var cnt := bag.count(iid) + locker.count(iid)
+				short_lbl = "%d:%s(%d)" % [i + 1, iid.left(6), cnt]
+		var active_slot := iid != "" and iid == s4s.primary_weapon
+		var b := _styled_btn(short_lbl, Color(0.12, 0.34, 0.36) if active_slot else Color(0.08, 0.12, 0.20),
+			Color(0.55, 1.0, 0.90) if active_slot else Color(0.80, 0.90, 0.98), 10)
+		b.name = "QuickbarSlot_%d" % i
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var idx_cap := i
+		b.pressed.connect(func() -> void:
+			var r := s4s.use_quickbar_slot(idx_cap, bag, locker)
+			if host.hud:
+				host.hud.show_toast("Quickbar %d: %s" % [idx_cap + 1, String(r.get("name", r.get("primary", r.get("reason", "OK"))))], 1.8)
+			_qb_rev = -1
+		)
+		_qb_row.add_child(b)
+	var bswap := _styled_btn("Swap", Color(0.16, 0.22, 0.34), Color(1.0, 0.86, 0.50), 10)
+	bswap.name = "QuickbarSwap"
+	bswap.pressed.connect(func() -> void:
+		var r := s4s.swap_weapons()
+		if host.hud:
+			host.hud.show_toast("Swapped to %s" % String(r.get("primary", r.get("reason", ""))), 1.6)
+		_qb_rev = -1
+	)
+	_qb_row.add_child(bswap)
+
+
+func _render_sandbox_4s() -> void:
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 8)
+	_content.add_child(hrow)
+	var hlbl := _mk_label("SANDBOX ARMORY · LOADOUTS · COMPANIONS · BATCH CRAFT", 14, Color(0.55, 0.96, 1.0))
+	hlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hrow.add_child(hlbl)
+	var btop := _styled_btn("< Back", Color(0.10, 0.15, 0.24), Color(0.75, 0.88, 1.0), 12)
+	btop.name = "Menu_back"
+	btop.pressed.connect(func() -> void:
+		screen = "main"
+		_confirm_overwrite = false
+		_status_msg = ""
+		_render()
+	)
+	hrow.add_child(btop)
+	if host == null or host.state == null or host.state.s4s == null:
+		return
+	var s4s: SandboxState4S = host.state.s4s
+	var bag: Inventory = host.state.bag
+	var locker: Inventory = host.state.locker
+
+	# 5 sub-tab buttons
+	var trow := HBoxContainer.new()
+	trow.add_theme_constant_override("separation", 6)
+	_content.add_child(trow)
+	for td in [["weapons", "Weapons (7)"], ["loadouts", "Loadouts (3)"], ["companions", "Companions"], ["base", "Base & Supplies"], ["crafting", "Batch Craft & Prep"]]:
+		var tid := String(td[0])
+		var on := _s4s_tab == tid
+		var tb := _styled_btn(String(td[1]), Color(0.12, 0.34, 0.38) if on else Color(0.08, 0.12, 0.20),
+			Color(0.55, 1.0, 0.90) if on else Color(0.78, 0.86, 0.96), 11)
+		tb.name = "S4Tab_%s" % tid
+		var tid_cap := tid
+		tb.pressed.connect(func() -> void:
+			_s4s_tab = tid_cap
+			_status_msg = ""
+			_render()
+		)
+		trow.add_child(tb)
+	_content.add_child(HSeparator.new())
+
+	if _s4s_tab == "weapons":
+		var hdr := "Primary: %s · Secondary: %s · Energy: %d/100" % [
+			String(s4s.weapon_def(s4s.primary_weapon).name),
+			String(s4s.weapon_def(s4s.secondary_weapon).name) if s4s.secondary_weapon != "" else "None",
+			int(roundf(s4s.weapon_energy))]
+		_content.add_child(_mk_label(hdr, 12, Color(0.62, 1.0, 0.88)))
+		var bsw := _styled_btn("Swap Primary / Secondary Weapon", Color(0.14, 0.24, 0.34), Color(1.0, 0.88, 0.50), 11)
+		bsw.name = "S4WepSwap"
+		bsw.pressed.connect(func() -> void:
+			var r := s4s.swap_weapons()
+			_status_msg = "Swapped primary to %s" % String(r.get("primary", "")) if bool(r.ok) else String(r.reason)
+			_status_bad = not bool(r.ok)
+			_render()
+		)
+		_content.add_child(bsw)
+		for w in s4s.weapons():
+			var wd: Dictionary = w
+			var wid := String(wd.weapon_id)
+			var owned := s4s.is_weapon_owned(wid)
+			var is_pri := s4s.primary_weapon == wid
+			var is_sec := s4s.secondary_weapon == wid
+			var cmp := s4s.compare_weapons(s4s.primary_weapon, wid)
+			var wrow := HBoxContainer.new()
+			wrow.add_theme_constant_override("separation", 5)
+			_content.add_child(wrow)
+			var tag := " [PRIMARY]" if is_pri else (" [SECONDARY]" if is_sec else (" [OWNED]" if owned else ""))
+			var wlbl := _mk_label("%s (DMG %d, R %.0fm, DPS %+.0f, %s)%s" % [
+				String(wd.name), int(wd.base_damage), float(wd.range), float(cmp.dps_delta),
+				String(wd.attack_pattern), tag], 11,
+				Color(0.52, 1.0, 0.84) if is_pri else (Color(0.82, 0.92, 1.0) if owned else Color(0.76, 0.80, 0.90)))
+			wlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			wrow.add_child(wlbl)
+			var wid_cap := wid
+			if not owned:
+				var bc := _styled_btn("Craft", Color(0.18, 0.16, 0.34), Color(0.88, 0.80, 1.0), 11)
+				bc.name = "S4WepCraft_%s" % wid
+				bc.pressed.connect(func() -> void:
+					var r := s4s.craft_weapon(wid_cap, bag, locker)
+					_status_msg = "Crafted %s!" % String(r.get("name", wid_cap)) if bool(r.ok) else String(r.reason)
+					_status_bad = not bool(r.ok)
+					_render()
+				)
+				wrow.add_child(bc)
+			else:
+				if not is_pri:
+					var bp := _styled_btn("Primary", Color(0.12, 0.34, 0.28), Color(0.55, 1.0, 0.84), 11)
+					bp.name = "S4WepPri_%s" % wid
+					bp.pressed.connect(func() -> void:
+						s4s.equip_primary(wid_cap)
+						_status_msg = "Equipped %s as Primary" % wid_cap
+						_status_bad = false
+						_render()
+					)
+					wrow.add_child(bp)
+				if not is_sec and not is_pri:
+					var bs := _styled_btn("Secondary", Color(0.12, 0.24, 0.34), Color(0.75, 0.94, 1.0), 11)
+					bs.name = "S4WepSec_%s" % wid
+					bs.pressed.connect(func() -> void:
+						s4s.equip_secondary(wid_cap)
+						_status_msg = "Equipped %s as Secondary" % wid_cap
+						_status_bad = false
+						_render()
+					)
+					wrow.add_child(bs)
+				var bq := _styled_btn("Quickbar", Color(0.18, 0.22, 0.30), Color(1.0, 0.86, 0.50), 11)
+				bq.name = "S4WepQb_%s" % wid
+				bq.pressed.connect(func() -> void:
+					s4s.set_quickbar_slot(1, wid_cap)
+					_status_msg = "Assigned %s to Quickbar Slot 2" % wid_cap
+					_status_bad = false
+					_render()
+				)
+				wrow.add_child(bq)
+	elif _s4s_tab == "loadouts":
+		_content.add_child(_mk_label("LOADOUT PRESETS (3 CUSTOMIZABLE SETS · STRICT ITEM CONSERVATION)", 12, Color(1.0, 0.86, 0.48)))
+		for i in SandboxState4S.LOADOUT_SLOTS:
+			var ld: Dictionary = s4s.loadouts[i]
+			var lrow := HBoxContainer.new()
+			lrow.add_theme_constant_override("separation", 6)
+			_content.add_child(lrow)
+			var is_act := s4s.active_loadout == i
+			var lbl := _mk_label("#%d %s — Pri: %s · Sec: %s · Mods: %d%s" % [
+				i + 1, String(ld.name), String(ld.primary),
+				String(ld.secondary) if String(ld.secondary) != "" else "-",
+				(ld.modules as Array).size(), " · ACTIVE" if is_act else ""], 11,
+				Color(0.55, 1.0, 0.84) if is_act else Color(0.84, 0.90, 0.98))
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lrow.add_child(lbl)
+			var icap := i
+			var bsv := _styled_btn("Save Current", Color(0.10, 0.22, 0.34), Color(0.76, 0.94, 1.0), 11)
+			bsv.name = "S4LdSave_%d" % i
+			bsv.pressed.connect(func() -> void:
+				var r := s4s.save_loadout(icap)
+				_status_msg = "Saved Loadout #%d (%s)" % [icap + 1, String(r.loadout.name)] if bool(r.ok) else String(r.reason)
+				_status_bad = not bool(r.ok)
+				_render()
+			)
+			lrow.add_child(bsv)
+			var bap := _styled_btn("Apply", Color(0.12, 0.34, 0.26), Color(0.55, 1.0, 0.80), 11)
+			bap.name = "S4LdApply_%d" % i
+			bap.pressed.connect(func() -> void:
+				var r := s4s.apply_loadout(icap, bag, locker, false)
+				_status_msg = "Applied Loadout #%d (%s)" % [icap + 1, String(r.get("name", ""))] if bool(r.ok) else String(r.reason)
+				_status_bad = not bool(r.ok)
+				_render()
+			)
+			lrow.add_child(bap)
+	elif _s4s_tab == "companions":
+		_content.add_child(_mk_label("SPECIES ACTIVE UTILITIES & PERSISTENT COMPANION CARGO", 12, Color(0.62, 1.0, 0.88)))
+		var act_c: Dictionary = host.state.comp.active() if host.state.comp != null else {}
+		var uid := String(act_c.get("unique_creature_id", "lumen_active"))
+		var sid := String(act_c.get("species_id", "prism_crawler"))
+		var udef := s4s.creature_utility_def(sid)
+		_content.add_child(_mk_label("Active Companion: %s (%s) · Cargo %d/%d stacks" % [
+			String(act_c.get("nickname", "Explorer Companion")), sid,
+			s4s.companion_cargo_stacks(uid).size(), s4s.cargo_capacity(sid)], 12, Color(0.88, 0.94, 1.0)))
+		var ab_row := HBoxContainer.new()
+		ab_row.add_theme_constant_override("separation", 6)
+		_content.add_child(ab_row)
+		var bab := _styled_btn("Trigger Active Ability (%s)" % String(udef.get("name", "Sonar")), Color(0.14, 0.34, 0.34), Color(0.55, 1.0, 0.90), 11)
+		bab.name = "S4CompAbil"
+		bab.pressed.connect(func() -> void:
+			var ppos: Vector3 = host.player.global_position if host.player else Vector3.ZERO
+			var lyr: String = String(host.state.ug.current_layer) if host.state.ug else "surface"
+			var r := s4s.use_companion_ability(uid, sid, ppos, lyr, [])
+			_status_msg = "Activated %s!" % String(r.get("name", "")) if bool(r.ok) else String(r.reason)
+			_status_bad = not bool(r.ok)
+			_render()
+		)
+		ab_row.add_child(bab)
+		for sp_id in (s4s.defs.get("creature_utilities", {}) as Dictionary):
+			var d: Dictionary = (s4s.defs.get("creature_utilities", {}) as Dictionary)[sp_id]
+			_content.add_child(_mk_label("  • %s — %s (Cargo: %d slots)" % [
+				String(sp_id).replace("_", " ").capitalize(), String(d.desc), int(d.cargo_slots)], 11, Color(0.76, 0.88, 0.96)))
+	elif _s4s_tab == "base":
+		var tr := s4s.trophy_display_summary()
+		_content.add_child(_mk_label("FUNCTIONAL BASE UTILITIES (%d PLACED) · TROPHIES: %d/3 · THEME: %s" % [
+			s4s.placed_utilities.size(), int(tr.count), s4s.base_theme], 12, Color(1.0, 0.86, 0.50)))
+		var th_row := HBoxContainer.new()
+		th_row.add_theme_constant_override("separation", 4)
+		_content.add_child(th_row)
+		for th in s4s.base_themes():
+			var thd: Dictionary = th
+			var thid := String(thd.id)
+			var bt := _styled_btn(String(thd.name), Color(0.14, 0.32, 0.36) if s4s.base_theme == thid else Color(0.08, 0.12, 0.20),
+				Color(0.55, 1.0, 0.90) if s4s.base_theme == thid else Color(0.78, 0.86, 0.96), 10)
+			bt.name = "S4Theme_%s" % thid
+			var th_cap := thid
+			bt.pressed.connect(func() -> void:
+				s4s.set_base_theme(th_cap)
+				_status_msg = "Base visual theme set to %s" % th_cap
+				_status_bad = false
+				_render()
+			)
+			th_row.add_child(bt)
+		for u in s4s.base_utilities():
+			var ud: Dictionary = u
+			var util_id := String(ud.id)
+			var urow := HBoxContainer.new()
+			urow.add_theme_constant_override("separation", 6)
+			_content.add_child(urow)
+			var ulbl := _mk_label("%s — %s" % [String(ud.name), String(ud.desc)], 11, Color(0.84, 0.92, 0.98))
+			ulbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			urow.add_child(ulbl)
+			var u_cap := util_id
+			var bp := _styled_btn("Build Here", Color(0.12, 0.30, 0.28), Color(0.55, 1.0, 0.86), 11)
+			bp.name = "S4UtilPlace_%s" % util_id
+			bp.pressed.connect(func() -> void:
+				var ppos: Vector3 = host.player.global_position if host.player else Vector3.ZERO
+				var lyr: String = String(host.state.ug.current_layer) if host.state.ug else "surface"
+				var r := s4s.place_utility(u_cap, ppos, lyr, bag, locker)
+				_status_msg = "Built %s!" % u_cap if bool(r.ok) else String(r.reason)
+				_status_bad = not bool(r.ok)
+				_render()
+			)
+			urow.add_child(bp)
+	elif _s4s_tab == "crafting":
+		var ppos: Vector3 = host.player.global_position if host.player else Vector3.ZERO
+		var lyr: String = String(host.state.ug.current_layer) if host.state.ug else "surface"
+		var near_st := s4s.nearby_storages(ppos, lyr)
+		_content.add_child(_mk_label("BATCH CRAFTING (1 / 5 / 10 / MAX) · NEARBY STORAGES IN 18m: %d · HISTORY: %d" % [
+			near_st.size(), s4s.craft_history.size()], 12, Color(0.62, 1.0, 0.88)))
+		for s in s4s.supplies():
+			var sd: Dictionary = s
+			var sid := String(sd.id)
+			var max_q := s4s.max_craftable_supply(sid, bag, locker, near_st)
+			var pinned := s4s.pinned_recipes.has(sid)
+			var srow := HBoxContainer.new()
+			srow.add_theme_constant_override("separation", 4)
+			_content.add_child(srow)
+			var slbl := _mk_label("%s [Owned:%d · Max:%d] — %s" % [
+				String(sd.name), bag.count(sid) + locker.count(sid), max_q, String(sd.desc)], 11, Color(0.86, 0.94, 1.0))
+			slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			srow.add_child(slbl)
+			var sid_cap := sid
+			for q: int in [1, 5, 10]:
+				var bq := _styled_btn("x%d" % q, Color(0.12, 0.28, 0.30), Color(0.62, 1.0, 0.90), 10)
+				bq.name = "S4Craft_%s_%d" % [sid, q]
+				var q_cap: int = q
+				bq.pressed.connect(func() -> void:
+					var r := s4s.craft_batch_supply(sid_cap, q_cap, bag, locker, near_st)
+					_status_msg = "Crafted %dx %s!" % [q_cap, String(r.get("name", sid_cap))] if bool(r.ok) else String(r.reason)
+					_status_bad = not bool(r.ok)
+					_render()
+				)
+				srow.add_child(bq)
+			var bpin := _styled_btn("Unpin" if pinned else "Pin", Color(0.24, 0.20, 0.12) if pinned else Color(0.12, 0.16, 0.26), Color(1.0, 0.88, 0.50), 10)
+			bpin.name = "S4Pin_%s" % sid
+			bpin.pressed.connect(func() -> void:
+				if s4s.pinned_recipes.has(sid_cap):
+					s4s.unpin_recipe(sid_cap)
+				else:
+					s4s.pin_recipe(sid_cap)
+				_render()
+			)
+			srow.add_child(bpin)
+		_content.add_child(HSeparator.new())
+		_content.add_child(_mk_label("EXPEDITION PREPARATION PROFILES (ADVISORY CHECKLIST)", 12, Color(1.0, 0.86, 0.50)))
+		for pr in s4s.expedition_profiles():
+			var pid := String((pr as Dictionary).id)
+			var rd := s4s.check_expedition_readiness(pid, bag, locker)
+			_content.add_child(_mk_label("  • %s: %d/%d Ready — %s" % [
+				String(rd.name), int(rd.passed), int(rd.total), String(rd.hazards)], 11,
+				Color(0.55, 1.0, 0.80) if int(rd.passed) == int(rd.total) else Color(0.86, 0.84, 0.72)))
 
 
 func _collect_btns(n: Node, out: Dictionary) -> void:

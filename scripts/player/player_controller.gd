@@ -505,19 +505,88 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 	fire_cooldown.trigger()
 	var exclude: Array[RID] = [get_rid()]
 	var muzzle := muzzle_socket.global_position
+	var s4s: SandboxState4S = null
+	var par := get_parent()
+	if par != null and "state" in par and par.state != null and par.state.s4s != null:
+		s4s = par.state.s4s
+	var wdef: Dictionary = s4s.active_weapon_def() if s4s != null else {}
+	var pattern := String(wdef.get("attack_pattern", "hitscan"))
+	var eff_range := float(wdef.get("range", shot_range)) if not wdef.is_empty() else shot_range
 	var res := ShotResolver.resolve(get_world_3d().direct_space_state, _body_center(),
-		muzzle, target, exclude, shot_range)
+		muzzle, target, exclude, eff_range)
 	last_shot = res
 	_shoot_anim_left = visual.manifest.total_duration_sec("player_shoot") if visual and visual.manifest else 0.2
 	if visual:
 		visual.update_state(_hit_left > 0.0, dash.is_active(), true, false)
 		visual.on_shot(res.direction)
-	if res.hit:
-		var c = res.collider
-		if c is Object and (c as Object).has_method("apply_shot"):
-			c.apply_shot(shot_damage, res)
-		SpriteFx.spawn_impact(get_tree().current_scene if get_tree().current_scene else get_parent(),
-			res.position, res.normal)
+	var fx_parent := get_tree().current_scene if get_tree().current_scene else get_parent()
+	var wcol_arr: Array = wdef.get("color", [0.35, 0.92, 1.0])
+	var wcol := Color(float(wcol_arr[0]), float(wcol_arr[1]), float(wcol_arr[2]), 0.92)
+	if pattern == "melee_arc":
+		# S1 Plasma Blade: 120-degree melee arc sweep (zero energy, hits enemies within range)
+		var fwd: Vector3 = res.direction
+		fwd.y = 0.0
+		if fwd.length_squared() < 0.001:
+			fwd = Vector3.FORWARD
+		fwd = fwd.normalized()
+		ActionJuice.spawn_burst(fx_parent, global_position + fwd * 1.4 + Vector3.UP * 0.8, wcol, 10, 3.0, 0.12, 0.24)
+		for node in get_tree().get_nodes_in_group("enemy"):
+			if node is Node3D and is_instance_valid(node) and node.has_method("apply_shot"):
+				var delta_v := (node as Node3D).global_position - global_position
+				delta_v.y = 0.0
+				var dist := delta_v.length()
+				if dist <= eff_range and (dist < 0.2 or fwd.dot(delta_v.normalized()) >= 0.5):
+					node.apply_shot(int(roundf(s4s.effective_damage("plasma_blade", dist, false, diving))), res)
+					res["hit"] = true
+	elif pattern == "cone_spread":
+		# S1 Plasma Shotgun: 5-pellet cone spread with distance falloff
+		var pellets := maxi(3, int(wdef.get("pellets", 5)))
+		var base_dir: Vector3 = res.direction
+		for pi in pellets:
+			var ang := deg_to_rad(-16.0 + (32.0 * float(pi) / float(pellets - 1)))
+			var rdir: Vector3 = base_dir.rotated(Vector3.UP, ang)
+			var pres := ShotResolver.resolve(get_world_3d().direct_space_state, _body_center(),
+				muzzle, muzzle + rdir * eff_range, exclude, eff_range)
+			if pres.hit:
+				var pc = pres.collider
+				if pc is Object and (pc as Object).has_method("apply_shot"):
+					var dist_p := global_position.distance_to(pres.position)
+					var pdmg := int(roundf(s4s.effective_damage("plasma_shotgun", dist_p, false, diving))) if s4s != null else shot_damage
+					pc.apply_shot(pdmg, pres)
+				ActionJuice.spawn_burst(fx_parent, pres.position, wcol, 4, 2.0, 0.09, 0.22)
+	else:
+		if res.hit:
+			var c = res.collider
+			if c is Object and (c as Object).has_method("apply_shot"):
+				var dist_h := global_position.distance_to(res.position)
+				var hdmg := shot_damage
+				if s4s != null and s4s.primary_weapon != "pulse_rifle":
+					hdmg = int(roundf(s4s.effective_damage(s4s.primary_weapon, dist_h, false, diving)))
+				c.apply_shot(hdmg, res)
+				# S1 Arc Blaster: chain lightning to up to 2 nearby hostile enemies (never hits allies/companions/NPCs)
+				if pattern == "chain_arc" and s4s != null:
+					var hops := int(wdef.get("chain_hops", 2))
+					var hit_nodes := [c]
+					var prev_pos: Vector3 = res.position
+					for h in range(1, hops + 1):
+						var best_n: Node3D = null
+						var best_d := 6.5
+						for en in get_tree().get_nodes_in_group("enemy"):
+							if en is Node3D and is_instance_valid(en) and not hit_nodes.has(en) and en.has_method("apply_shot"):
+								var d_en := (en as Node3D).global_position.distance_to(prev_pos)
+								if d_en < best_d:
+									best_d = d_en
+									best_n = en as Node3D
+						if best_n == null:
+							break
+						hit_nodes.append(best_n)
+						var cdmg := int(roundf(s4s.effective_damage("arc_blaster", best_d, false, diving, h)))
+						best_n.apply_shot(cdmg, res)
+						prev_pos = best_n.global_position + Vector3.UP * 0.8
+						ActionJuice.spawn_burst(fx_parent, prev_pos, wcol, 8, 2.4, 0.10, 0.28)
+			SpriteFx.spawn_impact(fx_parent, res.position, res.normal)
+			if s4s != null and s4s.primary_weapon != "pulse_rifle":
+				ActionJuice.spawn_burst(fx_parent, res.position, wcol, 7, 2.2, 0.10, 0.25)
 	shot_fired.emit(res)
 	return res
 

@@ -235,7 +235,18 @@ func cancel_build(idx: int, bag: Inventory, locker: Inventory) -> Dictionary:
 
 func tick_ms(dt_ms: int) -> Array[Dictionary]:
 	var completed: Array[Dictionary] = []
-	if dt_ms <= 0 or queue.is_empty():
+	if dt_ms <= 0:
+		return completed
+	# Phase 4S S0: live +500 kJ Guardian Energy Capsule reserve simulation (charge/discharge)
+	var g4r := _g4r()
+	var rcap := float(g4r.capsule_energy_reserve_kj()) if g4r != null else 0.0
+	if rcap <= 0.0:
+		energy_stored_kj = 0.0
+	else:
+		var m := metrics()
+		var bal_kw := float(m.power_balance_kw)
+		energy_stored_kj = clampf(energy_stored_kj + bal_kw * (float(dt_ms) / 1000.0), 0.0, rcap)
+	if queue.is_empty():
 		return completed
 	var left := dt_ms
 	while left > 0 and not queue.is_empty():
@@ -253,15 +264,6 @@ func tick_ms(dt_ms: int) -> Array[Dictionary]:
 		else:
 			head.remaining_ms = rem - left
 			left = 0
-	# Phase 4S S0: live +500 kJ Guardian Energy Capsule reserve simulation (charge/discharge)
-	var g4r := _g4r()
-	var rcap := float(g4r.capsule_energy_reserve_kj()) if g4r != null else 0.0
-	if rcap <= 0.0:
-		energy_stored_kj = 0.0
-	else:
-		var m := metrics()
-		var bal_kw := float(m.power_balance_kw)
-		energy_stored_kj = clampf(energy_stored_kj + bal_kw * (float(dt_ms) / 1000.0), 0.0, rcap)
 	return completed
 
 
