@@ -1,5 +1,6 @@
 # AGENTS.md · STARLiT
 
+- **Official Game Identity (`docs/CORE-GAMEPLAY-VISION.md`)**: Single-player open-world survival sandbox (Oblique 2.5D Semi-Pixel HD-2D) with player freedom across playstyles (no mandatory RPG classes, no multiplayer/MMO, no daily FOMO). Priority weights: Exploration 25%, Resource & Crafting 20%, Combat & Guardians 20%, Base & Industry 15%, Companions 15%, Supportive Farming 5%. First-planet central goal: defeat the 3 Planet Guardians (Vespara, Kryolith, Neravoss; AETHRON L-5 remains an optional ancient miniboss), craft Guardian technology from repeatable Guardian Shards/Materials, and assemble the 3-chamber Ship **Guardian Energy Capsule**.
 - Engine: Godot 4.7.2-stable, GDScript, Compatibility renderer, Jolt physics. No addons.
 - Main scene: `scenes/world/forest_landing.tscn` (1B). The 1A greybox `scenes/prototype/greybox_1a.tscn` stays as a regression scene. World: Y up, XZ ground, 1 unit = 1 m.
 - The 1B scene is generated: edit layout in `tools/build_forest_landing.gd`, then `godot --headless --path . --script res://tools/build_forest_landing.gd`.
