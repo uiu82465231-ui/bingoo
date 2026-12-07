@@ -1857,6 +1857,7 @@ func debug_state() -> Dictionary:
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
 		"exploration_4t": exploration_ctl.debug() if exploration_ctl else {},
+		"traverse": String(player.traverse) if player else "",
 		"cave": cave_ctl.debug() if cave_ctl else {},
 		"underground_4k": state.ug.to_dict(),
 		"ug_rt": ug_ctl.debug() if ug_ctl else {},

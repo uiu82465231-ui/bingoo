@@ -38,7 +38,7 @@ const WORLD_DISCOVERIES := {
 ## Phase 4T cave discoveries, one per underground layer, placed in an existing room of the seeded
 ## layer (CaveGenerator v1 is not changed): ids "cdsc_l1".."cdsc_l5".
 const CAVE_DISCOVERIES := {
-	"cdsc_l1": {"layer": "underground_l1", "type": "rare_mineral", "name": "Hidden Prism Seam", "kinds": ["secret", "resource"],
+	"cdsc_l1": {"layer": "underground_l1", "type": "rare_mineral", "name": "Luminous Hall Prism Seam", "kinds": ["main"],
 		"reward": {"crystal_fragment": 3, "ore_violet": 2}, "cond": ""},
 	"cdsc_l2": {"layer": "underground_l2", "type": "creature_habitat", "name": "Spore-Weaver Roost", "kinds": ["resource", "safe"],
 		"reward": {"creature_feed_pellet": 3, "mycelium_cluster": 2}, "cond": ""},

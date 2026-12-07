@@ -175,6 +175,8 @@ jobs:
             suites: "web_playthrough_4p.mjs:8794 web_playthrough_4q.mjs:8795"
           - group: core-gameplay-4r
             suites: "web_playthrough_4r.mjs:8796 web_playthrough_4s.mjs:8797"
+          - group: world-4t
+            suites: "web_playthrough_4t.mjs:8798"
     name: web-qa (${{ matrix.group }})
     steps:
       - name: Checkout exact commit (tests and fixtures)
