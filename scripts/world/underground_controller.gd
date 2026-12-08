@@ -650,7 +650,7 @@ func _build_waterfall(wf: Dictionary, y: float) -> void:
 
 
 func _low_gfx() -> bool:
-	var ss = host.get("settings") if host != null else null
+	var ss = host.menu_ui.settings if host != null and host.get("menu_ui") != null and host.menu_ui != null else null
 	if ss != null and ss.get("particle_quality") != null:
 		return String(ss.particle_quality) == "low"
 	return false

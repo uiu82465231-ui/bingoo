@@ -190,7 +190,23 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- Per-frame -----------------------------------------------------------
 
+## Phase 4U: keep the held weapon sprite on the equipped primary weapon.
+func _sync_held_weapon() -> void:
+	if visual == null:
+		return
+	var par := get_parent()
+	if par == null or not ("state" in par) or par.state == null or par.state.s4s == null:
+		return
+	var s4s: SandboxState4S = par.state.s4s
+	if s4s.primary_weapon == visual.weapon_id:
+		return
+	var wdef := s4s.weapon_def(s4s.primary_weapon)
+	var ca: Array = wdef.get("color", [1.0, 0.78, 0.35])
+	visual.set_weapon(s4s.primary_weapon, Color(float(ca[0]), float(ca[1]), float(ca[2])))
+
+
 func _physics_process(delta: float) -> void:
+	_sync_held_weapon()
 	dash.tick(delta)
 	fire_cooldown.tick(delta)
 	_hit_left = maxf(0.0, _hit_left - delta)
@@ -520,6 +536,8 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 		visual.update_state(_hit_left > 0.0, dash.is_active(), true, false)
 		visual.on_shot(res.direction)
 	var fx_parent := get_tree().current_scene if get_tree().current_scene else get_parent()
+	# Phase 4U: each weapon family has its own sound.
+	SfxSynth.play_tone(self, SfxSynth.WEAPON_KINDS.get(String(wdef.get("weapon_id", "pulse_rifle")), &"wpn_pulse"), -10.0)
 	var wcol_arr: Array = wdef.get("color", [0.35, 0.92, 1.0])
 	var wcol := Color(float(wcol_arr[0]), float(wcol_arr[1]), float(wcol_arr[2]), 0.92)
 	if pattern == "melee_arc":

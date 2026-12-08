@@ -233,7 +233,7 @@ func _tick_harvest(delta: float) -> void:
 			var burst_pos := active_node.aim_center() + Vector3(0.0, 0.05, 0.25)
 			var burst_col := _burst_color_for(active_node.item_id)
 			ActionJuiceScript.spawn_burst(host, burst_pos, burst_col, 11, 2.5, 0.12, 0.38)
-			SfxSynthScript.play_tone(self, &"ore_hit" if active_node.node_type in ["rock", "vein"] else &"deposit")
+			SfxSynthScript.play_tone(self, _impact_sound(active_node))
 			var qty := int(res.quantity)
 			if host.state != null and host.state.guardian4r != null and active_node.node_type in ["flora", "tree"]:
 				var bonus: int = int(host.state.guardian4r.bio_yield_bonus())
@@ -461,3 +461,17 @@ func debug() -> Dictionary:
 		"owned_tools": host.state.res4j.owned_tools.duplicate(),
 		"codex_count": host.state.res4j.discovered_count(),
 	}
+
+
+
+## Phase 4U: impact sound by material (metal / rock / crystal / wood / organic).
+func _impact_sound(hn) -> StringName:
+	var iid := String(hn.item_id) if hn != null and hn.get("item_id") != null else ""
+	var nt := String(hn.node_type) if hn != null and hn.get("node_type") != null else ""
+	if iid.contains("crystal") or iid.contains("prism"):
+		return &"hit_crystal"
+	if iid.contains("wood") or nt == "tree":
+		return &"hit_wood"
+	if nt in ["rock", "vein"]:
+		return &"ore_hit"
+	return &"hit_organic"

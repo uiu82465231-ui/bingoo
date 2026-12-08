@@ -285,6 +285,10 @@ func _set_pose(pose: String) -> void:
 		_prop.glow_texture = gl
 
 
+## Phase 4U: the latest telegraph node (QA reads its shape / duration).
+var last_telegraph: Node3D = null
+
+
 func _enter_state(s: BossState) -> void:
 	boss_state = s
 	_state_t = 0.0
@@ -294,7 +298,8 @@ func _enter_state(s: BossState) -> void:
 		host.state.guardians.mark_discovered(guardian_id)
 	elif s == BossState.TELEGRAPH and is_inside_tree() and host != null:
 		var rcol := Color(1.0, 0.22, 0.56, 0.78) if guardian_id == "vespara" else (Color(0.68, 0.36, 1.0, 0.78) if guardian_id == "kryolith" else Color(0.24, 0.90, 1.0, 0.78))
-		ActionJuiceScript.spawn_telegraph_ring(host, global_position, 2.8 + float(phase) * 0.45, rcol, float(def.get("telegraph_s", 0.9)))
+		SfxSynth.play_tone(self, SfxSynth.GUARDIAN_CUES.get(guardian_id, &"gdn_vespara_warn"), -6.0)
+		last_telegraph = ActionJuiceScript.spawn_guardian_telegraph(host, global_position, 2.8 + float(phase) * 0.45, guardian_id, rcol, float(def.get("telegraph_s", 0.9)))
 
 
 func _physics_process(delta: float) -> void:

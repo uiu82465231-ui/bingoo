@@ -1,0 +1,100 @@
+{
+ "arc_blaster": {
+  "grip_px": [
+   9,
+   10
+  ],
+  "muzzle_px": [
+   36,
+   7
+  ],
+  "size": [
+   40,
+   16
+  ]
+ },
+ "crystal_resonance_weapon": {
+  "grip_px": [
+   9,
+   10
+  ],
+  "muzzle_px": [
+   36,
+   7
+  ],
+  "size": [
+   40,
+   16
+  ]
+ },
+ "plasma_blade": {
+  "grip_px": [
+   9,
+   10
+  ],
+  "muzzle_px": [
+   36,
+   7
+  ],
+  "size": [
+   40,
+   16
+  ]
+ },
+ "plasma_shotgun": {
+  "grip_px": [
+   9,
+   10
+  ],
+  "muzzle_px": [
+   36,
+   7
+  ],
+  "size": [
+   40,
+   16
+  ]
+ },
+ "pulse_rifle": {
+  "grip_px": [
+   9,
+   10
+  ],
+  "muzzle_px": [
+   36,
+   7
+  ],
+  "size": [
+   40,
+   16
+  ]
+ },
+ "tidal_pulse_weapon": {
+  "grip_px": [
+   9,
+   10
+  ],
+  "muzzle_px": [
+   36,
+   7
+  ],
+  "size": [
+   40,
+   16
+  ]
+ },
+ "venom_pulse_weapon": {
+  "grip_px": [
+   9,
+   10
+  ],
+  "muzzle_px": [
+   36,
+   7
+  ],
+  "size": [
+   40,
+   16
+  ]
+ }
+}

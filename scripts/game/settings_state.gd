@@ -14,6 +14,14 @@ var fps_limit := 0               # 0 = uncapped, 30, 60, 120
 var fullscreen := false
 var pixel_filter := true
 var particle_quality := "high"   # low | medium | high
+## Phase 4U graphics preset (low | medium | high): sun shadows, shadow map size, MSAA and particle counts.
+## Visual only: gameplay, collision and simulation never read it.
+var graphics_preset := "high"
+const GRAPHICS_PRESETS := {
+	"low": {"shadows": false, "shadow_size": 1024, "msaa": Viewport.MSAA_DISABLED, "particles": 0.4, "particle_quality": "low"},
+	"medium": {"shadows": true, "shadow_size": 2048, "msaa": Viewport.MSAA_DISABLED, "particles": 0.7, "particle_quality": "medium"},
+	"high": {"shadows": true, "shadow_size": 4096, "msaa": Viewport.MSAA_2X, "particles": 1.0, "particle_quality": "high"},
+}
 # Audio (0..100 integer percentages)
 var master_vol := 85
 var music_vol := 75
@@ -40,6 +48,7 @@ func to_dict() -> Dictionary:
 		"fullscreen": fullscreen,
 		"pixel_filter": pixel_filter,
 		"particle_quality": particle_quality,
+		"graphics_preset": graphics_preset,
 		"master_vol": master_vol,
 		"music_vol": music_vol,
 		"ambient_vol": ambient_vol,
@@ -61,6 +70,9 @@ func load_dict(d: Dictionary) -> void:
 	var pq := String(d.get("particle_quality", particle_quality))
 	if pq in ["low", "medium", "high"]:
 		particle_quality = pq
+	var gp := String(d.get("graphics_preset", graphics_preset))
+	if GRAPHICS_PRESETS.has(gp):
+		graphics_preset = gp
 	master_vol = clampi(int(d.get("master_vol", master_vol)), 0, 100)
 	music_vol = clampi(int(d.get("music_vol", music_vol)), 0, 100)
 	ambient_vol = clampi(int(d.get("ambient_vol", ambient_vol)), 0, 100)
@@ -115,3 +127,29 @@ func apply_to_engine() -> void:
 	if not DisplayServer.get_name().to_lower().contains("headless") and not OS.has_feature("web"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+## Phase 4U: choose a preset (also sets particle_quality to match).
+func set_graphics_preset(p: String) -> bool:
+	if not GRAPHICS_PRESETS.has(p):
+		return false
+	graphics_preset = p
+	particle_quality = String(GRAPHICS_PRESETS[p].particle_quality)
+	return true
+
+
+## Applies the preset to a running scene: every DirectionalLight3D's shadows, the shadow atlas size, the
+## viewport MSAA and the particle multiplier used by ActionJuice bursts. Returns what was applied (for QA).
+func apply_graphics(scene: Node) -> Dictionary:
+	var g: Dictionary = GRAPHICS_PRESETS.get(graphics_preset, GRAPHICS_PRESETS.high)
+	ActionJuice.particle_scale = float(g.particles)
+	var suns := 0
+	if scene != null and scene.is_inside_tree():
+		for n in scene.find_children("*", "DirectionalLight3D", true, false):
+			(n as DirectionalLight3D).shadow_enabled = bool(g.shadows)
+			suns += 1
+		var vp := scene.get_viewport()
+		if vp != null:
+			vp.msaa_3d = int(g.msaa) as Viewport.MSAA
+		RenderingServer.directional_shadow_atlas_set_size(int(g.shadow_size), true)
+	return {"preset": graphics_preset, "shadows": bool(g.shadows), "suns": suns, "msaa": int(g.msaa), "particles": float(g.particles)}

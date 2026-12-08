@@ -44,6 +44,7 @@ func setup(p_host) -> void:
 	settings = SettingsState.new()
 	settings.load_saved()
 	settings.apply_to_engine()
+	settings.apply_graphics.call_deferred(host)
 	_build_ui()
 	# Check ?menu=1 on Web for optional direct title-screen launch
 	if OS.has_feature("web"):
@@ -400,6 +401,19 @@ func _render_save() -> void:
 
 func _render_settings() -> void:
 	_content.add_child(_mk_label("SETTINGS (GRAPHICS · AUDIO · ACCESSIBILITY)", 15, Color(0.55, 0.96, 1.0)))
+	# Phase 4U graphics preset (Low / Medium / High): visual only.
+	var bgfx := _styled_btn("Graphics: %s (click to cycle)" % settings.graphics_preset.capitalize(), Color(0.12, 0.24, 0.32), Color(0.62, 0.96, 1.0), 12)
+	bgfx.name = "Menu_set_gfx"
+	bgfx.pressed.connect(func() -> void:
+		var order := ["low", "medium", "high"]
+		settings.set_graphics_preset(order[(order.find(settings.graphics_preset) + 1) % order.size()])
+		var ap := settings.apply_graphics(host)
+		settings.save()
+		_status_msg = "Graphics preset %s · shadows %s · particles x%.1f" % [settings.graphics_preset.capitalize(), "on" if bool(ap.shadows) else "off", float(ap.particles)]
+		_status_bad = false
+		_render()
+	)
+	_content.add_child(bgfx)
 	_add_toggle("VSync", settings.vsync, "Menu_set_vsync", func(v: bool) -> void: settings.vsync = v)
 	_add_toggle("Pixel Crisp Filter", settings.pixel_filter, "Menu_set_pixel", func(v: bool) -> void: settings.pixel_filter = v)
 	_add_toggle("Screen Shake", settings.screen_shake, "Menu_set_shake", func(v: bool) -> void: settings.screen_shake = v)

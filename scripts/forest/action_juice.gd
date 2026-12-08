@@ -23,13 +23,17 @@ static func _get_dot_texture() -> ImageTexture:
 	return _dot_tex
 
 
+## Phase 4U graphics preset particle multiplier (SettingsState.apply_graphics).
+static var particle_scale := 1.0
+
+
 static func spawn_burst(parent: Node, world_pos: Vector3, color: Color, amount: int = 8, speed_max: float = 2.2, scale_max: float = 0.14, lifetime: float = 0.35) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 0.92
-	p.amount = amount
+	p.amount = maxi(1, int(round(float(amount) * particle_scale)))
 	p.lifetime = lifetime
 	p.direction = Vector3(0.0, 1.0, 0.0)
 	p.spread = 80.0
@@ -108,3 +112,92 @@ static func spawn_telegraph_ring(parent: Node, world_pos: Vector3, radius: float
 	var tw := mi.create_tween()
 	tw.tween_property(mat, "albedo_color:a", 0.0, duration)
 	tw.tween_callback(mi.queue_free)
+
+
+## Phase 4U Guardian telegraph: shape + motion + colour (readable without colour). The inner fill grows from
+## the centre and reaches the border exactly when the attack lands (timing indicator); the dashed border
+## turns. Shapes: Vespara = ring with three claw chevrons, Kryolith = hexagon, Neravoss = double wave ring.
+## Every piece frees itself after `duration` (+0.1 s); returns the root for tests.
+static func spawn_guardian_telegraph(parent: Node, world_pos: Vector3, radius: float, guardian_id: String, color: Color, duration := 0.9) -> Node3D:
+	if parent == null or not parent.is_inside_tree():
+		return null
+	var root := Node3D.new()
+	root.name = "GuardianTelegraph_" + guardian_id
+	parent.add_child(root)
+	root.global_position = Vector3(world_pos.x, world_pos.y + 0.06, world_pos.z)
+	root.set_meta("guardian", guardian_id)
+	root.set_meta("duration", duration)
+	var border_mat := StandardMaterial3D.new()
+	border_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	border_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	border_mat.albedo_color = Color(color.r, color.g, color.b, 0.9)
+	var fill_mat := StandardMaterial3D.new()
+	fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fill_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fill_mat.albedo_color = Color(color.r, color.g, color.b, 0.28)
+	var sides := 6 if guardian_id == "kryolith" else 32
+	# Dashed border (segments) that turns.
+	var border := Node3D.new()
+	border.name = "Border"
+	root.add_child(border)
+	var dashes := 6 if guardian_id == "kryolith" else 12
+	for i in dashes:
+		var a0 := TAU * float(i) / float(dashes)
+		var a1 := a0 + TAU / float(dashes) * (0.98 if guardian_id == "kryolith" else 0.62)
+		var seg := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var chord := 2.0 * radius * sin((a1 - a0) * 0.5)
+		bm.size = Vector3(chord, 0.03, 0.16)
+		seg.mesh = bm
+		var am := (a0 + a1) * 0.5
+		seg.position = Vector3(cos(am), 0.0, sin(am)) * radius * cos((a1 - a0) * 0.5)
+		seg.rotation.y = -am + PI * 0.5
+		seg.material_override = border_mat
+		border.add_child(seg)
+	if guardian_id == "vespara":
+		# Three claw chevrons pointing inward.
+		for i in 3:
+			var a := TAU * float(i) / 3.0
+			for side in [-1.0, 1.0]:
+				var cl := MeshInstance3D.new()
+				var cb := BoxMesh.new()
+				cb.size = Vector3(0.5, 0.03, 0.1)
+				cl.mesh = cb
+				cl.position = Vector3(cos(a), 0, sin(a)) * (radius + 0.35)
+				cl.rotation.y = -a + side * 0.6
+				cl.material_override = border_mat
+				border.add_child(cl)
+	elif guardian_id == "neravoss":
+		var outer := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = radius + 0.3
+		tm.outer_radius = radius + 0.42
+		tm.rings = 32
+		tm.ring_segments = 4
+		outer.mesh = tm
+		outer.material_override = border_mat
+		outer.name = "Wave"
+		root.add_child(outer)
+		var wt := outer.create_tween().set_loops(int(ceil(duration / 0.3)))
+		wt.tween_property(outer, "scale", Vector3(1.08, 1, 1.08), 0.15)
+		wt.tween_property(outer, "scale", Vector3.ONE, 0.15)
+	# Timing fill: grows from the centre to the border over `duration`.
+	var fill := MeshInstance3D.new()
+	fill.name = "Fill"
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius
+	cm.bottom_radius = radius
+	cm.height = 0.02
+	cm.radial_segments = sides
+	fill.mesh = cm
+	fill.material_override = fill_mat
+	fill.scale = Vector3(0.05, 1.0, 0.05)
+	root.add_child(fill)
+	var tw := root.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(fill, "scale", Vector3(1.0, 1.0, 1.0), duration)
+	tw.tween_property(border, "rotation:y", 1.2 if guardian_id != "kryolith" else 0.0, duration)
+	tw.set_parallel(false)
+	tw.tween_property(fill_mat, "albedo_color:a", 0.0, 0.1)
+	tw.tween_callback(root.queue_free)
+	return root

@@ -10,14 +10,27 @@ const MAX_VOICES: int = 8
 
 static var _cache: Dictionary = {}
 static var _active_voices: int = 0
+## Phase 4U QA: every request is counted by kind (also in headless, where nothing plays); `dropped` counts
+## requests refused by the voice limit.
+static var requests: Dictionary = {}
+static var dropped: int = 0
+## Phase 4U weapon identity: weapon_id -> synth kind.
+const WEAPON_KINDS := {
+	"pulse_rifle": &"wpn_pulse", "plasma_shotgun": &"wpn_shotgun", "crystal_resonance_weapon": &"wpn_lance",
+	"venom_pulse_weapon": &"wpn_venom", "arc_blaster": &"wpn_arc", "plasma_blade": &"wpn_blade",
+	"tidal_pulse_weapon": &"wpn_tidal",
+}
+const GUARDIAN_CUES := {"vespara": &"gdn_vespara_warn", "kryolith": &"gdn_kryolith_warn", "neravoss": &"gdn_neravoss_warn"}
 
 
 static func play_tone(parent: Node, kind: StringName, volume_db := -8.0) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
+	requests[kind] = int(requests.get(kind, 0)) + 1
 	if DisplayServer.get_name() == "headless":
 		return
 	if _active_voices >= MAX_VOICES:
+		dropped += 1
 		return
 	var stream := _get_wav(kind)
 	if stream == null:
@@ -72,6 +85,18 @@ static func _build_wav(kind: StringName) -> AudioStreamWAV:
 			duration = 0.45
 		&"ambient_rain", &"ambient_wind":
 			duration = 0.85
+		&"wpn_pulse", &"wpn_arc":
+			duration = 0.16
+		&"wpn_shotgun":
+			duration = 0.30
+		&"wpn_lance", &"wpn_tidal":
+			duration = 0.38
+		&"wpn_venom", &"wpn_blade":
+			duration = 0.22
+		&"gdn_vespara_warn", &"gdn_kryolith_warn", &"gdn_neravoss_warn":
+			duration = 0.60
+		&"hit_wood", &"hit_crystal", &"hit_organic":
+			duration = 0.20
 	var count := int(float(SAMPLE_RATE) * duration)
 	var data := PackedByteArray()
 	data.resize(count * 2)
@@ -131,6 +156,61 @@ static func _build_wav(kind: StringName) -> AudioStreamWAV:
 				prev = lerpf(prev, w2, 0.08)
 				var tone := sin(TAU * (260.0 + 40.0 * sin(TAU * 1.5 * t)) * t) * 0.08
 				sample = (prev * 0.22 + tone) * fade_in * env
+			# --- Phase 4U weapon families (each a distinct envelope / spectrum) ---
+			&"wpn_pulse":
+				# Short energy pulse: falling square-ish tone.
+				var fp := 980.0 - 2400.0 * t
+				sample = signf(sin(TAU * fp * t)) * 0.22 * exp(-t * 22.0)
+			&"wpn_shotgun":
+				# Heavy close-range blast: noise burst + low thump.
+				var nz := rng.randf_range(-1.0, 1.0)
+				prev = lerpf(prev, nz, 0.35)
+				sample = prev * 0.55 * exp(-t * 14.0) + sin(TAU * 70.0 * t) * 0.45 * exp(-t * 10.0)
+			&"wpn_lance":
+				# Resonant beam: two detuned sines with a slow swell.
+				sample = (sin(TAU * 660.0 * t) + sin(TAU * 667.0 * t) * 0.8 + sin(TAU * 1320.0 * t) * 0.3) * 0.18 * fade_in * env
+			&"wpn_venom":
+				# Organic energy burst: wobbling mid tone + wet noise.
+				var wob := 420.0 + 90.0 * sin(TAU * 28.0 * t)
+				var wet := rng.randf_range(-1.0, 1.0)
+				prev = lerpf(prev, wet, 0.12)
+				sample = sin(TAU * wob * t) * 0.3 * env + prev * 0.2 * env
+			&"wpn_arc":
+				# Electric discharge: crackle bursts.
+				var crack := rng.randf_range(-1.0, 1.0) if rng.randf() < 0.35 else 0.0
+				sample = crack * 0.5 * exp(-t * 16.0) + sin(TAU * 1800.0 * t) * 0.12 * env
+			&"wpn_blade":
+				# Energy slash: rising swoosh.
+				var sw := rng.randf_range(-1.0, 1.0)
+				prev = lerpf(prev, sw, 0.05 + 0.3 * t / duration)
+				sample = prev * 0.45 * sin(PI * t / duration) + sin(TAU * (300.0 + 900.0 * t) * t) * 0.12 * env
+			&"wpn_tidal":
+				# Deep pressure pulse: sub sine sweep + bubbles.
+				var sub := sin(TAU * (90.0 - 40.0 * t) * t) * 0.6 * env
+				var bub := sin(TAU * (500.0 + 300.0 * sin(TAU * 9.0 * t)) * t) * 0.12 * env
+				sample = sub + bub
+			# --- Phase 4U Guardian attack anticipation cues ---
+			&"gdn_vespara_warn":
+				# Insect chitter swell.
+				var ch := 0.5 + 0.5 * sin(TAU * 34.0 * t)
+				sample = sin(TAU * 1250.0 * t) * ch * 0.28 * fade_in * env + rng.randf_range(-1.0, 1.0) * 0.06 * env
+			&"gdn_kryolith_warn":
+				# Grinding crystal rumble.
+				var gr := rng.randf_range(-1.0, 1.0)
+				prev = lerpf(prev, gr, 0.06)
+				sample = prev * 0.5 * fade_in * env + sin(TAU * 55.0 * t) * 0.35 * env + sin(TAU * 1760.0 * t) * 0.05 * env
+			&"gdn_neravoss_warn":
+				# Deep whale-like call sweeping down.
+				sample = sin(TAU * (240.0 - 120.0 * t) * t) * 0.45 * fade_in * env
+			# --- Phase 4U material impacts ---
+			&"hit_wood":
+				sample = (sin(TAU * 220.0 * t) * 0.5 + rng.randf_range(-1.0, 1.0) * 0.2) * exp(-t * 26.0)
+			&"hit_crystal":
+				sample = (sin(TAU * 2093.0 * t) * 0.35 + sin(TAU * 3136.0 * t) * 0.2) * exp(-t * 12.0)
+			&"hit_organic":
+				var o := rng.randf_range(-1.0, 1.0)
+				prev = lerpf(prev, o, 0.1)
+				sample = prev * 0.45 * exp(-t * 20.0)
 			_:
 				sample = sin(TAU * 520.0 * t) * env * 0.35
 

@@ -41,6 +41,11 @@ var _muzzle_anchor: Node3D
 var _muzzle_dir := Vector3.RIGHT
 var _streak_dir := Vector3.RIGHT
 var _combat_pivot: Node3D
+var weapon_id := ""
+var weapon_color := Color(1.0, 0.78, 0.35, 0.85)
+var weapon_visible := false
+var _weapon_sprite: Sprite3D
+var _weapon_glow: Sprite3D
 var _combat_sprite: Sprite3D
 var _moving := false
 var _anim_t := 0.0
@@ -79,6 +84,11 @@ const ANIM4D_FPS := {
 	"revive": 6.0,
 }
 const ANIM4D_PIXEL_SIZE := 0.0084
+## Phase 4U held weapon (tools/art/paint_weapons_4u.py): 40x16 px side views, grip pivot at px (9, 10).
+const WEAPON_DIR := "res://assets/sprites/weapons_4u/"
+const WEAPON_PIXEL := 0.0105
+const WEAPON_HELD_STATES := ["idle", "walk", "shoot", "dash"]
+const WEAPON_HAND := {"idle": Vector2(0.27, 0.74), "walk": Vector2(0.27, 0.76), "shoot": Vector2(0.34, 0.86), "dash": Vector2(0.20, 0.80)}
 
 
 static func select_state(hit_active: bool, dash_active: bool, shoot_active: bool, moving: bool) -> StringName:
@@ -117,6 +127,19 @@ func _ready() -> void:
 	_combat_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	_combat_pivot.add_child(_combat_sprite)
 	_set_combat_texture(_anim4d_frame("idle", 0) if _anim4d_loaded else TEX_PLAYER_IDLE)
+	_weapon_sprite = Sprite3D.new()
+	_weapon_sprite.name = "HeldWeapon"
+	SpriteFx.configure_character(_weapon_sprite, 1.0, WEAPON_PIXEL)
+	_weapon_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_weapon_sprite.visible = false
+	_combat_pivot.add_child(_weapon_sprite)
+	_weapon_glow = Sprite3D.new()
+	_weapon_glow.name = "HeldWeaponGlow"
+	SpriteFx.configure_character(_weapon_glow, 1.0, WEAPON_PIXEL)
+	_weapon_glow.shaded = false
+	_weapon_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_weapon_glow.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	_weapon_sprite.add_child(_weapon_glow)
 	add_child(ClickFeedbackScript.make_contact_shadow(0.45, 0.32))
 
 	SpriteFx.configure_fx(dash_streak, false, 0.008)
@@ -226,9 +249,10 @@ func on_shot(direction: Vector3) -> void:
 	if is_inside_tree():
 		var burst_parent: Node = get_tree().current_scene if get_tree().current_scene else get_parent()
 		var spark_pos := _muzzle_anchor.global_position if _muzzle_anchor else global_position + Vector3(0.0, 0.9, 0.0)
-		ActionJuiceScript.spawn_burst(burst_parent, spark_pos, Color(1.0, 0.78, 0.35, 0.85), 6, 2.2, 0.10, 0.22)
+		ActionJuiceScript.spawn_burst(burst_parent, spark_pos, weapon_color, 6, 2.2, 0.10, 0.22)
 	_muzzle_dir = direction
 	if muzzle_flash.sprite_frames:
+		muzzle_flash.modulate = Color(weapon_color.r, weapon_color.g, weapon_color.b, 1.0).lightened(0.35)
 		muzzle_flash.visible = true
 		muzzle_flash.stop()
 		muzzle_flash.play(&"muzzle")
@@ -362,6 +386,7 @@ func _sync_combat_pose() -> void:
 		var t_src := _run_frame_t if st == "walk" else _anim_t
 		var idx := int(floor(t_src * fps))
 		var tex := _anim4d_frame(st, idx)
+		_sync_weapon(st)
 		if tex != null:
 			_set_combat_texture(tex)
 			return
@@ -378,13 +403,43 @@ func _sync_combat_pose() -> void:
 		_set_combat_texture(TEX_PLAYER_DASH)
 		return
 	if _shoot_pose_left > 0.0:
+		_sync_weapon("shoot")
 		_set_combat_texture(TEX_PLAYER_SHOOT)
 		return
+	_sync_weapon("idle" if override_anim == &"" and current != &"hit" and current != &"dash" else "none")
 	if current == &"walk" or (current == &"shoot" and _moving):
 		var frame_a := int(floor(_run_frame_t / 0.16)) % 2 == 0
 		_set_combat_texture(TEX_PLAYER_RUN if frame_a else TEX_PLAYER_RUN_2)
 		return
 	_set_combat_texture(TEX_PLAYER_IDLE)
+
+
+## Phase 4U: the equipped primary weapon in the explorer's hand (its family colour tints flash and sparks).
+func set_weapon(wid: String, col: Color) -> void:
+	weapon_color = Color(col.r, col.g, col.b, 0.9)
+	if wid == weapon_id or _weapon_sprite == null:
+		return
+	weapon_id = wid
+	var p := WEAPON_DIR + wid + ".png"
+	var gp := WEAPON_DIR + wid + "_glow.png"
+	_weapon_sprite.texture = load(p) as Texture2D if ResourceLoader.exists(p) else null
+	_weapon_glow.texture = load(gp) as Texture2D if ResourceLoader.exists(gp) else null
+
+
+func _sync_weapon(st: String) -> void:
+	if _weapon_sprite == null:
+		return
+	weapon_visible = _weapon_sprite.texture != null and st in WEAPON_HELD_STATES
+	_weapon_sprite.visible = weapon_visible
+	if not weapon_visible:
+		return
+	var hand: Vector2 = WEAPON_HAND.get(st, WEAPON_HAND.idle)
+	var sx := -1.0 if flipped else 1.0
+	_weapon_sprite.position = Vector3(hand.x * sx, hand.y, 0.03)
+	_weapon_sprite.flip_h = flipped
+	_weapon_glow.flip_h = flipped
+	_weapon_sprite.offset = Vector2(11.0 * sx, 2.0)
+	_weapon_glow.offset = _weapon_sprite.offset
 
 
 func _set_combat_texture(tex: Texture2D) -> void:
