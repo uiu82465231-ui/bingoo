@@ -42,6 +42,7 @@ func _run() -> void:
 	check(not st.eco.pollinate("wetland_pod_nw"), "Second moth feeding on ready pod does NOT stack duplicate reward")
 
 	# Full bag (3 distinct non-pollen items) rejects harvest and preserves ready pod
+	st.bag.slots = 3   # full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	st.bag.add("ore_cyan", 1)
 	st.bag.add("ore_violet", 1)
 	st.bag.add("battery", 1)

@@ -43,6 +43,10 @@ Added to the Web matrix: group `alpha-4v`, running `web_playthrough_4v.mjs` on p
 | `test_ux_4v` | 29 / 0 |
 | `test_phase4v_qa` | 29 / 0 |
 | `test_phase4h_qa` (updated) | 29 / 0 |
+| Final regression at `0a47a30` (clean worktree) | main 3368 / 0; 21 QA suites green after the 4N, 4E and 4J full-bag fixes (4N 62/0, 4E 36/0, 4J 25/0, re-run on the fixed tests); memory loop PASS; asset audit, importer self-test, slot table diff OK |
+| Web 4V playthrough | 22 / 22, 0 console / page errors |
+| Agent fresh-save Web run (4T route) | 16 / 16, 0 errors, 504 s real |
+| benchmark_4v (3 rounds) | 17 scenarios measured, Guardians engaged, transit PASS (see PERFORMANCE-4V) |
 | `test_presentation_4u`, `test_beacon_travel_4u`, `test_forest_landing`, `test_lookout_survey`, 1B / 2A / route / survey / rover rules | green |
 | UI resolution QA | PASS, 0 issues at 800×600, 960×540, 1280×720, 1920×1080 |
 | Memory audit (300 loads) | static RAM +0.00 / +0.04 / +0.04 MB per 100 loads; nodes, orphans, resources, audio players +0; replaced states alive 0 |

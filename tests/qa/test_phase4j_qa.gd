@@ -137,6 +137,7 @@ func _run() -> void:
 		and scene.state.res4j.is_discovered("basalt_core") and scene.state.res4j.is_discovered("bio_filament"),
 		"B4. Basalt outcrop mining & Bio Filament flora harvesting succeed and unlock Codex")
 
+	scene.state.bag.slots = 3   # full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	# B5. Full bag safety preserves node charges!
 	# Bag currently has 3 stacks (alien_wood, basalt_core, bio_filament) on 3-slot starter bag -> FULL for spore_dust!
 	var spore_node: HarvestNode = scene.harvest_ctl.world_nodes["hn_start_spore_a"]
@@ -203,6 +204,7 @@ func _run() -> void:
 
 	# Test full bag retains loot pod, then empty bag collects once & never duplicates!
 	scene.state.bag.stacks.clear()
+	scene.state.bag.slots = 3   # full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	scene.state.bag.add("alien_wood", 1)
 	scene.state.bag.add("basalt_core", 1)
 	scene.state.bag.add("bio_filament", 1)

@@ -252,6 +252,7 @@ func _run() -> void:
 	g.ug.destroyed_walls["w_l1_east_sed"] = true
 	var samples: Array = []
 	var travels_ok := 0
+	var hurt_rounds := 0
 	for r in rounds + 1:
 		await _go(Vector3(0.0, 0.45, 15.3))
 		for sp in spots:
@@ -264,6 +265,11 @@ func _run() -> void:
 			scene.cave_ctl.exit_cave()
 		await _frames(8)
 		await _go(A_POS + Vector3(0, 0, 1.4))
+		# Wildlife / Guardians on the route may hurt the explorer; the 6 s combat hold then (correctly) refuses
+		# travel. The benchmark measures travel cost and drift, so it records the hurt and clears the hold.
+		if scene.beacon_ctl.combat_reason() != "":
+			hurt_rounds += 1
+			scene.beacon_ctl._hurt_at_ms = -1000000
 		scene.beacon_ctl.from_uid = ua
 		var t1: Dictionary = await scene.beacon_ctl.travel(ub)
 		await _frames(6)
@@ -271,12 +277,15 @@ func _run() -> void:
 		var t2: Dictionary = await scene.beacon_ctl.travel(ua)
 		if bool(t1.get("ok", false)) and bool(t2.get("ok", false)):
 			travels_ok += 1
+		else:
+			print("beacon_round=%d refused t1=%s t2=%s" % [r, str(t1), str(t2)])
 		await _go(Vector3(0.0, 0.45, 15.3))
 		await _frames(20)
 		samples.append([int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),
 			int(Performance.get_monitor(Performance.OBJECT_COUNT)), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, scene.frontier_ctl.resident.size()])
 	var a: Array = samples[1] if samples.size() > 1 else samples[0]
 	var b: Array = samples[-1]
+	print("rounds_with_combat_hold_cleared=%d" % hurt_rounds)
 	print("transit rounds=%d beacon_round_trips_ok=%d/%d after_warmup nodes %d -> %d (%+d) orphans %d -> %d objects %d -> %d (%+d) static_mb %.1f -> %.1f (%+.1f) resident_chunks %d -> %d" % [
 		rounds, travels_ok, rounds + 1, a[0], b[0], b[0] - a[0], a[1], b[1], a[2], b[2], b[2] - a[2], a[3], b[3], b[3] - a[3], a[4], b[4]])
 	print("transit_result=%s" % ("PASS" if b[0] - a[0] <= 0 and b[1] == 0 and b[2] - a[2] <= 60 and b[3] - a[3] < 2.0 and travels_ok == rounds + 1 else "FAIL"))
