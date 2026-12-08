@@ -99,6 +99,7 @@ func _mining(t) -> void:
 
 func _roles_and_trips(t) -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	t.check(s.pet_status == "ship" and s.pet_role() == "none", "pet starts resting on ship")
 	t.check(s.assign_role("follow", false) != "", "role cannot be set off-ship")
 	t.check(s.assign_role("work", true) == "" and s.pet_status == "working" and s.station.running, "Work runs station")
@@ -132,6 +133,7 @@ func _roles_and_trips(t) -> void:
 
 func _craft_and_battery(t) -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	t.check(s.craft("craft_battery") != "", "craft refused without ore")
 	t.check(s.bag.is_empty() and s.locker.is_empty(), "failed craft creates nothing")
 	s.bag.add("ore_cyan", 1)
@@ -175,6 +177,7 @@ func _craft_and_battery(t) -> void:
 
 func _death_beacon_pod(t) -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	s.assign_role("follow", true)
 	s.set_location("planet")
 	s.bag.add("ore_violet", 1)
@@ -211,6 +214,7 @@ func _death_beacon_pod(t) -> void:
 	t.check(not s.release_pod(), "Pod can only be opened once")
 	# Pet working on ship is unaffected by death.
 	var w := GameState1B.new()
+	w.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	w.assign_role("work", true)
 	w.bag.add("ore_cyan", 1)
 	var rw := w.die(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)

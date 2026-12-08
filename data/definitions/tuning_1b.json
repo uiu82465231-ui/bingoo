@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "bag_slots": 3,
+  "bag_slots": 5,
   "starting_tools": [
     "mining_tool",
     "flashlight"

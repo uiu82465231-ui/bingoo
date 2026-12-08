@@ -147,8 +147,8 @@ func bag_slots_for_level(level: int = -1) -> int:
 	var lv := cargo_level if level < 0 else level
 	var ce: Dictionary = defs.get("cargo_expansion", {})
 	if lv >= 1:
-		return int(ce.get("expanded_bag_slots", 5))
-	return int(ce.get("base_bag_slots", 3))
+		return int(ce.get("expanded_bag_slots", 8))
+	return int(ce.get("base_bag_slots", 5))
 
 
 func apply_cargo_expansion(bag: Inventory) -> bool:

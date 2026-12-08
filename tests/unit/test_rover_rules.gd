@@ -31,6 +31,7 @@ func _tuning() -> void:
 
 func _repair() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	var rv := s.rover
 	s.bag.add("battery", 2)
 	t.check(rv.repair(s.bag, false).contains("survey station") and not rv.unlocked and s.bag.count("battery") == 2,
@@ -45,6 +46,7 @@ func _repair() -> void:
 
 func _cargo() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	var rv := s.rover
 	s.bag.add("ore_cyan", 3)
 	t.check(rv.load_from(s.bag).is_empty() and s.bag.count("ore_cyan") == 3, "locked rover takes no cargo")
@@ -72,6 +74,7 @@ func _cargo() -> void:
 
 func _unload_and_craft() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	var rv := s.rover
 	rv.unlocked = true
 	s.bag.add("ore_cyan", 4)
@@ -97,6 +100,7 @@ func _snap(s: GameState1B) -> Dictionary:
 
 func _save_block() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	for id in s.survey.part_ids():
 		s.survey.gather_part(id, s.bag)
 	s.survey.repair(s.bag)
@@ -109,11 +113,13 @@ func _save_block() -> void:
 	t.check(snap.rover.unlocked and snap.rover.cargo.size() == 1 and snap.rover.cargo[0].item_id == "ore_cyan" and int(snap.rover.cargo[0].count) == 3
 		and GameState1B.array_to_vec(snap.rover.position).is_equal_approx(Vector3(30.5, 0, 6)), "snapshot carries the rover block", str(snap.rover))
 	var a := GameState1B.new()
+	a.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	t.check(a.load_dict(snap).is_empty() and a.rover.unlocked and a.rover.cargo.count("ore_cyan") == 3
 		and a.rover.position.is_equal_approx(Vector3(30.5, 0, 6)) and is_equal_approx(a.rover.yaw, 1.25), "round trip")
 	var legacy := snap.duplicate(true)
 	legacy.erase("rover")
 	var b := GameState1B.new()
+	b.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	t.check(b.load_dict(legacy).is_empty() and not b.rover.unlocked and b.rover.position == RoverState.BAY and b.rover.cargo.is_empty(),
 		"save without the block: broken rover at the bay")
 	var cases := {
@@ -135,5 +141,6 @@ func _save_block() -> void:
 		var d := snap.duplicate(true)
 		cases[label].call(d)
 		var c := GameState1B.new()
+		c.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 		var before := JSON.stringify(c.rover.to_dict())
 		t.check(not c.load_dict(d).is_empty() and JSON.stringify(c.rover.to_dict()) == before, "rejected: %s" % label)

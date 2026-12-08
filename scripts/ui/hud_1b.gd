@@ -16,6 +16,13 @@ var _toast_left := 0.0
 var _toast_queue: Array[Dictionary] = []
 var _toast_history: Array[String] = []
 var _objective: Label
+var _guardian_panel: PanelContainer
+var _guardian_title: Label
+var _guardian_rows: Label
+var _guardian_goal: Label
+var _guardian_sig := ""
+## Phase 4V: last Guardian summary shown (QA).
+var guardian_summary: Dictionary = {}
 var _prompt: Label
 var _status: Label
 var _hp: ProgressBar
@@ -26,7 +33,7 @@ var _hunger: ProgressBar
 var _thirst: ProgressBar
 var _pet: Label
 var _station: Label
-var _bag_row: HBoxContainer
+var _bag_row: HFlowContainer
 var _locker_label: Label
 var _recovery: Label
 var _weather: Label          # Phase 4N: time of day / season / weather + forecast
@@ -149,7 +156,7 @@ func _ready() -> void:
 	right_stack.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	right_stack.offset_left = -256
 	right_stack.offset_right = -12
-	right_stack.offset_top = 12
+	right_stack.offset_top = 48   # Phase 4V: below the Menu [Esc] button (top-right, y 10..43)
 	right_stack.add_theme_constant_override("separation", 8)
 	right_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(right_stack)
@@ -160,13 +167,29 @@ func _ready() -> void:
 	iv.add_theme_constant_override("separation", 2)
 	inv.add_child(iv)
 	_label(iv, "Bag", 13, Color(0.75, 0.8, 0.9))
-	_bag_row = HBoxContainer.new()
-	_bag_row.add_theme_constant_override("separation", 6)
+	# Phase 4V: the bag wraps inside the right column (5-slot start, 8 with Cargo Expansion).
+	inv.size_flags_horizontal = Control.SIZE_FILL
+	_bag_row = HFlowContainer.new()
+	_bag_row.name = "BagRow"
+	_bag_row.add_theme_constant_override("h_separation", 4)
+	_bag_row.add_theme_constant_override("v_separation", 2)
 	iv.add_child(_bag_row)
 	_locker_label = _label(iv, "Locker", 13, Color(0.75, 0.8, 0.9))
 	debug_label = _label(iv, "", 11, Color(0.6, 0.65, 0.75))
 	debug_label.name = "DebugLabel"
 	debug_label.visible = false
+
+	# Phase 4V Guardian tracker: the first planet's central goal is always visible (x/3 + next step).
+	_guardian_panel = _panel(right_stack, "GuardianTracker")
+	_guardian_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var gv := VBoxContainer.new()
+	gv.add_theme_constant_override("separation", 1)
+	_guardian_panel.add_child(gv)
+	_guardian_title = _label(gv, "PLANET GUARDIANS 0/3", 13, Color(1.0, 0.84, 0.44))
+	_guardian_rows = _label(gv, "", 11, Color(0.84, 0.9, 0.98))
+	_guardian_goal = _label(gv, "", 11, Color(0.55, 0.96, 1.0))
+	_guardian_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_guardian_goal.custom_minimum_size = Vector2(220, 0)
 
 	var map_panel := _panel(right_stack, "MinimapPanel")
 	map_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -260,6 +283,15 @@ func _ready() -> void:
 		var rp := "res://assets/sprites/resources_4j/icon_%s.png" % r4j_id
 		if ResourceLoader.exists(rp):
 			_icons[r4j_id] = load(rp)
+	# Phase 4V: early-route icons + the 4R Guardian / 4S sandbox item packs.
+	for d in ["res://assets/sprites/icons_4v", "res://assets/sprites/guardians_4r", "res://assets/sprites/sandbox_4s"]:
+		for f in ResourceLoader.list_directory(d):
+			var fn := String(f)
+			if not fn.ends_with(".png"):
+				continue
+			var id := fn.get_basename().trim_prefix("icon_").trim_prefix("item_")
+			if not _icons.has(id):
+				_icons[id] = load(d + "/" + fn)
 
 
 func _panel(parent: Control, n: String) -> PanelContainer:
@@ -469,6 +501,7 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 	_recovery.text = "\n".join(rec)
 	_recovery.visible = not rec.is_empty()
 	_objective.text = objective
+	_refresh_guardians(state)
 	_prompt.text = prompt
 	debug_label.text = debug
 	var sig := JSON.stringify(state.bag.to_array())
@@ -485,14 +518,22 @@ func _rebuild_bag(state: GameState1B) -> void:
 	if state.bag.is_empty():
 		_label(_bag_row, "empty (%d slots)" % state.bag.slots, 13, Color(0.6, 0.65, 0.75))
 	for s in state.bag.stacks:
-		var tr := TextureRect.new()
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tr.texture = _icons.get(String(s.item_id))
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.custom_minimum_size = Vector2(30, 30)
-		_bag_row.add_child(tr)
-		_label(_bag_row, "x%d" % int(s.count), 14)
+		var cell := HBoxContainer.new()
+		cell.add_theme_constant_override("separation", 1)
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_bag_row.add_child(cell)
+		var iid := String(s.item_id)
+		if _icons.get(iid) != null:
+			var tr := TextureRect.new()
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tr.texture = _icons.get(iid)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.custom_minimum_size = Vector2(26, 26)
+			cell.add_child(tr)
+		else:
+			cell.add_child(_icon_chip(iid))
+		_label(cell, "x%d" % int(s.count), 13)
 
 
 func _process(delta: float) -> void:
@@ -561,3 +602,45 @@ func refresh_boss(boss) -> void:
 	else:
 		_boss_status.text = "HP %d / %d" % [int(ceil(boss.hp)), int(boss.max_hp)]
 		_boss_status.add_theme_color_override("font_color", Color(0.85, 0.90, 1.0))
+
+
+func _refresh_guardians(state: GameState1B) -> void:
+	if _guardian_panel == null or state.guardians == null:
+		return
+	var cap := String(state.guardian4r.capsule_state) if state.guardian4r != null else "locked"
+	var sig := "%s|%s|%s" % [JSON.stringify(state.guardians.records), cap, state.planet_id]
+	if sig == _guardian_sig:
+		return
+	_guardian_sig = sig
+	guardian_summary = state.guardians.progress_summary(cap)
+	_guardian_title.text = "PLANET GUARDIANS %d/%d" % [int(guardian_summary.defeated), int(guardian_summary.total)]
+	var lines: Array[String] = []
+	for r in guardian_summary.rows:
+		var mark := "[x]" if bool(r.defeated) else ("[!]" if bool(r.discovered) else "[ ]")
+		lines.append("%s %s%s" % [mark, String(r.name), "" if bool(r.defeated) or not bool(r.discovered) else " · found"])
+	_guardian_rows.text = "\n".join(lines)
+	_guardian_goal.text = String(guardian_summary.goal)
+
+
+## Phase 4V: an item with no icon art still gets a readable chip (two initials) instead of an empty slot.
+var missing_icons: Dictionary = {}
+
+
+func _icon_chip(item_id: String) -> Control:
+	missing_icons[item_id] = true
+	var pc := PanelContainer.new()
+	pc.custom_minimum_size = Vector2(26, 26)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	var hue := float(item_id.hash() % 360) / 360.0
+	sb.bg_color = Color.from_hsv(absf(hue), 0.45, 0.45)
+	sb.set_corner_radius_all(5)
+	sb.border_color = Color(0.05, 0.06, 0.12)
+	sb.set_border_width_all(1)
+	pc.add_theme_stylebox_override("panel", sb)
+	var parts := item_id.split("_", false)
+	var ini := (parts[0].substr(0, 1) + (parts[1].substr(0, 1) if parts.size() > 1 else parts[0].substr(1, 1))).to_upper()
+	var l := _label(pc, ini, 11, Color(1, 1, 1))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return pc

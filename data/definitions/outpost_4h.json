@@ -146,8 +146,8 @@
   ],
   "cargo_expansion": {
     "recipe_id": "craft_cargo_expansion",
-    "base_bag_slots": 3,
-    "expanded_bag_slots": 5,
+    "base_bag_slots": 5,
+    "expanded_bag_slots": 8,
     "cost": {
       "ore_cyan": 3,
       "ore_violet": 2,

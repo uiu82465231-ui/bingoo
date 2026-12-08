@@ -472,7 +472,8 @@ func _test_death_beacon_pod() -> void:
 	await t.physics_frames(110)
 	t.check(state.beacon.position == beacon_pos and state.bag.count("ore_cyan") == 3, "repeat death: old Beacon kept, new items stay with you")
 	t.check(scene.hud.toast_text().contains("old Beacon"), "player told why", scene.hud.toast_text())
-	# Full bag partial recovery at the Beacon.
+	# Full bag partial recovery at the Beacon (1B rule scenario: the original 3-slot bag; 4V starts at 5).
+	state.bag.slots = 3
 	state.bag.add("battery", 3)
 	state.bag.add("ore_cyan", 5)
 	var pod: Vector3 = state.pod_position

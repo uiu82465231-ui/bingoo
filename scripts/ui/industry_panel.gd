@@ -359,6 +359,8 @@ static func _drones(ui, I: IndustryState, v: VBoxContainer) -> void:
 
 
 static func _research(ui, I: IndustryState, v: VBoxContainer) -> void:
+	if ui.host != null and ui.host.state.exp4q != null:
+		ui.host.state.exp4q.trigger_tip("open_research")
 	if I.research_active != "":
 		var n := I.research_node(I.research_active)
 		var pct := int(100.0 * float(I.research_ms) / float(n.ms))
@@ -520,6 +522,8 @@ static func _vehicles(ui, I: IndustryState, v: VBoxContainer) -> void:
 
 
 static func _shipyard(ui, I: IndustryState, v: VBoxContainer) -> void:
+	if ui.host.state.exp4q != null:
+		ui.host.state.exp4q.trigger_tip("open_shipyard")
 	var sp: SpaceshipState = ui.host.state.ship
 	if sp == null:
 		return

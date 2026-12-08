@@ -69,6 +69,7 @@ func _drops(t) -> void:
 	t.check(s.p2.nest.boss_alive, "next trip after pickup: the Brood Mother is back")
 	# Full bag keeps the loot on the ground.
 	var f := _new_state()
+	f.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	f.p2.boss_defeated(Vector3.ZERO)
 	f.bag.add("ore_cyan", 12)
 	t.check(f.p2.pickup_drop() == "Bag full" and f.p2.ground_drop != null and f.bag.count("egg_ember") == 0, "full bag: egg stays on the ground")

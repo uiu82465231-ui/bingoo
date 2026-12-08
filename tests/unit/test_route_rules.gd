@@ -27,6 +27,7 @@ func _content() -> void:
 
 func _gather() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	var rt := s.route
 	t.check(not rt.started and s.objective() != "", "route not started in a new game")
 	t.check(rt.gather("route_fruit_a", s.bag) == "" and s.bag.count("fruit_forest") == 1 and rt.started, "fruit gathered into the bag; route starts")
@@ -42,6 +43,7 @@ func _gather() -> void:
 
 func _craft_and_eat() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	var rt := s.route
 	rt.gather("route_fruit_a", s.bag)
 	var before := JSON.stringify(s.bag.to_array())
@@ -66,6 +68,7 @@ func _craft_and_eat() -> void:
 
 func _needs() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	var h := s.route.hunger
 	s.tick(60.0)
 	t.check(s.route.hunger == h and s.route.speed_factor() == 1.0, "needs do not drain before the route starts")
@@ -79,20 +82,24 @@ func _needs() -> void:
 
 func _save_block() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	s.route.gather("route_fruit_a", s.bag)
 	s.tick(5.0)
 	var snap: Dictionary = JSON.parse_string(JSON.stringify(SaveService.new("user://test_saves/unused.json").snapshot(s)))
 	t.check(snap.forest_route.gathered == ["route_fruit_a"] and snap.forest_route.started, "snapshot carries the forest_route block")
 	var a := GameState1B.new()
+	a.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	t.check(a.load_dict(snap).is_empty() and a.route.gathered.has("route_fruit_a") and is_equal_approx(a.route.hunger, s.route.hunger),
 		"forest_route round trip")
 	var legacy := snap.duplicate(true)
 	legacy.forest_route.erase("progress")
 	var older_route := GameState1B.new()
+	older_route.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	t.check(older_route.load_dict(legacy).is_empty() and older_route.route.progress == ForestRoute.OUTBOUND
 		and older_route.route.gathered.has("route_fruit_a"), "older forest route blocks retain resources and default to outbound")
 	legacy.erase("forest_route")
 	var b := GameState1B.new()
+	b.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	t.check(b.load_dict(legacy).is_empty() and not b.route.started and b.route.gathered.is_empty(), "save without the block: fresh route")
 	for label in ["unknown point", "hunger > 100", "gathered but not started", "unknown field", "invalid route progress", "SaveV2 with the block"]:
 		var d := snap.duplicate(true)
@@ -112,5 +119,6 @@ func _save_block() -> void:
 				d.erase("phase2b")
 				d.erase("forest_camp")
 		var c := GameState1B.new()
+		c.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 		var before := JSON.stringify(c.route.to_dict())
 		t.check(not c.load_dict(d).is_empty() and JSON.stringify(c.route.to_dict()) == before, "rejected: %s" % label)

@@ -191,8 +191,8 @@ func _run() -> void:
 		scene.outpost_ctl.cycle_locker_recipe()
 	_check(found_exp, "Cargo Locker [Tab] selector finds Ship Cargo Expansion explicitly")
 	scene.outpost_ctl.craft_selected_at_locker()
-	_check(scene.state.outpost.cargo_level == 1 and scene.state.bag.slots == 5,
-		"Ship Cargo Expansion upgraded Explorer Bag 3 -> 5 slots")
+	_check(scene.state.outpost.cargo_level == 1 and scene.state.bag.slots == 8,
+		"Ship Cargo Expansion upgraded Explorer Bag 5 -> 8 slots (4V starter bag)")
 
 	# Fill 4 bag slots to verify 5-slot bag persists through K-save & reload!
 	scene.state.bag.add("ore_cyan", 1)

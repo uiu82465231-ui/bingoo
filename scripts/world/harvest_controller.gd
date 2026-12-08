@@ -191,6 +191,8 @@ func start_harvest(node: HarvestNode) -> bool:
 	var chk := res4j.can_harvest_node(node.target_id, node.item_id, node.max_charges, host.state.bag)
 	if not chk.ok:
 		host.hud.show_toast(String(chk.reason), 2.4)
+		if String(chk.reason).begins_with("Requires Tier") and host.state.exp4q != null:
+			host.state.exp4q.trigger_tip("tier_locked")
 		return false
 	var dur_ms := res4j.harvest_duration_ms(node.item_id)
 	if host.state != null and host.state.guardian4r != null:

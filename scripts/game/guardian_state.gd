@@ -99,6 +99,34 @@ func has_core(core_id: String) -> bool:
 	return cores.has(core_id)
 
 
+## Phase 4V Guardian progress (HUD tracker / menu): defeated count, one row per Guardian in route order and
+## the next goal. `capsule_state` is GuardianProgression4R.capsule_state (locked / building / installed / active).
+func progress_summary(capsule_state := "locked") -> Dictionary:
+	var rows: Array = []
+	var done := 0
+	var next := {}
+	for gid in GUARDIAN_IDS:
+		var d := guardian_def(gid)
+		var full := String(d.get("name", gid.capitalize()))
+		var row := {"id": gid, "name": full.get_slice(",", 0), "location": String(d.get("location", "")),
+			"discovered": is_discovered(gid), "defeated": is_defeated(gid), "claimed": is_reward_claimed(gid)}
+		rows.append(row)
+		if row.defeated:
+			done += 1
+		if next.is_empty() and (not row.defeated or not row.claimed):
+			next = row
+	var goal := ""
+	if not next.is_empty():
+		if bool(next.defeated):
+			goal = "Claim %s's reward at its arena" % next.name
+		else:
+			goal = "Next: %s · %s" % [next.name, next.location]
+	else:
+		goal = {"locked": "Build the Guardian Energy Capsule (Shipyard, 8)", "building": "Energy Capsule building…",
+			"installed": "Activate the Energy Capsule on the Ship Hub", "active": "Energy Capsule active · planet goal complete"}.get(capsule_state, "")
+	return {"defeated": done, "total": GUARDIAN_IDS.size(), "rows": rows, "goal": goal, "capsule": capsule_state}
+
+
 func cores_count() -> int:
 	return cores.size()
 

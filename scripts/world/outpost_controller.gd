@@ -1301,7 +1301,7 @@ func craft_selected_at_locker() -> void:
 		return
 	if rid == "craft_cargo_expansion":
 		SfxSynthScript.play_tone(self, &"lumen_chime")
-		host.hud.show_toast("Explorer Bag Expanded! Carrying capacity is now %d slots (3 -> 5)" % host.state.bag.slots, 3.2)
+		host.hud.show_toast("Explorer Bag Expanded! Carrying capacity is now %d slots (%d -> %d)" % [host.state.bag.slots, host.state.outpost.bag_slots_for_level(0), host.state.outpost.bag_slots_for_level(1)], 3.2)
 		host._autosave("craft_cargo_expansion")
 	elif ["craft_weapon_t2", "craft_weapon_t3", "craft_armor_t1", "craft_armor_t2"].has(rid):
 		host.player.max_hp = 5 + host.state.guardians.bonus_max_hp()

@@ -1,0 +1,57 @@
+== 800x600 (logical 1280x960)
+  ok   LeftStack inside the screen
+  ok   RightStack inside the screen
+  ok   Objective inside the screen
+  ok   Prompt inside the screen
+  ok   every early-route bag item has icon art
+  ok   tracker shows 1/3 and next = Kryolith
+  ok   LeftStack inside the screen
+  ok   RightStack inside the screen
+  ok   Objective inside the screen
+  ok   Prompt inside the screen
+  ok   every early-route bag item has icon art
+  ok   menu card inside the screen
+  ok   Settings: all 8 volume rows reachable
+== 960x540 (logical 1280x720)
+  ok   LeftStack inside the screen
+  ok   RightStack inside the screen
+  ok   Objective inside the screen
+  ok   Prompt inside the screen
+  ok   every early-route bag item has icon art
+  ok   tracker shows 1/3 and next = Kryolith
+  ok   LeftStack inside the screen
+  ok   RightStack inside the screen
+  ok   Objective inside the screen
+  ok   Prompt inside the screen
+  ok   every early-route bag item has icon art
+  ok   menu card inside the screen
+  ok   Settings: all 8 volume rows reachable
+== 1280x720 (logical 1280x720)
+  ok   LeftStack inside the screen
+  ok   RightStack inside the screen
+  ok   Objective inside the screen
+  ok   Prompt inside the screen
+  ok   every early-route bag item has icon art
+  ok   tracker shows 1/3 and next = Kryolith
+  ok   LeftStack inside the screen
+  ok   RightStack inside the screen
+  ok   Objective inside the screen
+  ok   Prompt inside the screen
+  ok   every early-route bag item has icon art
+  ok   menu card inside the screen
+  ok   Settings: all 8 volume rows reachable
+== 1920x1080 (logical 1280x720)
+  ok   LeftStack inside the screen
+  ok   RightStack inside the screen
+  ok   Objective inside the screen
+  ok   Prompt inside the screen
+  ok   every early-route bag item has icon art
+  ok   tracker shows 1/3 and next = Kryolith
+  ok   LeftStack inside the screen
+  ok   RightStack inside the screen
+  ok   Objective inside the screen
+  ok   Prompt inside the screen
+  ok   every early-route bag item has icon art
+  ok   menu card inside the screen
+  ok   Settings: all 8 volume rows reachable
+RESULT: PASS (0 issue(s))

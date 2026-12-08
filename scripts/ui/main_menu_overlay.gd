@@ -227,13 +227,15 @@ func _render() -> void:
 	var g4r_tag := ""
 	if host and host.state and host.state.guardian4r:
 		g4r_tag = " · Guardians %d/3 · Raids: %s" % [host.state.guardian4r.attuned_count(), host.state.guardian4r.raid_mode.capitalize()]
-	var sub := "Phase 4S · Open-World Survival Sandbox · Difficulty: %s%s" % [
+	var sub := "Closed Alpha (4V) · Open-World Survival Sandbox · Difficulty: %s%s" % [
 		String(host.state.p2.difficulty).capitalize() if host and host.state and host.state.p2 else "Standard",
 		g4r_tag]
 	_content.add_child(_mk_label(sub, 12, Color(0.68, 0.84, 0.96)))
 	if _status_msg != "":
 		_content.add_child(_mk_label(_status_msg, 12, Color(1.0, 0.55, 0.50) if _status_bad else Color(0.50, 1.0, 0.74)))
 	_content.add_child(HSeparator.new())
+	if screen != "diagnostics":
+		diagnostics_text = ""   # rebuilt fresh the next time the player opens Diagnostics
 	match screen:
 		"main":
 			_render_main()
@@ -253,6 +255,8 @@ func _render() -> void:
 			_render_controls()
 		"credits":
 			_render_credits()
+		"diagnostics":
+			_render_diagnostics()
 
 
 func _render_main() -> void:
@@ -270,6 +274,7 @@ func _render_main() -> void:
 	_add_nav("Settings (Graphics, Audio, Raids & Accessibility)", "Menu_settings", "settings")
 	_add_nav("Controls Reference", "Menu_controls", "controls")
 	_add_nav("Credits", "Menu_credits", "credits")
+	_add_nav("Diagnostics (review, then copy or save for a bug report)", "Menu_diagnostics", "diagnostics")
 
 	if not OS.has_feature("web"):
 		var bq := _styled_btn("Quit to Desktop", Color(0.26, 0.10, 0.14), Color(1.0, 0.72, 0.72), 13)
@@ -513,6 +518,70 @@ func _render_controls() -> void:
 	]:
 		_content.add_child(_mk_label(line, 12, Color(0.88, 0.94, 1.0)))
 	_add_back()
+
+
+## Phase 4V: the player reads the whole summary first; nothing leaves the game unless they press Copy / Save.
+var diagnostics_text := ""
+var diagnostics_saved_path := ""
+
+
+func _render_diagnostics() -> void:
+	_content.add_child(_mk_label("DIAGNOSTIC SUMMARY (READ IT FIRST · NOTHING IS SENT AUTOMATICALLY)", 15, Color(0.55, 0.96, 1.0)))
+	_content.add_child(_mk_label("Build, platform, settings and progress counts only: no save data, names or file paths. Attach it to your feedback form if you like.", 12, Color(0.80, 0.88, 0.98)))
+	if diagnostics_text == "":
+		diagnostics_text = Diagnostics4V.build(host)   # fixed while on this screen: what is saved = what was read
+	var box := TextEdit.new()
+	box.name = "Menu_diag_text"
+	box.text = diagnostics_text
+	box.editable = false
+	box.custom_minimum_size = Vector2(0, 230)
+	_content.add_child(box)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_content.add_child(row)
+	var bc := _styled_btn("Copy to Clipboard", Color(0.10, 0.26, 0.32), Color(0.62, 0.96, 1.0), 12)
+	bc.name = "Menu_diag_copy"
+	bc.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(diagnostics_text)
+		_status_msg = "Diagnostic summary copied (%d lines)." % diagnostics_text.split("\n").size()
+		_status_bad = false
+		_render()
+	)
+	row.add_child(bc)
+	var bs := _styled_btn("Save as Text File", Color(0.10, 0.30, 0.22), Color(0.60, 1.0, 0.80), 12)
+	bs.name = "Menu_diag_save"
+	bs.pressed.connect(func() -> void:
+		var fname := "starlit_diagnostics_%s.txt" % Time.get_datetime_string_from_system(true).replace(":", "-")
+		if OS.has_feature("web"):
+			JavaScriptBridge.download_buffer(diagnostics_text.to_utf8_buffer(), fname, "text/plain")
+			diagnostics_saved_path = fname
+			_status_msg = "Downloaded %s" % fname
+		else:
+			var dir := diagnostics_dir if diagnostics_dir != "" else "user://"
+			var f := FileAccess.open(dir.path_join(fname), FileAccess.WRITE)
+			if f != null:
+				f.store_string(diagnostics_text + "\n")
+				f.close()
+				diagnostics_saved_path = dir.path_join(fname)
+				_status_msg = "Saved %s (in the game's user data folder)" % fname
+			else:
+				_status_msg = "Could not write the file"
+		_status_bad = diagnostics_saved_path == ""
+		_render()
+	)
+	row.add_child(bs)
+	var br := _styled_btn("Refresh", Color(0.14, 0.18, 0.28), Color(0.8, 0.9, 1.0), 12)
+	br.name = "Menu_diag_refresh"
+	br.pressed.connect(func() -> void:
+		diagnostics_text = ""
+		_render()
+	)
+	row.add_child(br)
+	_add_back()
+
+
+## QA sets this to user://test_saves so tests never write next to the player's save.
+var diagnostics_dir := ""
 
 
 func _render_credits() -> void:

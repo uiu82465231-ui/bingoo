@@ -248,6 +248,8 @@ func _events() -> void:
 			"warning":
 				host.hud.show_toast("ASHEN RAID incoming in %d s! Man the defenses." % (int(ev.ms) / 1000), 4.0)
 				SfxSynthScript.play_tone(self, &"raid_alarm")
+				if host.state.exp4q != null:
+					host.state.exp4q.trigger_tip("first_raid")
 				SfxSynthScript.play_tone(self, &"ore_hit")
 			"phase":
 				match String(ev.phase):

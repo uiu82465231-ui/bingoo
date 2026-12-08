@@ -24,6 +24,7 @@ func _content() -> void:
 
 func _parts_and_repair() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	var sv := s.survey
 	t.check(sv.repair(s.bag).begins_with("Need 3") and not sv.repaired, "repair refused with no parts")
 	t.check(sv.gather_part("survey_part_a", s.bag) == "" and s.bag.count("survey_part") == 1 and sv.started, "part A picked up; survey started")
@@ -47,6 +48,7 @@ func _parts_and_repair() -> void:
 
 func _reward() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	var sv := s.survey
 	t.check(sv.claim_reward(s.bag).begins_with("Repair"), "no reward before the repair")
 	for id in sv.part_ids():
@@ -69,6 +71,7 @@ func _reward() -> void:
 
 func _stages() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	var sv := s.survey
 	t.check(sv.stage() == "explore", "explore before the ridge")
 	sv.begin()
@@ -89,15 +92,18 @@ func _snap(s: GameState1B) -> Dictionary:
 
 func _save_block() -> void:
 	var s := GameState1B.new()
+	s.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	s.survey.gather_part("survey_part_a", s.bag)
 	s.survey.gather_part("survey_part_b", s.bag)
 	var snap := _snap(s)
 	t.check(snap.lookout_survey.parts == ["survey_part_a", "survey_part_b"] and snap.lookout_survey.started, "snapshot carries lookout_survey")
 	var a := GameState1B.new()
+	a.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	t.check(a.load_dict(snap).is_empty() and a.survey.parts.size() == 2 and a.bag.count("survey_part") == 2, "round trip")
 	var legacy := snap.duplicate(true)
 	legacy.erase("lookout_survey")
 	var b := GameState1B.new()
+	b.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 	t.check(b.load_dict(legacy).is_empty() and not b.survey.started and b.survey.parts.is_empty() and b.bag.count("survey_part") == 2,
 		"save without the block: fresh survey, bag kept")
 	var cases := {
@@ -115,5 +121,6 @@ func _save_block() -> void:
 		var d := snap.duplicate(true)
 		cases[label].call(d)
 		var c := GameState1B.new()
+		c.bag.slots = 3   # 1B full-bag rule scenario: the original 3-slot bag (4V starts at 5)
 		var before := JSON.stringify(c.survey.to_dict())
 		t.check(not c.load_dict(d).is_empty() and JSON.stringify(c.survey.to_dict()) == before, "rejected: %s" % label)

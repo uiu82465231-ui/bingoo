@@ -151,11 +151,11 @@ func _repair_station() -> void:
 
 
 func _reward_full_bag_then_claim() -> void:
-	# Arrive with a full bag (3 slots taken) before the first reward press.
+	# Arrive with a full bag (every slot taken, whatever the bag size) before the first reward press.
 	st().bag.load_array([])
-	st().bag.add("ore_cyan", 4)
-	st().bag.add("ore_violet", 2)
-	st().bag.add("egg_shard", 1)
+	var fill := [["ore_cyan", 4], ["ore_violet", 2], ["egg_shard", 1], ["fruit_forest", 1], ["water_clean", 1], ["alien_wood", 1], ["survey_part", 1], ["bio_filament", 1]]
+	for i in st().bag.slots:
+		st().bag.add(String(fill[i][0]), int(fill[i][1]))
 	var full := st().bag.to_array()
 	player.sim_aim_point = _point("Level/ForestRoute/SurveyNorth/Station")
 	await _frames(3)

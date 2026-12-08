@@ -34,6 +34,7 @@ const CONTEXTUAL_TIPS := {
 	"open_shipyard": "Tip: Build all 11 ship rooms & 10 components and reach 9/9 Departure Readiness to prepare for launch!",
 	"first_npc": "Tip: Talk to Settlement NPCs [E] to accept quests, raise Faction reputation, and trade Star Credits.",
 	"first_raid": "Tip: Base Raid incoming! Build Turrets, Walls & assign Companion Guards to defend your outpost.",
+	"guardians_intro": "Tip: Planet Guardians: defeat Vespara, Kryolith and Neravoss to power the ship's Energy Capsule. Progress is shown top-right.",
 	"planet_ready": "Milestone: Verdant Moon is complete! Visit the Cockpit Star Map [E] to view your Planet Completion Summary.",
 }
 
@@ -62,6 +63,10 @@ var _tip_cooldown_ms := 0
 var _active_tip_id := ""
 var _active_tip_text := ""
 var _active_tip_ms := 0
+var _auto_tip_acc_ms := 0
+## Phase 4V: tips that fire from game state (checked every 0.5 s, in this order). Event tips (tier_locked,
+## first_raid, open_research, open_shipyard, build_mode) are triggered by the scene where the event happens.
+const AUTO_TIP_ORDER := ["first_ore", "bag_full", "guardians_intro", "first_dive", "first_egg", "first_machine", "first_npc", "planet_ready"]
 
 
 func _init(p_gs = null) -> void:
@@ -104,6 +109,54 @@ func tick(delta: float) -> void:
 			_active_tip_id = ""
 			_active_tip_text = ""
 	_advance_opening_from_state()
+	_auto_tip_acc_ms += dt_ms
+	if _auto_tip_acc_ms >= 500:
+		_auto_tip_acc_ms = 0
+		auto_tips()
+
+
+## Phase 4V: fires the first state tip whose condition holds and that was not shown yet (cooldown respected:
+## a tip refused by the cooldown is retried later). Returns the tip text shown, or "".
+func auto_tips() -> String:
+	if _tip_cooldown_ms > 0 or _active_tip_ms > 0:
+		return ""
+	var gs = _gs()
+	if gs == null:
+		return ""
+	for tid in AUTO_TIP_ORDER:
+		if completed_tips.has(tid):
+			continue
+		if _tip_condition(gs, tid):
+			return trigger_tip(tid)
+	return ""
+
+
+func _tip_condition(gs, tid: String) -> bool:
+	match tid:
+		"first_ore":
+			return gs.bag.count("ore_cyan") + gs.bag.count("ore_violet") > 0
+		"bag_full":
+			return gs.bag.slots > 0 and gs.bag.stacks.size() >= gs.bag.slots
+		"guardians_intro":
+			for gid in GuardianState.GUARDIAN_IDS:
+				if gs.guardians.is_discovered(gid):
+					return true
+			return false
+		"first_dive":
+			return gs.uw != null and bool(gs.uw.diving)
+		"first_egg":
+			for s in gs.bag.stacks:
+				var iid := String(s.item_id)
+				if iid.begins_with("egg_") and iid != "egg_shard":
+					return true
+			return false
+		"first_machine":
+			return gs.ind != null and not gs.ind.ent.is_empty()
+		"first_npc":
+			return gs.civ != null and not gs.civ.met.is_empty()
+		"planet_ready":
+			return bool(completion_summary().get("planet_complete", false))
+	return false
 
 
 func _advance_opening_from_state() -> void:

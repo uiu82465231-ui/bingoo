@@ -206,7 +206,7 @@
     },
     {
       "id": "cargo_expansion",
-      "name": "Explorer Bag Expansion (Bag 3->5 slots)",
+      "name": "Explorer Bag Expansion (Bag 5->8 slots)",
       "kind": "tool",
       "max_stack": 1
     },
