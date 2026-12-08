@@ -18,7 +18,7 @@ func setup(p_host, p_ctl) -> void:
 	host = p_host
 	ctl = p_ctl
 	name = "BeaconTravelPanel"
-	layer = 19
+	layer = 50
 	visible = false
 	_build()
 
