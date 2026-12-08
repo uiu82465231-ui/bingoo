@@ -2009,6 +2009,7 @@ func _presentation_4v_debug() -> Dictionary:
 		"active_tip": state.exp4q.active_tip() if state.exp4q != null else "",
 		"menu_open": menu_ui.is_open if menu_ui != null else false, "menu_screen": menu_ui.screen if menu_ui != null else "",
 		"diag_len": menu_ui.diagnostics_text.length() if menu_ui != null else 0,
+		"diag_copy": menu_ui.diagnostics_copy_mode if menu_ui != null else "",
 		"anim_source": String(v.anim_source) if v != null else "", "tool_id": String(v.tool_id) if v != null else "",
 		"tool_visible": bool(v.tool_visible) if v != null else false,
 		"art_slots": int(ar.slots), "art_filled": int(ar.filled), "missing_icons": hud.missing_icons.keys() if hud != null else []}

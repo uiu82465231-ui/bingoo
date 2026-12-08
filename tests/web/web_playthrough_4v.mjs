@@ -258,9 +258,9 @@ try {
   await shot(page, '05_diagnostics');
   const bCopy = await steadyMenuBtn(page, 'Menu_diag_copy');
   if (bCopy) await page.mouse.click(bCopy[0], bCopy[1]);
-  await page.waitForTimeout(500);
+  const copied = await waitFor(page, () => window.__starlit.presentation_4v?.diag_copy === 'selected', null, 6000);
   const s12 = await S(page);
-  check(!!bDiag && onDiag && !!bCopy, '12 Diagnostics: summary shown for review, Copy pressed (nothing sent)', `len=${V(s12).diag_len}`);
+  check(!!bDiag && onDiag && !!bCopy && copied, '12 Diagnostics: summary shown for review; Copy selects it for Ctrl+C on Web (nothing sent)', `len=${V(s12).diag_len} copy=${V(s12).diag_copy}`);
   await closeMenus(page);
 
   // 13-14. Frontier: chunk 0 (x 36..52) is forest, chunk 1 (x 52..68) wetlands. Walk past beacon B into the
@@ -290,8 +290,10 @@ try {
   const s15 = await S(page);
   check(okA && sawActA && sawT && panel && clicked && arrivedB && Bc(s15).travels === tr0 + 1 && (P(s15).sfx?.beacon_travel ?? 0) > bt0,
     '15 beacon A activated, panel travel A -> B: arrived + beacon_travel sound', `pos=${s15.pos} sfx=${P(s15).sfx?.beacon_travel}`);
-  const forest2 = await waitFor(page, () => window.__starlit.presentation_4v?.music?.context === 'forest', null, 10000);
-  check(forest2, '16 after arrival at B (Frontier chunk 0) the music follows the location (Forest)', JSON.stringify(M(await S(page))));
+  // B's arrival spot can fall either side of the chunk 0 / 1 seam at x 52: expect that chunk's biome.
+  const want16 = (await S(page)).pos[0] >= 52.0 ? 'wetlands' : 'forest';
+  const loc16 = await waitFor(page, (w) => window.__starlit.presentation_4v?.music?.context === w && window.__starlit.presentation_4v?.music?.ambience === w, want16, 10000);
+  check(loc16, `16 after arrival the music follows the location (${want16} at x ${(await S(page)).pos[0].toFixed(1)})`, JSON.stringify(M(await S(page))));
 
   // 17. Cave: Underground music + ambience.
   let inCave = false;

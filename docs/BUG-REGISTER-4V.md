@@ -20,6 +20,7 @@ Baseline: `aa0e86b` (4U release). All findings below were reproduced before they
 | 4V-11 | P3 | art pipeline | evolution art slots were per species/branch, but the game loads per form id | slot table design | 36 per-form slots; `form_texture` reads the slot first | `test_phase4v_qa` QA-C |
 | 4V-12 | P3 | QA tooling | after a Guardian scenario, benchmark beacon rounds were refused ("Guardian fight under way") | the engaged boss stayed damaged | benchmark resets the boss (full HP, dormant) after measuring | benchmark transit line |
 | 4V-13 | P3 | UI | Diagnostics text could change between reading and saving (re-render rebuilt it) | rebuilt on every render | text fixed while on the screen, explicit Refresh | `test_ux_4v` "saved file = the text the player reviewed" |
+| 4V-15 | P2 | Web | Diagnostics **Copy** threw a console error on Web ("Setting OS clipboard is only possible from an input callback") | browsers allow clipboard writes only inside the input event; Godot handles the press later | on Web, Copy selects the whole summary and asks for Ctrl+C; native keeps the direct copy | Web 4V run 1 (step 22 FAIL) → fixed, re-run |
 | 4V-14 | P3 | UI hint | the capsule hint pointed at the Shipyard; the build button is in Esc → Guardian Arsenal | wrong label | text corrected | `GuardianState.progress_summary` |
 
 ## Regressions checked

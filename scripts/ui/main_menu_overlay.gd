@@ -542,7 +542,17 @@ func _render_diagnostics() -> void:
 	var bc := _styled_btn("Copy to Clipboard", Color(0.10, 0.26, 0.32), Color(0.62, 0.96, 1.0), 12)
 	bc.name = "Menu_diag_copy"
 	bc.pressed.connect(func() -> void:
+		if OS.has_feature("web"):
+			# Browsers allow clipboard writes only inside the input event itself; Godot handles the press later,
+			# so the write would be refused. Select the text instead and let the player copy it.
+			box.grab_focus()
+			box.select_all()
+			diagnostics_copy_mode = "selected"
+			_status_msg = "Summary selected: press Ctrl+C to copy it."
+			_status_bad = false
+			return
 		DisplayServer.clipboard_set(diagnostics_text)
+		diagnostics_copy_mode = "clipboard"
 		_status_msg = "Diagnostic summary copied (%d lines)." % diagnostics_text.split("\n").size()
 		_status_bad = false
 		_render()
@@ -578,6 +588,10 @@ func _render_diagnostics() -> void:
 	)
 	row.add_child(br)
 	_add_back()
+
+
+## "clipboard" (native) or "selected" (Web: text selected for Ctrl+C) after the Copy button (QA).
+var diagnostics_copy_mode := ""
 
 
 ## QA sets this to user://test_saves so tests never write next to the player's save.
