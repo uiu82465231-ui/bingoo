@@ -29,6 +29,8 @@ Baseline: `aa0e86b` (4U release). All findings below were reproduced before they
   assumed a 3-slot bag. Those 1B / 2A / route / survey / rover full-bag scenarios now pin the original 3-slot bag;
   the lookout survey fills its bag to the real capacity.
 - **4H QA:** now expects 8 slots after Cargo Expansion.
+- **4N QA:** its full-bag pod test filled slots 3+ with batteries, which merge into one stack. With 5 slots the bag
+  was never full. It now fills one distinct item per slot (62 / 0).
 - Final numbers are in TESTING-4V.
 
 ## Open (not fixed in 4V)

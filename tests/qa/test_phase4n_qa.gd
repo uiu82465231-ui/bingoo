@@ -216,7 +216,7 @@ func _pod_harvest() -> void:
 	scene.state.bag.stacks.clear()
 	scene.state.bag.add("wetland_pollen", 1)
 	for i in range(1, scene.state.bag.slots):
-		scene.state.bag.add("ore_violet" if i == 1 else "battery", 1)
+		scene.state.bag.add(["ore_violet", "battery", "fruit_forest", "water_clean", "alien_wood", "survey_part", "egg_shard", "bio_filament"][i - 1], 1)   # one distinct item per slot (4V bag 5)
 	await _face(it)
 	scene.interact()
 	scene.interact()
@@ -230,7 +230,7 @@ func _pod_harvest() -> void:
 		var cap := scene._db.max_stack("wetland_pollen")
 		scene.state.bag.add("wetland_pollen", cap)
 		for i in range(1, scene.state.bag.slots):
-			scene.state.bag.add("ore_violet" if i == 1 else "battery", 1)
+			scene.state.bag.add(["ore_violet", "battery", "fruit_forest", "water_clean", "alien_wood", "survey_part", "egg_shard", "bio_filament"][i - 1], 1)   # one distinct item per slot (4V bag 5)
 		await _face(it2)
 		scene.interact()
 		await _step(70)

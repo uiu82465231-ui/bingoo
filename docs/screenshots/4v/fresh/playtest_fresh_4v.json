@@ -1,0 +1,45 @@
+{
+  "started": 1796731236750,
+  "distance_m": 174.89412440199632,
+  "steps": [],
+  "friction": [],
+  "start_game_ms": 233,
+  "start_items": 0,
+  "real_elapsed_s": 504,
+  "game_elapsed_s": 123,
+  "seed": 40291,
+  "sha": "local",
+  "items_end": 8,
+  "bag_end": [
+    {
+      "count": 1,
+      "item_id": "root_fiber"
+    },
+    {
+      "count": 1,
+      "item_id": "trail_ration"
+    },
+    {
+      "count": 1,
+      "item_id": "water_clean"
+    },
+    {
+      "count": 3,
+      "item_id": "crystal_fragment"
+    },
+    {
+      "count": 2,
+      "item_id": "ore_violet"
+    }
+  ],
+  "discoveries_claimed": [
+    "cdsc_l1",
+    "dsc_1_1_0"
+  ],
+  "discoveries_seen": 3,
+  "deaths": 0,
+  "checks": {
+    "passed": 16,
+    "total": 16
+  }
+}
