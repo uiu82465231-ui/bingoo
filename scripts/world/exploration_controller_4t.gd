@@ -42,6 +42,8 @@ func _build_world_markers() -> void:
 	for id in ExplorationState4T.WORLD_DISCOVERIES:
 		var def := st().discovery_def(String(id))
 		world_markers[id] = FeatureBuilder4T.discovery_marker(world_root, def, st())
+		if String(id) in UW_DRESSING:
+			_dress_underwater(String(id), world_markers[id])
 	_build_cave_markers()
 	for qid in ExperienceState.DISCOVERY_DEFS:
 		var q: Dictionary = ExperienceState.DISCOVERY_DEFS[qid]
@@ -52,6 +54,148 @@ func _build_world_markers() -> void:
 		it.kind = "discovery_4q"
 		q_markers[qid] = m
 	refresh_markers()
+
+
+## Phase 4U visual clues around the three underwater discoveries (decor only, no colliders, so swim
+## paths stay open): oxygen vent bubbles, sunken machinery + inscription, Leviathan scale marks.
+const UW_DRESSING := ["wd_reef_vent", "wd_sunken_ruin", "wd_abyss_trace"]
+
+
+func _uw_mat(c: Color, glow := 0.0, alpha := 1.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(c.r, c.g, c.b, alpha)
+	m.roughness = 0.9
+	if alpha < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if glow > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = glow
+	return m
+
+
+func _uw_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.position = pos
+	mi.rotation = rot
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
+func _uw_plants(parent: Node3D, n: int, radius: float, col: Color) -> void:
+	for i in n:
+		var a := TAU * float(i) / float(n) + 0.4
+		var stalk := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.02
+		cm.bottom_radius = 0.06
+		cm.height = 0.7 + 0.25 * float(i % 3)
+		stalk.mesh = cm
+		stalk.position = Vector3(cos(a) * radius, cm.height * 0.5, sin(a) * radius)
+		stalk.rotation = Vector3(0.15 * sin(a), 0.0, 0.18 * cos(a))
+		stalk.material_override = _uw_mat(Color("234e46"))
+		parent.add_child(stalk)
+		var bulb := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.09
+		sm.height = 0.18
+		bulb.mesh = sm
+		bulb.position = stalk.position + Vector3(0, cm.height * 0.5, 0)
+		bulb.material_override = _uw_mat(col, 1.6)
+		parent.add_child(bulb)
+
+
+func _uw_bubbles(parent: Node3D, amount: int, at: Vector3) -> void:
+	var b := CPUParticles3D.new()
+	b.name = "Bubbles"
+	b.amount = amount
+	b.lifetime = 2.4
+	b.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	b.emission_sphere_radius = 0.25
+	b.direction = Vector3(0, 1, 0)
+	b.spread = 12.0
+	b.initial_velocity_min = 0.5
+	b.initial_velocity_max = 0.9
+	b.gravity = Vector3(0, 0.25, 0)
+	b.scale_amount_min = 0.4
+	b.scale_amount_max = 0.9
+	var q := SphereMesh.new()
+	q.radius = 0.05
+	q.height = 0.1
+	q.material = _uw_mat(Color(0.75, 1.0, 1.0), 0.6, 0.55)
+	b.mesh = q
+	b.position = at
+	parent.add_child(b)
+
+
+func _dress_underwater(id: String, marker: Node3D) -> void:
+	var d := Node3D.new()
+	d.name = "Dressing"
+	marker.add_child(d)
+	var rock := _uw_mat(Color("5f5a64").lerp(Color("234e46"), 0.3))
+	var dark := _uw_mat(Color("1d2742"))
+	var light := OmniLight3D.new()
+	light.name = "ClueLight"
+	light.omni_range = 5.0
+	light.light_energy = 1.2
+	light.position = Vector3(0, 1.4, 0)
+	d.add_child(light)
+	match id:
+		"wd_reef_vent":
+			# Organic rock ring around a bubbling oxygen vent, glowing reef plants.
+			for i in 6:
+				var a := TAU * float(i) / 6.0
+				_uw_box(d, Vector3(0.55, 0.35 + 0.1 * float(i % 2), 0.4), Vector3(cos(a) * 0.95, 0.18, sin(a) * 0.95), rock, Vector3(0, a, 0.2))
+			_uw_bubbles(d, 20, Vector3(0.6, 0.2, -0.4))
+			_uw_plants(d, 5, 1.6, Color("5cf2d6"))
+			light.light_color = Color("37d6f5")
+		"wd_sunken_ruin":
+			# Tilted machinery, a plinth with violet glyphs, crystal deposits.
+			_uw_box(d, Vector3(1.4, 0.5, 0.9), Vector3(-1.4, 0.25, -0.6), dark, Vector3(0, 0.4, 0.22))
+			_uw_box(d, Vector3(0.3, 1.4, 0.3), Vector3(-1.9, 0.7, 0.4), _uw_mat(Color("5f5a64")), Vector3(0.25, 0, 0.35))
+			var gear := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.28
+			tm.outer_radius = 0.45
+			gear.mesh = tm
+			gear.position = Vector3(1.3, 0.3, -0.7)
+			gear.rotation = Vector3(1.1, 0.3, 0)
+			gear.material_override = dark
+			d.add_child(gear)
+			_uw_box(d, Vector3(0.9, 0.9, 0.5), Vector3(0, 0.45, -1.1), _uw_mat(Color("5f5a64")))
+			var glyph := Label3D.new()
+			glyph.name = "Inscription"
+			glyph.text = "◇ ⟁ ◈ ⟐"
+			glyph.font_size = 30
+			glyph.pixel_size = 0.006
+			glyph.modulate = Color("b83bf0")
+			glyph.position = Vector3(0, 0.55, -0.84)
+			glyph.outline_size = 4
+			d.add_child(glyph)
+			for i in 3:
+				var cr := MeshInstance3D.new()
+				var pm := PrismMesh.new()
+				pm.size = Vector3(0.22, 0.6 + 0.15 * float(i), 0.22)
+				cr.mesh = pm
+				cr.position = Vector3(0.9 + 0.3 * float(i), 0.3, 0.8)
+				cr.material_override = _uw_mat(Color("9cffe8"), 1.4)
+				d.add_child(cr)
+			_uw_bubbles(d, 8, Vector3(-1.4, 0.6, -0.6))
+			light.light_color = Color("b83bf0")
+		"wd_abyss_trace":
+			# Huge scale-marked slabs with cyan gouges; deep glowing plants.
+			for i in 3:
+				var slab := _uw_box(d, Vector3(1.6, 0.25, 1.0), Vector3(-1.2 + 1.2 * float(i), 0.14 + 0.1 * float(i), -0.9), rock, Vector3(0.2, 0.3 * float(i), 0.1))
+				for j in 3:
+					_uw_box(slab, Vector3(1.1, 0.03, 0.05), Vector3(0, 0.14, -0.3 + 0.3 * float(j)), _uw_mat(Color("37d6f5"), 2.0), Vector3(0, 0.35, 0))
+			_uw_plants(d, 4, 1.8, Color("37d6f5"))
+			_uw_bubbles(d, 6, Vector3(0, 0.3, 1.0))
+			light.light_color = Color("37d6f5")
+			light.light_energy = 1.6
 
 
 ## Cave discovery markers for the current underground seed (rebuilt if the seed changes).
