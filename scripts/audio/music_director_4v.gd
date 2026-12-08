@@ -16,7 +16,9 @@ const AMBIENCES := ["ship_hub", "forest", "wetlands", "crystal_highlands", "unde
 const RATE := 16000
 const LOOP_S := 8.0
 const XFADE_S := 0.25          # loop-seam crossfade inside the generated buffer
-const GEN_CHUNK := 5000        # samples generated per frame per pending loop
+const GEN_CHUNK := 5000        # reference chunk (docs / QA estimate of frames per loop)
+const GEN_SLICE := 500         # samples per slice inside the per-frame budget
+const GEN_BUDGET_US := 1500    # max microseconds per frame spent building placeholder loops
 const FADE_S := 2.0            # context crossfade
 const FADE_COMBAT_S := 0.7     # entering a Guardian fight
 const VICTORY_S := 7.0
@@ -279,10 +281,15 @@ func _ensure_stream(key: String) -> bool:
 	return false
 
 
+## Builds pending loops under a per-frame time budget (one loop at a time, small slices), so a slow machine or
+## a software-rendered browser never loses more than ~GEN_BUDGET_US per frame to placeholder synthesis.
 func _build_pending() -> void:
-	for key in _gen.keys():
+	if not _gen.is_empty():
+		var t0 := Time.get_ticks_usec()
+		var key: String = _gen.keys()[0]
 		var g: Dictionary = _gen[key]
-		_gen_step(g, GEN_CHUNK)
+		while int(g.i) < int(g.total) and Time.get_ticks_usec() - t0 < GEN_BUDGET_US:
+			_gen_step(g, GEN_SLICE)
 		if int(g.i) >= int(g.total):
 			_streams[key] = _finish_gen(g)
 			_sources[key] = "synth placeholder"

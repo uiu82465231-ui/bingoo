@@ -77,7 +77,7 @@ Also green:
 
 | Feature | Cost |
 |---|---|
-| Music Director | 4 players total, created once. Each placeholder loop is 8 s × 16 kHz mono (256 KB as 16-bit). It is built 5 000 samples per frame (about 26 frames, ≈ 6 ms per frame in GDScript natively, more on Web) and cached per context. At most 15 cached loops ≈ 3.8 MB. A delivered `.ogg` replaces a synth loop |
+| Music Director | 4 players total, created once. Each placeholder loop is 8 s × 16 kHz mono (256 KB as 16-bit). It is built one loop at a time under a **1.5 ms per-frame budget** (500-sample slices). Natively that is about 110 frames per loop (≈ 2 s), longer on Web; it was 5 000 samples per frame per loop before 4V-16. Loops are cached per context. At most 15 cached loops ≈ 3.8 MB. A delivered `.ogg` replaces a synth loop |
 | `SfxSynth` | unchanged cache; the repeat guard reduces multi-ray shotgun voices to 1 |
 | HUD tracker | text rebuilt only when Guardian records, capsule or planet change (signature check) |
 | Bag icons | 7 PNGs of 48 × 48 plus the 4R / 4S icons, loaded once at HUD setup |

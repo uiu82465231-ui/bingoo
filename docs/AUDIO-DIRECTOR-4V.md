@@ -102,8 +102,9 @@ Otherwise it builds an 8 s placeholder loop at 16 kHz mono:
 Frequencies are snapped to whole cycles per loop. The 0.25 s tail is folded onto the start with an equal-power
 crossfade, so the loop point does not click: the measured seam jump is under 3 000 of 32 767.
 
-The loop is built 5 000 samples per frame (about 26 frames), so changing context never causes a hitch. The old
-context keeps playing until the new loop is ready. A full loop takes about 160 ms to build in one go on the CI
+Loops are built one at a time under a 1.5 ms per-frame budget (500-sample slices, `GEN_BUDGET_US`), so changing
+context never causes a hitch, even in a software-rendered browser. The old context keeps playing until the new
+loop is ready. A full loop takes about 160 ms to build in one go on the CI
 container.
 
 Headless runs build nothing (`report().music_source == "silent (headless)"`) but run the same state machine.
