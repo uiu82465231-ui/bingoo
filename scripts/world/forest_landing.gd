@@ -1284,6 +1284,7 @@ func _update_interaction() -> void:
 	# so a cache marker never steals E from the rover or the survey station.
 	var disc_target: Interactable = null
 	var disc_d := INF
+	var structure_in_range := false
 	for n in get_tree().get_nodes_in_group("interactables"):
 		var it := n as Interactable
 		if it == null or absf(it.global_position.y - player.global_position.y) > 4.0 or not it.can_use_from(player.global_position, player.aim_dir):
@@ -1301,10 +1302,12 @@ func _update_interaction() -> void:
 				disc_d = d
 				disc_target = it
 			continue
+		if not _is_field_resource(it.kind):
+			structure_in_range = true
 		if d < best_d:
 			best_d = d
 			interact_target = it
-	if disc_target != null and (interact_target == null or (_is_field_resource(interact_target.kind) and disc_d < best_d)):
+	if disc_target != null and (interact_target == null or (not structure_in_range and disc_d < best_d)):
 		interact_target = disc_target
 	survey_route.clear_confirm_if_away(interact_target)
 
