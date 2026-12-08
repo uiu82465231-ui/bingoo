@@ -1302,7 +1302,7 @@ func _update_interaction() -> void:
 				disc_d = d
 				disc_target = it
 			continue
-		if not _is_field_resource(it.kind):
+		if not _is_field_resource(it):
 			structure_in_range = true
 		if d < best_d:
 			best_d = d
@@ -1315,11 +1315,13 @@ func _update_interaction() -> void:
 ## Field resources (picked by distance against discovery markers; everything else outranks a marker).
 const FIELD_RESOURCE_KINDS := ["ore", "frontier_ore", "frontier_gather", "cave_vein", "harvest_node", "uw_resource",
 	"reed", "tree", "giant_tree", "crystal_spire", "spore_crystal", "wetland_pollen", "rock_low", "rock_outcrop",
-	"flora_fins", "flora_fibers", "flora_cups", "creature_loot", "nest_drop"]
+	"flora_fins", "flora_fibers", "flora_cups", "creature_loot", "nest_drop", "destructible_wall",
+	"creature_nest", "crystal_mist"]
 
 
-func _is_field_resource(k: String) -> bool:
-	return k in FIELD_RESOURCE_KINDS
+## Mineable / harvestable points (by class first, then by kind for plain Interactables).
+func _is_field_resource(it: Interactable) -> bool:
+	return it is HarvestNode or it is DestructibleWall or it is OreNode or it.kind in FIELD_RESOURCE_KINDS
 
 
 func _prompt_text() -> String:

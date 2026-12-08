@@ -32,6 +32,7 @@ func run(runner) -> void:
 	for it in muted:
 		if is_instance_valid(it):
 			it.enabled = true
+	await _cave_seam()
 	scene.saver.delete_save()
 	scene.queue_free()
 	await t.process_frame
@@ -69,7 +70,7 @@ func _pick() -> Interactable:
 
 func _cases() -> void:
 	# Field resources: by distance.
-	for res in ["ore", "cave_vein", "frontier_ore", "harvest_node", "flora_fibers"]:
+	for res in ["ore", "cave_vein", "frontier_ore", "frontier_gather", "harvest_node", "flora_fibers", "destructible_wall", "creature_nest"]:
 		for dk in ["discovery_4t", "discovery_4q"]:
 			var d := _mk(dk, 0.5)
 			var r := _mk(res, 1.4)
@@ -100,3 +101,27 @@ func _cases() -> void:
 	d3.global_position = player.global_position + Vector3(6.0, 0, 0)
 	t.check(_pick() == null, "out of range: no target")
 	await _clear()
+
+
+## Real scene: the Luminous Hall Prism Seam (cdsc_l1) beside the cave's mineable rock, as Web QA-J walks it.
+func _cave_seam() -> void:
+	scene.state.frontier.ensure_seed(40291)
+	t.check(scene.cave_ctl.enter_cave(), "entered the Frontier cave")
+	await t.physics_frames(30)
+	var m: Node3D = scene.exploration_ctl.cave_markers.get("cdsc_l1")
+	if m == null:
+		t.check(false, "cdsc_l1 marker exists in the cave")
+		return
+	var at := m.global_position + Vector3(0.0, 0.1, 1.0)
+	player.reset_to(at)
+	player.sim_aim_point = m.global_position + Vector3(0, 0.9, 0)
+	await t.physics_frames(10)
+	scene._update_interaction()
+	var got := scene.interact_target
+	var near: Array[String] = []
+	for n in scene.get_tree().get_nodes_in_group("interactables"):
+		var it := n as Interactable
+		if it != null and it.can_use_from(player.global_position, player.aim_dir) and absf(it.global_position.y - player.global_position.y) <= 4.0:
+			near.append("%s:%s@%.1f(%s)" % [it.kind, it.target_id, it.distance_from(player.global_position), it.get_class()])
+	t.check(got != null and got.kind == "discovery_4t" and got.target_id == "cdsc_l1",
+		"cave: 1 m from the Prism Seam, E targets the seam (a mineable rock nearby does not block it)", ", ".join(near))
