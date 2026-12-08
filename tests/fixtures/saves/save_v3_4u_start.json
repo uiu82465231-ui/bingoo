@@ -576,9 +576,9 @@
 				"id": "exploration_beacon",
 				"layer": "surface",
 				"pos": [
-					48.0,
+					52.0,
 					0.0,
-					-6.0
+					5.0
 				],
 				"storage": [],
 				"uid": "u4s_2"

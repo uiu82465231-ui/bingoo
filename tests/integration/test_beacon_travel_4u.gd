@@ -204,6 +204,13 @@ func _panel() -> void:
 	b.pressed.emit()
 	await t.physics_frames(12)
 	t.check(player.global_position.distance_to(B_POS) < 3.2 and not _ctl().panel.is_open(), "panel button travels to B and closes", str(player.global_position))
+	# After a panel trip, E at the arrival beacon opens the panel again (Web QA-K step 15).
+	await t.physics_frames(10)
+	await _at_beacon(ub)
+	await _press(&"interact")
+	t.check(_ctl().panel.is_open(), "after a panel trip, E at the arrival beacon reopens the panel",
+		"modal=%s prompt=%s busy=%s" % [player.ui_modal_open, scene._prompt_text(), _ctl().busy])
+	await _press(&"star_map_close")
 
 
 func _save_load() -> void:

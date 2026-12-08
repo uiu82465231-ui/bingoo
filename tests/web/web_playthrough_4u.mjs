@@ -1,7 +1,7 @@
 // Phase 4U QA-K: Web real-input playthrough on the exported build (Chromium, SwiftShader).
 //   node tests/web/web_playthrough_4u.mjs [url] [outdir]
 // Fixture tests/fixtures/saves/save_v3_4u_start.json (tools/qa/make_save_fixture_4u.gd): in the ship, seed
-// 40291, two Exploration Beacons built but not activated (A landing (6, 17), B Frontier (48, -6)), the L-1 Soft
+// 40291, two Exploration Beacons built but not activated (A landing (6, 17), B Frontier road (52, 5)), the L-1 Soft
 // Sediment wall recorded as excavated. Everything else is real keyboard / mouse input:
 //   1 boot · 2 main menu · 3 walk + dash · 4 animation + held weapon · 5 LMB weapon attack (+ family sound) ·
 //   6 RMB target lock · 7 mining · 8 beacon A activation · 9 inventory [I] · 10 map [M] with beacons ·
@@ -19,7 +19,7 @@ mkdirSync(outDir, { recursive: true });
 const SAVE_KEY = 'STARLiT/user://starlit_1b_save.json';
 const FIX = new URL('../fixtures/saves/save_v3_4u_start.json', import.meta.url);
 const A = [6.0, 17.0];
-const B = [48.0, -6.0];
+const B = [52.0, 5.0];
 const errors = [];
 let failed = 0;
 let total = 0;
@@ -263,7 +263,7 @@ try {
   check(cap !== null, '12 Guardian Energy Capsule state is live in the build', JSON.stringify(cap)?.slice(0, 160));
 
   // 13. Frontier: walk to beacon B, activate.
-  const ok13 = await walkPath(page, [[6.0, 10.5], [6.0, 7.0], [13.0, 5.0], [20.0, 5.0], [28.0, 5.0], [34.5, 5.0], [40.0, 2.0], [44.0, -3.0], [44.5, -6.0], [B[0] - 1.35, B[1], 0.5]]);
+  const ok13 = await walkPath(page, [[6.0, 10.5], [6.0, 7.0], [13.0, 5.0], [20.0, 5.0], [28.0, 5.0], [34.5, 5.0], [38.0, 5.0], [44.0, 4.0], [48.0, 5.0], [B[0] - 1.35, B[1], 0.5]]);
   const sawActB = await pressE(page, 'Activate');
   await waitFor(page, (u) => (window.__starlit.beacons_4u.activated ?? []).includes(u), uB, 8000);
   check(ok13 && sawActB && Bc(await S(page)).activated.includes(uB), '13 walked into the Frontier and activated beacon B');
@@ -284,12 +284,14 @@ try {
 
   // 15. Return A -> B (arrival is on the first free spot around B).
   await walkTo(page, A[0], A[1] + 1.3, 0.6);
-  await pressE(page, 'Fast travel');
-  await waitFor(page, () => window.__starlit.beacons_4u.panel_open === true, null, 8000);
-  await travel(page, uB);
+  await page.waitForTimeout(800);
+  const sawT2 = await pressE(page, 'Fast travel', 10000);
+  const panel2 = await waitFor(page, () => window.__starlit.beacons_4u.panel_open === true, null, 8000);
+  const s15a = await S(page);
+  const clicked2 = await travel(page, uB);
   const arrivedB = await waitFor(page, ([x, z]) => Math.hypot(window.__starlit.pos[0] - x, window.__starlit.pos[2] - z) < 3.2, B, 15000);
   const s15 = await S(page);
-  check(arrivedB && Bc(s15).travels === t0 + 2, '15 return travel A -> B', `pos=${s15.pos}`);
+  check(arrivedB && Bc(s15).travels === t0 + 2, '15 return travel A -> B', `pos=${s15.pos} sawPrompt=${sawT2} panel=${panel2} clicked=${clicked2} prompt=${s15a.prompt} buttons=${JSON.stringify(Bc(s15a).buttons)} last=${JSON.stringify(Bc(s15a).last)}`);
 
   // 16. Companion ability (Sandbox menu, real clicks).
   await page.keyboard.press('Escape');

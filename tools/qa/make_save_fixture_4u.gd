@@ -5,7 +5,7 @@ extends SceneTree
 ## A new game in the ship (spawn, location "ship"), Rescue Lumen claimed, Cargo Expansion (5-slot bag), Frontier seed 40291 fixed
 ## (so the moss clearing at (58-63, 15-17) and the wetland pond at (57, 8) exist), a long calm daytime
 ## stretch. Phase 4U adds: two Exploration Beacons already built (A by the landing (6, 0, 17), B in the
-## Frontier (48, 0, -6)) but NOT activated (QA-K activates them with real E), and the L-1 Soft Sediment wall
+## Frontier road (52, 0, 5)) but NOT activated (QA-K activates them with real E), and the L-1 Soft Sediment wall
 ## recorded as excavated (so the Mistfall Grotto walk fits in one Web run; excavation itself is covered headless).
 
 const START := Vector3(0.0, 0.45, 15.3)
@@ -25,7 +25,7 @@ func _initialize() -> void:
 	for o in s.quests.def("main_01_rescue_lumen").objectives:
 		prog.append(int(o.get("count", 1)))
 	s.quests.records["main_01_rescue_lumen"] = {"status": QuestState.CLAIMED, "progress": prog, "done": 1, "cooldown_ms": 0}
-	for pos in [Vector3(6.0, 0.0, 17.0), Vector3(48.0, 0.0, -6.0)]:
+	for pos in [Vector3(6.0, 0.0, 17.0), Vector3(52.0, 0.0, 5.0)]:
 		s.locker.add("ore_violet", 1)
 		s.locker.add("crystal_fragment", 1)
 		var r: Dictionary = s.s4s.place_utility("exploration_beacon", pos, "surface", s.bag, s.locker)
