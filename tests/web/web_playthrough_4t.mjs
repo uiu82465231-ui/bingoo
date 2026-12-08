@@ -253,7 +253,7 @@ try {
   const s11 = await S(page);
   const seamDone = (ex(s11).claimed ?? []).includes('cdsc_l1');
   const seamPending = Object.keys(ex(s11).pending ?? {}).includes('cdsc_l1');
-  if (FRESH && seamPending) metrics.friction.push('3-slot starter bag: the cave seam reward did not fit (partial pickup, rest waits at the seam)');
+  if (FRESH && seamPending) metrics.friction.push(`${s11?.presentation_4v?.bag_slots ?? (s11?.bag ?? []).length}-slot bag: the cave seam reward did not fit (partial pickup, rest waits at the seam)`);
   check(inCave && sawSeam && (seamDone || (FRESH && seamPending)), '[E] into the cave, [E] claims the Luminous Hall Prism Seam' + (FRESH && seamPending ? ' (partial: bag full)' : ''), `prompt=${s11.prompt} pos=${s11.pos}`);
   await shot(page, '08_cave_discovery');
   await walkTo(page, 0.0, 4.0, 1.2);
