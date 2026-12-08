@@ -284,7 +284,7 @@ func tick(delta: float) -> void:
 				var msg := "Discovered: %s" % String(def.get("name", id))
 				host.hud.show_toast(msg + "  [E] to inspect", 2.6)
 				toasts.append(msg)
-				SfxSynthScript.play_tone(self, &"deposit")
+				SfxSynthScript.play_tone(self, &"discovery")
 
 
 ## Reveal (mark seen) every discovery of `types` within `radius` of `pos`; returns the ids.

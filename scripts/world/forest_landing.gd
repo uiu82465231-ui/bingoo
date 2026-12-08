@@ -31,6 +31,7 @@ var mining_node: OreNode
 var _pod_action: MiningAction          # Phase 4N timed pod harvest
 var planet_ctl: PlanetController       # Phase 4N living planet (weather, light, hints)
 var menu_ui: MainMenuOverlay           # Phase 4Q Main Menu, Settings, Story & Tips
+var music: MusicDirector4V             # Phase 4V music contexts + biome ambience (Music / Ambient buses)
 var _pod_target: Interactable
 var last_safe_position := Vector3.ZERO
 var dying := false
@@ -266,6 +267,9 @@ func _ready() -> void:
 	menu_ui.name = "MainMenuUI"
 	add_child(menu_ui)
 	menu_ui.setup(self)
+	music = MusicDirector4V.new()
+	add_child(music)
+	music.setup(self)
 	player.frontier_water_check = func(wp: Vector3) -> bool:
 		if state.planet_id != Phase2BState.HOME:
 			return false
@@ -680,6 +684,8 @@ func _load_build_info() -> void:
 
 
 func _process(_delta: float) -> void:
+	if music != null:
+		music.tick(_delta)
 	hud.set_reticle(get_viewport().get_mouse_position(), player.aim_blocked)
 	hud.refresh(state, player, _objective_text(), _prompt_text(), "pos %.1f %.1f %.1f · %s · FPS %d · sha %s" % [
 		player.global_position.x, player.global_position.y, player.global_position.z,

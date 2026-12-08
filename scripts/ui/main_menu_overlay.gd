@@ -178,10 +178,13 @@ func open(p_screen := "main") -> void:
 	_card.visible = true
 	if host and host.player:
 		host.player.movement_locked = true
+	SfxSynth.play_tone(self, &"ui_open", -10.0)
 	_render()
 
 
 func close() -> void:
+	if is_open:
+		SfxSynth.play_tone(self, &"ui_close", -10.0)
 	is_open = false
 	_backdrop.visible = false
 	_card.visible = false
@@ -437,28 +440,26 @@ func _render_settings() -> void:
 		)
 		_content.add_child(brm)
 
-	var arow := HBoxContainer.new()
-	arow.add_theme_constant_override("separation", 6)
-	_content.add_child(arow)
-	arow.add_child(_mk_label("Master Vol: %d%%" % settings.master_vol, 13, Color(0.88, 0.94, 1.0)))
-	var bm := _styled_btn("-10%", Color(0.10, 0.16, 0.26), Color(0.8, 0.9, 1.0), 12)
-	bm.name = "Menu_vol_down"
-	bm.pressed.connect(func() -> void:
-		settings.master_vol = maxi(0, settings.master_vol - 10)
-		settings.apply_to_engine()
-		settings.save()
-		_render()
-	)
-	arow.add_child(bm)
-	var bp := _styled_btn("+10%", Color(0.10, 0.16, 0.26), Color(0.8, 0.9, 1.0), 12)
-	bp.name = "Menu_vol_up"
-	bp.pressed.connect(func() -> void:
-		settings.master_vol = mini(100, settings.master_vol + 10)
-		settings.apply_to_engine()
-		settings.save()
-		_render()
-	)
-	arow.add_child(bp)
+	# Phase 4V: one row per audio bus (applied and saved immediately). Master keeps its old button names.
+	for bus in AudioBuses4V.BUSES:
+		var arow := HBoxContainer.new()
+		arow.add_theme_constant_override("separation", 6)
+		_content.add_child(arow)
+		var lb := _mk_label("%s Vol: %d%%" % [bus, settings.volume_for(bus)], 13, Color(0.88, 0.94, 1.0))
+		lb.custom_minimum_size = Vector2(170, 0)
+		arow.add_child(lb)
+		for step in [-10, 10]:
+			var bv := _styled_btn("%+d%%" % step, Color(0.10, 0.16, 0.26), Color(0.8, 0.9, 1.0), 12)
+			var dir := "down" if step < 0 else "up"
+			bv.name = "Menu_vol_%s" % dir if bus == "Master" else "Menu_vol_%s_%s" % [bus.to_lower(), dir]
+			bv.pressed.connect(func() -> void:
+				settings.set_volume(bus, settings.volume_for(bus) + step)
+				settings.apply_to_engine()
+				settings.save()
+				SfxSynth.play_tone(self, &"ui_click", -10.0)
+				_render()
+			)
+			arow.add_child(bv)
 
 	var bsave := _styled_btn("Save & Apply Settings", Color(0.10, 0.32, 0.28), Color(0.55, 1.0, 0.88), 13)
 	bsave.name = "Menu_set_save"

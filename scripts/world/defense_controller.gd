@@ -247,6 +247,7 @@ func _events() -> void:
 		match String(ev.kind):
 			"warning":
 				host.hud.show_toast("ASHEN RAID incoming in %d s! Man the defenses." % (int(ev.ms) / 1000), 4.0)
+				SfxSynthScript.play_tone(self, &"raid_alarm")
 				SfxSynthScript.play_tone(self, &"ore_hit")
 			"phase":
 				match String(ev.phase):

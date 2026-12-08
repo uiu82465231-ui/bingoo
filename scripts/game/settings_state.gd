@@ -28,6 +28,12 @@ var music_vol := 75
 var ambient_vol := 80
 var sfx_vol := 85
 var ui_vol := 80
+## Phase 4V: the three SFX sub-buses (Combat / Creature / Industrial send into SFX).
+var combat_vol := 85
+var creature_vol := 80
+var industrial_vol := 70
+const BUS_FIELDS := {"Master": "master_vol", "Music": "music_vol", "Ambient": "ambient_vol", "SFX": "sfx_vol",
+	"Combat": "combat_vol", "UI": "ui_vol", "Creature": "creature_vol", "Industrial": "industrial_vol"}
 # Accessibility
 var ui_scale := 1.0              # 0.9, 1.0, 1.15, 1.25
 var screen_shake := true
@@ -54,6 +60,9 @@ func to_dict() -> Dictionary:
 		"ambient_vol": ambient_vol,
 		"sfx_vol": sfx_vol,
 		"ui_vol": ui_vol,
+		"combat_vol": combat_vol,
+		"creature_vol": creature_vol,
+		"industrial_vol": industrial_vol,
 		"ui_scale": ui_scale,
 		"screen_shake": screen_shake,
 		"reduced_flash": reduced_flash,
@@ -78,6 +87,9 @@ func load_dict(d: Dictionary) -> void:
 	ambient_vol = clampi(int(d.get("ambient_vol", ambient_vol)), 0, 100)
 	sfx_vol = clampi(int(d.get("sfx_vol", sfx_vol)), 0, 100)
 	ui_vol = clampi(int(d.get("ui_vol", ui_vol)), 0, 100)
+	combat_vol = clampi(int(d.get("combat_vol", combat_vol)), 0, 100)
+	creature_vol = clampi(int(d.get("creature_vol", creature_vol)), 0, 100)
+	industrial_vol = clampi(int(d.get("industrial_vol", industrial_vol)), 0, 100)
 	ui_scale = clampf(float(d.get("ui_scale", ui_scale)), 0.85, 1.35)
 	screen_shake = bool(d.get("screen_shake", screen_shake))
 	reduced_flash = bool(d.get("reduced_flash", reduced_flash))
@@ -120,13 +132,22 @@ func load_saved() -> bool:
 
 func apply_to_engine() -> void:
 	Engine.max_fps = fps_limit
-	var master_idx := AudioServer.get_bus_index("Master")
-	if master_idx >= 0:
-		AudioServer.set_bus_mute(master_idx, master_vol <= 0)
-		AudioServer.set_bus_volume_db(master_idx, linear_to_db(maxf(0.001, float(master_vol) / 100.0)))
+	AudioBuses4V.apply(self)
 	if not DisplayServer.get_name().to_lower().contains("headless") and not OS.has_feature("web"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+## Phase 4V: volume (0..100) of a bus by name; unknown buses read 100.
+func volume_for(bus: String) -> int:
+	return int(get(String(BUS_FIELDS[bus]))) if BUS_FIELDS.has(bus) else 100
+
+
+func set_volume(bus: String, pct: int) -> bool:
+	if not BUS_FIELDS.has(bus):
+		return false
+	set(String(BUS_FIELDS[bus]), clampi(pct, 0, 100))
+	return true
 
 
 ## Phase 4U: choose a preset (also sets particle_quality to match).

@@ -336,7 +336,7 @@ func travel(to_uid: String) -> Dictionary:
 	if host.companion_ctl != null and host.companion_ctl.actor != null:
 		host.companion_ctl._teleport_near_player()
 	st().record_travel()
-	SfxSynthScript.play_tone(self, &"deposit")
+	SfxSynthScript.play_tone(self, &"beacon_travel")
 	host.hud.show_toast("Arrived at %s" % String(to.name), 2.4)
 	busy = false
 	last_result = {"ok": true, "to": String(to.uid), "origin": origin, "arrived": spot}

@@ -14,6 +14,13 @@ static var _active_voices: int = 0
 ## requests refused by the voice limit.
 static var requests: Dictionary = {}
 static var dropped: int = 0
+## Phase 4V: per-bus voices, repeat guard and counters (requests per bus, guarded repeats, peak voices).
+const REPEAT_GUARD_MS := 45
+static var _bus_voices: Dictionary = {}
+static var _last_start: Dictionary = {}
+static var bus_requests: Dictionary = {}
+static var guarded: int = 0
+static var peak_voices: int = 0
 ## Phase 4U weapon identity: weapon_id -> synth kind.
 const WEAPON_KINDS := {
 	"pulse_rifle": &"wpn_pulse", "plasma_shotgun": &"wpn_shotgun", "crystal_resonance_weapon": &"wpn_lance",
@@ -27,25 +34,65 @@ static func play_tone(parent: Node, kind: StringName, volume_db := -8.0) -> void
 	if parent == null or not parent.is_inside_tree():
 		return
 	requests[kind] = int(requests.get(kind, 0)) + 1
-	if DisplayServer.get_name() == "headless":
+	var bus := AudioBuses4V.bus_for_kind(kind)
+	bus_requests[bus] = int(bus_requests.get(bus, 0)) + 1
+	if not admit(kind, bus, Time.get_ticks_msec()):
 		return
-	if _active_voices >= MAX_VOICES:
-		dropped += 1
+	if DisplayServer.get_name() == "headless":
+		release(bus)
 		return
 	var stream := _get_wav(kind)
 	if stream == null:
+		release(bus)
 		return
+	AudioBuses4V.ensure()
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
 	player.volume_db = volume_db
-	_active_voices += 1
+	player.bus = bus
 	parent.add_child(player)
 	player.finished.connect(func() -> void:
-		_active_voices = maxi(0, _active_voices - 1)
+		release(bus)
 		if is_instance_valid(player):
 			player.queue_free()
 	)
+	player.tree_exiting.connect(func() -> void:
+		if player.playing:
+			release(bus)
+	)
 	player.play()
+
+
+## Phase 4V voice accounting (pure, so QA can drive it in headless): a request is refused when all voices are
+## busy, when its bus is at its own limit, or when the same kind already started within REPEAT_GUARD_MS
+## (rapid fire / multi-ray shots no longer stack copies of one sound). Every admitted voice is released once.
+static func admit(kind: StringName, bus: String, now_ms: int) -> bool:
+	if _active_voices >= MAX_VOICES or int(_bus_voices.get(bus, 0)) >= int(AudioBuses4V.VOICE_LIMITS.get(bus, MAX_VOICES)):
+		dropped += 1
+		return false
+	if _last_start.has(kind) and now_ms - int(_last_start[kind]) < REPEAT_GUARD_MS:
+		guarded += 1
+		return false
+	_last_start[kind] = now_ms
+	_active_voices += 1
+	_bus_voices[bus] = int(_bus_voices.get(bus, 0)) + 1
+	peak_voices = maxi(peak_voices, _active_voices)
+	return true
+
+
+static func release(bus: String) -> void:
+	_active_voices = maxi(0, _active_voices - 1)
+	_bus_voices[bus] = maxi(0, int(_bus_voices.get(bus, 0)) - 1)
+
+
+static func active_voices() -> int:
+	return _active_voices
+
+
+static func reset_voices() -> void:
+	_active_voices = 0
+	_bus_voices.clear()
+	_last_start.clear()
 
 
 static func play_at_distance(parent: Node, kind: StringName, dist_m: float, max_m := 24.0, base_db := -8.0) -> void:
@@ -97,6 +144,20 @@ static func _build_wav(kind: StringName) -> AudioStreamWAV:
 			duration = 0.60
 		&"hit_wood", &"hit_crystal", &"hit_organic":
 			duration = 0.20
+		&"ui_click":
+			duration = 0.06
+		&"ui_open", &"ui_close":
+			duration = 0.16
+		&"discovery", &"capture", &"beacon_travel":
+			duration = 0.70
+		&"craft_done", &"level_up":
+			duration = 0.45
+		&"victory_sting":
+			duration = 1.40
+		&"raid_alarm":
+			duration = 0.90
+		&"creature_call":
+			duration = 0.40
 	var count := int(float(SAMPLE_RATE) * duration)
 	var data := PackedByteArray()
 	data.resize(count * 2)
@@ -211,6 +272,38 @@ static func _build_wav(kind: StringName) -> AudioStreamWAV:
 				var o := rng.randf_range(-1.0, 1.0)
 				prev = lerpf(prev, o, 0.1)
 				sample = prev * 0.45 * exp(-t * 20.0)
+			# --- Phase 4V UI / event cues ---
+			&"ui_click":
+				sample = sin(TAU * 1400.0 * t) * exp(-t * 90.0) * 0.4
+			&"ui_open":
+				sample = sin(TAU * (520.0 + 900.0 * t) * t) * env * fade_in * 0.3
+			&"ui_close":
+				sample = sin(TAU * (900.0 - 900.0 * t) * t) * env * 0.3
+			&"discovery":
+				# Rising three-note shimmer (C E G) over a soft bed.
+				var df := 523.25 if t < 0.18 else (659.25 if t < 0.36 else 783.99)
+				sample = (sin(TAU * df * t) * 0.35 + sin(TAU * df * 2.0 * t) * 0.1) * env * fade_in
+			&"capture":
+				var cf := 392.0 + 200.0 * minf(1.0, t * 3.0)
+				sample = (sin(TAU * cf * t) * 0.3 + sin(TAU * cf * 1.5 * t) * 0.15) * env
+			&"beacon_travel":
+				var bw := rng.randf_range(-1.0, 1.0)
+				prev = lerpf(prev, bw, 0.1)
+				sample = sin(TAU * (200.0 + 1200.0 * t * t) * t) * 0.25 * env + prev * 0.15 * env
+			&"craft_done":
+				var kf := 659.25 if t < 0.15 else 987.77
+				sample = sin(TAU * kf * t) * 0.35 * env
+			&"level_up":
+				var lf := 440.0 * pow(2.0, floorf(t / 0.09) / 12.0 * 4.0)
+				sample = sin(TAU * lf * t) * 0.3 * env
+			&"victory_sting":
+				# Major chord swell (C-E-G-C) that resolves.
+				sample = (sin(TAU * 261.63 * t) + sin(TAU * 329.63 * t) * 0.8 + sin(TAU * 392.0 * t) * 0.7 + sin(TAU * 523.25 * t) * 0.5 * smoothstep(0.3, 0.6, t)) * 0.16 * fade_in * env
+			&"raid_alarm":
+				var af := 700.0 if fmod(t, 0.3) < 0.15 else 520.0
+				sample = signf(sin(TAU * af * t)) * 0.18 * env
+			&"creature_call":
+				sample = sin(TAU * (600.0 + 220.0 * sin(TAU * 7.0 * t)) * t) * 0.3 * env * fade_in
 			_:
 				sample = sin(TAU * 520.0 * t) * env * 0.35
 

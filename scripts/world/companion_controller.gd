@@ -439,6 +439,7 @@ func try_capture() -> Dictionary:
 	last_capture = "captured" if bool(r.captured) else "broke free"
 	_capsule_fx(w.aim_center(), bool(r.captured))
 	if bool(r.captured):
+		SfxSynth.play_tone(self, &"capture")
 		captures += 1
 		host.state.res4j.register_capture(key, w.species_id, w.global_position)
 		w.hp = 0

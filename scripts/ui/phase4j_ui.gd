@@ -727,7 +727,7 @@ func craft_recipe(rid: String) -> String:
 		host.hud.show_toast(err, 2.4)
 		refresh()
 		return err
-	SfxSynthScript.play_tone(self, &"lumen_chime")
+	SfxSynthScript.play_tone(self, &"craft_done")
 	if ["craft_weapon_t2", "craft_weapon_t3", "craft_armor_t1", "craft_armor_t2"].has(rid):
 		host.player.max_hp = 5 + host.state.guardians.bonus_max_hp()
 		host.player.hp = mini(host.player.max_hp, host.state.hp)
