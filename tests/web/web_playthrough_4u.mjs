@@ -135,7 +135,14 @@ const shot = async (page, name) => page.screenshot({ path: `${outDir}/web_4u_${n
 const beacon = (s, uid) => (Bc(s).beacons ?? []).find((b) => b.uid === uid) ?? {};
 const travel = async (page, toUid) => {
   const btn = await steadyBeaconBtn(page, `BeaconGo_${toUid}`);
-  if (btn) await page.mouse.click(btn[0], btn[1]);
+  if (btn) {
+    // Move onto the row first (the cursor can still rest on the same spot from the previous trip).
+    await page.mouse.move(btn[0] + 60, btn[1] + 30);
+    await page.waitForTimeout(150);
+    await page.mouse.move(btn[0], btn[1], { steps: 4 });
+    await page.waitForTimeout(150);
+    await page.mouse.click(btn[0], btn[1]);
+  }
   return !!btn;
 };
 

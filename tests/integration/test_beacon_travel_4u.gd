@@ -210,7 +210,27 @@ func _panel() -> void:
 	await _press(&"interact")
 	t.check(_ctl().panel.is_open(), "after a panel trip, E at the arrival beacon reopens the panel",
 		"modal=%s prompt=%s busy=%s" % [player.ui_modal_open, scene._prompt_text(), _ctl().busy])
-	await _press(&"star_map_close")
+	# Real mouse click on the destination button (Web QA-K step 15 regression).
+	await t.physics_frames(4)
+	var pts2: Dictionary = _ctl().panel.button_points()
+	var key := "BeaconGo_" + ua
+	if pts2.has(key):
+		var at := Vector2(float(pts2[key][0]), float(pts2[key][1]))
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = true
+		ev.position = at
+		ev.global_position = at
+		scene.get_viewport().push_input(ev, true)
+		await t.physics_frame
+		var up := ev.duplicate() as InputEventMouseButton
+		up.pressed = false
+		scene.get_viewport().push_input(up, true)
+		await t.physics_frames(16)
+	t.check(player.global_position.distance_to(A_POS) < 3.2, "a real mouse click on the destination row travels (after an earlier panel trip)",
+		"pos=%s busy=%s last=%s open=%s pts=%s" % [player.global_position, _ctl().busy, _ctl().last_result, _ctl().panel.is_open(), pts2])
+	if _ctl().panel.is_open():
+		await _press(&"star_map_close")
 
 
 func _save_load() -> void:
@@ -222,7 +242,7 @@ func _save_load() -> void:
 	scene.load_game()
 	await t.physics_frames(6)
 	bs = scene.state.beacons4u
-	t.check(bs.is_active(ua) and bs.is_active(ub) and bs.travels == 3, "reload: activations and travel count restored")
+	t.check(bs.is_active(ua) and bs.is_active(ub) and bs.travels == 4, "reload: activations and travel count restored")
 	_ctl().sync_visuals()
 	await t.process_frame
 	t.check(_ctl().visuals.has(ua) and (_ctl().visuals[ua] as Node3D).get_meta("active", false), "reload: beacon visual rebuilt as active")
