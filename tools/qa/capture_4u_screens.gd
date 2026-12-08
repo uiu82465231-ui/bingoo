@@ -50,6 +50,16 @@ func _shot(name: String, scenario: String, note := "") -> void:
 	print("captured ", text)
 
 
+## Saves a 240x170 crop around the explorer (for the weapon montage).
+func _crop(name: String) -> void:
+	var cam: Camera3D = scene.camera_rig.camera
+	var sp := cam.unproject_position(scene.player.global_position + Vector3(0, 0.8, 0))
+	var img := root.get_texture().get_image()
+	var r := Rect2i(int(sp.x) - 120, int(sp.y) - 95, 240, 170)
+	r = r.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	img.get_region(r).save_png("%s/%s.png" % [out_dir, name])
+
+
 func _feature(variants: Array) -> Dictionary:
 	for cx in range(-2, 9):
 		for cz in range(-5, 6):
@@ -129,7 +139,7 @@ func _run() -> void:
 	await _at(Vector3(0.0, 0.0, 9.0))
 	await _shot("03_ship_landing_after", "Ship landing clearing (4U: held weapon, defringed lanterns / markers)")
 	# 04-07 Explorer.
-	await _at(Vector3(4.0, 0.0, 13.0))
+	await _at(Vector3(3.0, 0.0, 5.0))
 	await _shot("04_explorer_idle", "Explorer idle with the Pulse Rifle", "weapon=%s" % scene.player.visual.weapon_id)
 	await _at(Vector3(6.4, 0.0, 10.5))
 	scene.player.visual.set_override(&"mine")
@@ -137,17 +147,19 @@ func _run() -> void:
 	await _shot("05_explorer_mining", "Explorer mining pose at the landing cyan ore (weapon hidden)")
 	scene.player.visual.set_override(&"")
 	await _frames(4)
-	await _at(Vector3(4.0, 0.0, 13.0))
+	await _at(Vector3(3.0, 0.0, 5.0))
 	for i in 3:
 		scene.player.fire_at(scene.player.global_position + Vector3(4.0, 0.9, -1.0), true)
 		await _frames(4)
 	await _shot("06_explorer_combat", "Explorer firing (weapon-coloured muzzle flash)")
+	_crop("07_crop_pulse_rifle")
 	for w in ["plasma_shotgun", "crystal_resonance_weapon", "venom_pulse_weapon", "arc_blaster", "plasma_blade", "tidal_pulse_weapon"]:
 		g.s4s.primary_weapon = w
 		await _frames(4)
 		scene.player.fire_at(scene.player.global_position + Vector3(4.0, 0.9, -1.0), true)
 		await _frames(3)
 		await _shot("07_weapon_%s" % w, "Weapon diversity: %s held + fired" % w)
+		_crop("07_crop_%s" % w)
 	g.s4s.primary_weapon = "pulse_rifle"
 	# 08 Armor (Guardian Arsenal screen; armour visual layers are PENDING ART).
 	scene.menu_ui.open("guardians")
@@ -251,8 +263,9 @@ func _run() -> void:
 		kb._enter_state(GuardianBoss.BossState.TELEGRAPH)
 		await _frames(14)
 	# 35 Guardian reward (pedestal after a staged defeat of Vespara on this throwaway save).
+	await _at(GuardianController.ARENAS.vespara.home + Vector3(0.0, 0.0, 4.5), 10)
+	vb = _boss("vespara")
 	if vb != null and is_instance_valid(vb):
-		await _at(GuardianController.ARENAS.vespara.home + Vector3(0.0, 0.0, 4.5), 10)
 		vb.hp = 0.0
 		vb._on_defeated()
 		await _frames(30)
@@ -270,9 +283,13 @@ func _run() -> void:
 		L.feed(g, ln, 12, 4)
 	scene.industry_ctl.sync_all()
 	await _frames(30)
-	await _at(Vector3(10.0, 0.0, -20.0), 30)
+	var fpos := Vector3(10.0, 0.0, -20.0)
+	for sid in g.outpost.structures:
+		fpos = (g.outpost.structures[sid].position as Vector3) + Vector3(0.0, 0.0, 3.0)
+		break
+	await _at(fpos, 30)
 	await _shot("38_industrial_machines", "Factory lines with status lights", "buildings=%d" % g.outpost.structures.size())
-	await _at(Vector3(4.0, 0.0, -24.0), 20)
+	await _at(fpos + Vector3(4.0, 0.0, -2.0), 20)
 	await _shot("39_vertical_factory", "Factory decks (construction elevations from 4P)")
 	scene.outpost_ctl.toggle_build_mode()
 	await _frames(8)

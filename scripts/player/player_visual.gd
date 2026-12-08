@@ -86,9 +86,10 @@ const ANIM4D_FPS := {
 const ANIM4D_PIXEL_SIZE := 0.0084
 ## Phase 4U held weapon (tools/art/paint_weapons_4u.py): 40x16 px side views, grip pivot at px (9, 10).
 const WEAPON_DIR := "res://assets/sprites/weapons_4u/"
-const WEAPON_PIXEL := 0.0105
+const WEAPON_PIXEL := 0.012
 const WEAPON_HELD_STATES := ["idle", "walk", "shoot", "dash"]
-const WEAPON_HAND := {"idle": Vector2(0.27, 0.74), "walk": Vector2(0.27, 0.76), "shoot": Vector2(0.34, 0.86), "dash": Vector2(0.20, 0.80)}
+## Grip position per pose, measured on the rendered 45-degree view (hand height of the painted 4D frames).
+const WEAPON_HAND := {"idle": Vector2(0.27, 0.94), "walk": Vector2(0.27, 0.96), "shoot": Vector2(0.34, 1.06), "dash": Vector2(0.20, 1.00)}
 
 
 static func select_state(hit_active: bool, dash_active: bool, shoot_active: bool, moving: bool) -> StringName:
