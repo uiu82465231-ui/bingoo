@@ -376,4 +376,5 @@ func debug() -> Dictionary:
 		bs.append({"uid": b.uid, "name": b.name, "pos": [b.pos.x, b.pos.y, b.pos.z], "layer": b.layer, "active": b.active,
 			"visual": v != null and is_instance_valid(v), "screen": [scr.x, scr.y]})
 	return {"beacons": bs, "activated": st().activated.duplicate(), "travels": st().travels, "panel_open": panel.is_open(),
-		"from": from_uid, "busy": busy, "last": last_result.duplicate(), "buttons": panel.button_points()}
+		"from": from_uid, "busy": busy, "last": last_result.duplicate(), "buttons": panel.button_points(),
+		"go_calls": panel.go_calls, "last_go": panel.last_go.duplicate()}

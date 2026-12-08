@@ -295,10 +295,13 @@ try {
   const sawT2 = await pressE(page, 'Fast travel', 10000);
   const panel2 = await waitFor(page, () => window.__starlit.beacons_4u.panel_open === true, null, 8000);
   const s15a = await S(page);
+  await shot(page, '07b_beacon_panel_second');
   const clicked2 = await travel(page, uB);
+  await page.waitForTimeout(1500);
+  const s15b = await S(page);
   const arrivedB = await waitFor(page, ([x, z]) => Math.hypot(window.__starlit.pos[0] - x, window.__starlit.pos[2] - z) < 3.2, B, 15000);
   const s15 = await S(page);
-  check(arrivedB && Bc(s15).travels === t0 + 2, '15 return travel A -> B', `pos=${s15.pos} sawPrompt=${sawT2} panel=${panel2} clicked=${clicked2} prompt=${s15a.prompt} buttons=${JSON.stringify(Bc(s15a).buttons)} last=${JSON.stringify(Bc(s15a).last)}`);
+  check(arrivedB && Bc(s15).travels === t0 + 2, '15 return travel A -> B', `pos=${s15.pos} sawPrompt=${sawT2} panel=${panel2} clicked=${clicked2} prompt=${s15a.prompt} buttons=${JSON.stringify(Bc(s15a).buttons)} last=${JSON.stringify(Bc(s15a).last)} go=${Bc(s15b).go_calls} last_go=${JSON.stringify(Bc(s15b).last_go)} busy=${Bc(s15b).busy} open=${Bc(s15b).panel_open}`);
 
   // 16. Companion ability (Sandbox menu, real clicks).
   await page.keyboard.press('Escape');

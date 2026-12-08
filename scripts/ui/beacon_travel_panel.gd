@@ -8,6 +8,8 @@ var host
 var ctl   # BeaconController4U
 var uid := ""
 var buttons: Dictionary = {}     # name -> Button
+var go_calls := 0                # QA: destination clicks handled
+var last_go := {}
 var _frame: PanelContainer
 var _title: Label
 var _list: VBoxContainer
@@ -143,7 +145,10 @@ func refresh() -> void:
 
 
 func _go(to_uid: String) -> void:
+	go_calls += 1
+	last_go = {"to": to_uid, "pending": true}
 	var r: Dictionary = await ctl.travel(to_uid)
+	last_go = {"to": to_uid, "ok": bool(r.get("ok", false)), "reason": String(r.get("reason", ""))}
 	if bool(r.get("ok", false)):
 		close()
 	else:
