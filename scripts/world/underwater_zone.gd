@@ -49,6 +49,18 @@ func _uw() -> UnderwaterState:
 	return null
 
 
+## Phase 4U: the saved Planet Clock / weather (null outside the game scene).
+func _planet() -> PlanetState:
+	var sc := get_tree().current_scene if is_inside_tree() else null
+	if sc != null and sc.get("state") != null and sc.state.get("planet") != null:
+		return sc.state.planet
+	return null
+
+
+## Glowfin school behaviour for the current weather (HabitatRules4U); "" = default schooling.
+var glowfin_state := "schooling"
+
+
 func _load_tex(key: String) -> Texture2D:
 	var p := "res://assets/sprites/starlit_night/%s.png" % key
 	return load(p) as Texture2D if ResourceLoader.exists(p) else null
@@ -288,11 +300,22 @@ func _tick_glowfins(delta: float, ppos: Vector3) -> void:
 	if glowfins.is_empty():
 		return
 	var school_center := Vector3(52.0 + sin(_t * 0.45) * 3.2, 0.75, -40.5 + cos(_t * 0.38) * 2.6)
+	# Phase 4U habitats: rain drops the school deeper and slower, spore wind spreads it on the current,
+	# night packs it into a tight glowing ball.
+	var hb := HabitatRules4U.decide("glowfin", HabitatRules4U.context(_planet(), false, 99.0))
+	glowfin_state = String(hb.get("state", "schooling"))
+	var spread := 1.4
+	var speed := 2.4
+	if not hb.is_empty():
+		spread = maxf(0.6, float(hb.radius))
+		speed = 2.4 * float(hb.speed)
+		if String(hb.goal) == "deep":
+			school_center.y = 0.42
 	for i in glowfins.size():
 		var f := glowfins[i]
 		if not is_instance_valid(f) or not f.visible:
 			continue
-		var target := school_center + Vector3(cos(_t * 1.4 + i * 1.6) * 1.4, 0.15 * sin(_t * 2.6 + i), sin(_t * 1.4 + i * 1.6) * 1.4)
+		var target := school_center + Vector3(cos(_t * 1.4 + i * 1.6) * spread, 0.15 * sin(_t * 2.6 + i), sin(_t * 1.4 + i * 1.6) * spread)
 		if f.global_position.distance_to(ppos) < 2.8:
 			var away := (f.global_position - ppos)
 			away.y = 0.0
@@ -300,7 +323,7 @@ func _tick_glowfins(delta: float, ppos: Vector3) -> void:
 		target.x = clampf(target.x, 45.5, 62.5)
 		target.z = clampf(target.z, -47.5, -34.5)
 		var prev := f.position
-		f.position = f.position.move_toward(target, delta * 2.4)
+		f.position = f.position.move_toward(target, delta * speed)
 		var fp := f.get_node_or_null("Prop") as ForestProp
 		if fp and absf(f.position.x - prev.x) > 0.002:
 			fp.flip = f.position.x < prev.x

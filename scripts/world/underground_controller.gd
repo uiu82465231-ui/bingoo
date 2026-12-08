@@ -870,6 +870,7 @@ func _tick_creatures(delta: float) -> void:
 	var p: Vector3 = host.player.global_position
 	var p_ok: bool = not host.player.is_down and not host.dying
 	var flash_on: bool = host.state.flashlight_on
+	var pl: PlanetState = host.state.planet
 	for c: Dictionary in creatures:
 		var node: WildlifeBody = c.node
 		if not is_instance_valid(node) or not node.is_alive():
@@ -894,6 +895,12 @@ func _tick_creatures(delta: float) -> void:
 				c.state = "forage"
 				var t := 0.5 + 0.5 * sin(_elapsed * 0.65 + float(c.phase))
 				var goal: Vector3 = (c.home as Vector3).lerp(c.anchor as Vector3, t)
+				# Phase 4U habitats: clock / weather behaviour for grazers and weavers.
+				var hb := HabitatRules4U.decide(String(c.species), HabitatRules4U.context(pl, flash_on, dist))
+				if not hb.is_empty():
+					c.state = String(hb.state)
+					goal = HabitatRules4U.goal_point(hb, c.home, c.anchor, Vector3.INF, p, pos, _elapsed, float(c.phase))
+					goal.y = pos.y
 				var mv := goal - pos
 				if mv.length() > 0.08:
 					pos += mv.normalized() * minf(mv.length(), spd * 0.7 * delta)
@@ -920,6 +927,11 @@ func _tick_creatures(delta: float) -> void:
 			c.state = "patrol"
 			var t2 := 0.5 + 0.5 * sin(_elapsed * 0.55 + float(c.phase))
 			var goal2: Vector3 = (c.home as Vector3).lerp(c.anchor as Vector3, t2)
+			var hb2 := HabitatRules4U.decide(String(c.species), HabitatRules4U.context(pl, flash_on, dist))
+			if not hb2.is_empty():
+				c.state = String(hb2.state)
+				goal2 = HabitatRules4U.goal_point(hb2, c.home, c.anchor, Vector3.INF, p, pos, _elapsed, float(c.phase))
+				goal2.y = pos.y
 			var mv2 := goal2 - pos
 			if mv2.length() > 0.08:
 				pos += mv2.normalized() * minf(mv2.length(), spd * 0.65 * delta)

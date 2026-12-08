@@ -495,6 +495,18 @@ func tick(delta: float) -> void:
 			gl.texture = c.calm_glow
 			var t := 0.5 + 0.5 * sin(_elapsed * (1.2 if is_moth else 0.55) + float(c.phase))
 			var target: Vector3 = (c.home as Vector3).lerp(c.anchor as Vector3, t)
+			# Phase 4U habitats: Lantern Stalkers back away from a lamp and lurk by their den at night.
+			if not is_moth:
+				var hb := HabitatRules4U.decide(String(c.species), HabitatRules4U.context(host.state.planet, host.state.flashlight_on, dist))
+				if not hb.is_empty():
+					c.state = String(hb.state)
+					target = HabitatRules4U.goal_point(hb, c.home, c.anchor, Vector3.INF, p, pos, _elapsed, float(c.phase))
+					target.x = clampf(target.x, inner.position.x, inner.end.x)
+					target.z = clampf(target.z, inner.position.y, inner.end.y)
+					target.y = pos.y
+					if String(hb.state) == "recoiling_from_light":
+						spr.texture = c.alert_tex
+						gl.texture = c.alert_glow
 			if is_moth:
 				target.y = CaveState.LAYER_Y + 0.72 + 0.14 * sin(_elapsed * 3.8)
 			var step_v := target - pos

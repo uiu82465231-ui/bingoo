@@ -698,8 +698,17 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 						var t := 0.5 + 0.5 * sin(_elapsed * 0.45 + float(c.phase))
 						target = (c.home as Vector3).lerp(c.anchor as Vector3, t)
 				_:
-					var prey := _find_prey(everyone, c, 9.0) if ((night or windy) and float(c.cool_t) <= 0.0) else {}
-					if not prey.is_empty():
+					# Phase 4U habitats: rain sends the Shard Strider to cover, crystal mist out to range.
+					var hb := HabitatRules4U.decide(sp, {"raining": raining, "windy": windy, "night": night,
+						"mist": pl != null and pl.mist_active()})
+					var prey := _find_prey(everyone, c, 9.0) if (hb.is_empty() and (night or windy) and float(c.cool_t) <= 0.0) else {}
+					if not hb.is_empty():
+						c.state = String(hb.state)
+						var shelter2: Vector3 = (rec.get("feature", {}) as Dictionary).get("shelter", Vector3.INF)
+						target = HabitatRules4U.goal_point(hb, c.home, c.anchor, shelter2, player_pos, pos, _elapsed, float(c.phase))
+						target.y = 0.0
+						spd = 1.05 * float(hb.speed)
+					elif not prey.is_empty():
 						c.state = "hunting"
 						var pn: Node3D = prey.node
 						target = Vector3(pn.position.x, 0.0, pn.position.z)
