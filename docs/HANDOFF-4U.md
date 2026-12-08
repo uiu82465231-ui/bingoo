@@ -64,4 +64,14 @@ combat benchmark ran without the boss spawned (PARTIAL).
 
 ## Deployment status
 
-Filled in after the merge into `playtest` and the CI run.
+- `playtest` fast-forwarded `f0e7ec6..e2d65d5` (CI 48007599092: 9 / 10 jobs green; `web-qa (commercial-4u)` hit the
+  60-minute job limit under CI software rendering at 19 / 22 - the cave step walked on the surface; deploy skipped), then
+  `e2d65d5..7cc0f93` with the Web QA limit raised to 90 min and the cave step waiting for the cave prompt.
+- **CI run 48021132289 on `7cc0f93`: all 11 jobs success** (build-and-headless incl. 4U QA + asset audit; Web groups
+  boot-save-frontier, cave-camera-resources, underground-companions, industry-living-planet, civilization-4o,
+  engineering-4p, core-gameplay-4r, world-4t, commercial-4u; deploy).
+- `gh-pages` `build-info.json`: sha `7cc0f93abf53c4ef1ef414dfd49fb1ea0f5cec83`, built 2026-12-08T08:36:21Z.
+- Live check on the deployed `gh-pages` tree (served locally; public github.io not reachable from the container):
+  build-info and in-game F3 SHA match, WASD moves, 0 console / page errors -> `docs/screenshots/4u/45_live_web_f3_sha.jpg`.
+  Opening https://uiu82465231-ui.github.io/bingoo/ in a real browser remains for Neon (UNVERIFIED here).
+- Later docs commits on `playtest` (shot 45, this section) leave the game code unchanged from `7cc0f93`.
