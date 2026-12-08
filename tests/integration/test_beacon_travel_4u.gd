@@ -33,6 +33,7 @@ func run(runner) -> void:
 	await _panel()
 	await _save_load()
 	_validation()
+	await _far_frontier()
 	scene.saver.delete_save()
 	scene.queue_free()
 	await t.process_frame
@@ -282,3 +283,21 @@ func _validation() -> void:
 	var wr: WeakRef = weakref(gs)
 	gs = null
 	t.check(wr.get_ref() == null, "GameState1B freed (BeaconState4U holds it weakly)")
+
+
+
+## 4U-05: a Frontier destination whose chunks are not loaded (the streamer unloads them while the explorer is far).
+func _far_frontier() -> void:
+	state = scene.state
+	player = scene.player
+	bs = scene.state.beacons4u
+	var uf := _place_b(Vector3(52.0, 0.0, 5.0))
+	bs.activate(uf)
+	await _go_to(A_POS + Vector3(0, 0, 1.4))
+	await t.physics_frames(40)
+	var ua2 := String(bs.activated[0])
+	_ctl().from_uid = ua2
+	var r: Dictionary = await _ctl().travel(uf)
+	await t.physics_frames(10)
+	t.check(bool(r.get("ok", false)) and player.global_position.distance_to(Vector3(52, 0, 5)) < 3.2 and player.global_position.y > -0.5,
+		"travel to an unloaded Frontier beacon (52, 0, 5) arrives on its floor", "%s %s" % [r, player.global_position])

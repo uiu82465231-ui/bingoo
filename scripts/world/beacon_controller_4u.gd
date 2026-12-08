@@ -311,11 +311,18 @@ func travel(to_uid: String) -> Dictionary:
 	if host.harvest_ctl:
 		host.harvest_ctl.cancel_harvest(false)
 	var dest: Vector3 = to.pos
+	# Load the destination chunks and test / move in the same frame: the Frontier streamer unloads
+	# chunks far from the explorer on its next tick (4U-05). Retry once after two frames if the floor
+	# is not in the physics space yet.
 	if host.frontier_ctl:
 		host.frontier_ctl.ensure_floor_for(dest)
-	await host.get_tree().physics_frame
-	await host.get_tree().physics_frame
 	var spot := safe_spot(dest)
+	if spot == Vector3.INF:
+		await host.get_tree().physics_frame
+		await host.get_tree().physics_frame
+		if host.frontier_ctl:
+			host.frontier_ctl.ensure_floor_for(dest)
+		spot = safe_spot(dest)
 	if spot == Vector3.INF:
 		busy = false
 		last_result = {"ok": false, "reason": "%s: no safe ground beside it" % String(to.name), "origin": origin}
