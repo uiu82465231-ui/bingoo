@@ -43,6 +43,7 @@
  "42_world_map.jpg": "42_world_map \u00b7 World Map: beacons, waypoints, discoveries \u00b7 seed 40291 \u00b7 pos (48.0, 0.0, -3.7) \u00b7 1280x720 \u00b7 gl_compatibility \u00b7 SHA 8f7721d",
  "43_inventory.jpg": "43_inventory \u00b7 Inventory window \u00b7 seed 40291 \u00b7 pos (48.0, 0.0, -3.7) \u00b7 1280x720 \u00b7 gl_compatibility \u00b7 SHA 8f7721d",
  "44_settings.jpg": "44_settings \u00b7 Settings: graphics preset, accessibility, raid frequency \u00b7 seed 40291 \u00b7 pos (48.0, 0.0, -3.7) \u00b7 1280x720 \u00b7 gl_compatibility \u00b7 SHA 8f7721d",
+ "45_live_web_f3_sha.jpg": "45_live_web_f3_sha \u00b7 Deployed gh-pages build, F3 shows SHA 7cc0f93 (= build-info.json) \u00b7 New Game seed 40291 \u00b7 pos (0.0, 0.45, 15.3) \u00b7 1280x720 \u00b7 Web gl_compatibility (Chromium SwiftShader) \u00b7 gh-pages tree served locally (public github.io not reachable from the container)",
  "46_exploration_beacon.jpg": "46_exploration_beacon \u00b7 Exploration Beacon (active, mint) \u00b7 seed 40291 \u00b7 pos (6.0, -0.0, 19.4) \u00b7 1280x720 \u00b7 gl_compatibility \u00b7 SHA 8f7721d",
  "47_beacon_destination_ui.jpg": "47_beacon_destination_ui \u00b7 Beacon destination panel \u00b7 seed 40291 \u00b7 pos (6.0, -0.0, 19.4) \u00b7 1280x720 \u00b7 gl_compatibility \u00b7 SHA 8f7721d",
  "48_beacon_travel.jpg": "48_beacon_travel \u00b7 Arrived at Beacon 2 after fast travel \u00b7 seed 40291 \u00b7 pos (48.0, 0.0, -3.7) \u00b7 1280x720 \u00b7 gl_compatibility \u00b7 SHA 8f7721d \u00b7 ok=true"
