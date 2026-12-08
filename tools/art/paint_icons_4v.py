@@ -2,7 +2,7 @@
 """Phase 4V early-route item icons (48x48, same size / outline as the 4J resource icons) for items that showed a
 blank bag slot in the HUD: forest fruit, clean water, trail ration, survey part, Ember egg, egg shard, spore ore.
 Procedural pixel art, project-owned, deterministic. Output: assets/sprites/icons_4v/icon_<item>.png.
-These are alpha-quality fallbacks; the painted set is listed as PENDING ART in IMAGE-PRODUCTION-4V (batch H).
+These are alpha-quality fallbacks; the UI icon slots (batch I) in IMAGE-PRODUCTION-4V are PENDING ART.
 
     python3 tools/art/paint_icons_4v.py
 """

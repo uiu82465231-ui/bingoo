@@ -1912,6 +1912,7 @@ func debug_state() -> Dictionary:
 		"exploration_4t": exploration_ctl.debug() if exploration_ctl else {},
 		"beacons_4u": beacon_ctl.debug() if beacon_ctl else {},
 		"presentation_4u": _presentation_4u_debug(),
+		"presentation_4v": _presentation_4v_debug(),
 		"traverse": String(player.traverse) if player else "",
 		"cave": cave_ctl.debug() if cave_ctl else {},
 		"underground_4k": state.ug.to_dict(),
@@ -1988,6 +1989,29 @@ func _publish(delta: float) -> void:
 	_web_debug_left = 0.2
 	JavaScriptBridge.eval("window.__starlit = %s;" % JSON.stringify(debug_state()), true)
 
+
+
+## Phase 4V QA view: music / ambience, buses + volumes, voices, bag, Guardian tracker, tips, art slots, menu.
+func _presentation_4v_debug() -> Dictionary:
+	var vols := {}
+	if menu_ui != null and menu_ui.settings != null:
+		for b in AudioBuses4V.BUSES:
+			vols[b] = menu_ui.settings.volume_for(b)
+	var buses := []
+	for i in AudioServer.bus_count:
+		buses.append(AudioServer.get_bus_name(i))
+	var v = player.visual if player != null else null
+	var ar := AssetLibrary4V.report()
+	return {"version": 1, "music": music.report() if music != null else {}, "buses": buses, "volumes": vols,
+		"voices": SfxSynth.active_voices(), "peak_voices": SfxSynth.peak_voices, "bag_slots": state.bag.slots,
+		"bag_stacks": state.bag.stacks.size(), "guardians": hud.guardian_summary if hud != null else {},
+		"tips_done": state.exp4q.completed_tips.duplicate() if state.exp4q != null else [],
+		"active_tip": state.exp4q.active_tip() if state.exp4q != null else "",
+		"menu_open": menu_ui.is_open if menu_ui != null else false, "menu_screen": menu_ui.screen if menu_ui != null else "",
+		"diag_len": menu_ui.diagnostics_text.length() if menu_ui != null else 0,
+		"anim_source": String(v.anim_source) if v != null else "", "tool_id": String(v.tool_id) if v != null else "",
+		"tool_visible": bool(v.tool_visible) if v != null else false,
+		"art_slots": int(ar.slots), "art_filled": int(ar.filled), "missing_icons": hud.missing_icons.keys() if hud != null else []}
 
 
 ## Phase 4U QA view: held weapon, animation state, sound requests, graphics preset, Mistfall Grotto layout.

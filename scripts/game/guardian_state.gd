@@ -122,7 +122,7 @@ func progress_summary(capsule_state := "locked") -> Dictionary:
 		else:
 			goal = "Next: %s · %s" % [next.name, next.location]
 	else:
-		goal = {"locked": "Build the Guardian Energy Capsule (Shipyard, 8)", "building": "Energy Capsule building…",
+		goal = {"locked": "Build the Guardian Energy Capsule (Esc > Guardian Arsenal)", "building": "Energy Capsule building…",
 			"installed": "Activate the Energy Capsule on the Ship Hub", "active": "Energy Capsule active · planet goal complete"}.get(capsule_state, "")
 	return {"defeated": done, "total": GUARDIAN_IDS.size(), "rows": rows, "goal": goal, "capsule": capsule_state}
 

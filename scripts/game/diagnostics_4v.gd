@@ -49,6 +49,9 @@ static func build(host) -> String:
 	L.append("bag: %d/%d stacks · locker items: %d" % [st.bag.stacks.size(), st.bag.slots, st.locker.total()])
 	var p: Vector3 = host.player.global_position
 	L.append("explorer position: (%.0f, %.0f, %.0f)" % [p.x, p.y, p.z])
+	L.append("world seed: %d" % int(st.frontier.world_seed if st.frontier.world_seed > 0 else FrontierState.DEFAULT_SEED))
+	var zone := "spore moon" if st.planet_id != Phase2BState.HOME else MusicDirector4V.ambience_for(host.music.facts() if host.music != null else {})
+	L.append("current zone: %s%s" % [zone, " · underground layer %s" % st.ug.current_layer if st.ug.is_underground() else ""])
 	L.append("")
 	L.append("[Audio / Art]")
 	if host.music != null:
@@ -57,7 +60,29 @@ static func build(host) -> String:
 			mr.ambience, SfxSynth.active_voices(), SfxSynth.peak_voices, SfxSynth.dropped])
 	var ar := AssetLibrary4V.report()
 	L.append("delivered art slots: %d/%d" % [int(ar.filled), int(ar.slots)])
+	L.append("")
+	L.append("[Recent errors]")
+	var errs := recent_errors(8)
+	if errs.is_empty():
+		L.append("none recorded" if not OS.has_feature("web") else "not readable in the browser (see the browser console)")
+	else:
+		L.append_array(errs)
 	return "\n".join(L)
+
+
+## Last `n` ERROR / SCRIPT ERROR lines of this run's log file (native builds with file logging), with the user
+## data folder replaced so no personal path leaves the machine.
+static func recent_errors(n: int) -> Array[String]:
+	var out: Array[String] = []
+	var path := "user://logs/godot.log"
+	if OS.has_feature("web") or not FileAccess.file_exists(path):
+		return out
+	var lines := FileAccess.get_file_as_string(path).split("\n")
+	var home := OS.get_user_data_dir()
+	for ln in lines:
+		if ln.begins_with("ERROR") or ln.begins_with("SCRIPT ERROR") or ln.begins_with("USER ERROR"):
+			out.append(ln.replace(home, "<user>").replace("user://", "<user>/").substr(0, 220))
+	return out.slice(maxi(0, out.size() - n))
 
 
 ## Lines that must never appear in a summary (QA): absolute paths, the player/world names, raw save JSON.

@@ -59,4 +59,5 @@ Screenshots: `docs/screenshots/4v/ui/`.
 
 - 800×600: the controls hint line at the bottom is dense. Readable, but a smaller-screen variant is a polish item.
 - Font: the default project font, unchanged. A licensed display font is **PENDING ART**. It has no asset slot yet
-  (batch H covers 8 UI icons only), so a font needs its own licence entry in ASSET-REGISTER-4V when chosen.
+  (batch I has 8 UI icons and 4 VFX sheets only), so a font needs its own licence entry in ASSET-REGISTER-4V when
+  chosen.

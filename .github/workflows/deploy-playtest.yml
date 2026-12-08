@@ -141,6 +141,16 @@ jobs:
           python3 -m pip install --quiet pillow
           python3 tools/art/asset_audit_4u.py --check
 
+      - name: Run Phase 4V QA (art slots, audio, UX, saves, 100-load soak)
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4v_qa.gd
+
+      - name: Phase 4V asset slots (importer self-test + slot table up to date)
+        run: |
+          python3 tools/art/import_assets_4v.py --self-test
+          python3 tools/art/import_assets_4v.py --status
+          python3 tools/art/make_asset_slots_4v.py
+          git diff --exit-code data/definitions/asset_slots_4v.json docs/IMAGE-PRODUCTION-4V.md
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web
@@ -187,6 +197,8 @@ jobs:
             suites: "web_playthrough_4t.mjs:8798"
           - group: commercial-4u
             suites: "web_playthrough_4u.mjs:8799"
+          - group: alpha-4v
+            suites: "web_playthrough_4v.mjs:8800"
     name: web-qa (${{ matrix.group }})
     steps:
       - name: Checkout exact commit (tests and fixtures)
