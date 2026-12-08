@@ -190,7 +190,7 @@ func _style(n: Node3D, b: Dictionary) -> void:
 	var active := bool(b.active)
 	var c := Color("5cf2d6") if active else Color("ffb54d")
 	var prism := n.get_node("Prism") as MeshInstance3D
-	if n.get_meta("active", null) != active:
+	if not n.has_meta("active") or bool(n.get_meta("active")) != active:
 		prism.material_override = _mat(c, 1.6 if active else 0.7)
 		(n.get_node("Glow") as OmniLight3D).light_color = c
 		n.set_meta("active", active)

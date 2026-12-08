@@ -1903,6 +1903,7 @@ func debug_state() -> Dictionary:
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
 		"exploration_4t": exploration_ctl.debug() if exploration_ctl else {},
 		"beacons_4u": beacon_ctl.debug() if beacon_ctl else {},
+		"presentation_4u": _presentation_4u_debug(),
 		"traverse": String(player.traverse) if player else "",
 		"cave": cave_ctl.debug() if cave_ctl else {},
 		"underground_4k": state.ug.to_dict(),
@@ -1978,3 +1979,23 @@ func _publish(delta: float) -> void:
 		return
 	_web_debug_left = 0.2
 	JavaScriptBridge.eval("window.__starlit = %s;" % JSON.stringify(debug_state()), true)
+
+
+
+## Phase 4U QA view: held weapon, animation state, sound requests, graphics preset, Mistfall Grotto layout.
+func _presentation_4u_debug() -> Dictionary:
+	var sfx := {}
+	for k in SfxSynth.requests:
+		sfx[String(k)] = int(SfxSynth.requests[k])
+	var grotto := {}
+	var spec := CaveGenerator.generate_layer(state.frontier.world_seed if state.frontier.world_seed > 0 else FrontierState.DEFAULT_SEED, "underground_l1")
+	if spec.has("waterfall"):
+		var wf: Dictionary = spec.waterfall
+		var rr: Rect2 = wf.room
+		grotto = {"room": [rr.position.x, rr.position.y, rr.size.x, rr.size.y], "exit": [(wf.exit_pos as Vector3).x, (wf.exit_pos as Vector3).z],
+			"wall_open": state.ug.is_wall_destroyed("w_l1_east_sed")}
+	var v = player.visual if player != null else null
+	return {"weapon_id": String(v.weapon_id) if v != null else "", "weapon_visible": bool(v.weapon_visible) if v != null else false,
+		"anim_state": String(v._anim4d_state) if v != null else "", "sfx": sfx, "sfx_dropped": SfxSynth.dropped,
+		"graphics_preset": menu_ui.settings.graphics_preset if menu_ui != null and menu_ui.settings != null else "",
+		"particle_scale": ActionJuice.particle_scale, "grotto": grotto}

@@ -133,6 +133,14 @@ jobs:
       - name: Run Phase 4T QA (world exploration)
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4t_qa.gd
 
+      - name: Run Phase 4U QA (presentation, beacons, grotto, saves)
+        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4u_qa.gd
+
+      - name: Phase 4U asset audit (QA-A)
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 tools/art/asset_audit_4u.py --check
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web
@@ -177,6 +185,8 @@ jobs:
             suites: "web_playthrough_4r.mjs:8796 web_playthrough_4s.mjs:8797"
           - group: world-4t
             suites: "web_playthrough_4t.mjs:8798"
+          - group: commercial-4u
+            suites: "web_playthrough_4u.mjs:8799"
     name: web-qa (${{ matrix.group }})
     steps:
       - name: Checkout exact commit (tests and fixtures)
