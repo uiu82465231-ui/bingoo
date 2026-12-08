@@ -1,6 +1,6 @@
 extends "res://tests/integration/test_forest_landing.gd"
 ## Phase 4V V1 / V7: stable-ID asset slots with fallback, in the main scene.
-##   - 113 slots load; with nothing delivered every caller keeps its current art (no missing-texture errors);
+##   - 131 slots load; with nothing delivered every caller keeps its current art (no missing-texture errors);
 ##   - a delivered Lumen sheet (synthetic, written under user://) is sliced into its states / frames and used by
 ##     the pet, at the slot scale; removing it falls back to the 4D frames;
 ##   - a delivered explorer sheet replaces the 4D frames (cut / harvest rows used for those tool families) and
@@ -45,7 +45,7 @@ func _write_sheet(id: String, path: String, mutate_cell := Vector2i(-1, -1)) -> 
 
 func _fallbacks() -> void:
 	var rep := AssetLibrary4V.report()
-	t.check(int(rep.slots) == 113 and int(rep.filled) == 0, "113 slots, none delivered yet", str(rep))
+	t.check(int(rep.slots) == 131 and int(rep.filled) == 0, "131 slots, none delivered yet", str(rep))
 	var w := AssetLibrary4V.texture("weapon.pulse_rifle")
 	t.check(w != null and w.get_width() == 40 and String(AssetLibrary4V.served["weapon.pulse_rifle"]) == "fallback", "weapon slot falls back to the 4U 40x16 sprite")
 	t.check(AssetLibrary4V.pixel_size("weapon.pulse_rifle", 0.012) == 0.012, "fallback keeps the old scale")

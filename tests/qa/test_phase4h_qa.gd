@@ -194,12 +194,12 @@ func _run() -> void:
 	_check(scene.state.outpost.cargo_level == 1 and scene.state.bag.slots == 8,
 		"Ship Cargo Expansion upgraded Explorer Bag 5 -> 8 slots (4V starter bag)")
 
-	# Fill 4 bag slots to verify 5-slot bag persists through K-save & reload!
+	# Fill 4 bag slots to verify the expanded bag (8 slots since 4V) persists through K-save & reload!
 	scene.state.bag.add("ore_cyan", 1)
 	scene.state.bag.add("ore_violet", 1)
 	scene.state.bag.add("battery", 1)
 	scene.state.bag.add("wetland_pollen", 1)
-	_check(scene.state.bag.stacks.size() == 4, "Expanded 5-slot bag holds 4 distinct item stacks")
+	_check(scene.state.bag.stacks.size() == 4, "Expanded 8-slot bag holds 4 distinct item stacks")
 
 	# Press K (save), free scene, reload from disk
 	_check(scene.save_game(), "SaveV3 with Outpost + Cargo Expansion succeeded")
@@ -215,8 +215,8 @@ func _run() -> void:
 	var restored_box: Dictionary = scene2.state.outpost.structures.get(placed_id, {})
 	_check(restored_ok and restored_box.position.distance_to(Vector3(4.6, 0.0, 3.8)) < 0.05 and int(restored_box.rotation_deg) == 90 and (restored_box.storage as Inventory).total() == 3,
 		"Reload restored Field Storage at exact pos/rot (90°) with all 3 items intact")
-	_check(scene2.state.outpost.cargo_level == 1 and scene2.state.bag.slots == 5 and scene2.state.bag.stacks.size() == 4,
-		"Reload preserved Ship Cargo Expansion (5 slots) and all 4 bag stacks")
+	_check(scene2.state.outpost.cargo_level == 1 and scene2.state.bag.slots == 8 and scene2.state.bag.stacks.size() == 4,
+		"Reload preserved Ship Cargo Expansion (8 slots, 4V) and all 4 bag stacks")
 	_check(scene2.state.guardians.cores_count() == 3 and scene2.state.guardians.nav_core_activated,
 		"Reload still preserves Phase 4G Guardian Cores & Nav Core")
 

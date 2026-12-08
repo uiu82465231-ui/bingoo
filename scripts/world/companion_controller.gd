@@ -183,6 +183,10 @@ func _rebuild_actor(place_near_player: bool) -> void:
 func form_texture(c: Dictionary) -> Texture2D:
 	var t := comp().branch_tier(c)
 	if not t.is_empty():
+		# Phase 4V: a delivered form (slot evolution.<form_id>) wins; otherwise the 4L-II sprite.
+		var slot_tex := AssetLibrary4V.texture("evolution." + String(t.form_id))
+		if slot_tex != null:
+			return slot_tex
 		var p := FORM_DIR + String(t.form_id) + ".png"
 		if ResourceLoader.exists(p):
 			return load(p) as Texture2D

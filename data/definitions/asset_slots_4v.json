@@ -893,470 +893,938 @@
    "ref": ""
   },
   {
-   "id": "evolution.moss_shellback.combat",
+   "id": "evolution.armored_shellback",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: moss_shellback combat",
+   "name": "Evolution: Armored Shellback (moss_shellback combat, tier 1)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/moss_shellback_combat.png",
-   "fallback": "",
-   "look": "moss shellback evolved for combat: armour plates and attack spikes",
+   "target": "res://assets/sprites/companions_4v/forms/armored_shellback.png",
+   "fallback": "res://assets/sprites/companions_4l2/armored_shellback.png",
+   "look": "Armored Shellback, moss shellback evolved for combat (tier 1 of 2): armour plates and attack spikes; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.moss_shellback.worker",
+   "id": "evolution.bastion_shellback",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: moss_shellback worker",
+   "name": "Evolution: Bastion Shellback (moss_shellback combat, tier 2)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/moss_shellback_worker.png",
-   "fallback": "",
-   "look": "moss shellback evolved for worker: drill / cargo rack / tool limbs",
+   "target": "res://assets/sprites/companions_4v/forms/bastion_shellback.png",
+   "fallback": "res://assets/sprites/companions_4l2/bastion_shellback.png",
+   "look": "Bastion Shellback, moss shellback evolved for combat (tier 2 of 2): armour plates and attack spikes; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.moss_shellback.exploration",
+   "id": "evolution.terra_shellback",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: moss_shellback exploration",
+   "name": "Evolution: Terra Shellback (moss_shellback worker, tier 1)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/moss_shellback_exploration.png",
-   "fallback": "",
-   "look": "moss shellback evolved for exploration: scan lights, fins, lighter build",
+   "target": "res://assets/sprites/companions_4v/forms/terra_shellback.png",
+   "fallback": "res://assets/sprites/companions_4l2/terra_shellback.png",
+   "look": "Terra Shellback, moss shellback evolved for worker (tier 1 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.prism_crawler.combat",
+   "id": "evolution.titan_excavator",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: prism_crawler combat",
+   "name": "Evolution: Titan Excavator (moss_shellback worker, tier 2)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/prism_crawler_combat.png",
-   "fallback": "",
-   "look": "prism crawler evolved for combat: armour plates and attack spikes",
+   "target": "res://assets/sprites/companions_4v/forms/titan_excavator.png",
+   "fallback": "res://assets/sprites/companions_4l2/titan_excavator.png",
+   "look": "Titan Excavator, moss shellback evolved for worker (tier 2 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.prism_crawler.worker",
+   "id": "evolution.aquatic_shellback",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: prism_crawler worker",
+   "name": "Evolution: Aquatic Shellback (moss_shellback exploration, tier 1)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/prism_crawler_worker.png",
-   "fallback": "",
-   "look": "prism crawler evolved for worker: drill / cargo rack / tool limbs",
+   "target": "res://assets/sprites/companions_4v/forms/aquatic_shellback.png",
+   "fallback": "res://assets/sprites/companions_4l2/aquatic_shellback.png",
+   "look": "Aquatic Shellback, moss shellback evolved for exploration (tier 1 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.prism_crawler.exploration",
+   "id": "evolution.tideback",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: prism_crawler exploration",
+   "name": "Evolution: Tideback (moss_shellback exploration, tier 2)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/prism_crawler_exploration.png",
-   "fallback": "",
-   "look": "prism crawler evolved for exploration: scan lights, fins, lighter build",
+   "target": "res://assets/sprites/companions_4v/forms/tideback.png",
+   "fallback": "res://assets/sprites/companions_4l2/tideback.png",
+   "look": "Tideback, moss shellback evolved for exploration (tier 2 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.root_weaver.combat",
+   "id": "evolution.crystal_defender",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: root_weaver combat",
+   "name": "Evolution: Crystal Defender (prism_crawler combat, tier 1)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/root_weaver_combat.png",
-   "fallback": "",
-   "look": "root weaver evolved for combat: armour plates and attack spikes",
+   "target": "res://assets/sprites/companions_4v/forms/crystal_defender.png",
+   "fallback": "res://assets/sprites/companions_4l2/crystal_defender.png",
+   "look": "Crystal Defender, prism crawler evolved for combat (tier 1 of 2): armour plates and attack spikes; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.root_weaver.worker",
+   "id": "evolution.crystal_citadel",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: root_weaver worker",
+   "name": "Evolution: Crystal Citadel (prism_crawler combat, tier 2)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/root_weaver_worker.png",
-   "fallback": "",
-   "look": "root weaver evolved for worker: drill / cargo rack / tool limbs",
+   "target": "res://assets/sprites/companions_4v/forms/crystal_citadel.png",
+   "fallback": "res://assets/sprites/companions_4l2/crystal_citadel.png",
+   "look": "Crystal Citadel, prism crawler evolved for combat (tier 2 of 2): armour plates and attack spikes; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.root_weaver.exploration",
+   "id": "evolution.gem_prospector",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: root_weaver exploration",
+   "name": "Evolution: Gem Prospector (prism_crawler worker, tier 1)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/root_weaver_exploration.png",
-   "fallback": "",
-   "look": "root weaver evolved for exploration: scan lights, fins, lighter build",
+   "target": "res://assets/sprites/companions_4v/forms/gem_prospector.png",
+   "fallback": "res://assets/sprites/companions_4l2/gem_prospector.png",
+   "look": "Gem Prospector, prism crawler evolved for worker (tier 1 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.lantern_stalker.combat",
+   "id": "evolution.geode_harvester",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: lantern_stalker combat",
+   "name": "Evolution: Geode Harvester (prism_crawler worker, tier 2)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/lantern_stalker_combat.png",
-   "fallback": "",
-   "look": "lantern stalker evolved for combat: armour plates and attack spikes",
+   "target": "res://assets/sprites/companions_4v/forms/geode_harvester.png",
+   "fallback": "res://assets/sprites/companions_4l2/geode_harvester.png",
+   "look": "Geode Harvester, prism crawler evolved for worker (tier 2 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.lantern_stalker.worker",
+   "id": "evolution.prism_scout",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: lantern_stalker worker",
+   "name": "Evolution: Prism Scout (prism_crawler exploration, tier 1)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/lantern_stalker_worker.png",
-   "fallback": "",
-   "look": "lantern stalker evolved for worker: drill / cargo rack / tool limbs",
+   "target": "res://assets/sprites/companions_4v/forms/prism_scout.png",
+   "fallback": "res://assets/sprites/companions_4l2/prism_scout.png",
+   "look": "Prism Scout, prism crawler evolved for exploration (tier 1 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.lantern_stalker.exploration",
+   "id": "evolution.prism_pathfinder",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: lantern_stalker exploration",
+   "name": "Evolution: Prism Pathfinder (prism_crawler exploration, tier 2)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/lantern_stalker_exploration.png",
-   "fallback": "",
-   "look": "lantern stalker evolved for exploration: scan lights, fins, lighter build",
+   "target": "res://assets/sprites/companions_4v/forms/prism_pathfinder.png",
+   "fallback": "res://assets/sprites/companions_4l2/prism_pathfinder.png",
+   "look": "Prism Pathfinder, prism crawler evolved for exploration (tier 2 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.hollow_grazer.combat",
+   "id": "evolution.thorn_weaver",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: hollow_grazer combat",
+   "name": "Evolution: Thorn Weaver (root_weaver combat, tier 1)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/hollow_grazer_combat.png",
-   "fallback": "",
-   "look": "hollow grazer evolved for combat: armour plates and attack spikes",
+   "target": "res://assets/sprites/companions_4v/forms/thorn_weaver.png",
+   "fallback": "res://assets/sprites/companions_4l2/thorn_weaver.png",
+   "look": "Thorn Weaver, root weaver evolved for combat (tier 1 of 2): armour plates and attack spikes; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.hollow_grazer.worker",
+   "id": "evolution.briar_sovereign",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: hollow_grazer worker",
+   "name": "Evolution: Briar Sovereign (root_weaver combat, tier 2)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/hollow_grazer_worker.png",
-   "fallback": "",
-   "look": "hollow grazer evolved for worker: drill / cargo rack / tool limbs",
+   "target": "res://assets/sprites/companions_4v/forms/briar_sovereign.png",
+   "fallback": "res://assets/sprites/companions_4l2/briar_sovereign.png",
+   "look": "Briar Sovereign, root weaver evolved for combat (tier 2 of 2): armour plates and attack spikes; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.hollow_grazer.exploration",
+   "id": "evolution.fiber_weaver",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: hollow_grazer exploration",
+   "name": "Evolution: Fiber Weaver (root_weaver worker, tier 1)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/hollow_grazer_exploration.png",
-   "fallback": "",
-   "look": "hollow grazer evolved for exploration: scan lights, fins, lighter build",
+   "target": "res://assets/sprites/companions_4v/forms/fiber_weaver.png",
+   "fallback": "res://assets/sprites/companions_4l2/fiber_weaver.png",
+   "look": "Fiber Weaver, root weaver evolved for worker (tier 1 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.shard_strider.combat",
+   "id": "evolution.loom_matriarch",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: shard_strider combat",
+   "name": "Evolution: Loom Matriarch (root_weaver worker, tier 2)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/shard_strider_combat.png",
-   "fallback": "",
-   "look": "shard strider evolved for combat: armour plates and attack spikes",
+   "target": "res://assets/sprites/companions_4v/forms/loom_matriarch.png",
+   "fallback": "res://assets/sprites/companions_4l2/loom_matriarch.png",
+   "look": "Loom Matriarch, root weaver evolved for worker (tier 2 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.shard_strider.worker",
+   "id": "evolution.canopy_weaver",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: shard_strider worker",
+   "name": "Evolution: Canopy Weaver (root_weaver exploration, tier 1)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/shard_strider_worker.png",
-   "fallback": "",
-   "look": "shard strider evolved for worker: drill / cargo rack / tool limbs",
+   "target": "res://assets/sprites/companions_4v/forms/canopy_weaver.png",
+   "fallback": "res://assets/sprites/companions_4l2/canopy_weaver.png",
+   "look": "Canopy Weaver, root weaver evolved for exploration (tier 1 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },
   {
-   "id": "evolution.shard_strider.exploration",
+   "id": "evolution.canopy_strider",
    "pixel_size": null,
    "batch": "C",
    "priority": "B",
-   "name": "Evolution: shard_strider exploration",
+   "name": "Evolution: Canopy Strider (root_weaver exploration, tier 2)",
    "kind": "single",
-   "target": "res://assets/sprites/companions_4l2/forms/shard_strider_exploration.png",
-   "fallback": "",
-   "look": "shard strider evolved for exploration: scan lights, fins, lighter build",
+   "target": "res://assets/sprites/companions_4v/forms/canopy_strider.png",
+   "fallback": "res://assets/sprites/companions_4l2/canopy_strider.png",
+   "look": "Canopy Strider, root weaver evolved for exploration (tier 2 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
    "frame": [
-    128,
-    128
+    152,
+    152
    ],
    "cols": 1,
    "rows": 1,
    "states": [],
    "glow": true,
    "pivot": [
-    64,
-    120
+    82,
+    140
    ],
-   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.luminous_hunter",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Luminous Hunter (lantern_stalker combat, tier 1)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/luminous_hunter.png",
+   "fallback": "res://assets/sprites/companions_4l2/luminous_hunter.png",
+   "look": "Luminous Hunter, lantern stalker evolved for combat (tier 1 of 2): armour plates and attack spikes; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.radiant_predator",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Radiant Predator (lantern_stalker combat, tier 2)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/radiant_predator.png",
+   "fallback": "res://assets/sprites/companions_4l2/radiant_predator.png",
+   "look": "Radiant Predator, lantern stalker evolved for combat (tier 2 of 2): armour plates and attack spikes; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.energy_weaver",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Energy Weaver (lantern_stalker worker, tier 1)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/energy_weaver.png",
+   "fallback": "res://assets/sprites/companions_4l2/energy_weaver.png",
+   "look": "Energy Weaver, lantern stalker evolved for worker (tier 1 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.current_weaver",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Current Weaver (lantern_stalker worker, tier 2)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/current_weaver.png",
+   "fallback": "res://assets/sprites/companions_4l2/current_weaver.png",
+   "look": "Current Weaver, lantern stalker evolved for worker (tier 2 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.depth_guide",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Depth Guide (lantern_stalker exploration, tier 1)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/depth_guide.png",
+   "fallback": "res://assets/sprites/companions_4l2/depth_guide.png",
+   "look": "Depth Guide, lantern stalker evolved for exploration (tier 1 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.abyss_guide",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Abyss Guide (lantern_stalker exploration, tier 2)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/abyss_guide.png",
+   "fallback": "res://assets/sprites/companions_4l2/abyss_guide.png",
+   "look": "Abyss Guide, lantern stalker evolved for exploration (tier 2 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.bulwark_grazer",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Bulwark Grazer (hollow_grazer combat, tier 1)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/bulwark_grazer.png",
+   "fallback": "res://assets/sprites/companions_4l2/bulwark_grazer.png",
+   "look": "Bulwark Grazer, hollow grazer evolved for combat (tier 1 of 2): armour plates and attack spikes; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.ironhide_grazer",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Ironhide Grazer (hollow_grazer combat, tier 2)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/ironhide_grazer.png",
+   "fallback": "res://assets/sprites/companions_4l2/ironhide_grazer.png",
+   "look": "Ironhide Grazer, hollow grazer evolved for combat (tier 2 of 2): armour plates and attack spikes; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.pack_grazer",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Pack Grazer (hollow_grazer worker, tier 1)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/pack_grazer.png",
+   "fallback": "res://assets/sprites/companions_4l2/pack_grazer.png",
+   "look": "Pack Grazer, hollow grazer evolved for worker (tier 1 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.caravan_titan",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Caravan Titan (hollow_grazer worker, tier 2)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/caravan_titan.png",
+   "fallback": "res://assets/sprites/companions_4l2/caravan_titan.png",
+   "look": "Caravan Titan, hollow grazer evolved for worker (tier 2 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.trail_grazer",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Trail Grazer (hollow_grazer exploration, tier 1)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/trail_grazer.png",
+   "fallback": "res://assets/sprites/companions_4l2/trail_grazer.png",
+   "look": "Trail Grazer, hollow grazer evolved for exploration (tier 1 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.cavern_strider",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Cavern Strider (hollow_grazer exploration, tier 2)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/cavern_strider.png",
+   "fallback": "res://assets/sprites/companions_4l2/cavern_strider.png",
+   "look": "Cavern Strider, hollow grazer evolved for exploration (tier 2 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.blade_strider",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Blade Strider (shard_strider combat, tier 1)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/blade_strider.png",
+   "fallback": "res://assets/sprites/companions_4l2/blade_strider.png",
+   "look": "Blade Strider, shard strider evolved for combat (tier 1 of 2): armour plates and attack spikes; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.crown_blade",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Crown Blade (shard_strider combat, tier 2)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/crown_blade.png",
+   "fallback": "res://assets/sprites/companions_4l2/crown_blade.png",
+   "look": "Crown Blade, shard strider evolved for combat (tier 2 of 2): armour plates and attack spikes; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.quarry_strider",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Quarry Strider (shard_strider worker, tier 1)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/quarry_strider.png",
+   "fallback": "res://assets/sprites/companions_4l2/quarry_strider.png",
+   "look": "Quarry Strider, shard strider evolved for worker (tier 1 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.lode_strider",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Lode Strider (shard_strider worker, tier 2)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/lode_strider.png",
+   "fallback": "res://assets/sprites/companions_4l2/lode_strider.png",
+   "look": "Lode Strider, shard strider evolved for worker (tier 2 of 2): drill / cargo rack / tool limbs; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.swift_strider",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Swift Strider (shard_strider exploration, tier 1)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/swift_strider.png",
+   "fallback": "res://assets/sprites/companions_4l2/swift_strider.png",
+   "look": "Swift Strider, shard strider evolved for exploration (tier 1 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.wind_strider",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: Wind Strider (shard_strider exploration, tier 2)",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4v/forms/wind_strider.png",
+   "fallback": "res://assets/sprites/companions_4l2/wind_strider.png",
+   "look": "Wind Strider, shard strider evolved for exploration (tier 2 of 2): scan lights, fins, lighter build; same silhouette family as the base species",
+   "frame": [
+    152,
+    152
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    82,
+    140
+   ],
+   "integration": "CompanionController.form_texture (slot first, then the 4L-II sprite)",
    "accept": "",
    "ref": ""
   },

@@ -100,12 +100,17 @@ def slots():
             "res://assets/sprites/wildlife_4v/%s_sheet.png" % sp, "",
             look + "; faces RIGHT; readable ground contact", SPECIES_STATES, [128, 128], [64, 120],
             "WildlifeBody calm / alert textures + companion actor (frame 0 of idle / alert)"))
+    # One slot per evolution form (36): CompanionController.form_texture asks for the form id.
+    tree = json.load(open(os.path.join(ROOT, "data", "definitions", "creatures_4l.json")))["species"]
+    looks = {"combat": "armour plates and attack spikes", "worker": "drill / cargo rack / tool limbs", "exploration": "scan lights, fins, lighter build"}
     for sp in SPECIES:
-        for br in ["combat", "worker", "exploration"]:
-            out.append(single("evolution.%s.%s" % (sp, br), "C", "B", "Evolution: %s %s" % (sp, br),
-                "res://assets/sprites/companions_4l2/forms/%s_%s.png" % (sp, br), "",
-                "%s evolved for %s: %s" % (sp.replace("_", " "), br, {"combat": "armour plates and attack spikes", "worker": "drill / cargo rack / tool limbs", "exploration": "scan lights, fins, lighter build"}[br]),
-                [128, 128], [64, 120], "CompanionController.form_texture (FORM_DIR, same filenames)"))
+        for br, forms in tree[sp].get("evolution_tree", {}).items():
+            for tier, f in enumerate(forms):
+                fid = f["form_id"]
+                out.append(single("evolution.%s" % fid, "C", "B", "Evolution: %s (%s %s, tier %d)" % (f["display_name"], sp, br, tier + 1),
+                    "res://assets/sprites/companions_4v/forms/%s.png" % fid, "res://assets/sprites/companions_4l2/%s.png" % fid,
+                    "%s, %s evolved for %s (tier %d of %d): %s; same silhouette family as the base species" % (f["display_name"], sp.replace("_", " "), br, tier + 1, len(forms), looks[br]),
+                    [152, 152], [82, 140], "CompanionController.form_texture (slot first, then the 4L-II sprite)"))
     gdesc = {"vespara": "massive alien insect queen, segmented dark chitin, magenta crystalline markings, large abdomen, armoured claws, organic membranes, crimson / violet energy",
              "kryolith": "massive crystal and stone titan, faceted violet crystals, heavy mineral plates, glowing fractures, ancient energy core",
              "neravoss": "large abyssal leviathan, long readable body, glowing teal fins, dark blue scales, cyan sensory organs, clear head and tail"}
