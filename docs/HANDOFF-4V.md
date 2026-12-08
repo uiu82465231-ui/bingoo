@@ -58,3 +58,14 @@
 - **PENDING AUDIO:** 9 music tracks, 6 ambience beds and the creature voices (AUDIO-ASSET-MANIFEST).
 - **PENDING HARDWARE:** RTX 3050 run with `tools/qa/benchmark_4v.gd -- 10 high`, and the Windows build launch test.
 - **PENDING HUMAN REVIEW:** 30-minute fresh-save human playtest, art direction and loudness balance.
+
+## Deployment status
+
+| Item | Value |
+|---|---|
+| Gameplay / QA commit deployed | `bbc6cf4` (fast-forward of `playtest` from `aa0e86b`) |
+| CI run | 48058761036: **success**. `build-and-headless` and 10 Web QA groups (incl. new `alpha-4v`) passed, then deploy |
+| gh-pages `build-info.json` | `sha` = `bbc6cf4d8460c1439493fca938e38a3830f5052d`, built 2026-12-08T12:21:33Z (read through the GitHub API) |
+| Live check | the public github.io host is not reachable from the agent container, so the **gh-pages tree was served locally**. build-info and the in-game F3 SHA both show `bbc6cf4…`; WASD works; 0 console errors. Screenshot 31 |
+| Windows | local export `STARLiT.exe` (126 MB, PE32+, embedded pck, sha256 `e817f05d…20aa6`), unsigned, **not launched on Windows** (no Windows / Wine here): PENDING HARDWARE |
+| Docs-only commits after the deploy | these handoff lines and screenshot 31; CI re-runs on push and does not change gameplay |

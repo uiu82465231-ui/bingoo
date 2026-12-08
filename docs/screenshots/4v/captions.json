@@ -30,5 +30,6 @@
  "30_settings.jpg": "v_settings_audio · Settings: 8 audio bus volumes (4V) + graphics / accessibility · seed 40291 · pos (3.0, 0.0, 5.0) · 1280x720 · gl_compatibility · SHA f283df4",
  "x1_hud_guardian_tracker.jpg": "v_hud_tracker · HUD: Guardian tracker 1/3 + next step, 8-slot bag with icons · seed 40291 · pos (3.0, 0.0, 6.0) · 1280x720 · gl_compatibility · SHA f283df4",
  "x2_diagnostics.jpg": "v_diagnostics · Diagnostics: summary shown for review before Copy / Save · seed 40291 · pos (3.0, 0.0, 5.0) · 1280x720 · gl_compatibility · SHA f283df4",
- "07_weapon_montage.jpg": "Weapon montage: 7 held + fired crops (pulse_rifle, plasma_shotgun, crystal_resonance_weapon, venom_pulse_weapon, arc_blaster, plasma_blade, tidal_pulse_weapon) from the 4V build"
+ "07_weapon_montage.jpg": "Weapon montage: 7 held + fired crops (pulse_rifle, plasma_shotgun, crystal_resonance_weapon, venom_pulse_weapon, arc_blaster, plasma_blade, tidal_pulse_weapon) from the 4V build",
+ "31_live_web_f3_sha.jpg": "31 Live Web F3 SHA · deployed gh-pages build (CI run 48058761036) served locally from the gh-pages tree (github.io is not reachable from the agent container) · Chromium + SwiftShader 1280x720 · build-info sha and in-game F3 SHA = bbc6cf4d8460c1439493fca938e38a3830f5052d"
 }
