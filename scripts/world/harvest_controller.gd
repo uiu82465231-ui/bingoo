@@ -201,6 +201,8 @@ func start_harvest(node: HarvestNode) -> bool:
 	active_node = node
 	host.player.movement_locked = true
 	host.player.velocity = Vector3.ZERO
+	var fam := String(node.required_tool) if node.required_tool in ["mining", "cutting", "harvester"] else "mining"
+	host.player.visual.set_tool(res4j.best_tool_id(fam), fam)
 	host.player.visual.set_override(&"mine")
 	return true
 

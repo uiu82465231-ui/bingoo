@@ -69,13 +69,15 @@ const LUMEN_4D_COUNTS := {
 
 @onready var sprite: Sprite3D = get_node_or_null("Visual/Sprite") as Sprite3D if has_node("Visual/Sprite") else get_node_or_null("Sprite") as Sprite3D
 @onready var glow: OmniLight3D = $Glow
+## Phase 4V: "slot:companion.lumen" or "4d".
+var anim_source := "4d"
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_load_anim4d()
 	if sprite:
-		sprite.pixel_size = 0.0072 if _anim4d_loaded else pixel_size
+		sprite.pixel_size = (AssetLibrary4V.pixel_size("companion.lumen", 0.0072) if anim_source != "4d" else 0.0072) if _anim4d_loaded else pixel_size
 		sprite.centered = true
 		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
@@ -92,6 +94,14 @@ func _ready() -> void:
 
 func _load_anim4d() -> void:
 	_anim4d.clear()
+	# Phase 4V: the delivered Batch A Lumen sheet (slot companion.lumen) replaces the 4D frames when present.
+	var lib := AssetLibrary4V.sheet_frames("companion.lumen")
+	if lib.has("idle") and lib.has("follow"):
+		_anim4d = lib
+		_anim4d_loaded = true
+		anim_source = "slot:companion.lumen"
+		return
+	anim_source = "4d"
 	var ok := true
 	for k in LUMEN_4D_COUNTS.keys():
 		var count: int = LUMEN_4D_COUNTS[k]

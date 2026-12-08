@@ -42,6 +42,15 @@ var _muzzle_dir := Vector3.RIGHT
 var _streak_dir := Vector3.RIGHT
 var _combat_pivot: Node3D
 var weapon_id := ""
+## Phase 4V: where the explorer frames come from ("slot:player.explorer" or "4d") and their scale.
+var anim_source := "4d"
+var anim_pixel_size := ANIM4D_PIXEL_SIZE
+## Phase 4V: the tool in hand while mining / cutting / harvesting (shown only with the Batch A sheet, whose hands
+## are empty; the 4D mine frames already paint a pick).
+var tool_id := ""
+var tool_family := "mining"
+var tool_visible := false
+var _tool_sprite: Sprite3D
 var weapon_color := Color(1.0, 0.78, 0.35, 0.85)
 var weapon_visible := false
 var _weapon_sprite: Sprite3D
@@ -123,7 +132,7 @@ func _ready() -> void:
 	add_child(_combat_pivot)
 	_combat_sprite = Sprite3D.new()
 	_combat_sprite.name = "CombatSprite"
-	SpriteFx.configure_character(_combat_sprite, 1.0, ANIM4D_PIXEL_SIZE if _anim4d_loaded else 0.0040)
+	SpriteFx.configure_character(_combat_sprite, 1.0, anim_pixel_size if _anim4d_loaded else 0.0040)
 	_combat_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	_combat_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	_combat_pivot.add_child(_combat_sprite)
@@ -141,6 +150,12 @@ func _ready() -> void:
 	_weapon_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_weapon_glow.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	_weapon_sprite.add_child(_weapon_glow)
+	_tool_sprite = Sprite3D.new()
+	_tool_sprite.name = "HeldTool"
+	SpriteFx.configure_character(_tool_sprite, 1.0, WEAPON_PIXEL)
+	_tool_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tool_sprite.visible = false
+	_combat_pivot.add_child(_tool_sprite)
 	add_child(ClickFeedbackScript.make_contact_shadow(0.45, 0.32))
 
 	SpriteFx.configure_fx(dash_streak, false, 0.008)
@@ -309,6 +324,16 @@ func _process(delta: float) -> void:
 
 func _load_anim4d() -> void:
 	_anim4d_frames.clear()
+	# Phase 4V: the delivered Batch A explorer sheet (slot player.explorer) replaces the 4D frames when present.
+	var lib := AssetLibrary4V.sheet_frames("player.explorer")
+	if lib.has("idle") and lib.has("walk"):
+		_anim4d_frames = lib
+		_anim4d_loaded = true
+		anim_source = "slot:player.explorer"
+		anim_pixel_size = AssetLibrary4V.pixel_size("player.explorer", ANIM4D_PIXEL_SIZE)
+		return
+	anim_source = "4d"
+	anim_pixel_size = ANIM4D_PIXEL_SIZE
 	var ok := true
 	for k in ANIM4D_COUNTS.keys():
 		var count: int = ANIM4D_COUNTS[k]
@@ -382,8 +407,10 @@ func _sync_combat_pose() -> void:
 			st = "climb"
 		elif current == &"walk" or (current == &"shoot" and _moving):
 			st = "walk"
+		if st == "mine" and tool_family != "mining" and _anim4d_frames.has({"cutting": "cut", "harvester": "harvest"}.get(tool_family, "mine")):
+			st = {"cutting": "cut", "harvester": "harvest"}[tool_family]
 		_anim4d_state = st
-		var fps: float = float(ANIM4D_FPS.get(st, 6.0))
+		var fps: float = float(ANIM4D_FPS.get(st, 6.0 if st not in ["cut", "harvest", "melee", "mount"] else 10.0))
 		var t_src := _run_frame_t if st == "walk" else _anim_t
 		var idx := int(floor(t_src * fps))
 		var tex := _anim4d_frame(st, idx)
@@ -421,13 +448,40 @@ func set_weapon(wid: String, col: Color) -> void:
 	if wid == weapon_id or _weapon_sprite == null:
 		return
 	weapon_id = wid
-	var p := WEAPON_DIR + wid + ".png"
-	var gp := WEAPON_DIR + wid + "_glow.png"
-	_weapon_sprite.texture = load(p) as Texture2D if ResourceLoader.exists(p) else null
-	_weapon_glow.texture = load(gp) as Texture2D if ResourceLoader.exists(gp) else null
+	# Phase 4V slot weapon.<id>: the delivered 80x32 art when present, else the 4U 40x16 sprite.
+	var sid := "weapon." + wid
+	_weapon_sprite.texture = AssetLibrary4V.texture(sid)
+	_weapon_glow.texture = AssetLibrary4V.glow_for(sid)
+	var wpx := AssetLibrary4V.pixel_size(sid, WEAPON_PIXEL)
+	_weapon_sprite.pixel_size = wpx
+	_weapon_glow.pixel_size = wpx
+
+
+## Phase 4V: the tool shown in hand for the current gathering action (slot tool.<id>, fallback tools_4u).
+func set_tool(tid: String, family := "mining") -> void:
+	tool_family = family
+	if _tool_sprite == null or tid == tool_id:
+		return
+	tool_id = tid
+	var sid := "tool." + tid
+	_tool_sprite.texture = AssetLibrary4V.texture(sid) if tid != "" else null
+	_tool_sprite.pixel_size = AssetLibrary4V.pixel_size(sid, WEAPON_PIXEL)
+
+
+func _sync_tool(st: String) -> void:
+	if _tool_sprite == null:
+		return
+	tool_visible = anim_source != "4d" and _tool_sprite.texture != null and st in ["mine", "cut", "harvest"]
+	_tool_sprite.visible = tool_visible
+	if tool_visible:
+		var sx := -1.0 if flipped else 1.0
+		_tool_sprite.position = Vector3(0.30 * sx, 0.92, 0.03)
+		_tool_sprite.flip_h = flipped
+		_tool_sprite.offset = Vector2(11.0 * sx, 2.0)
 
 
 func _sync_weapon(st: String) -> void:
+	_sync_tool(st)
 	if _weapon_sprite == null:
 		return
 	weapon_visible = _weapon_sprite.texture != null and st in WEAPON_HELD_STATES

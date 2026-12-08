@@ -811,6 +811,7 @@ func start_mining(ore: OreNode) -> void:
 	mining_node = ore
 	player.movement_locked = true
 	player.velocity = Vector3.ZERO
+	player.visual.set_tool(state.res4j.best_tool_id("mining"), "mining")
 	player.visual.set_override(&"mine")
 
 
@@ -873,6 +874,7 @@ func _start_pod_harvest(it: Interactable) -> void:
 	_pod_target = it
 	player.movement_locked = true
 	player.velocity = Vector3.ZERO
+	player.visual.set_tool(state.res4j.best_tool_id("mining"), "mining")
 	player.visual.set_override(&"mine")
 	SfxSynthScript.play_tone(self, &"deposit")
 

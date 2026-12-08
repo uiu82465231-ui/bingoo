@@ -779,6 +779,7 @@ func start_excavate(dw: DestructibleWall) -> bool:
 	excavate_wall = dw
 	host.player.movement_locked = true
 	host.player.velocity = Vector3.ZERO
+	host.player.visual.set_tool(host.state.res4j.best_tool_id("mining"), "mining")
 	host.player.visual.set_override(&"mine")
 	return true
 

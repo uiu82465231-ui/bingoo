@@ -1,0 +1,3210 @@
+{
+ "version": 1,
+ "generated_by": "tools/art/make_asset_slots_4v.py",
+ "style": "detailed semi-pixel HD-2D sprite, hand-painted pixel art with crisp pixel edges, oblique 45-degree three-quarter top-down view, dark alien twilight lighting from the upper left, dark navy #0C1021 1-px outline, transparent background (alpha), no ground plane, no drop shadow, no text, no frame, no white halo, palette: environment #141B2D #1D2742, forest #234E46 #2F6B55, stone #4B3A33 #5F5A64, safety #FF9B3D #FFD07B, bioluminescence #5CF2D6 #37D6F5 #9CFFE8, danger #B83BF0 #E84393",
+ "slots": [
+  {
+   "id": "player.explorer",
+   "pixel_size": 0.0149,
+   "batch": "A",
+   "priority": "A",
+   "name": "Explorer (side view, all states)",
+   "kind": "sheet",
+   "target": "res://assets/sprites/animations_4v/explorer_sheet.png",
+   "fallback": "res://assets/sprites/animations_4d/explorer/{state}_{n:02d}.png",
+   "look": "compact astronaut explorer: white / light-grey suit, dark reflective helmet visor, utility backpack, mechanical gloves and boots, subtle cyan tech accents; faces RIGHT (the game mirrors it); same proportions in every frame; no weapon in hand (the game attaches the equipped weapon)",
+   "frame": [
+    96,
+    96
+   ],
+   "cols": 6,
+   "rows": 14,
+   "states": [
+    {
+     "name": "idle",
+     "frames": 4
+    },
+    {
+     "name": "walk",
+     "frames": 6
+    },
+    {
+     "name": "dash",
+     "frames": 4
+    },
+    {
+     "name": "shoot",
+     "frames": 4
+    },
+    {
+     "name": "melee",
+     "frames": 6
+    },
+    {
+     "name": "mine",
+     "frames": 6
+    },
+    {
+     "name": "cut",
+     "frames": 6
+    },
+    {
+     "name": "harvest",
+     "frames": 6
+    },
+    {
+     "name": "swim",
+     "frames": 6
+    },
+    {
+     "name": "climb",
+     "frames": 6
+    },
+    {
+     "name": "mount",
+     "frames": 4
+    },
+    {
+     "name": "hit",
+     "frames": 2
+    },
+    {
+     "name": "down",
+     "frames": 2
+    },
+    {
+     "name": "revive",
+     "frames": 3
+    }
+   ],
+   "glow": true,
+   "pivot": [
+    48,
+    92
+   ],
+   "integration": "PlayerVisual._load_anim4d reads the sheet rows by state name (fallback: 4D frames)",
+   "accept": "",
+   "ref": "assets/sprites/animations_4d/explorer/*.png"
+  },
+  {
+   "id": "player.explorer_back",
+   "pixel_size": 0.0149,
+   "batch": "A",
+   "priority": "A",
+   "name": "Explorer (back view, walk + idle)",
+   "kind": "sheet",
+   "target": "res://assets/sprites/animations_4v/explorer_back_sheet.png",
+   "fallback": "",
+   "look": "same explorer seen from behind (walking away from the camera, up the screen): backpack visible",
+   "frame": [
+    96,
+    96
+   ],
+   "cols": 6,
+   "rows": 2,
+   "states": [
+    {
+     "name": "idle",
+     "frames": 4
+    },
+    {
+     "name": "walk",
+     "frames": 6
+    }
+   ],
+   "glow": true,
+   "pivot": [
+    48,
+    92
+   ],
+   "integration": "PlayerVisual uses it when moving up-screen (optional; side view otherwise)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "companion.lumen",
+   "pixel_size": 0.0084,
+   "batch": "A",
+   "priority": "A",
+   "name": "Lumen",
+   "kind": "sheet",
+   "target": "res://assets/sprites/animations_4v/lumen_sheet.png",
+   "fallback": "res://assets/sprites/animations_4d/lumen/{state}_{n:02d}.png",
+   "look": "small floating bioluminescent alien companion, mint / cyan glow, large expressive dark eyes, two leaf-like ears, soft tail wisp, friendly round silhouette",
+   "frame": [
+    96,
+    96
+   ],
+   "cols": 4,
+   "rows": 12,
+   "states": [
+    {
+     "name": "idle",
+     "frames": 4
+    },
+    {
+     "name": "follow",
+     "frames": 4
+    },
+    {
+     "name": "curious",
+     "frames": 4
+    },
+    {
+     "name": "discovery",
+     "frames": 4
+    },
+    {
+     "name": "happy",
+     "frames": 4
+    },
+    {
+     "name": "alert",
+     "frames": 4
+    },
+    {
+     "name": "work",
+     "frames": 4
+    },
+    {
+     "name": "skill",
+     "frames": 4
+    },
+    {
+     "name": "rest",
+     "frames": 4
+    },
+    {
+     "name": "hit",
+     "frames": 2
+    },
+    {
+     "name": "critical",
+     "frames": 2
+    },
+    {
+     "name": "recovery",
+     "frames": 3
+    }
+   ],
+   "glow": true,
+   "pivot": [
+    48,
+    70
+   ],
+   "integration": "PetController._load_anim4d reads the sheet (fallback: 4D frames); new states play from the companion state",
+   "accept": "",
+   "ref": "assets/sprites/animations_4d/lumen/*.png"
+  },
+  {
+   "id": "weapon.pulse_rifle",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Weapon: Pulse Rifle",
+   "kind": "single",
+   "target": "res://assets/sprites/weapons_4v/pulse_rifle.png",
+   "fallback": "res://assets/sprites/weapons_4u/pulse_rifle.png",
+   "look": "side view, muzzle to the RIGHT, grip at x=18 y=20; matches the 40x16 4U version's shape and colours at double resolution",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual.set_weapon (half pixel size for the 80x32 version)",
+   "accept": "",
+   "ref": "assets/sprites/weapons_4u/pulse_rifle.png"
+  },
+  {
+   "id": "weapon.plasma_shotgun",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Weapon: Plasma Shotgun",
+   "kind": "single",
+   "target": "res://assets/sprites/weapons_4v/plasma_shotgun.png",
+   "fallback": "res://assets/sprites/weapons_4u/plasma_shotgun.png",
+   "look": "side view, muzzle to the RIGHT, grip at x=18 y=20; matches the 40x16 4U version's shape and colours at double resolution",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual.set_weapon (half pixel size for the 80x32 version)",
+   "accept": "",
+   "ref": "assets/sprites/weapons_4u/plasma_shotgun.png"
+  },
+  {
+   "id": "weapon.crystal_resonance_weapon",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Weapon: Crystal Resonance Weapon",
+   "kind": "single",
+   "target": "res://assets/sprites/weapons_4v/crystal_resonance_weapon.png",
+   "fallback": "res://assets/sprites/weapons_4u/crystal_resonance_weapon.png",
+   "look": "side view, muzzle to the RIGHT, grip at x=18 y=20; matches the 40x16 4U version's shape and colours at double resolution",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual.set_weapon (half pixel size for the 80x32 version)",
+   "accept": "",
+   "ref": "assets/sprites/weapons_4u/crystal_resonance_weapon.png"
+  },
+  {
+   "id": "weapon.venom_pulse_weapon",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Weapon: Venom Pulse Weapon",
+   "kind": "single",
+   "target": "res://assets/sprites/weapons_4v/venom_pulse_weapon.png",
+   "fallback": "res://assets/sprites/weapons_4u/venom_pulse_weapon.png",
+   "look": "side view, muzzle to the RIGHT, grip at x=18 y=20; matches the 40x16 4U version's shape and colours at double resolution",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual.set_weapon (half pixel size for the 80x32 version)",
+   "accept": "",
+   "ref": "assets/sprites/weapons_4u/venom_pulse_weapon.png"
+  },
+  {
+   "id": "weapon.arc_blaster",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Weapon: Arc Blaster",
+   "kind": "single",
+   "target": "res://assets/sprites/weapons_4v/arc_blaster.png",
+   "fallback": "res://assets/sprites/weapons_4u/arc_blaster.png",
+   "look": "side view, muzzle to the RIGHT, grip at x=18 y=20; matches the 40x16 4U version's shape and colours at double resolution",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual.set_weapon (half pixel size for the 80x32 version)",
+   "accept": "",
+   "ref": "assets/sprites/weapons_4u/arc_blaster.png"
+  },
+  {
+   "id": "weapon.plasma_blade",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Weapon: Plasma Blade",
+   "kind": "single",
+   "target": "res://assets/sprites/weapons_4v/plasma_blade.png",
+   "fallback": "res://assets/sprites/weapons_4u/plasma_blade.png",
+   "look": "side view, muzzle to the RIGHT, grip at x=18 y=20; matches the 40x16 4U version's shape and colours at double resolution",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual.set_weapon (half pixel size for the 80x32 version)",
+   "accept": "",
+   "ref": "assets/sprites/weapons_4u/plasma_blade.png"
+  },
+  {
+   "id": "weapon.tidal_pulse_weapon",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Weapon: Tidal Pulse Weapon",
+   "kind": "single",
+   "target": "res://assets/sprites/weapons_4v/tidal_pulse_weapon.png",
+   "fallback": "res://assets/sprites/weapons_4u/tidal_pulse_weapon.png",
+   "look": "side view, muzzle to the RIGHT, grip at x=18 y=20; matches the 40x16 4U version's shape and colours at double resolution",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual.set_weapon (half pixel size for the 80x32 version)",
+   "accept": "",
+   "ref": "assets/sprites/weapons_4u/tidal_pulse_weapon.png"
+  },
+  {
+   "id": "tool.mining_tool",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Tool: Mining Tool",
+   "kind": "single",
+   "target": "res://assets/sprites/tools_4v/mining_tool.png",
+   "fallback": "res://assets/sprites/tools_4u/mining_tool.png",
+   "look": "hand tool side view, working end to the RIGHT, grip at x=18 y=20; tier readable by colour and size (basic grey, reinforced alloy + amber, plasma / advanced violet-cyan)",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual shows the tool in hand during mine / cut / harvest poses",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "tool.reinforced_mining_tool",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Tool: Reinforced Mining Tool",
+   "kind": "single",
+   "target": "res://assets/sprites/tools_4v/reinforced_mining_tool.png",
+   "fallback": "res://assets/sprites/tools_4u/reinforced_mining_tool.png",
+   "look": "hand tool side view, working end to the RIGHT, grip at x=18 y=20; tier readable by colour and size (basic grey, reinforced alloy + amber, plasma / advanced violet-cyan)",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual shows the tool in hand during mine / cut / harvest poses",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "tool.plasma_extractor",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Tool: Plasma Extractor",
+   "kind": "single",
+   "target": "res://assets/sprites/tools_4v/plasma_extractor.png",
+   "fallback": "res://assets/sprites/tools_4u/plasma_extractor.png",
+   "look": "hand tool side view, working end to the RIGHT, grip at x=18 y=20; tier readable by colour and size (basic grey, reinforced alloy + amber, plasma / advanced violet-cyan)",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual shows the tool in hand during mine / cut / harvest poses",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "tool.cutting_tool",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Tool: Cutting Tool",
+   "kind": "single",
+   "target": "res://assets/sprites/tools_4v/cutting_tool.png",
+   "fallback": "res://assets/sprites/tools_4u/cutting_tool.png",
+   "look": "hand tool side view, working end to the RIGHT, grip at x=18 y=20; tier readable by colour and size (basic grey, reinforced alloy + amber, plasma / advanced violet-cyan)",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual shows the tool in hand during mine / cut / harvest poses",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "tool.energy_cutter",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Tool: Energy Cutter",
+   "kind": "single",
+   "target": "res://assets/sprites/tools_4v/energy_cutter.png",
+   "fallback": "res://assets/sprites/tools_4u/energy_cutter.png",
+   "look": "hand tool side view, working end to the RIGHT, grip at x=18 y=20; tier readable by colour and size (basic grey, reinforced alloy + amber, plasma / advanced violet-cyan)",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual shows the tool in hand during mine / cut / harvest poses",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "tool.basic_harvester",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Tool: Basic Harvester",
+   "kind": "single",
+   "target": "res://assets/sprites/tools_4v/basic_harvester.png",
+   "fallback": "res://assets/sprites/tools_4u/basic_harvester.png",
+   "look": "hand tool side view, working end to the RIGHT, grip at x=18 y=20; tier readable by colour and size (basic grey, reinforced alloy + amber, plasma / advanced violet-cyan)",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual shows the tool in hand during mine / cut / harvest poses",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "tool.advanced_bio_harvester",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Tool: Advanced Bio Harvester",
+   "kind": "single",
+   "target": "res://assets/sprites/tools_4v/advanced_bio_harvester.png",
+   "fallback": "res://assets/sprites/tools_4u/advanced_bio_harvester.png",
+   "look": "hand tool side view, working end to the RIGHT, grip at x=18 y=20; tier readable by colour and size (basic grey, reinforced alloy + amber, plasma / advanced violet-cyan)",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual shows the tool in hand during mine / cut / harvest poses",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "tool.underwater_mining_tool",
+   "pixel_size": 0.006,
+   "batch": "B",
+   "priority": "A",
+   "name": "Tool: Underwater Mining Tool",
+   "kind": "single",
+   "target": "res://assets/sprites/tools_4v/underwater_mining_tool.png",
+   "fallback": "res://assets/sprites/tools_4u/underwater_mining_tool.png",
+   "look": "hand tool side view, working end to the RIGHT, grip at x=18 y=20; tier readable by colour and size (basic grey, reinforced alloy + amber, plasma / advanced violet-cyan)",
+   "frame": [
+    80,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    18,
+    20
+   ],
+   "integration": "PlayerVisual shows the tool in hand during mine / cut / harvest poses",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "wildlife.moss_shellback",
+   "pixel_size": 0.0105,
+   "batch": "C",
+   "priority": "B",
+   "name": "Wildlife: Moss Shellback",
+   "kind": "sheet",
+   "target": "res://assets/sprites/wildlife_4v/moss_shellback_sheet.png",
+   "fallback": "",
+   "look": "mossy armoured shell, slow low body, mint moss tufts; faces RIGHT; readable ground contact",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 6,
+   "rows": 6,
+   "states": [
+    {
+     "name": "idle",
+     "frames": 4
+    },
+    {
+     "name": "walk",
+     "frames": 6
+    },
+    {
+     "name": "alert",
+     "frames": 2
+    },
+    {
+     "name": "attack",
+     "frames": 4
+    },
+    {
+     "name": "work",
+     "frames": 4
+    },
+    {
+     "name": "rest",
+     "frames": 2
+    }
+   ],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "WildlifeBody calm / alert textures + companion actor (frame 0 of idle / alert)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "wildlife.prism_crawler",
+   "pixel_size": 0.0105,
+   "batch": "C",
+   "priority": "B",
+   "name": "Wildlife: Prism Crawler",
+   "kind": "sheet",
+   "target": "res://assets/sprites/wildlife_4v/prism_crawler_sheet.png",
+   "fallback": "",
+   "look": "six-legged burrower with cyan crystals along the back; faces RIGHT; readable ground contact",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 6,
+   "rows": 6,
+   "states": [
+    {
+     "name": "idle",
+     "frames": 4
+    },
+    {
+     "name": "walk",
+     "frames": 6
+    },
+    {
+     "name": "alert",
+     "frames": 2
+    },
+    {
+     "name": "attack",
+     "frames": 4
+    },
+    {
+     "name": "work",
+     "frames": 4
+    },
+    {
+     "name": "rest",
+     "frames": 2
+    }
+   ],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "WildlifeBody calm / alert textures + companion actor (frame 0 of idle / alert)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "wildlife.root_weaver",
+   "pixel_size": 0.0105,
+   "batch": "C",
+   "priority": "B",
+   "name": "Wildlife: Root Weaver",
+   "kind": "sheet",
+   "target": "res://assets/sprites/wildlife_4v/root_weaver_sheet.png",
+   "fallback": "",
+   "look": "spidery creature woven of living roots and glowing fibres; faces RIGHT; readable ground contact",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 6,
+   "rows": 6,
+   "states": [
+    {
+     "name": "idle",
+     "frames": 4
+    },
+    {
+     "name": "walk",
+     "frames": 6
+    },
+    {
+     "name": "alert",
+     "frames": 2
+    },
+    {
+     "name": "attack",
+     "frames": 4
+    },
+    {
+     "name": "work",
+     "frames": 4
+    },
+    {
+     "name": "rest",
+     "frames": 2
+    }
+   ],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "WildlifeBody calm / alert textures + companion actor (frame 0 of idle / alert)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "wildlife.lantern_stalker",
+   "pixel_size": 0.0105,
+   "batch": "C",
+   "priority": "B",
+   "name": "Wildlife: Lantern Stalker",
+   "kind": "sheet",
+   "target": "res://assets/sprites/wildlife_4v/lantern_stalker_sheet.png",
+   "fallback": "",
+   "look": "lean cave predator with dangling glowing lures, light-averse; faces RIGHT; readable ground contact",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 6,
+   "rows": 6,
+   "states": [
+    {
+     "name": "idle",
+     "frames": 4
+    },
+    {
+     "name": "walk",
+     "frames": 6
+    },
+    {
+     "name": "alert",
+     "frames": 2
+    },
+    {
+     "name": "attack",
+     "frames": 4
+    },
+    {
+     "name": "work",
+     "frames": 4
+    },
+    {
+     "name": "rest",
+     "frames": 2
+    }
+   ],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "WildlifeBody calm / alert textures + companion actor (frame 0 of idle / alert)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "wildlife.hollow_grazer",
+   "pixel_size": 0.0105,
+   "batch": "C",
+   "priority": "B",
+   "name": "Wildlife: Hollow Grazer",
+   "kind": "sheet",
+   "target": "res://assets/sprites/wildlife_4v/hollow_grazer_sheet.png",
+   "fallback": "",
+   "look": "gentle big herbivore with a hollow back that carries cargo; faces RIGHT; readable ground contact",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 6,
+   "rows": 6,
+   "states": [
+    {
+     "name": "idle",
+     "frames": 4
+    },
+    {
+     "name": "walk",
+     "frames": 6
+    },
+    {
+     "name": "alert",
+     "frames": 2
+    },
+    {
+     "name": "attack",
+     "frames": 4
+    },
+    {
+     "name": "work",
+     "frames": 4
+    },
+    {
+     "name": "rest",
+     "frames": 2
+    }
+   ],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "WildlifeBody calm / alert textures + companion actor (frame 0 of idle / alert)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "wildlife.shard_strider",
+   "pixel_size": 0.0105,
+   "batch": "C",
+   "priority": "B",
+   "name": "Wildlife: Shard Strider",
+   "kind": "sheet",
+   "target": "res://assets/sprites/wildlife_4v/shard_strider_sheet.png",
+   "fallback": "",
+   "look": "agile long-legged crystal hunter, violet shards; faces RIGHT; readable ground contact",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 6,
+   "rows": 6,
+   "states": [
+    {
+     "name": "idle",
+     "frames": 4
+    },
+    {
+     "name": "walk",
+     "frames": 6
+    },
+    {
+     "name": "alert",
+     "frames": 2
+    },
+    {
+     "name": "attack",
+     "frames": 4
+    },
+    {
+     "name": "work",
+     "frames": 4
+    },
+    {
+     "name": "rest",
+     "frames": 2
+    }
+   ],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "WildlifeBody calm / alert textures + companion actor (frame 0 of idle / alert)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.moss_shellback.combat",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: moss_shellback combat",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/moss_shellback_combat.png",
+   "fallback": "",
+   "look": "moss shellback evolved for combat: armour plates and attack spikes",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.moss_shellback.worker",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: moss_shellback worker",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/moss_shellback_worker.png",
+   "fallback": "",
+   "look": "moss shellback evolved for worker: drill / cargo rack / tool limbs",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.moss_shellback.exploration",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: moss_shellback exploration",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/moss_shellback_exploration.png",
+   "fallback": "",
+   "look": "moss shellback evolved for exploration: scan lights, fins, lighter build",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.prism_crawler.combat",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: prism_crawler combat",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/prism_crawler_combat.png",
+   "fallback": "",
+   "look": "prism crawler evolved for combat: armour plates and attack spikes",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.prism_crawler.worker",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: prism_crawler worker",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/prism_crawler_worker.png",
+   "fallback": "",
+   "look": "prism crawler evolved for worker: drill / cargo rack / tool limbs",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.prism_crawler.exploration",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: prism_crawler exploration",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/prism_crawler_exploration.png",
+   "fallback": "",
+   "look": "prism crawler evolved for exploration: scan lights, fins, lighter build",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.root_weaver.combat",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: root_weaver combat",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/root_weaver_combat.png",
+   "fallback": "",
+   "look": "root weaver evolved for combat: armour plates and attack spikes",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.root_weaver.worker",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: root_weaver worker",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/root_weaver_worker.png",
+   "fallback": "",
+   "look": "root weaver evolved for worker: drill / cargo rack / tool limbs",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.root_weaver.exploration",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: root_weaver exploration",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/root_weaver_exploration.png",
+   "fallback": "",
+   "look": "root weaver evolved for exploration: scan lights, fins, lighter build",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.lantern_stalker.combat",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: lantern_stalker combat",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/lantern_stalker_combat.png",
+   "fallback": "",
+   "look": "lantern stalker evolved for combat: armour plates and attack spikes",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.lantern_stalker.worker",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: lantern_stalker worker",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/lantern_stalker_worker.png",
+   "fallback": "",
+   "look": "lantern stalker evolved for worker: drill / cargo rack / tool limbs",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.lantern_stalker.exploration",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: lantern_stalker exploration",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/lantern_stalker_exploration.png",
+   "fallback": "",
+   "look": "lantern stalker evolved for exploration: scan lights, fins, lighter build",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.hollow_grazer.combat",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: hollow_grazer combat",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/hollow_grazer_combat.png",
+   "fallback": "",
+   "look": "hollow grazer evolved for combat: armour plates and attack spikes",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.hollow_grazer.worker",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: hollow_grazer worker",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/hollow_grazer_worker.png",
+   "fallback": "",
+   "look": "hollow grazer evolved for worker: drill / cargo rack / tool limbs",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.hollow_grazer.exploration",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: hollow_grazer exploration",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/hollow_grazer_exploration.png",
+   "fallback": "",
+   "look": "hollow grazer evolved for exploration: scan lights, fins, lighter build",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.shard_strider.combat",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: shard_strider combat",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/shard_strider_combat.png",
+   "fallback": "",
+   "look": "shard strider evolved for combat: armour plates and attack spikes",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.shard_strider.worker",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: shard_strider worker",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/shard_strider_worker.png",
+   "fallback": "",
+   "look": "shard strider evolved for worker: drill / cargo rack / tool limbs",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "evolution.shard_strider.exploration",
+   "pixel_size": null,
+   "batch": "C",
+   "priority": "B",
+   "name": "Evolution: shard_strider exploration",
+   "kind": "single",
+   "target": "res://assets/sprites/companions_4l2/forms/shard_strider_exploration.png",
+   "fallback": "",
+   "look": "shard strider evolved for exploration: scan lights, fins, lighter build",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "CompanionController.form_texture (FORM_DIR, same filenames)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.vespara.idle_01",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Vespara: idle_01",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_vespara_idle_01.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_idle_01.png",
+   "look": "massive alien insect queen, segmented dark chitin, magenta crystalline markings, large abdomen, armoured claws, organic membranes, crimson / violet energy; pose: idle 01",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.vespara.idle_02",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Vespara: idle_02",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_vespara_idle_02.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_idle_02.png",
+   "look": "massive alien insect queen, segmented dark chitin, magenta crystalline markings, large abdomen, armoured claws, organic membranes, crimson / violet energy; pose: idle 02",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.vespara.telegraph",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Vespara: telegraph",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_vespara_telegraph.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_telegraph.png",
+   "look": "massive alien insect queen, segmented dark chitin, magenta crystalline markings, large abdomen, armoured claws, organic membranes, crimson / violet energy; pose: telegraph",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.vespara.attack",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Vespara: attack",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_vespara_attack.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_attack.png",
+   "look": "massive alien insect queen, segmented dark chitin, magenta crystalline markings, large abdomen, armoured claws, organic membranes, crimson / violet energy; pose: attack",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.vespara.enraged",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Vespara: enraged",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_vespara_enraged.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_enraged.png",
+   "look": "massive alien insect queen, segmented dark chitin, magenta crystalline markings, large abdomen, armoured claws, organic membranes, crimson / violet energy; pose: enraged",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.vespara.defeated",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Vespara: defeated",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_vespara_defeated.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_defeated.png",
+   "look": "massive alien insect queen, segmented dark chitin, magenta crystalline markings, large abdomen, armoured claws, organic membranes, crimson / violet energy; pose: defeated",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.kryolith.idle_01",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Kryolith: idle_01",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_kryolith_idle_01.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_idle_01.png",
+   "look": "massive crystal and stone titan, faceted violet crystals, heavy mineral plates, glowing fractures, ancient energy core; pose: idle 01",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.kryolith.idle_02",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Kryolith: idle_02",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_kryolith_idle_02.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_idle_02.png",
+   "look": "massive crystal and stone titan, faceted violet crystals, heavy mineral plates, glowing fractures, ancient energy core; pose: idle 02",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.kryolith.telegraph",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Kryolith: telegraph",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_kryolith_telegraph.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_telegraph.png",
+   "look": "massive crystal and stone titan, faceted violet crystals, heavy mineral plates, glowing fractures, ancient energy core; pose: telegraph",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.kryolith.attack",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Kryolith: attack",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_kryolith_attack.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_attack.png",
+   "look": "massive crystal and stone titan, faceted violet crystals, heavy mineral plates, glowing fractures, ancient energy core; pose: attack",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.kryolith.enraged",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Kryolith: enraged",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_kryolith_enraged.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_enraged.png",
+   "look": "massive crystal and stone titan, faceted violet crystals, heavy mineral plates, glowing fractures, ancient energy core; pose: enraged",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.kryolith.defeated",
+   "pixel_size": 0.0082,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Kryolith: defeated",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_kryolith_defeated.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_defeated.png",
+   "look": "massive crystal and stone titan, faceted violet crystals, heavy mineral plates, glowing fractures, ancient energy core; pose: defeated",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.neravoss.idle_01",
+   "pixel_size": 0.0093,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Neravoss: idle_01",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_neravoss_idle_01.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_idle_01.png",
+   "look": "large abyssal leviathan, long readable body, glowing teal fins, dark blue scales, cyan sensory organs, clear head and tail; pose: idle 01",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.neravoss.idle_02",
+   "pixel_size": 0.0093,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Neravoss: idle_02",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_neravoss_idle_02.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_idle_02.png",
+   "look": "large abyssal leviathan, long readable body, glowing teal fins, dark blue scales, cyan sensory organs, clear head and tail; pose: idle 02",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.neravoss.telegraph",
+   "pixel_size": 0.0093,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Neravoss: telegraph",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_neravoss_telegraph.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_telegraph.png",
+   "look": "large abyssal leviathan, long readable body, glowing teal fins, dark blue scales, cyan sensory organs, clear head and tail; pose: telegraph",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.neravoss.attack",
+   "pixel_size": 0.0093,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Neravoss: attack",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_neravoss_attack.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_attack.png",
+   "look": "large abyssal leviathan, long readable body, glowing teal fins, dark blue scales, cyan sensory organs, clear head and tail; pose: attack",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.neravoss.enraged",
+   "pixel_size": 0.0093,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Neravoss: enraged",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_neravoss_enraged.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_enraged.png",
+   "look": "large abyssal leviathan, long readable body, glowing teal fins, dark blue scales, cyan sensory organs, clear head and tail; pose: enraged",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "guardian.neravoss.defeated",
+   "pixel_size": 0.0093,
+   "batch": "D",
+   "priority": "A",
+   "name": "Guardian Neravoss: defeated",
+   "kind": "single",
+   "target": "res://assets/sprites/guardians_4v/guardian_neravoss_defeated.png",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_defeated.png",
+   "look": "large abyssal leviathan, long readable body, glowing teal fins, dark blue scales, cyan sensory organs, clear head and tail; pose: defeated",
+   "frame": [
+    384,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    192,
+    360
+   ],
+   "integration": "GuardianBoss._load_sprites (+ *_glow.png)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.giant_tree_1",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.giant_tree_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_giant_tree_1.png",
+   "fallback": "",
+   "look": "giant alien tree: crescent canopy, thick trunk with exposed roots, glowing stalks",
+   "frame": [
+    256,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    128,
+    372
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.giant_tree_2",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.giant_tree_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_giant_tree_2.png",
+   "fallback": "",
+   "look": "giant alien tree: crescent canopy, thick trunk with exposed roots, glowing stalks",
+   "frame": [
+    256,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    128,
+    372
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.giant_tree_3",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.giant_tree_3",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_giant_tree_3.png",
+   "fallback": "",
+   "look": "giant alien tree: crescent canopy, thick trunk with exposed roots, glowing stalks",
+   "frame": [
+    256,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    128,
+    372
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.giant_tree_4",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.giant_tree_4",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_giant_tree_4.png",
+   "fallback": "",
+   "look": "giant alien tree: crescent canopy, thick trunk with exposed roots, glowing stalks",
+   "frame": [
+    256,
+    384
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    128,
+    372
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.fern_1",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.fern_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_fern_1.png",
+   "fallback": "",
+   "look": "alien fern cluster, mint glow tips",
+   "frame": [
+    96,
+    96
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    48,
+    90
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.fern_2",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.fern_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_fern_2.png",
+   "fallback": "",
+   "look": "alien fern cluster, mint glow tips",
+   "frame": [
+    96,
+    96
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    48,
+    90
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.fern_3",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.fern_3",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_fern_3.png",
+   "fallback": "",
+   "look": "alien fern cluster, mint glow tips",
+   "frame": [
+    96,
+    96
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    48,
+    90
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.mushroom_1",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.mushroom_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_mushroom_1.png",
+   "fallback": "",
+   "look": "alien mushroom group, cyan caps",
+   "frame": [
+    96,
+    96
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    48,
+    90
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.mushroom_2",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.mushroom_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_mushroom_2.png",
+   "fallback": "",
+   "look": "alien mushroom group, cyan caps",
+   "frame": [
+    96,
+    96
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    48,
+    90
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.mushroom_3",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.mushroom_3",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_mushroom_3.png",
+   "fallback": "",
+   "look": "alien mushroom group, cyan caps",
+   "frame": [
+    96,
+    96
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    48,
+    90
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.mossy_rock_1",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.mossy_rock_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_mossy_rock_1.png",
+   "fallback": "",
+   "look": "moss-covered rock",
+   "frame": [
+    128,
+    96
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    88
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.mossy_rock_2",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.mossy_rock_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_mossy_rock_2.png",
+   "fallback": "",
+   "look": "moss-covered rock",
+   "frame": [
+    128,
+    96
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    88
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.forest.mossy_rock_3",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.forest.mossy_rock_3",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/forest_mossy_rock_3.png",
+   "fallback": "",
+   "look": "moss-covered rock",
+   "frame": [
+    128,
+    96
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    88
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.wetland.lily_1",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.wetland.lily_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/wetland_lily_1.png",
+   "fallback": "",
+   "look": "glowing lily pads on dark water (flat, seen from 45 degrees)",
+   "frame": [
+    96,
+    64
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    48,
+    40
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.wetland.lily_2",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.wetland.lily_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/wetland_lily_2.png",
+   "fallback": "",
+   "look": "glowing lily pads on dark water (flat, seen from 45 degrees)",
+   "frame": [
+    96,
+    64
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    48,
+    40
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.wetland.reeds_1",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.wetland.reeds_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/wetland_reeds_1.png",
+   "fallback": "",
+   "look": "wet reed clump, mint tips",
+   "frame": [
+    96,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    48,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.wetland.reeds_2",
+   "pixel_size": null,
+   "batch": "E",
+   "priority": "B",
+   "name": "env.wetland.reeds_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/wetland_reeds_2.png",
+   "fallback": "",
+   "look": "wet reed clump, mint tips",
+   "frame": [
+    96,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    48,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.crystal.spire_1",
+   "pixel_size": null,
+   "batch": "F",
+   "priority": "B",
+   "name": "env.crystal.spire_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/crystal_spire_1.png",
+   "fallback": "",
+   "look": "violet crystal spire cluster with glow",
+   "frame": [
+    128,
+    192
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    184
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.crystal.spire_2",
+   "pixel_size": null,
+   "batch": "F",
+   "priority": "B",
+   "name": "env.crystal.spire_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/crystal_spire_2.png",
+   "fallback": "",
+   "look": "violet crystal spire cluster with glow",
+   "frame": [
+    128,
+    192
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    184
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.crystal.spire_3",
+   "pixel_size": null,
+   "batch": "F",
+   "priority": "B",
+   "name": "env.crystal.spire_3",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/crystal_spire_3.png",
+   "fallback": "",
+   "look": "violet crystal spire cluster with glow",
+   "frame": [
+    128,
+    192
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    184
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.crystal.cliff_1",
+   "pixel_size": null,
+   "batch": "F",
+   "priority": "B",
+   "name": "env.crystal.cliff_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/crystal_cliff_1.png",
+   "fallback": "",
+   "look": "layered cliff face section with visible thickness and ledge",
+   "frame": [
+    256,
+    192
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    128,
+    184
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.crystal.cliff_2",
+   "pixel_size": null,
+   "batch": "F",
+   "priority": "B",
+   "name": "env.crystal.cliff_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/crystal_cliff_2.png",
+   "fallback": "",
+   "look": "layered cliff face section with visible thickness and ledge",
+   "frame": [
+    256,
+    192
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    128,
+    184
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.cave.l1_kit",
+   "pixel_size": null,
+   "batch": "F",
+   "priority": "B",
+   "name": "env.cave.l1_kit",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/cave_l1_kit.png",
+   "fallback": "",
+   "look": "cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.cave.l2_kit",
+   "pixel_size": null,
+   "batch": "F",
+   "priority": "B",
+   "name": "env.cave.l2_kit",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/cave_l2_kit.png",
+   "fallback": "",
+   "look": "cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.cave.l3_kit",
+   "pixel_size": null,
+   "batch": "F",
+   "priority": "B",
+   "name": "env.cave.l3_kit",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/cave_l3_kit.png",
+   "fallback": "",
+   "look": "cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.cave.l4_kit",
+   "pixel_size": null,
+   "batch": "F",
+   "priority": "B",
+   "name": "env.cave.l4_kit",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/cave_l4_kit.png",
+   "fallback": "",
+   "look": "cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.cave.l5_kit",
+   "pixel_size": null,
+   "batch": "F",
+   "priority": "B",
+   "name": "env.cave.l5_kit",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/cave_l5_kit.png",
+   "fallback": "",
+   "look": "cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.aquatic.reef_1",
+   "pixel_size": null,
+   "batch": "G",
+   "priority": "B",
+   "name": "env.aquatic.reef_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/aquatic_reef_1.png",
+   "fallback": "",
+   "look": "alien coral-like formation / rock arch / sunken machinery / ruin column",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.aquatic.reef_2",
+   "pixel_size": null,
+   "batch": "G",
+   "priority": "B",
+   "name": "env.aquatic.reef_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/aquatic_reef_2.png",
+   "fallback": "",
+   "look": "alien coral-like formation / rock arch / sunken machinery / ruin column",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.aquatic.reef_3",
+   "pixel_size": null,
+   "batch": "G",
+   "priority": "B",
+   "name": "env.aquatic.reef_3",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/aquatic_reef_3.png",
+   "fallback": "",
+   "look": "alien coral-like formation / rock arch / sunken machinery / ruin column",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "env.aquatic.reef_4",
+   "pixel_size": null,
+   "batch": "G",
+   "priority": "B",
+   "name": "env.aquatic.reef_4",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/aquatic_reef_4.png",
+   "fallback": "",
+   "look": "alien coral-like formation / rock arch / sunken machinery / ruin column",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ship.room_1",
+   "pixel_size": null,
+   "batch": "H",
+   "priority": "C",
+   "name": "ship.room_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/room_1.png",
+   "fallback": "",
+   "look": "ship cutaway room tile (workshop, cargo, clone bay, cockpit): weathered hull, panels, pipes, warm amber light",
+   "frame": [
+    256,
+    256
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    128,
+    240
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ship.room_2",
+   "pixel_size": null,
+   "batch": "H",
+   "priority": "C",
+   "name": "ship.room_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/room_2.png",
+   "fallback": "",
+   "look": "ship cutaway room tile (workshop, cargo, clone bay, cockpit): weathered hull, panels, pipes, warm amber light",
+   "frame": [
+    256,
+    256
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    128,
+    240
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ship.room_3",
+   "pixel_size": null,
+   "batch": "H",
+   "priority": "C",
+   "name": "ship.room_3",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/room_3.png",
+   "fallback": "",
+   "look": "ship cutaway room tile (workshop, cargo, clone bay, cockpit): weathered hull, panels, pipes, warm amber light",
+   "frame": [
+    256,
+    256
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    128,
+    240
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ship.room_4",
+   "pixel_size": null,
+   "batch": "H",
+   "priority": "C",
+   "name": "ship.room_4",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/room_4.png",
+   "fallback": "",
+   "look": "ship cutaway room tile (workshop, cargo, clone bay, cockpit): weathered hull, panels, pipes, warm amber light",
+   "frame": [
+    256,
+    256
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    128,
+    240
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "industry.machine_1",
+   "pixel_size": null,
+   "batch": "H",
+   "priority": "C",
+   "name": "industry.machine_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/machine_1.png",
+   "fallback": "",
+   "look": "factory machine sprite with status light (processor, furnace, reactor, battery, conveyor, inserter)",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "industry.machine_2",
+   "pixel_size": null,
+   "batch": "H",
+   "priority": "C",
+   "name": "industry.machine_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/machine_2.png",
+   "fallback": "",
+   "look": "factory machine sprite with status light (processor, furnace, reactor, battery, conveyor, inserter)",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "industry.machine_3",
+   "pixel_size": null,
+   "batch": "H",
+   "priority": "C",
+   "name": "industry.machine_3",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/machine_3.png",
+   "fallback": "",
+   "look": "factory machine sprite with status light (processor, furnace, reactor, battery, conveyor, inserter)",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "industry.machine_4",
+   "pixel_size": null,
+   "batch": "H",
+   "priority": "C",
+   "name": "industry.machine_4",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/machine_4.png",
+   "fallback": "",
+   "look": "factory machine sprite with status light (processor, furnace, reactor, battery, conveyor, inserter)",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "industry.machine_5",
+   "pixel_size": null,
+   "batch": "H",
+   "priority": "C",
+   "name": "industry.machine_5",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/machine_5.png",
+   "fallback": "",
+   "look": "factory machine sprite with status light (processor, furnace, reactor, battery, conveyor, inserter)",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "industry.machine_6",
+   "pixel_size": null,
+   "batch": "H",
+   "priority": "C",
+   "name": "industry.machine_6",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/machine_6.png",
+   "fallback": "",
+   "look": "factory machine sprite with status light (processor, furnace, reactor, battery, conveyor, inserter)",
+   "frame": [
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    64,
+    120
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ui.icon_1",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "ui.icon_1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/icon_1.png",
+   "fallback": "",
+   "look": "HUD icon (health, food, water, energy, oxygen, companion, objective, beacon), 1-px navy outline",
+   "frame": [
+    48,
+    48
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    24,
+    24
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ui.icon_2",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "ui.icon_2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/icon_2.png",
+   "fallback": "",
+   "look": "HUD icon (health, food, water, energy, oxygen, companion, objective, beacon), 1-px navy outline",
+   "frame": [
+    48,
+    48
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    24,
+    24
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ui.icon_3",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "ui.icon_3",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/icon_3.png",
+   "fallback": "",
+   "look": "HUD icon (health, food, water, energy, oxygen, companion, objective, beacon), 1-px navy outline",
+   "frame": [
+    48,
+    48
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    24,
+    24
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ui.icon_4",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "ui.icon_4",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/icon_4.png",
+   "fallback": "",
+   "look": "HUD icon (health, food, water, energy, oxygen, companion, objective, beacon), 1-px navy outline",
+   "frame": [
+    48,
+    48
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    24,
+    24
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ui.icon_5",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "ui.icon_5",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/icon_5.png",
+   "fallback": "",
+   "look": "HUD icon (health, food, water, energy, oxygen, companion, objective, beacon), 1-px navy outline",
+   "frame": [
+    48,
+    48
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    24,
+    24
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ui.icon_6",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "ui.icon_6",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/icon_6.png",
+   "fallback": "",
+   "look": "HUD icon (health, food, water, energy, oxygen, companion, objective, beacon), 1-px navy outline",
+   "frame": [
+    48,
+    48
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    24,
+    24
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ui.icon_7",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "ui.icon_7",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/icon_7.png",
+   "fallback": "",
+   "look": "HUD icon (health, food, water, energy, oxygen, companion, objective, beacon), 1-px navy outline",
+   "frame": [
+    48,
+    48
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    24,
+    24
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "ui.icon_8",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "ui.icon_8",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/icon_8.png",
+   "fallback": "",
+   "look": "HUD icon (health, food, water, energy, oxygen, companion, objective, beacon), 1-px navy outline",
+   "frame": [
+    48,
+    48
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    24,
+    24
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "vfx.1",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "vfx.1",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/1.png",
+   "fallback": "",
+   "look": "VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row)",
+   "frame": [
+    64,
+    64
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    32,
+    32
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "vfx.2",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "vfx.2",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/2.png",
+   "fallback": "",
+   "look": "VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row)",
+   "frame": [
+    64,
+    64
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    32,
+    32
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "vfx.3",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "vfx.3",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/3.png",
+   "fallback": "",
+   "look": "VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row)",
+   "frame": [
+    64,
+    64
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    32,
+    32
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  },
+  {
+   "id": "vfx.4",
+   "pixel_size": null,
+   "batch": "I",
+   "priority": "C",
+   "name": "vfx.4",
+   "kind": "single",
+   "target": "res://assets/sprites/env_4v/4.png",
+   "fallback": "",
+   "look": "VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row)",
+   "frame": [
+    64,
+    64
+   ],
+   "cols": 1,
+   "rows": 1,
+   "states": [],
+   "glow": true,
+   "pivot": [
+    32,
+    32
+   ],
+   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "accept": "",
+   "ref": ""
+  }
+ ]
+}

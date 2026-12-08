@@ -86,14 +86,35 @@ func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater :=
 		set_physics_process(false)
 
 
+## Phase 4V: delivered Batch D poses (slot guardian.<id>.<pose>) when present, else the night-pack sprites.
+var art_source := "night"
+var art_pixel_size := 0.014
+
+
 func _load_sprites() -> void:
+	var delivered := 0
 	for pose in ["idle_01", "idle_02", "telegraph", "attack", "enraged", "defeated"]:
-		var p := "res://assets/sprites/starlit_night/guardian_%s_%s.png" % [guardian_id, pose]
-		var gp := "res://assets/sprites/starlit_night/guardian_%s_%s_glow.png" % [guardian_id, pose]
-		if ResourceLoader.exists(p):
-			_textures[pose] = load(p)
-		if ResourceLoader.exists(gp):
-			_glows[pose] = load(gp)
+		var sid := "guardian.%s.%s" % [guardian_id, pose]
+		if AssetLibrary4V.is_filled(sid):
+			delivered += 1
+		var tex := AssetLibrary4V.texture(sid)
+		if tex != null:
+			_textures[pose] = tex
+		var gl := AssetLibrary4V.glow_for(sid)
+		if gl != null:
+			_glows[pose] = gl
+	# Mixed sets would change scale between poses: use the delivered set only when it is complete.
+	if delivered == 6:
+		art_source = "slot"
+		art_pixel_size = AssetLibrary4V.pixel_size("guardian.%s.idle_01" % guardian_id, 0.014)
+	elif delivered > 0:
+		for pose in ["idle_01", "idle_02", "telegraph", "attack", "enraged", "defeated"]:
+			var p := "res://assets/sprites/starlit_night/guardian_%s_%s.png" % [guardian_id, pose]
+			var gp := "res://assets/sprites/starlit_night/guardian_%s_%s_glow.png" % [guardian_id, pose]
+			if ResourceLoader.exists(p):
+				_textures[pose] = load(p)
+			if ResourceLoader.exists(gp):
+				_glows[pose] = load(gp)
 
 
 func _build_body() -> void:
@@ -110,9 +131,9 @@ func _build_body() -> void:
 	_prop.name = "Prop"
 	_prop.custom_texture = _textures.get("idle_01")
 	_prop.glow_texture = _glows.get("idle_01")
-	_prop.custom_pivot_px = Vector2(112.0, 176.0)
+	_prop.custom_pivot_px = Vector2(192.0, 360.0) if art_source == "slot" else Vector2(112.0, 176.0)
 	_prop.smooth_alpha = true
-	_prop.pixel_size = 0.014
+	_prop.pixel_size = art_pixel_size
 	_prop.shaded = true
 	add_child(_prop)
 	add_child(ClickFeedbackScript.make_contact_shadow(1.35, 0.95))

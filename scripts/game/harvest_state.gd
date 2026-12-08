@@ -76,6 +76,21 @@ func tool_speed_multiplier(family: String) -> float:
 	return best
 
 
+## Phase 4V: id of the best owned tool of a family ("" when none) - the tool shown in the explorer's hand.
+func best_tool_id(family: String) -> String:
+	var reg := _reg()
+	if reg == null:
+		return ""
+	var best_t := 0
+	var best := ""
+	for tid: String in owned_tools:
+		var info := reg.tool_info(tid)
+		if String(info.get("family", "")) == family and int(info.get("tier", 0)) >= best_t:
+			best_t = int(info.get("tier", 0))
+			best = tid
+	return best
+
+
 func best_tool_name(family: String) -> String:
 	var reg := _reg()
 	if reg == null:
