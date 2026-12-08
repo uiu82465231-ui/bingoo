@@ -123,8 +123,11 @@ static func _build_l1(s: int, ver: int) -> Dictionary:
 		{"id": "ug_l1_prism_crawler_a", "species_id": "prism_crawler", "home": Vector3(24.0, y, -6.0 + dx_east), "anchor": Vector3(28.0, y, -3.0 + dx_east)},
 		{"id": "ug_l1_prism_crawler_b", "species_id": "prism_crawler", "home": Vector3(4.5, y, -24.0), "anchor": Vector3(-1.5, y, -26.0)},
 	]
+	var water: Array[Rect2] = [CaveState.CAVE_POOL_RECT]
+	var wf := _waterfall_l1(rooms, corridors, walkable, water, resources, dx_east, y)
 
 	return {
+		"waterfall": wf,
 		"layer_id": "underground_l1",
 		"name": "Luminous Caverns",
 		"short": "L-1",
@@ -137,7 +140,7 @@ static func _build_l1(s: int, ver: int) -> Dictionary:
 		"corridors": corridors,
 		"walkable_rects": walkable,
 		"destructible_walls": walls,
-		"water_rects": [CaveState.CAVE_POOL_RECT],
+		"water_rects": water,
 		"hazard_zones": [],
 		"o2_vents": [],
 		"resources": resources,
@@ -150,6 +153,33 @@ static func _build_l1(s: int, ver: int) -> Dictionary:
 		"shortcut_up_pos": null,
 		"boss_pos": null,
 		"boss_arena_rect": Rect2(),
+	}
+
+
+## Phase 4U additive chamber (generator v1 rooms, ids and positions untouched): the Mistfall Grotto, a
+## waterfall chamber east of the Crystal Sediment Alcove (reached through the same Soft Sediment wall).
+## Adds one corridor, one safe room (kind "waterfall"), a swimmable lower pool, a walkable rock terrace
+## with a ramp and a prism vein on the terrace. Returns the scene data for `UndergroundController`.
+static func _waterfall_l1(rooms: Array, corridors: Array, walkable: Array, water: Array, resources: Array, dz: float, y: float) -> Dictionary:
+	_add_corridor(corridors, walkable, Rect2(32.0, -6.0 + dz, 4.0, 4.0))
+	var room := Rect2(36.0, -12.0 + dz, 16.0, 16.0)
+	_add_room(rooms, walkable, "l1_mistfall", "Mistfall Grotto", "waterfall", room, true)
+	var pool := Rect2(40.0, -11.0 + dz, 7.0, 4.2)
+	water.append(pool)
+	var terrace := Rect2(47.0, -11.6 + dz, 4.6, 4.6)
+	resources.append({"id": "ug_l1_mistfall_prism", "type": "vein", "item_id": "cavern_prism", "charges": 3,
+		"pos": Vector3(49.3, y + 0.8, -9.6 + dz)})
+	return {
+		"room": room,
+		"pool": pool,
+		"fall_pos": Vector3(43.5, y, -11.75 + dz),
+		"fall_width": 3.4,
+		"fall_height": 6.0,
+		"terrace": terrace,
+		"terrace_h": 0.8,
+		"ramp_from": Vector3(49.3, y, -3.2 + dz),
+		"ramp_to": Vector3(49.3, y + 0.8, -7.0 + dz),
+		"exit_pos": Vector3(34.0, y, -4.0 + dz),
 	}
 
 

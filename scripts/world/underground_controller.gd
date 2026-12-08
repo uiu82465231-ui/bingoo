@@ -310,6 +310,10 @@ func _build_layer(lid: String) -> void:
 	if lid == "underground_l5":
 		_build_l5_ruins(spec)
 
+	# 11. Phase 4U Mistfall Grotto (waterfall chamber, additive to generator v1)
+	if spec.has("waterfall"):
+		_build_waterfall(spec.waterfall as Dictionary, y)
+
 
 func _spawn_shaft(nname: String, kind_s: String, target_layer: String, pos: Vector3, label_txt: String, col: Color) -> void:
 	var root_s := Node3D.new()
@@ -463,6 +467,193 @@ func _build_l5_ruins(spec: Dictionary) -> void:
 	aethron.defeated.connect(_on_aethron_defeated)
 	_sync_vault_door()
 	_sync_aethron_pedestal()
+
+
+## Waterfall, lower pool, rock layers, moss, glowing crystals, mist, a walkable terrace with a ramp.
+## Colliders: terrace + ramp (group "cave_floor"); the pool is swimmable through the spec water rects.
+func _build_waterfall(wf: Dictionary, y: float) -> void:
+	var root := Node3D.new()
+	root.name = "MistfallGrotto"
+	layer_root.add_child(root)
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color("4b3a33").lerp(Color("1d2742"), 0.35)
+	stone.roughness = 0.95
+	var stone_dark := StandardMaterial3D.new()
+	stone_dark.albedo_color = Color("141b2d")
+	stone_dark.roughness = 0.96
+	var moss := StandardMaterial3D.new()
+	moss.albedo_color = Color("2f6b55")
+	moss.roughness = 1.0
+	var fall_pos: Vector3 = wf.fall_pos
+	var fw: float = float(wf.fall_width)
+	var fh: float = float(wf.fall_height)
+	# Rock layers behind and beside the fall (stepped strata read as cliff thickness).
+	for i in 4:
+		var layer_w := fw + 3.6 - float(i) * 0.7
+		var rock := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(layer_w, 1.5, 1.1 + float(i) * 0.15)
+		rock.mesh = bm
+		rock.position = Vector3(fall_pos.x, y + 0.75 + float(i) * 1.5, fall_pos.z - 0.7 - float(i) * 0.12)
+		rock.material_override = stone if i % 2 == 0 else stone_dark
+		root.add_child(rock)
+	# The falling water and its foam base.
+	var fall := MeshInstance3D.new()
+	fall.name = "Waterfall"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(fw, fh)
+	fall.mesh = qm
+	fall.position = Vector3(fall_pos.x, y + fh * 0.5, fall_pos.z + 0.02)
+	var smat := ShaderMaterial.new()
+	smat.shader = load("res://shaders/waterfall_4u.gdshader")
+	fall.material_override = smat
+	root.add_child(fall)
+	var pool: Rect2 = wf.pool
+	var pm := MeshInstance3D.new()
+	pm.name = "LowerPool"
+	var plane := PlaneMesh.new()
+	plane.size = pool.size
+	pm.mesh = plane
+	pm.position = Vector3(pool.get_center().x, y + 0.04, pool.get_center().y)
+	var wmat := StandardMaterial3D.new()
+	wmat.albedo_color = Color(0.10, 0.50, 0.58, 0.84)
+	wmat.emission_enabled = true
+	wmat.emission = Color("37d6f5") * 0.45
+	wmat.emission_energy_multiplier = 0.6
+	wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.material_override = wmat
+	root.add_child(pm)
+	var foam := MeshInstance3D.new()
+	foam.name = "Foam"
+	var fm := CylinderMesh.new()
+	fm.top_radius = fw * 0.55
+	fm.bottom_radius = fw * 0.55
+	fm.height = 0.04
+	foam.mesh = fm
+	foam.position = Vector3(fall_pos.x, y + 0.07, fall_pos.z + 0.8)
+	var foam_mat := StandardMaterial3D.new()
+	foam_mat.albedo_color = Color(0.85, 1.0, 0.97, 0.75)
+	foam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	foam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	foam.material_override = foam_mat
+	root.add_child(foam)
+	# Mist drifting off the fall (CPU particles; lower count on Low graphics).
+	var mist := CPUParticles3D.new()
+	mist.name = "Mist"
+	mist.amount = 18 if _low_gfx() else 42
+	mist.lifetime = 3.2
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	mist.emission_box_extents = Vector3(fw * 0.6, 0.2, 0.6)
+	mist.direction = Vector3(0, 1, 0.4)
+	mist.spread = 35.0
+	mist.initial_velocity_min = 0.2
+	mist.initial_velocity_max = 0.55
+	mist.gravity = Vector3(0, 0.05, 0)
+	mist.scale_amount_min = 0.5
+	mist.scale_amount_max = 1.1
+	var mq := QuadMesh.new()
+	mq.size = Vector2(0.7, 0.7)
+	var mmat := StandardMaterial3D.new()
+	mmat.albedo_color = Color(0.70, 0.95, 1.0, 0.16)
+	mmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mq.material = mmat
+	mist.mesh = mq
+	mist.position = Vector3(fall_pos.x, y + 0.3, fall_pos.z + 1.0)
+	root.add_child(mist)
+	var fl := OmniLight3D.new()
+	fl.name = "FallLight"
+	fl.light_color = Color("5cf2d6")
+	fl.light_energy = 1.3
+	fl.omni_range = 9.0
+	fl.position = Vector3(fall_pos.x, y + 2.2, fall_pos.z + 2.0)
+	root.add_child(fl)
+	# Walkable rock terrace + ramp (vein on top).
+	var tr: Rect2 = wf.terrace
+	var th: float = float(wf.terrace_h)
+	var tb := StaticBody3D.new()
+	tb.name = "Terrace"
+	tb.collision_layer = 1
+	tb.add_to_group("cave_floor")
+	tb.add_to_group("world")
+	var tcs := CollisionShape3D.new()
+	var tbx := BoxShape3D.new()
+	tbx.size = Vector3(tr.size.x, th, tr.size.y)
+	tcs.shape = tbx
+	tcs.position = Vector3(tr.get_center().x, y + th * 0.5, tr.get_center().y)
+	tb.add_child(tcs)
+	var tmi := MeshInstance3D.new()
+	var tbm := BoxMesh.new()
+	tbm.size = tbx.size
+	tmi.mesh = tbm
+	tmi.position = tcs.position
+	tmi.material_override = stone
+	tb.add_child(tmi)
+	var a: Vector3 = wf.ramp_from
+	var b: Vector3 = wf.ramp_to
+	var run := Vector2(b.x - a.x, b.z - a.z)
+	var length := sqrt(run.length_squared() + pow(b.y - a.y, 2.0))
+	var rcs := CollisionShape3D.new()
+	var rbx := BoxShape3D.new()
+	rbx.size = Vector3(2.4, 0.3, length)
+	rcs.shape = rbx
+	var mid := (a + b) * 0.5
+	rcs.position = mid + Vector3(0, -0.12, 0)
+	rcs.rotation = Vector3(atan2(b.y - a.y, run.length()), atan2(-run.x, -run.y), 0.0)
+	tb.add_child(rcs)
+	var rmi := MeshInstance3D.new()
+	var rbm := BoxMesh.new()
+	rbm.size = rbx.size
+	rmi.mesh = rbm
+	rmi.position = rcs.position
+	rmi.rotation = rcs.rotation
+	rmi.material_override = stone
+	tb.add_child(rmi)
+	root.add_child(tb)
+	# Moss patches and glowing crystals around the room edge.
+	var room: Rect2 = wf.room
+	var crystal := StandardMaterial3D.new()
+	crystal.albedo_color = Color("37d6f5")
+	crystal.emission_enabled = true
+	crystal.emission = Color("5cf2d6")
+	crystal.emission_energy_multiplier = 1.5
+	var spots := [Vector2(0.12, 0.2), Vector2(0.88, 0.85), Vector2(0.18, 0.86), Vector2(0.6, 0.92), Vector2(0.08, 0.55), Vector2(0.72, 0.3)]
+	for i in spots.size():
+		var sp: Vector2 = spots[i]
+		var px := room.position.x + room.size.x * sp.x
+		var pz := room.position.y + room.size.y * sp.y
+		var mp := MeshInstance3D.new()
+		var mpm := PlaneMesh.new()
+		mpm.size = Vector2(1.6, 1.1)
+		mp.mesh = mpm
+		mp.position = Vector3(px, y + 0.02, pz)
+		mp.material_override = moss
+		root.add_child(mp)
+		if i % 2 == 0:
+			var cr := MeshInstance3D.new()
+			var prm := PrismMesh.new()
+			prm.size = Vector3(0.35, 0.9 + float(i) * 0.12, 0.35)
+			cr.mesh = prm
+			cr.position = Vector3(px + 0.4, y + 0.45, pz)
+			cr.material_override = crystal
+			root.add_child(cr)
+	var lbl := Label3D.new()
+	lbl.text = "MISTFALL GROTTO"
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.pixel_size = 0.0085
+	lbl.font_size = 22
+	lbl.outline_size = 7
+	lbl.modulate = Color("9cffe8")
+	lbl.position = Vector3(fall_pos.x, y + fh + 0.6, fall_pos.z + 0.5)
+	root.add_child(lbl)
+
+
+func _low_gfx() -> bool:
+	var ss = host.get("settings") if host != null else null
+	if ss != null and ss.get("particle_quality") != null:
+		return String(ss.particle_quality) == "low"
+	return false
 
 
 func _on_aethron_defeated(_b: AethronBoss) -> void:

@@ -46,6 +46,8 @@ const CAVE_DISCOVERIES := {
 		"reward": {"bio_filament": 2, "luminous_tissue": 1}, "cond": ""},
 	"cdsc_l4": {"layer": "underground_l4", "type": "lost_equipment", "name": "Abandoned Mining Station", "kinds": ["safe", "secret"],
 		"reward": {"repair_kit": 1, "steel_plate": 2, "battery": 2}, "cond": ""},
+	"cdsc_wf": {"layer": "underground_l1", "type": "scenic_landmark", "name": "Mistfall Grotto Spring", "kinds": ["waterfall"],
+		"reward": {"cavern_prism": 2, "crystal_fragment": 2}, "cond": ""},
 	"cdsc_l5": {"layer": "underground_l5", "type": "ancient_inscription", "name": "Archive Wall Glyphs", "kinds": ["entry", "research"],
 		"reward": {"ancient_circuit": 1, "crystal_fragment": 2}, "cond": "flashlight"},
 }
