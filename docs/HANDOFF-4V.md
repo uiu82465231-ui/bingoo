@@ -63,9 +63,10 @@
 
 | Item | Value |
 |---|---|
-| Gameplay / QA commit deployed | `bbc6cf4` (fast-forward of `playtest` from `aa0e86b`) |
-| CI run | 48058761036: **success**. `build-and-headless` and 10 Web QA groups (incl. new `alpha-4v`) passed, then deploy |
-| gh-pages `build-info.json` | `sha` = `bbc6cf4d8460c1439493fca938e38a3830f5052d`, built 2026-12-08T12:21:33Z (read through the GitHub API) |
-| Live check | the public github.io host is not reachable from the agent container, so the **gh-pages tree was served locally**. build-info and the in-game F3 SHA both show `bbc6cf4…`; WASD works; 0 console errors. Screenshot 31 |
-| Windows | local export `STARLiT.exe` (126 MB, PE32+, embedded pck, sha256 `e817f05d…20aa6`), unsigned, **not launched on Windows** (no Windows / Wine here): PENDING HARDWARE |
-| Docs-only commits after the deploy | these handoff lines and screenshot 31; CI re-runs on push and does not change gameplay |
+| Final deployed SHA | **`ee9aada`** (`playtest` fast-forwarded from `aa0e86b`) |
+| CI run | **48180437356: success.** `build-and-headless`, all 10 Web QA groups (incl. `alpha-4v` and `boot-save-frontier`), deploy |
+| Earlier runs | 48058761036 (`bbc6cf4`): success, deployed. 48066932698 (`45372e9`, docs only): `boot-save-frontier` failed on 3 attempts. Two-tab Web save test slow on the software-rendered runner → 4V-16, time-budgeted placeholder loop building, fixed in `ee9aada` |
+| gh-pages `build-info.json` | `sha` = `ee9aadab65c32c88eb7111256e127cb797e7a30c` (read through the GitHub API) |
+| Live check | the public github.io host is not reachable from the agent container, so the **gh-pages tree was served locally**. build-info and the in-game F3 SHA both show `ee9aada…`; WASD works; 0 console errors. Screenshot 31 |
+| Windows | local export `STARLiT.exe` (126 MB, PE32+, embedded pck), unsigned, **not launched on Windows** (no Windows / Wine here): PENDING HARDWARE |
+| After the deploy | this handoff section + screenshot 31 are committed to the feature branch only, so `playtest` stays on the verified `ee9aada` |
