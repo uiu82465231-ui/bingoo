@@ -263,10 +263,12 @@ try {
   check(!!bDiag && onDiag && !!bCopy, '12 Diagnostics: summary shown for review, Copy pressed (nothing sent)', `len=${V(s12).diag_len}`);
   await closeMenus(page);
 
-  // 13-14. Frontier: wetlands music, beacon B.
-  const ok13 = await walkPath(page, [[6.0, 10.5], [6.0, 7.0], [13.0, 5.0], [20.0, 5.0], [28.0, 5.0], [34.5, 5.0], [38.0, 5.0], [44.0, 4.0], [48.0, 5.0], [B[0] - 1.35, B[1], 0.5]]);
-  const wet = await waitFor(page, () => window.__starlit.presentation_4v?.music?.context === 'wetlands', null, 10000);
-  check(ok13 && wet, '13 walked into the Frontier: Wetlands music + ambience', JSON.stringify(M(await S(page))));
+  // 13-14. Frontier: chunk 0 (x 36..52) is forest, chunk 1 (x 52..68) wetlands. Walk past beacon B into the
+  // wetlands chunk, check the music, then come back to B and activate it.
+  const ok13 = await walkPath(page, [[6.0, 10.5], [6.0, 7.0], [13.0, 5.0], [20.0, 5.0], [28.0, 5.0], [34.5, 5.0], [38.0, 5.0], [44.0, 4.0], [48.0, 5.0], [55.0, 5.0], [57.0, 5.0]]);
+  const wet = await waitFor(page, () => window.__starlit.presentation_4v?.music?.context === 'wetlands' && window.__starlit.presentation_4v?.music?.ambience === 'wetlands', null, 10000);
+  check(ok13 && wet, '13 walked into the Frontier wetlands chunk: Wetlands music + ambience', JSON.stringify(M(await S(page))));
+  await walkTo(page, B[0] - 1.35, B[1], 0.5);
   const sawActB = await pressE(page, 'Activate');
   await waitFor(page, (u) => (window.__starlit.beacons_4u.activated ?? []).includes(u), uB, 8000);
   check(sawActB && Bc(await S(page)).activated.includes(uB), '14 [E] activates beacon B');
@@ -288,8 +290,8 @@ try {
   const s15 = await S(page);
   check(okA && sawActA && sawT && panel && clicked && arrivedB && Bc(s15).travels === tr0 + 1 && (P(s15).sfx?.beacon_travel ?? 0) > bt0,
     '15 beacon A activated, panel travel A -> B: arrived + beacon_travel sound', `pos=${s15.pos} sfx=${P(s15).sfx?.beacon_travel}`);
-  const wet2 = await waitFor(page, () => window.__starlit.presentation_4v?.music?.context === 'wetlands', null, 10000);
-  check(wet2, '16 after arrival the music follows the location (Wetlands)', JSON.stringify(M(await S(page))));
+  const forest2 = await waitFor(page, () => window.__starlit.presentation_4v?.music?.context === 'forest', null, 10000);
+  check(forest2, '16 after arrival at B (Frontier chunk 0) the music follows the location (Forest)', JSON.stringify(M(await S(page))));
 
   // 17. Cave: Underground music + ambience.
   let inCave = false;

@@ -29,33 +29,47 @@ ship. AETHRON (cave L-5) is optional. You can keep playing on the planet afterwa
 **Save export / import:** Esc → Save → *Export* copies the save as JSON; *Import* loads a JSON save (bad files
 are refused and your current game is kept).
 
-**Report a bug:** press F3, note the SHA shown, take a screenshot, and write: what you did, what you expected, what
+**Report a bug:** Esc → Diagnostics (read it, then Copy or Save), or press F3 and note the SHA; take a screenshot and write: what you did, what you expected, what
 happened, the SHA, browser + GPU. Attach the exported save if it is a progression or save bug.
 
 **Check the build:** F3 SHA must equal `sha` in https://uiu82465231-ui.github.io/bingoo/build-info.json.
 
-## Known issues (Phase 4U)
+## Known issues (Phase 4V)
 
-- Most character, creature, Guardian and environment sprites are still the earlier packs; the painted replacements
-  are specified but not produced (`IMAGE-PROMPTS-4U.md`, PENDING ART).
-- No music yet (brief in `AUDIO-DESIGN-4U.md`); sound is synthesised effects + one settlement ambience.
-- Real-GPU performance (RTX 3050 target) not measured yet; Web numbers in CI are software rendering.
-- Beacon fast travel links beacons on the same layer only, home planet only, never during combat / Guardian
-  encounters / raids, never while swimming or in a vehicle.
-- The opening is long for new players on a 3-slot bag (Cargo Expansion helps; partial pickup keeps rewards).
+- Characters, creatures, Guardians and props still use the earlier sprite packs. 131 production slots are ready
+  for painted replacements (IMAGE-PRODUCTION-4V, ASSET-IMPORT-4V), and 0 are delivered: PENDING ART. The explorer
+  has no back-facing frames yet.
+- Music and ambience are **synthesised placeholder loops** (Music Director, 9 contexts, 6 beds). Final tracks
+  and creature voices are PENDING AUDIO (AUDIO-ASSET-MANIFEST).
+- Real-GPU performance (RTX 3050 target) is not measured: PENDING HARDWARE. CI and agent numbers are CPU or
+  software rendering.
+- Beacon fast travel: same layer, home planet only. Not during combat, Guardian encounters or raids, while
+  swimming or in a vehicle.
+- The Windows build is unsigned (SmartScreen warning).
 
-## Readiness assessment (evidence-based)
+## Readiness assessment (evidence-based, 4V)
 
 | Area | State | Evidence |
 |---|---|---|
-| Functional loop (explore, craft, Guardians, capsule) | READY for testers | all regression suites green, 4R–4U QA, Web QA groups |
-| Saves (v1 / v2 / v3, 4O–4U fixtures, malformed refusal, 100-load soak) | READY | `test_phase4u_qa` QA-J, 4O soak |
-| Input rules (RMB lock only, E priority) | READY | `test_interact_priority_4u`, camera / RMB QA |
-| Web build stability (console errors) | READY | Web QA groups (0 console / page errors) |
-| Visual quality vs. the Art Bible | **NOT READY** — PENDING ART | asset register / image prompts |
-| Audio / music | **PARTIAL** | synth SFX; no music |
-| Performance on target GPU | **UNVERIFIED** — PENDING HARDWARE | `benchmark_4u.gd` ready for Neon |
-| Human playtest (30 min, fresh save) | **PENDING HUMAN REVIEW** | agent fresh-save runs only |
+| Functional loop (explore, craft, Guardians, capsule) | READY for testers | main suite + 4H–4V QA, Web QA groups |
+| Onboarding (tips, Guardian goal, starter bag) | READY (agent-verified) | ONBOARDING-4V, `test_ux_4v`, Web 4V |
+| Saves (V1 / V2 / V3, 4O–4U fixtures, malformed refusal, 100-load soak) | READY | `test_phase4v_qa` QA-J, 4U QA-J |
+| Audio system (buses, volumes, music contexts) | READY (system) · music **PENDING AUDIO** | `test_audio_4v`, Web 4V |
+| Art integration pipeline | **ART INTEGRATION READY** | `test_asset_pipeline_4v`, importer self-test |
+| Visual quality vs. the Art Bible | **NOT READY**: PENDING ART | ASSET-REGISTER-4V (0 / 131 delivered) |
+| Performance on target GPU | **UNVERIFIED**: PENDING HARDWARE | `benchmark_4v.gd` ready |
+| Human playtest (30 min, fresh save) | **PENDING HUMAN REVIEW** | agent runs only (PLAYTHROUGH-4V) |
+| Feedback + diagnostics | READY | ALPHA-FEEDBACK-TEMPLATE, Esc → Diagnostics |
 
-Verdict: **functional Closed Alpha (friends & family) — yes; commercial-quality Closed Alpha — not yet**, blocked
-on the art pass, music and a real-GPU + human playtest sign-off.
+## Release status labels (4V)
+
+| Label | Status |
+|---|---|
+| FUNCTIONAL PLAYTEST READY | **yes** |
+| ART INTEGRATION READY | **yes**: slots, importer and fallbacks tested; no art delivered |
+| PENDING ART | **yes**: 131 / 131 slots |
+| PENDING HARDWARE | **yes**: RTX 3050 benchmark not run |
+| PENDING HUMAN REVIEW | **yes**: human playtest, art and audio sign-off |
+| CLOSED ALPHA READY | **friends-and-family functional alpha: yes**; commercial-quality closed alpha: **not yet** (art, music, GPU and human sign-off) |
+
+Player-facing guide: `ALPHA-PLAYER-GUIDE.md`. Feedback form: `ALPHA-FEEDBACK-TEMPLATE.md`.
