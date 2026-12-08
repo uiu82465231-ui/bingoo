@@ -319,10 +319,20 @@ try {
   check(!!bAb && ab, '16 companion ability by real clicks', JSON.stringify(ex(await S(page)).last_ability));
 
   // 17. Cave + Mistfall Grotto.
-  await walkPath(page, [[46.5, 1.6], [46.0, 1.0, 0.5]]);
-  await pressE(page, '');
-  const inCave = await waitFor(page, () => !!window.__starlit.cave?.in_cave, null, 30000);
+  // Under software rendering in CI each step is slow: walk the mouth approach with a larger step budget, wait
+  // for the real cave prompt, and retry once before giving up (never walk cave coordinates on the surface).
+  let inCave = false;
+  for (let attempt = 0; attempt < 2 && !inCave; attempt++) {
+    for (const [x, z, tol] of [[50.0, 4.0, 0.8], [46.5, 1.6, 0.8], [46.0, 1.0, 0.5]]) await walkTo(page, x, z, tol, 320);
+    if (await pressE(page, 'Enter Luminous Cavern', 15000)) {
+      inCave = await waitFor(page, () => !!window.__starlit.cave?.in_cave, null, 30000);
+    }
+  }
   await page.waitForTimeout(1500);
+  if (!inCave) {
+    check(false, '17 real WASD from the cave hall into the Mistfall Grotto (waterfall chamber)', `never entered the cave: pos=${(await S(page)).pos} prompt=${(await S(page)).prompt}`);
+    throw new Error('cave not entered');
+  }
   const gr = P(await S(page)).grotto ?? {};
   const gz = gr.exit ? gr.exit[1] : -4.0;
   const okG = await walkPath(page, [[10.0, -4.0], [16.0, -4.0], [22.0, gz], [30.0, gz], [34.0, gz], [40.0, gz + 2.0]], 0.9);
