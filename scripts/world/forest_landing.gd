@@ -75,6 +75,7 @@ var industry_ctl: IndustryController
 var frontier_ctl: FrontierController
 ## Phase 4T world exploration (features, discoveries, shortcuts, waypoints).
 var exploration_ctl: ExplorationController4T
+var beacon_ctl: BeaconController4U
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
 var harvest_ctl: HarvestController
@@ -207,6 +208,9 @@ func _ready() -> void:
 	exploration_ctl.name = "ExplorationCtl"
 	add_child(exploration_ctl)
 	exploration_ctl.setup(self)
+	beacon_ctl = BeaconController4U.new()
+	add_child(beacon_ctl)
+	beacon_ctl.setup(self)
 	cave_ctl = CaveController.new()
 	cave_ctl.name = "CaveCtl"
 	add_child(cave_ctl)
@@ -506,6 +510,8 @@ func _apply_world() -> void:
 		frontier_ctl.apply_world()
 	if exploration_ctl:
 		exploration_ctl.apply_world()
+	if beacon_ctl:
+		beacon_ctl.apply_world()
 	if cave_ctl:
 		cave_ctl.apply_world()
 	if ug_ctl:
@@ -620,6 +626,8 @@ func _physics_process(delta: float) -> void:
 		frontier_ctl.tick(delta)
 	if exploration_ctl:
 		exploration_ctl.tick(delta)
+	if beacon_ctl:
+		beacon_ctl.tick(delta)
 	if cave_ctl:
 		cave_ctl.tick(delta)
 	if ug_ctl:
@@ -1137,6 +1145,10 @@ func _handle_input() -> void:
 		player.clear_orders()
 		_sim_actions.clear()
 		return
+	if beacon_ctl and beacon_ctl.panel.handle_input(_pressed):
+		player.clear_orders()
+		_sim_actions.clear()
+		return
 	if civ_ui and civ_ui.handle_input(_pressed):
 		player.clear_orders()
 		_sim_actions.clear()
@@ -1377,6 +1389,10 @@ func _prompt_text() -> String:
 		var i_prompt := industry_ctl.prompt_for(interact_target)
 		if i_prompt != "":
 			return i_prompt
+	if beacon_ctl:
+		var b_prompt := beacon_ctl.prompt_for(interact_target)
+		if b_prompt != "":
+			return b_prompt
 	if exploration_ctl:
 		var x_prompt := exploration_ctl.prompt_for(interact_target)
 		if x_prompt != "":
@@ -1505,6 +1521,8 @@ func interact() -> void:
 	if outpost_ctl and outpost_ctl.interact(it):
 		return
 	if industry_ctl and industry_ctl.interact(it):
+		return
+	if beacon_ctl and beacon_ctl.interact(it):
 		return
 	if exploration_ctl and exploration_ctl.interact(it):
 		return
@@ -1884,6 +1902,7 @@ func debug_state() -> Dictionary:
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
 		"exploration_4t": exploration_ctl.debug() if exploration_ctl else {},
+		"beacons_4u": beacon_ctl.debug() if beacon_ctl else {},
 		"traverse": String(player.traverse) if player else "",
 		"cave": cave_ctl.debug() if cave_ctl else {},
 		"underground_4k": state.ug.to_dict(),

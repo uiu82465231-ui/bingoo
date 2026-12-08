@@ -114,6 +114,8 @@ var guardian4r: GuardianProgression4R
 var s4s: SandboxState4S
 ## Phase 4T world exploration: Frontier features, discoveries, shortcuts, waypoints ("exploration_4t").
 var exp4t: ExplorationState4T
+## Phase 4U Exploration Beacon fast travel ("beacons_4u", optional strict SaveV3 block).
+var beacons4u: BeaconState4U
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -207,6 +209,7 @@ func reset_new_game() -> void:
 	ship.bind_guardian4r(guardian4r)
 	s4s = SandboxState4S.new(self)
 	exp4t = ExplorationState4T.new(self)
+	beacons4u = BeaconState4U.new(self)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -1104,6 +1107,15 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append(s4s_err)
 			else:
 				s.s4s.load_dict(d.sandbox_4s)
+	if d.has("beacons_4u"):
+		if save_version != 3:
+			errs.append("beacons_4u block requires SaveV3")
+		else:
+			var b4u_err := BeaconState4U.validate_dict(d.beacons_4u, BeaconState4U.placed_ids(s.s4s))
+			if b4u_err != "":
+				errs.append(b4u_err)
+			else:
+				s.beacons4u.load_dict(d.beacons_4u)
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -1118,7 +1130,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
@@ -1127,6 +1139,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	ship.bind_guardian4r(guardian4r)
 	s4s.bind(self)
 	exp4t.bind(self)
+	beacons4u.bind(self)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas

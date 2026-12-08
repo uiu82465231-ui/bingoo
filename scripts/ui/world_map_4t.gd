@@ -38,6 +38,10 @@ class Canvas extends Control:
 		for w in st.exp4t.waypoints:
 			if String(w.layer) == "surface":
 				b = b.expand(Vector2(float(w.x), float(w.z)))
+		if st.beacons4u != null:
+			for bc in st.beacons4u.beacons():
+				if String(bc.layer) == "surface":
+					b = b.expand(Vector2((bc.pos as Vector3).x, (bc.pos as Vector3).z))
 		var pp := Vector2(host.player.global_position.x, host.player.global_position.z)
 		b = b.expand(pp).grow(6.0)
 		bounds = b
@@ -100,6 +104,16 @@ class Canvas extends Control:
 			if String(w.id) == st.exp4t.active_waypoint:
 				draw_arc(wp, 9.0, 0.0, TAU, 20, wc, 2.0)
 			draw_string(ThemeDB.fallback_font, wp + Vector2(8, 4), String(w.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, wc)
+		# Phase 4U Exploration Beacons: mint diamond with a mast tick when active, amber when not.
+		if st.beacons4u != null:
+			for bc in st.beacons4u.beacons():
+				if String(bc.layer) != "surface":
+					continue
+				var bp := world_to_px(Vector2((bc.pos as Vector3).x, (bc.pos as Vector3).z))
+				var bcol := Color("5cf2d6") if bool(bc.active) else Color("ffb54d")
+				draw_colored_polygon(PackedVector2Array([bp + Vector2(0, -7), bp + Vector2(5, 0), bp + Vector2(0, 7), bp + Vector2(-5, 0)]), bcol)
+				draw_line(bp + Vector2(0, -7), bp + Vector2(0, -12), bcol, 2.0)
+				draw_string(ThemeDB.fallback_font, bp + Vector2(8, -2), String(bc.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, bcol)
 		# Player.
 		var pp := world_to_px(Vector2(host.player.global_position.x, host.player.global_position.z))
 		draw_circle(pp, 5.0, Color.WHITE)
@@ -148,6 +162,15 @@ static func render(ui, body: Control) -> void:
 	side.add_theme_constant_override("separation", 5)
 	side_scroll.add_child(side)
 	var g := e.active_guidance(host.player.global_position)
+	if st.beacons4u != null:
+		var bl := st.beacons4u.beacons()
+		if not bl.is_empty():
+			side.add_child(ui._mk_label("Exploration Beacons %d · E at an active beacon to fast travel" % bl.size(), 13, Color("9cffe8")))
+			for bc in bl:
+				var bpos: Vector3 = bc.pos
+				side.add_child(ui._mk_label("%s %s · %s · %d m" % ["◆" if bool(bc.active) else "◇", String(bc.name),
+					"active" if bool(bc.active) else "not activated", int(round(bpos.distance_to(host.player.global_position)))],
+					11, Color("5cf2d6") if bool(bc.active) else Color("ffb54d")))
 	side.add_child(ui._mk_label("Waypoints %d / %d · click the map to add" % [e.waypoints.size(), ExplorationState4T.MAX_WAYPOINTS], 13, Color(0.55, 0.98, 0.90)))
 	if not g.is_empty():
 		side.add_child(ui._mk_label("Active: %s · %.0f m · bearing %03.0f°" % [String(g.name), float(g.distance), float(g.bearing)], 12, Color(1.0, 0.86, 0.52)))
