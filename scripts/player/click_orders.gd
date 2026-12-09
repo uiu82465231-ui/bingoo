@@ -236,6 +236,10 @@ func cancel() -> void:
 	clear_move()
 
 
+## NOT a player input path. The shipped game never calls this: RMB only locks a target (PlayerController._physics_process)
+## and WASD moves the explorer. It survives for the scene tests that queue an order on purpose (rover / drone tests assert
+## that a queued order is dropped on boarding) and for the ClickOrders rule tests. QA that claims to prove walking must
+## press the move_* actions (tests/support/real_walk.gd). See BUG-REGISTER-4V-II 4V2-02 / 4V2-03.
 func place_order(hit: Dictionary, from_pos := Vector3.ZERO) -> Dictionary:
 	if not hit.get("valid", false):
 		return {"accepted": false, "mode": "none"}

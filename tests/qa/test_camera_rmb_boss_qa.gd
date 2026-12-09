@@ -10,6 +10,7 @@ extends SceneTree
 
 const SCENE_PATH := "res://scenes/world/forest_landing.tscn"
 var scene: ForestLanding
+const RealWalk := preload("res://tests/support/real_walk.gd")
 var passed := 0
 var failed := 0
 
@@ -32,28 +33,32 @@ func _wait_physics(n := 4) -> void:
 		await physics_frame
 
 
+## V3-01: a real right-click (press + release pushed through the viewport, like the mouse), then 4 physics frames.
+## It used ClickOrders.place_order, which the shipped game never calls; RMB there only locks a target.
+func _rmb_screen(sp: Vector2) -> void:
+	var vp := scene.player.get_viewport()
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_RIGHT
+	ev.pressed = true
+	ev.position = sp
+	ev.global_position = sp
+	vp.push_input(ev, true)
+	await _wait_physics(2)
+	var up := ev.duplicate() as InputEventMouseButton
+	up.pressed = false
+	vp.push_input(up, true)
+	await _wait_physics(4)
+
+
 func _rmb_world(world_pt: Vector3) -> void:
-	var sp := scene.camera_rig.camera.unproject_position(world_pt)
-	var hit := scene.player._resolve_click_hit(sp)
-	scene.player.click_orders.place_order(hit, scene.player.global_position)
+	await _rmb_screen(scene.camera_rig.camera.unproject_position(world_pt))
 
 
-func _rmb_screen(sp: Vector2) -> Dictionary:
-	var hit := scene.player._resolve_click_hit(sp)
-	return scene.player.click_orders.place_order(hit, scene.player.global_position)
-
-
+## V3-01: walks with the real WASD actions toward `world_pt` (this was an RMB click-order walk; in the shipped game RMB
+## only locks a target). Returns the lowest y seen, as before. The name is kept so the checks below read the same.
 func _walk_rmb_to(world_pt: Vector3, max_frames := 240, tol := 0.85) -> float:
-	_rmb_world(world_pt)
-	var min_y := 99.0
-	for _i in max_frames:
-		await physics_frame
-		min_y = minf(min_y, scene.player.global_position.y)
-		if Vector2(scene.player.global_position.x - world_pt.x, scene.player.global_position.z - world_pt.z).length() <= tol:
-			break
-		if not scene.player.click_orders.has_move_order:
-			break
-	return min_y
+	var r: Dictionary = await RealWalk.walk_to(self, scene.player, world_pt, max_frames, tol)
+	return r.min_y
 
 
 func _run() -> void:
@@ -97,7 +102,8 @@ func _run() -> void:
 	scene.state.set_flashlight(false)
 
 	# Focus-out clears active move & lock orders
-	_rmb_world(Vector3(4.0, 0.0, 9.5))
+	# (V3-01: the only order the shipped game has is a target lock; there is no pending move order.)
+	scene.player.click_orders.lock_target(scene.enemy)
 	await _wait_physics(3)
 	scene.player._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	await _wait_physics(2)
@@ -117,10 +123,10 @@ func _run() -> void:
 	scene.player.reset_to(Vector3(17.4, 0.0, 0.5))
 	rig.snap_to_target()
 	await _wait_physics(6)
-	var dec_res := _rmb_screen(rig.camera.unproject_position(Vector3(13.5, 0.4, -1.0)))
+	await _rmb_screen(rig.camera.unproject_position(Vector3(13.5, 0.4, -1.0)))
 	await _wait_physics(8)
-	_ok(dec_res.get("mode", "") == "blocked" and scene.player.global_position.x > 16.0 and scene.player.traverse == "walk",
-		"Decorative Forest Pond click blocked cleanly; Explorer stays safe on dry shore")
+	_ok(not scene.player.click_orders.has_move_order and scene.player.global_position.x > 16.0 and scene.player.traverse == "walk",
+		"Decorative Forest Pond right-click does nothing; Explorer stays safe on dry shore")
 
 	# 3. RMB walk from Ship to Ore (cyan_landing_a at -5.6, 0, 8.6) around obstacles
 	scene.player.reset_to(Vector3(0.0, 0.45, 15.0))
@@ -216,10 +222,10 @@ func _run() -> void:
 	await _wait_physics(8)
 	var e_hp0 := scene.enemy.hp
 	var e_screen := rig.camera.unproject_position(scene.enemy.global_position + Vector3.UP * 0.75)
-	var lock_res := _rmb_screen(e_screen)
+	await _rmb_screen(e_screen)
 	await _wait_physics(12)
 	# RMB alone must NOT auto-fire!
-	_ok(lock_res.get("mode", "") == "lock" and scene.player.click_orders.target == scene.enemy and scene.enemy.hp == e_hp0,
+	_ok(scene.player.click_orders.target == scene.enemy and scene.enemy.hp == e_hp0,
 		"Single RMB locks enemy without auto-firing (hp kept=%d)" % scene.enemy.hp)
 	# Move enemy while cursor is elsewhere -> Explorer still aims at moved enemy & LMB hits!
 	scene.enemy.global_position = Vector3(6.5, 0.0, -5.2)
@@ -231,11 +237,11 @@ func _run() -> void:
 	await _wait_physics(3)
 	_ok(aim_err < 0.25 and scene.enemy.hp == e_hp0 - 1,
 		"Locked target tracked after moving (aim_err=%.2fm) and LMB shot hit (hp %d->%d)" % [aim_err, e_hp0, scene.enemy.hp])
-	# Single RMB on ground clears lock AND walks!
-	_rmb_world(Vector3(1.2, 0.0, -8.0))
-	await _wait_physics(4)
-	_ok(scene.player.click_orders.target == null and scene.player.click_orders.has_move_order,
-		"Single RMB on ground clears lock AND starts walk order in one click")
+	# Single RMB on ground clears the lock and does NOT walk (owner rule: RMB = target lock only; 4V-III V3-01).
+	# Before: "clears lock AND starts walk order" (a click-to-move the shipped game never had).
+	await _rmb_world(Vector3(1.2, 0.0, -8.0))
+	_ok(scene.player.click_orders.target == null and not scene.player.click_orders.has_move_order,
+		"Single RMB on ground clears the lock and starts no walk order")
 	scene.player.clear_orders()
 
 	# 7. All 3 Bosses (Vespara, Kryolith, Neravoss): REAL combat both ways + defeat + Core claim!
@@ -290,9 +296,9 @@ func _test_boss_full(gid: String) -> void:
 
 	# A. Click boss UPPER BODY / HEAD via camera ray -> must lock boss, NOT floor behind!
 	var head_screen := scene.camera_rig.camera.unproject_position(boss.global_position + Vector3.UP * 2.1)
-	var b_lock := _rmb_screen(head_screen)
+	await _rmb_screen(head_screen)
 	await _wait_physics(3)
-	_ok(b_lock.get("mode", "") == "lock" and scene.player.click_orders.target == boss,
+	_ok(scene.player.click_orders.target == boss,
 		"[%s] RMB on boss head/body locks boss cleanly (not floor behind)" % gid)
 
 	# B. Real LMB shot while locked -> Boss HP drops AND HUD boss bar updates!

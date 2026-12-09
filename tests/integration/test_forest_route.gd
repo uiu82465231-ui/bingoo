@@ -7,6 +7,7 @@ extends "res://tests/integration/test_phase2b_scene.gd"
 ## leaving each state. Then saves and reloads mid-route, unsafe checkpoints
 ## (river, ladder) and older saves. Test-only save path.
 
+const RealWalk := preload("res://tests/support/real_walk.gd")
 const ROUTE_SAVE := "user://test_saves/forest_route_it.json"
 const V1 := "res://tests/fixtures/saves/save_v1_from_1b.json"
 const V2 := "res://tests/fixtures/saves/save_v2_from_2a.json"
@@ -57,13 +58,12 @@ func _dash_distance(dir: Vector2) -> float:
 	return Vector2(player.global_position.x - a.x, player.global_position.z - a.z).length()
 
 
-## Right-click order to a floor point (device path: sim input off for this).
+## Walk to a floor point with the real WASD actions (sim input off). V3-01: this used a click order, a path the
+## shipped game does not have. Returns the distance moved, as before.
 func _click_to(target: Vector3, frames := 120) -> float:
 	var a := player.global_position
 	player.use_sim_input = false
-	player.click_orders.place_order({"valid": true, "kind": "floor", "surface": target})
-	await t.physics_frames(frames)
-	player.click_orders.cancel()
+	await RealWalk.walk_to(t, player, target, frames, 0.4)
 	player.use_sim_input = true
 	return Vector2(player.global_position.x - a.x, player.global_position.z - a.z).length()
 

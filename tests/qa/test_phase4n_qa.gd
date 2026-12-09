@@ -22,6 +22,7 @@ extends SceneTree
 ## advances through the real ForestLanding tick.
 
 const SAVE_PATH := "user://test_saves/phase4n_qa.json"
+const RealWalk := preload("res://tests/support/real_walk.gd")
 var passed := 0
 var failed := 0
 var scene: ForestLanding
@@ -318,29 +319,12 @@ func _fauna() -> void:
 	check(bad.is_empty(), "walkers stay out of pond water (%s)" % str(bad))
 
 
-## Click-order walk toward `goal` (WASD on foot is RMB orders); optional dash.
+## Walk toward `goal` with the real WASD actions (and a real Dash press at `dash_at`). V3-01: this was a click-order
+## walk (RMB orders), a path the shipped game does not have; the returned fields are unchanged.
 func _walk_to(goal: Vector3, frames: int, dash_at := -1) -> Dictionary:
-	var min_y := scene.player.global_position.y
-	var max_y := min_y
-	var path := []
-	for t in frames:
-		if t % 20 == 0 or not scene.player.click_orders.has_move_order:
-			scene.player.click_orders.place_order({"valid": true, "kind": "floor", "surface": goal}, scene.player.global_position)
-		if t == dash_at:
-			Input.action_press("dash")
-		await physics_frame
-		await process_frame
-		if t == dash_at:
-			Input.action_release("dash")
-		var p := scene.player.global_position
-		min_y = minf(min_y, p.y)
-		max_y = maxf(max_y, p.y)
-		path.append(p)
-		if Vector2(p.x - goal.x, p.z - goal.z).length() < 0.4:
-			break
-	scene.player.click_orders.clear_move()
+	var r: Dictionary = await RealWalk.walk_to(self, scene.player, goal, frames, 0.4, dash_at)
 	await _step(2)
-	return {"min_y": min_y, "max_y": max_y, "path": path, "end": scene.player.global_position}
+	return {"min_y": r.min_y, "max_y": r.max_y, "path": r.path, "end": scene.player.global_position}
 
 
 func _owner_spots() -> void:
