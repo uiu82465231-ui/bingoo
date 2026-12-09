@@ -1,0 +1,79 @@
+{
+  "after_combat": {
+    "nodes": 2905,
+    "objects": 7502,
+    "orphans": 0,
+    "static_mb": 247.63
+  },
+  "fire_at_us_median": {
+    "arc_blaster": 796.5,
+    "plasma_blade": 711.2,
+    "plasma_shotgun": 489.5,
+    "pulse_rifle": 158.0,
+    "venom_pulse_weapon": 290.4
+  },
+  "godot": "4.7.2-stable (official)",
+  "label": "after",
+  "note": "CPU / headless only (dummy renderer); no GPU claim",
+  "reload_cycles": {
+    "first": {
+      "nodes": 2975,
+      "objects": 7559,
+      "orphans": 0
+    },
+    "last": {
+      "nodes": 2975,
+      "objects": 7572,
+      "orphans": 0
+    },
+    "static_mb_end": 248.03
+  },
+  "scenarios": {
+    "arc_blaster_pack6": {
+      "frames": 600,
+      "nodes": 2915,
+      "objects": 7527,
+      "physics_ms_mean": 5.211,
+      "physics_ms_p95": 6.406,
+      "physics_ms_p99": 6.406
+    },
+    "plasma_blade_pack6": {
+      "frames": 600,
+      "nodes": 2913,
+      "objects": 7522,
+      "physics_ms_mean": 4.243,
+      "physics_ms_p95": 4.567,
+      "physics_ms_p99": 6.084
+    },
+    "plasma_shotgun_pack6": {
+      "frames": 600,
+      "nodes": 2919,
+      "objects": 7537,
+      "physics_ms_mean": 8.635,
+      "physics_ms_p95": 11.447,
+      "physics_ms_p99": 11.447
+    },
+    "rifle_guardian": {
+      "frames": 600,
+      "nodes": 2984,
+      "objects": 7584,
+      "physics_ms_mean": 10.083,
+      "physics_ms_p95": 13.663,
+      "physics_ms_p99": 13.663
+    },
+    "venom_guardian": {
+      "frames": 600,
+      "nodes": 2993,
+      "objects": 7613,
+      "physics_ms_mean": 4.237,
+      "physics_ms_p95": 7.049,
+      "physics_ms_p99": 7.049
+    }
+  },
+  "start": {
+    "nodes": 2894,
+    "objects": 7459,
+    "orphans": 0,
+    "static_mb": 207.6
+  }
+}

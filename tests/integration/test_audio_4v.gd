@@ -174,8 +174,11 @@ func _director() -> void:
 	scene.add_child(b)
 	b.boss_state = GuardianBoss.BossState.COMBAT
 	scene.guardian_ctl.active_boss = b
-	await _frames(2)
-	t.check(m.context == "guardian_combat", "an engaged Guardian switches to Guardian Combat")
+	# 4W-01A: tick the director right after the assignment. GuardianController.tick (physics) re-picks
+	# active_boss from its own registered bosses every step, and this hand-made boss is not registered, so
+	# waiting frames raced the physics step (flaky at 95243c2 too: ~1 in 8 runs). Same assertion, no race.
+	m.tick(1.0 / 60.0)
+	t.check(m.context == "guardian_combat", "an engaged Guardian switches to Guardian Combat", "%s state=%d menu=%s" % [str(m.report()), int(b.boss_state) if is_instance_valid(b) else -1, str(scene.menu_ui.is_open)])
 	b.defeated.emit("vespara")
 	b.boss_state = GuardianBoss.BossState.DEFEATED
 	await _frames(2)

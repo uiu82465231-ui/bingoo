@@ -337,8 +337,12 @@ func _after(_boss) -> void:
 		return
 	var core_id := String(st.guardians.guardian_def(gid).get("core_id", ""))
 	var before := st.bag.total() + st.locker.total()
-	await RealWalk.walk_to(self, scene.player, ped.global_position + Vector3(0.0, 0.0, 1.0), 400, 0.9)
+	var wr: Dictionary = await RealWalk.walk_to(self, scene.player, ped.global_position + Vector3(0.0, 0.0, 1.0), 400, 0.9)
 	await _step(10)
+	var it0: Interactable = scene.interact_target
+	m["reward_walk"] = {"walk": str(wr), "pedestal": str(ped.global_position), "player": str(scene.player.global_position),
+		"interact_target": (String(it0.kind) + " @ " + str(it0.global_position)) if it0 != null else "none"}
+	print("    [reward] ", JSON.stringify(m["reward_walk"]))
 	await _press_once("interact", 3)
 	await _step(10)
 	var claimed := st.guardians.is_reward_claimed(gid)

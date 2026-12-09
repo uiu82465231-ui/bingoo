@@ -607,12 +607,18 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 					for h in range(1, hops + 1):
 						var best_n: Node3D = null
 						var best_d := 6.5
+						var cands: Array = []
 						for en in get_tree().get_nodes_in_group("enemy"):
-							if en is Node3D and not hit_nodes.has(en) and en.has_method("apply_shot") and ClickOrders.is_target_alive(en):
+							if en is Node3D and not hit_nodes.has(en) and en.has_method("apply_shot"):
 								var d_en := (en as Node3D).global_position.distance_to(prev_pos)
-								if d_en < best_d and _clear_line_between(prev_pos, en as Node3D, exclude):
-									best_d = d_en
-									best_n = en as Node3D
+								if d_en < best_d:
+									cands.append([d_en, en])
+						cands.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+						for cd in cands:   # nearest first; one line-of-sight ray per candidate until one is clear
+							if ClickOrders.is_target_alive(cd[1]) and _clear_line_between(prev_pos, cd[1] as Node3D, exclude):
+								best_d = float(cd[0])
+								best_n = cd[1] as Node3D
+								break
 						if best_n == null:
 							break
 						hit_nodes.append(best_n)
