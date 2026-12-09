@@ -72,7 +72,7 @@ func _run() -> void:
 	# 07: Vespara Defeated -> First-Clear Core Pedestal
 	if vesp != null:
 		var s := 0
-		while vesp.hp > 0.0 and s < 40:
+		while vesp.hp > 0.0 and s < 400:
 			vesp.take_hit(24.0, vesp.global_position)
 			s += 1
 	await _step(4)
@@ -88,7 +88,7 @@ func _run() -> void:
 	# 09: Vespara Rematch Live Combat with Venom Pulse Rifle + Venom DoT popup
 	var valtar: Interactable = scene.guardian_ctl.altars.get("vespara")
 	if valtar != null:
-		scene.guardian_ctl.interact(valtar)
+		await _altar_rematch(scene, valtar, "vespara")
 	scene.state.guardian4r.craft_guardian_item("venom_pulse_weapon", scene.state.bag, scene.state.locker)
 	await _step(4)
 	var vrem: GuardianBoss = scene.guardian_ctl.bosses.get("vespara")
@@ -204,3 +204,14 @@ func _run() -> void:
 	await _step(4)
 	print("PHASE 4R SCREENSHOTS COMPLETE (20/20)")
 	quit(0)
+
+
+## 4W-01B B6: the Resonance Altar charges for 1.5 s after it appears; then E asks for a confirmation and a second E (at least
+## 0.5 s later) starts the rematch. Returns true only when the first press asked and the second one started the rematch.
+func _altar_rematch(scene: ForestLanding, altar: Interactable, gid: String) -> bool:
+	await _step(100)
+	var first := scene.guardian_ctl.interact(altar)
+	var asked := scene.guardian_ctl.confirm_gid == gid and not scene.state.guardian4r.rematch_active.has(gid)
+	await _step(40)
+	scene.guardian_ctl.interact(altar)
+	return first and asked and scene.state.guardian4r.rematch_active.has(gid)

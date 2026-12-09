@@ -4,8 +4,11 @@ extends SceneTree
 ##
 ## What is allowed: a fixture that PLACES the explorer outside the arena (and the default starter loadout: Pulse Rifle tier 1,
 ## no armour, no modules, 5 HP). What is NOT done during the fight: no HP edit, no invulnerability, no boss HP edit, no debug
-## kill, no teleport, no cooldown reset, no ammo cheat, no healing by test code. Every action is a held key or a real mouse
+## kill, no teleport, no cooldown reset, no ammo cheat, no HP written by test code. Every action is a held key or a real mouse
 ## event: WASD, Dash, RMB (lock), LMB / shoot, E (claim, altar), V (dive), K (save), L (load).
+## 4W-01B: healing is the game's own Restorative Broth used from the Quickbar (SandboxState4S.use_quickbar_slot, the call the
+## Quickbar button makes); the broths are a labelled FIXTURE grant. It is used only BETWEEN fights (before the rematch), never
+## mid-fight, so a fight result never depends on healing. The rematch altar needs E, then E again to confirm (4W-01B B6).
 ## The "agent" reads the boss state (telegraph, lunge line) the way a person reads the telegraph ring; it is not a human and its
 ## reaction time is one physics frame, so a win here shows the fight is possible, not that it is fair or fun to a person.
 ## Tests write only under user://test_saves/.
@@ -132,6 +135,10 @@ func _run() -> void:
 		keep_far = minf(10.0, rng * 0.85)
 		m["fixture"] = String(m["fixture"]) + "; weapon %s crafted from granted materials%s; stand-off %.1f-%.1f m, fires within %.1f m" % [fight_weapon, (" (+ %s attunement set)" % greq) if greq != "" else "", keep_near, keep_far, shoot_max]
 	m["weapon"] = fight_weapon
+	# FIXTURE (4W-01B): three Restorative Broths in the bag, put on Quickbar slot 3; used only between fights.
+	st.bag.add("restorative_broth", 3)
+	st.s4s.set_quickbar_slot(2, "restorative_broth")
+	m["fixture"] = String(m["fixture"]) + "; 3 Restorative Broth granted (Quickbar slot 3, used between fights only)"
 	m["weapon_interval_ms"] = snappedf(st.s4s.weapon_interval_s(fight_weapon) * 1000.0, 0.1)
 	var cfg: Dictionary = GuardianController.ARENAS[gid]
 	var home: Vector3 = cfg.home
@@ -201,7 +208,6 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 	print("    [fight start] player hp %d/%d at %s, boss %s state %d, locked=%s" % [p.hp, p.max_hp, str(p.global_position), str(boss.global_position), boss.boss_state, str(p.click_orders.has_locked_target())])
 	var frames := 0
 	var telegraphs := 0
-	var dodged := 0
 	var hits_taken := 0
 	var dmg_taken := 0
 	var shots := 0
@@ -224,6 +230,10 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 	var o2_start := st.uw.oxygen
 	var o2_min := st.uw.oxygen
 	var rep_live: Dictionary = boss.combat_report()
+	# stuck detection: when an escape makes no progress (terrain, a crystal, a wall), try the side directions in turn
+	var stuck_pos := p.global_position
+	var stuck_frames := 0
+	var stuck_turn := 0
 	while frames < MAX_FRAMES:
 		if not is_instance_valid(boss):
 			boss = scene.guardian_ctl.bosses.get(gid)
@@ -275,11 +285,30 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 			_steer(Vector3.ZERO)
 			Input.action_release("dash")
 		elif urgent < 9.0:
-			var esc = GuardianAttacks4W.escape_point(next_wave, p2, arena, 7.0, Vector2(to_p.x, to_p.z) if dist < keep_near else Vector2.ZERO)
+			# prefer a spot outside every marked area (a quake's later ring too) when one is in reach; else outside the next wave
+			var all_shapes: Array = []
+			for z in boss.danger_zones():
+				if float(z.t_end) > 0.0:
+					all_shapes.append(z.shape)
+			var pref := Vector2(to_p.x, to_p.z) if dist < keep_near else Vector2.ZERO
+			var esc = GuardianAttacks4W.escape_point(all_shapes, p2, arena, minf(7.0, 4.0 * maxf(0.3, urgent + 0.2)), pref, boss.arena_grid)
+			if esc == null:
+				esc = GuardianAttacks4W.escape_point(next_wave, p2, arena, 7.0, pref, boss.arena_grid)
 			var go := Vector3.ZERO
 			if esc != null:
 				var dv: Vector2 = esc - p2
 				go = Vector3(dv.x, 0.0, dv.y).normalized() if dv.length() > 0.05 else Vector3.ZERO
+			if go != Vector3.ZERO:
+				stuck_frames += 1
+				if stuck_frames >= 6:
+					if pp.distance_to(stuck_pos) < 0.12:
+						stuck_turn = (stuck_turn % 3) + 1
+					else:
+						stuck_turn = 0
+					stuck_pos = pp
+					stuck_frames = 0
+				if stuck_turn != 0:
+					go = go.rotated(Vector3.UP, [0.0, PI * 0.5, -PI * 0.5, PI][stuck_turn])
 			dodge_dir = go
 			_steer(go)
 			# dash on foot when the hit is close; underwater the dash key is the sprint-swim and is held while escaping
@@ -328,7 +357,7 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 		if boss.weak_point_open:
 			weak_frames += 1
 		if p.hp < last_php:
-			print("    [hit] frame %d  player hp %d -> %d  boss_state %d (phase %d) dist %.2f  boss %s  player %s  dodge_dir %s" % [frames, last_php, p.hp, bs, boss.phase, dist, str(boss.global_position), str(p.global_position), str(dodge_dir)])
+			print("    [hit] frame %d  player hp %d -> %d  boss_state %d (phase %d) attack %s  dist %.2f  from %s  boss %s  player %s  dodge_dir %s" % [frames, last_php, p.hp, bs, boss.phase, boss.current_attack_id(), dist, str(p.last_hit_from), str(boss.global_position), str(p.global_position), str(dodge_dir)])
 			hits_taken += 1
 			dmg_taken += last_php - p.hp
 			if first_hit_frame < 0:
@@ -386,14 +415,36 @@ func _after(_boss) -> void:
 	m["reward"] = {"claimed": claimed, "core": core_id, "has_core": st.guardians.has_core(core_id), "items_gained": st.bag.total() + st.locker.total() - before,
 		"bag": st.bag.to_array(), "locker_total": st.locker.total()}
 	check(claimed and st.guardians.has_core(core_id), "E at the pedestal claims the reward and the Core %s" % core_id)
-	# NOTE: a second real E press here would hit the Resonance Altar, which spawns on the pedestal's spot the moment the reward is
-	# claimed, and would start a rematch (finding 4V3-03). The duplicate check is therefore made on the claim rule itself.
+	# 4W-01B B6 (finding 4V3-03): the Resonance Altar appears on the pedestal's spot once the reward is claimed. Repeated real E
+	# presses must not start a fight: the altar is still charging, and once it is ready a single E only asks for a confirmation.
+	var g4r0: GuardianProgression4R = st.guardian4r
+	var items_claimed := st.bag.total() + st.locker.total()
+	for _k in 3:
+		await _press_once("interact", 3)
+	await _step(100)
+	await _press_once("interact", 3)
+	await _step(10)
+	var asked := scene.guardian_ctl.confirm_gid == gid
+	m["repeat_e"] = {"rematch_started": g4r0.rematch_active.has(gid), "confirm_asked": asked, "items_delta": st.bag.total() + st.locker.total() - items_claimed}
+	check(not g4r0.rematch_active.has(gid) and asked and st.bag.total() + st.locker.total() == items_claimed, "four repeated E presses after the claim start no fight and change no items (confirmation asked: %s)" % str(asked))
+	# cancel: walk away from the altar
+	await RealWalk.walk_to(self, scene.player, scene.player.global_position + Vector3(0.0, 0.0, 5.0), 200, 0.8)
+	await _step(10)
+	check(scene.guardian_ctl.confirm_gid == "" and not g4r0.rematch_active.has(gid), "walking away cancels the rematch confirmation")
 	var dup := st.guardians.claim_reward(gid, st.bag, st.locker)
 	check(not bool(dup.ok) and st.guardians.cores.count(core_id) == 1, "a second claim is refused (%s) and the Core count stays %d" % [String(dup.get("reason", "")), st.guardians.cores.count(core_id)])
 	if gid == "neravoss":
 		# safe exit: V surfaces; the explorer must be on valid ground with oxygen restored, not stuck below the floor
 		await _press_once("dive", 3)
 		await _step(40)
+		# 4W-01B: fights are longer, so the explorer surfaces with less oxygen; it refills at the surface rate (25 / s), so wait
+		# for the refill (bounded at 6 s) instead of expecting it after 40 frames
+		var o2_surf := st.uw.oxygen
+		var wait_f := 0
+		while st.uw.oxygen < st.uw.max_oxygen() - 1.0 and wait_f < 360:
+			await _step(1)
+			wait_f += 1
+		m["exit_refill"] = {"oxygen_at_surface": snappedf(o2_surf, 0.1), "refill_s": snappedf(float(wait_f) / 60.0, 0.01)}
 		var pp := scene.player.global_position
 		m["exit"] = {"diving": scene.player.diving, "pos": str(pp), "oxygen": snappedf(st.uw.oxygen, 0.1), "max_oxygen": st.uw.max_oxygen()}
 		check(not scene.player.diving and pp.y > -0.5 and st.uw.oxygen >= st.uw.max_oxygen() - 1.0, "V surfaces safely after the victory (pos %s, oxygen %.0f / %.0f)" % [str(pp), st.uw.oxygen, st.uw.max_oxygen()])
@@ -427,11 +478,26 @@ func _rematch() -> void:
 	check(altar != null and is_instance_valid(altar), "the Resonance Altar stands in the arena after the first clear")
 	if altar == null or not is_instance_valid(altar):
 		return
+	# legal healing between fights: Restorative Broth from the Quickbar (the Quickbar button's call), until full or none left
+	var hp_before := scene.player.hp
+	var used := 0
+	while scene.player.hp < scene.player.max_hp and st.bag.count("restorative_broth") > 0 and used < 3:
+		var qr := st.s4s.use_quickbar_slot(2, st.bag, st.locker)
+		used += 1
+		await _step(3)
+		if not bool(qr.get("ok", false)):
+			break
+	m["between_fights_heal"] = {"hp_before": hp_before, "hp_after": scene.player.hp, "broths_used": used}
 	await RealWalk.walk_to(self, scene.player, altar.global_position + Vector3(0.0, 0.0, 1.0), 400, 0.9)
 	await _step(10)
+	var it1: Interactable = scene.interact_target
+	print("    [altar] target %s, player %s, altar %s, armed %s" % [(String(it1.kind) + " @ " + str(it1.global_position)) if it1 != null else "none", str(scene.player.global_position), str(altar.global_position), str(scene.guardian_ctl.altar_armed(gid))])
 	await _press_once("interact", 3)
 	await _step(30)
-	check(g4r.rematch_active.has(gid), "E on the altar starts the %s rematch" % gid)
+	check(not g4r.rematch_active.has(gid) and scene.guardian_ctl.confirm_gid == gid, "first E on the altar only asks to confirm")
+	await _press_once("interact", 3)
+	await _step(30)
+	check(g4r.rematch_active.has(gid), "the second E (confirm) starts the %s rematch" % gid)
 	var boss2: GuardianBoss = scene.guardian_ctl.bosses.get(gid)
 	check(boss2 != null and is_instance_valid(boss2), "a fresh boss appears for the rematch")
 	if boss2 == null or not is_instance_valid(boss2):
@@ -451,6 +517,7 @@ func _rematch() -> void:
 		m["rematch_reward"] = {"items_gained": gained, "pending_after": g4r.rematch_pending.has(gid), "cores": st.guardians.cores.count(core_id)}
 		check(gained > 0 and not g4r.rematch_pending.has(gid) and st.guardians.cores.count(core_id) == 1, "altar E pays the rematch materials once (+%d items) and no second Core (count %d)" % [gained, st.guardians.cores.count(core_id)])
 		await _press_once("interact", 3)
-		check(st.bag.total() + st.locker.total() == before + gained, "pressing E again pays nothing more")
+		await _step(10)
+		check(st.bag.total() + st.locker.total() == before + gained and not g4r.rematch_active.has(gid), "pressing E again pays nothing more and starts no fight")
 	else:
 		check(false, "the altar is back after the rematch to pay the materials")

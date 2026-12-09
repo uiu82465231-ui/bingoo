@@ -2,7 +2,7 @@ extends SceneTree
 ## 4W-01A: GuardianBoss.take_hit uses the damage it is given; the fixture kills pass 24 (one Pulse Rifle shot), which costs the
 ## same 30 per call at tier 1 as the old code charged for any value.
 ## Phase 4G Planet Guardians, Boss Encounters & Planet Progression QA Suite:
-##   1. Shared Guardian definitions (Vespara 600, Kryolith 900, Neravoss 1200) & SaveV3 migration
+##   1. Shared Guardian definitions (Vespara 5400, Kryolith 6000, Neravoss 10200 since 4W-01B) & SaveV3 migration
 ##   2. Weapon Tier 1/2/3 & Armor Tier 1/2 upgrades + weak-point 1.75x damage
 ##   3. Live combat on Vespara, Kryolith, Neravoss (state transitions, telegraphs, 3 phases, arena reset, defeat, reward pedestal)
 ##   4. Unique Guardian Core protection (no duplicates on repeat E, save/reload, chunk unload, cross-planet)
@@ -42,10 +42,11 @@ func _run() -> void:
 
 	var db := ContentDB.load_default()
 	var st := GameState1B.new(db)
-	check(int(st.guardians.guardian_def("vespara").max_hp) == 600
-		and int(st.guardians.guardian_def("kryolith").max_hp) == 900
-		and int(st.guardians.guardian_def("neravoss").max_hp) == 1200,
-		"Guardian definitions loaded (600 / 900 / 1200 HP)")
+	# 4W-01B: Guardian HP retuned for the telegraph / recovery combat (old 600 / 900 / 1200, docs/GUARDIAN-BALANCE-4W-01B.md)
+	check(int(st.guardians.guardian_def("vespara").max_hp) == 5400
+		and int(st.guardians.guardian_def("kryolith").max_hp) == 6000
+		and int(st.guardians.guardian_def("neravoss").max_hp) == 10200,
+		"Guardian definitions loaded (5400 / 6000 / 10200 HP)")
 	check(st.guardians.guardian_shot_damage(false) == 30.0 and st.guardians.guardian_shot_damage(true) == 52.5,
 		"Tier 1 weapon dmg=30, weak-point 1.75x=52.5")
 

@@ -69,6 +69,8 @@ var dodged_counts := {}
 var weak_windows := 0
 var recover_windows := 0
 var _weak_marker: MeshInstance3D
+## Walkability of the arena (0.5 m cells; walls, spires, harvest rocks are solid), scanned once per encounter.
+var arena_grid: Dictionary = {}
 var last_attack_name := ""
 var last_damage_taken := 0.0
 ## Phase 4W-01A diagnostics (not saved): the last weapon hit and the number of weapon hits taken.
@@ -104,6 +106,7 @@ func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater :=
 	_gdef = GuardianAttacks4W.guardian(gid)
 	phase = 1
 	add_to_group("enemy")
+	add_to_group("guardian_boss")
 	collision_layer = 4 # Enemy layer (AimResolver & ShotResolver hit natively!)
 	collision_mask = 1
 	position = home_pos
@@ -223,6 +226,19 @@ func phase_title() -> String:
 
 func is_engaged() -> bool:
 	return boss_state in [BossState.AWAKENING, BossState.COMBAT, BossState.TELEGRAPH, BossState.ATTACKING, BossState.RECOVERING, BossState.ENRAGED]
+
+
+## 4W-01B: true while a Guardian encounter is running and `p` is in (or within `margin` m of) its arena. Wildlife that lives
+## near an arena (the Crystal Highlands stalker, the Abyss lantern stalker) stands down then, so no second attacker joins
+## a Guardian fight.
+static func encounter_near(tree: SceneTree, p: Vector3, margin := 2.0) -> bool:
+	if tree == null:
+		return false
+	for b in tree.get_nodes_in_group("guardian_boss"):
+		var gb := b as GuardianBoss
+		if gb != null and gb.is_engaged() and gb.arena_rect.grow(margin).has_point(Vector2(p.x, p.z)):
+			return true
+	return false
 
 
 func aim_center() -> Vector3:
@@ -441,6 +457,7 @@ func _enter_state(s: BossState) -> void:
 		if host != null:
 			host.state.guardians.mark_discovered(guardian_id)
 		_gap = 1.0
+		build_arena_grid()   # rescanned per encounter: a harvested rock frees its cells
 	elif s == BossState.COMBAT and was == BossState.RECOVERING:
 		_gap = GuardianAttacks4W.gap_s(guardian_id, phase, _prof)
 	elif s == BossState.ENRAGED:
@@ -495,6 +512,11 @@ func _physics_process(delta: float) -> void:
 	var speed := float(def.get("speed", 2.8)) * (1.0 + (phase - 1) * 0.16)
 	if _weak_marker:
 		_weak_marker.visible = weak_point_open
+	# DISENGAGED: leaving the arena ends the encounter at once, whatever the Guardian is doing (the attack in progress and
+	# every placed hazard are removed by RESETTING; nothing keeps running behind the explorer's back)
+	if far_out and boss_state in [BossState.COMBAT, BossState.TELEGRAPH, BossState.ATTACKING, BossState.RECOVERING, BossState.ENRAGED]:
+		_enter_state(BossState.RESETTING)
+		return
 
 	match boss_state:
 		BossState.DORMANT:
@@ -520,7 +542,9 @@ func _physics_process(delta: float) -> void:
 			var keep := float(_gdef.get("keep_distance_m", 2.5))
 			if dist > keep:
 				var step := Vector3(player.global_position.x, position.y, player.global_position.z)
-				position = position.move_toward(step, delta * speed)
+				var nxt := position.move_toward(step, delta * speed)
+				if GuardianAttacks4W.grid_free(arena_grid, Vector2(nxt.x, nxt.z)) or not GuardianAttacks4W.grid_free(arena_grid, Vector2(position.x, position.z)):
+					position = nxt
 				_clamp_to_arena()
 			if _prop:
 				_prop.flip = player.global_position.x > global_position.x
@@ -603,6 +627,8 @@ func _make_attack(aid: String) -> void:
 			var ln := float(a.get("fixed_length", 0.0))
 			if ln <= 0.0:
 				ln = clampf(dist + float(a.get("length_extra", 2.0)), float(a.get("min_length", 4.0)), float(a.get("max_length", 9.0)))
+			inst["len_max"] = ln
+			ln = GuardianAttacks4W.lane_length(arena_grid, b2, dir, ln, arena_rect)
 			inst["len"] = ln
 			shapes.append({"shape": GuardianAttacks4W.rect(b2, dir, ln, float(a.get("half_width", 0.9))), "delay": 0.0, "active_s": float(a.get("execute_s", 0.3))})
 		"fan":
@@ -621,7 +647,7 @@ func _make_attack(aid: String) -> void:
 			var zr := float(a.get("zone_radius", 1.3))
 			var n := GuardianAttacks4W.zone_count(a, phase, _prof)
 			var reach := _escape_speed() * t_tel * 0.8
-			var pts := GuardianAttacks4W.place_zones(p2, b2, arena_rect, n, zr, float(a.get("spacing_m", 3.0)), attack_seq, reach)
+			var pts := GuardianAttacks4W.place_zones(p2, b2, arena_rect, n, zr, float(a.get("spacing_m", 3.0)), attack_seq, reach, arena_grid)
 			var burst := bool(a.get("burst", false))
 			for c in pts:
 				shapes.append({"shape": GuardianAttacks4W.circle(c, zr), "delay": 0.0, "active_s": float(a.get("execute_s", 0.1)) if burst else 0.0, "zone": true})
@@ -632,6 +658,33 @@ func _make_attack(aid: String) -> void:
 	last_attack_name = String(inst.name)
 	_attack_hit = false
 	attack_counts[aid] = int(attack_counts.get(aid, 0)) + 1
+
+
+## Scan the arena once (0.5 m cells, a 0.45 m probe at body height against the world layer): walls, spires and rocks are
+## solid. Escape routes, zone placement and lane lengths use it, so a safe spot is always a place the explorer can stand.
+func build_arena_grid() -> void:
+	arena_grid = GuardianAttacks4W.make_grid(arena_rect, 0.5)
+	if not is_inside_tree():
+		return
+	var space := get_world_3d().direct_space_state
+	var sh := SphereShape3D.new()
+	sh.radius = 0.45
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.collision_mask = 1
+	var ex: Array[RID] = [get_rid()]
+	if host != null and host.player != null:
+		ex.append(host.player.get_rid())
+	q.exclude = ex
+	var y := global_position.y + 1.0
+	var sol: PackedByteArray = arena_grid.solid
+	for cz in int(arena_grid.r):
+		for cx in int(arena_grid.c):
+			var p := GuardianAttacks4W.grid_cell_pos(arena_grid, cx, cz)
+			q.transform = Transform3D(Basis(), Vector3(p.x, y, p.y))
+			if not space.intersect_shape(q, 1).is_empty():
+				sol[cz * int(arena_grid.c) + cx] = 1
+	arena_grid["solid"] = sol
 
 
 ## Movement speed the explorer has in this arena (walk, or dive underwater): used to keep every zone layout escapable.
@@ -670,6 +723,17 @@ func _tick_tracking(delta: float, p2: Vector2) -> void:
 		var s: Dictionary = e.shape
 		if s.has("dir"):
 			s["dir"] = dir
+			if String(s.get("type", "")) == "rect" and attack.has("len_max"):
+				# the lane stops at a wall / spire: the marker is rebuilt when its length changes
+				var ln := GuardianAttacks4W.lane_length(arena_grid, b2, dir, float(attack.len_max), arena_rect)
+				if absf(ln - float(s.len)) > 0.2:
+					s["len"] = ln
+					attack["len"] = ln
+					if e.node != null and is_instance_valid(e.node):
+						e.node.queue_free()
+					e["node"] = GuardianTelegraph4W.build(self, s, global_position.y, _accent_color(), false)
+					GuardianTelegraph4W.set_progress(e.node, _state_t / maxf(0.01, float(attack.t_tel)))
+					continue
 			GuardianTelegraph4W.update_pose(e.node, s, global_position.y)
 	if left <= 0.0:
 		for e in attack.shapes:

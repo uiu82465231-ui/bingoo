@@ -342,6 +342,8 @@ func _physics_process(delta: float) -> void:
 	if _current_left > 0.0 and not is_down and not in_vehicle:
 		push = Vector3(current_push.x, 0.0, current_push.z)
 		_current_left = maxf(0.0, _current_left - delta)
+	if _current_left <= 0.0:
+		current_push = Vector3.ZERO   # the push ends with its window; nothing lingers
 	velocity += push
 	move_and_slide()
 	velocity -= push

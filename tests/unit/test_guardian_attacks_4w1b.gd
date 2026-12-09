@@ -7,7 +7,7 @@ extends RefCounted
 var t
 
 const ARENAS := {
-	"vespara": Rect2(-18.5, -13.5, 9.0, 7.5),
+	"vespara": Rect2(-14.4, -12.4, 8.0, 6.6),   # the nest clearing (4W-01B; GuardianController.ARENAS)
 	"kryolith": Rect2(44.5, -16.5, 15.0, 11.0),
 	"neravoss": Rect2(44.5, -80.5, 19.0, 15.0),
 }
@@ -22,6 +22,7 @@ func run(runner) -> void:
 	_difficulty()
 	_zones_escape()
 	_arena_coverage()
+	_grid()
 
 
 func _data() -> void:
@@ -166,3 +167,38 @@ func _arena_coverage() -> void:
 				# dodged by timing (out, then back in), never by one unavoidable area
 				t.check(float(a.radius) >= 3.0 and float(a.ring_outer) - float(a.radius) <= 3.5 and float(a.wave_delay_s) >= 0.5,
 					"%s quake: ring wave leaves a %.1f m safe disk and comes %.1f s after the first wave" % [gid, float(a.radius), float(a.wave_delay_s)])
+
+
+## Walkability grid: walls / spires are never an escape point, the way there is clear, lanes stop at a spire.
+func _grid() -> void:
+	t.check(GuardianAttacks4W.data().has("max_hazards"), "grid tests: data loaded")
+	var arena := Rect2(0.0, 0.0, 10.0, 8.0)
+	var g := GuardianAttacks4W.make_grid(arena, 0.5)
+	t.check(int(g.c) == 21 and int(g.r) == 17 and GuardianAttacks4W.free_fraction(g) == 1.0, "an empty grid is 21 x 17 cells, all free")
+	# a spire of radius ~1 m at (5, 4) and a wall along x <= 1.0
+	for cz in int(g.r):
+		for cx in int(g.c):
+			var p := GuardianAttacks4W.grid_cell_pos(g, cx, cz)
+			if p.distance_to(Vector2(5.0, 4.0)) <= 1.0 or p.x <= 1.0:
+				GuardianAttacks4W.grid_set(g, cx, cz, true)
+	t.check(not GuardianAttacks4W.grid_free(g, Vector2(5.0, 4.0)) and GuardianAttacks4W.grid_free(g, Vector2(7.5, 4.0)) and not GuardianAttacks4W.grid_free(g, Vector2(0.5, 4.0)), "solid cells: spire and wall solid, open floor free")
+	t.check(not GuardianAttacks4W.grid_free(g, Vector2(-3.0, 4.0)), "outside the scanned arena counts as not free")
+	t.check(not GuardianAttacks4W.path_free(g, Vector2(3.0, 4.0), Vector2(7.0, 4.0)) and GuardianAttacks4W.path_free(g, Vector2(3.0, 1.5), Vector2(7.0, 1.5)), "path_free: through the spire blocked, beside it clear")
+	var ln := GuardianAttacks4W.lane_length(g, Vector2(2.5, 4.0), Vector2(1.0, 0.0), 9.0, arena)
+	t.check(ln >= 1.5 and ln <= 1.75, "a lane toward the spire stops in front of it (%.2f m of 9)" % ln)
+	var ln2 := GuardianAttacks4W.lane_length(g, Vector2(2.5, 1.5), Vector2(1.0, 0.0), 12.0, arena)
+	t.check(ln2 >= 7.0 and ln2 <= 8.0, "a clear lane stops at the arena edge (%.2f m of 12)" % ln2)
+	t.check(is_equal_approx(GuardianAttacks4W.lane_length({}, Vector2(2.5, 1.5), Vector2(1.0, 0.0), 6.0, Rect2(-50, -50, 100, 100)), 6.0), "no grid, open arena: full lane length")
+	# player pressed against the spire's west side, a disk around them: the escape point is free and reachable
+	var shapes: Array = [GuardianAttacks4W.circle(Vector2(3.6, 4.0), 1.4)]
+	var esc = GuardianAttacks4W.escape_point(shapes, Vector2(3.6, 4.0), arena, 4.0, Vector2.ZERO, g)
+	t.check(esc != null and GuardianAttacks4W.grid_free(g, esc) and GuardianAttacks4W.path_free(g, Vector2(3.6, 4.0), esc) and not GuardianAttacks4W.inside_any(shapes, esc),
+		"escape point with a grid is free, reachable in a straight line and outside the marked area (%s)" % str(esc))
+	var pts := GuardianAttacks4W.place_zones(Vector2(3.6, 4.0), Vector2(8.0, 4.0), arena, 3, 1.3, 3.0, 2, 3.5, g)
+	var zs: Array = []
+	var zones_free := true
+	for c in pts:
+		zs.append(GuardianAttacks4W.circle(c, 1.3))
+		zones_free = zones_free and GuardianAttacks4W.grid_free(g, c) or c == GuardianAttacks4W.clamp_to_arena(Vector2(3.6, 4.0), arena, 0.65)
+	t.check(zones_free and GuardianAttacks4W.escape_point(zs, Vector2(3.6, 4.0), arena, 3.5, Vector2.ZERO, g) != null, "zones placed with a grid avoid solid cells and keep an escape (%d zones)" % pts.size())
+

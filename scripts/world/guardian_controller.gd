@@ -10,8 +10,11 @@ const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 
 const ARENAS := {
 	"vespara": {
-		"home": Vector3(-14.5, 0.0, -10.2),
-		"rect": Rect2(-18.5, -13.5, 9.0, 7.5),
+		# 4W-01B: the arena is the carved nest clearing itself (x -14.4..-6.4); the old rect reached 4 m into the WestForest
+		# blocker and the Guardian stood against that wall (home was (-14.5, 0, -10.2)). The home keeps 3.7 m from the Phase 2A
+		# nest's drop point (-11.1, 0, -8.1), so the pedestal / altar never competes with the nest pickup for [E].
+		"home": Vector3(-13.5, 0.0, -10.9),
+		"rect": Rect2(-14.4, -12.4, 8.0, 6.6),
 		"chunk": "",
 		"underwater": false,
 	},
@@ -213,7 +216,7 @@ func _tick_confirm() -> void:
 	if confirm_gid == "":
 		return
 	var altar = altars.get(confirm_gid)
-	var away := altar == null or not is_instance_valid(altar) or host.player == null \
+	var away: bool = altar == null or not is_instance_valid(altar) or host.player == null \
 		or host.player.global_position.distance_to((altar as Node3D).global_position) > CONFIRM_CANCEL_DIST
 	var menu: bool = host.menu_ui != null and host.menu_ui.is_open
 	if away or menu or _clock - _confirm_at > CONFIRM_WINDOW_S:

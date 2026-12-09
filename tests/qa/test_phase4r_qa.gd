@@ -60,7 +60,7 @@ func _run() -> void:
 	_check(vesp != null and is_instance_valid(vesp), "4R QA: Vespara boss node spawned in 3D world")
 	if vesp != null:
 		var shots := 0
-		while vesp.hp > 0.0 and shots < 40:
+		while vesp.hp > 0.0 and shots < 400:   # 4W-01B: Guardian HP raised (GUARDIAN-BALANCE-4W-01B.md)
 			vesp.take_hit(24.0, vesp.global_position)
 			shots += 1
 		await _step_frames(3)
@@ -79,11 +79,11 @@ func _run() -> void:
 	var altar: Interactable = scene.guardian_ctl.altars.get("vespara")
 	_check(altar != null and altar.visible and altar.kind == "guardian_altar",
 		"4R QA: Resonance Altar spawned at Vespara arena after first-clear claim")
-	var rem_started := scene.guardian_ctl.interact(altar)
+	var rem_started: bool = await _altar_rematch(scene, altar, "vespara")
 	await _step_frames(3)
 	var vesp_rem: GuardianBoss = scene.guardian_ctl.bosses.get("vespara")
 	_check(rem_started and vesp_rem != null and vesp_rem.is_rematch,
-		"4R QA: Interacting [E] with Resonance Altar spawns live 3D Rematch Vespara")
+		"4R QA: [E] then [E] (confirm) at the Resonance Altar spawns live 3D Rematch Vespara")
 
 	# Forge Venom Pulse Rifle & deal real hit + Venom DoT tick
 	var craft_r := scene.state.guardian4r.craft_guardian_item("venom_pulse_weapon", scene.state.bag, scene.state.locker)
@@ -103,7 +103,7 @@ func _run() -> void:
 		_check(vesp_rem.hp < hp_before - dmg, "4R QA: Venom DoT visibly ticks down boss HP over time")
 		# Finish rematch boss with real shots
 		var rshots := 0
-		while vesp_rem.hp > 0.0 and rshots < 40:
+		while vesp_rem.hp > 0.0 and rshots < 400:
 			vesp_rem.take_hit(24.0, vesp_rem.global_position)
 			rshots += 1
 		await _step_frames(3)
@@ -204,3 +204,14 @@ func _run() -> void:
 	for f in failures:
 		print("  FAIL " + f)
 	quit(1 if failed > 0 else 0)
+
+
+## 4W-01B B6: the Resonance Altar charges for 1.5 s after it appears; then E asks for a confirmation and a second E (at least
+## 0.5 s later) starts the rematch. Returns true only when the first press asked and the second one started the rematch.
+func _altar_rematch(scene: ForestLanding, altar: Interactable, gid: String) -> bool:
+	await _step_frames(100)
+	var first := scene.guardian_ctl.interact(altar)
+	var asked := scene.guardian_ctl.confirm_gid == gid and not scene.state.guardian4r.rematch_active.has(gid)
+	await _step_frames(40)
+	scene.guardian_ctl.interact(altar)
+	return first and asked and scene.state.guardian4r.rematch_active.has(gid)

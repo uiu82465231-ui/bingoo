@@ -127,6 +127,10 @@ func _physics_process(delta: float) -> void:
 	var p_valid: bool = player != null and not bool(player.get("is_down")) and not bool(player.get("in_vehicle"))
 	var dist := guardian.global_position.distance_to(player.global_position) if p_valid else 999.0
 	var home_dist := guardian.position.distance_to(HOME_POS)
+	# 4W-01B: the stalker ignores an explorer who is in a running Kryolith encounter (its patrol overlaps the arena), so it
+	# never joins the Guardian fight; it returns home and stays calm until the encounter ends.
+	if p_valid and GuardianBoss.encounter_near(get_tree(), player.global_position):
+		dist = 999.0
 
 	match state:
 		StalkerMode.CALM:

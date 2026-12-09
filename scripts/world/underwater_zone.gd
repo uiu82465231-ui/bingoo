@@ -362,6 +362,9 @@ func _tick_stalker(delta: float, player: Node3D, ppos: Vector3) -> void:
 	var p_ok: bool = player != null and not bool(player.get("is_down"))
 	var dist := n.global_position.distance_to(ppos) if p_ok else 999.0
 	var home_dist := n.position.distance_to(home)
+	# 4W-01B: no second attacker during a Neravoss encounter (the explorer is ignored while it runs)
+	if p_ok and GuardianBoss.encounter_near(get_tree(), ppos):
+		dist = 999.0
 	var alert: bool = stalker.state in [StalkerState.WARN, StalkerState.CHASE, StalkerState.ATTACK]
 	var tex := _load_tex("uw_lantern_stalker_warn" if alert else "uw_lantern_stalker_calm")
 	var gtex := _load_tex("uw_lantern_stalker_warn_glow" if alert else "uw_lantern_stalker_calm_glow")

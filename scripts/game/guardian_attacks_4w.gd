@@ -169,27 +169,30 @@ static func clamp_to_arena(p: Vector2, arena: Rect2, inset: float) -> Vector2:
 
 ## Deterministic zone centres: the first on the explorer, the others around it `spacing` apart, rotated by the attack
 ## sequence number. Zones are dropped from the end until a free point stays reachable within `reach` m (an escape route).
-static func place_zones(player: Vector2, boss: Vector2, arena: Rect2, count: int, radius: float, spacing: float, seq: int, reach: float) -> Array:
+static func place_zones(player: Vector2, boss: Vector2, arena: Rect2, count: int, radius: float, spacing: float, seq: int, reach: float, grid := {}) -> Array:
 	var pts: Array = [clamp_to_arena(player, arena, radius * 0.5)]
 	var to_p := player - boss
 	var base := atan2(to_p.y, to_p.x) + 0.9 * float(seq)
 	var others := count - 1
 	for i in others:
 		var ang := base + TAU * float(i) / float(maxi(others, 1)) + 0.6
-		pts.append(clamp_to_arena(player + Vector2(cos(ang), sin(ang)) * spacing, arena, radius * 0.5))
+		var c := clamp_to_arena(player + Vector2(cos(ang), sin(ang)) * spacing, arena, radius * 0.5)
+		if grid_free(grid, c):
+			pts.append(c)
 	while pts.size() > 1:
 		var shapes: Array = []
 		for c in pts:
 			shapes.append(circle(c, radius))
-		if escape_point(shapes, player, arena, reach) != null:
+		if escape_point(shapes, player, arena, reach, Vector2.ZERO, grid) != null:
 			break
 		pts.pop_back()
 	return pts
 
 
 ## Nearest point within `reach` m of `from` that is inside the arena (0.8 m inset) and outside every shape; null if none.
-## 24 directions x rings every 0.5 m. Also used by the QA agent to "read" a telegraph and pick where to move.
-static func escape_point(shapes: Array, from: Vector2, arena: Rect2, reach: float, prefer := Vector2.ZERO):
+## 24 directions x rings every 0.5 m. With a walkability grid (arena_grid) the point must be free and the straight way
+## to it clear of walls / spires. Also used by the QA agent to "read" a telegraph and pick where to move.
+static func escape_point(shapes: Array, from: Vector2, arena: Rect2, reach: float, prefer := Vector2.ZERO, grid := {}):
 	var inner := arena.grow(-0.8)
 	if inner.has_point(from) and not _inside_any(shapes, from):
 		return from
@@ -200,7 +203,7 @@ static func escape_point(shapes: Array, from: Vector2, arena: Rect2, reach: floa
 		for k in 24:
 			var ang := TAU * float(k) / 24.0
 			var p := from + Vector2(cos(ang), sin(ang)) * r
-			if not inner.has_point(p) or _inside_any(shapes, p):
+			if not inner.has_point(p) or _inside_any(shapes, p) or not path_free(grid, from, p):
 				continue
 			var score := 0.0
 			if prefer.length_squared() > 0.0:
@@ -212,6 +215,75 @@ static func escape_point(shapes: Array, from: Vector2, arena: Rect2, reach: floa
 			return best
 		r += 0.5
 	return null
+
+
+# --- walkability grid (built once per encounter by GuardianBoss from the arena's colliders) ----------------------------
+# {"o": Vector2 (cell 0,0 centre), "s": step m, "c": cols, "r": rows, "solid": PackedByteArray}. An empty grid = all free.
+
+static func make_grid(arena: Rect2, step: float) -> Dictionary:
+	var cols := int(ceil(arena.size.x / step)) + 1
+	var rows := int(ceil(arena.size.y / step)) + 1
+	var solid := PackedByteArray()
+	solid.resize(cols * rows)
+	return {"o": arena.position, "s": step, "c": cols, "r": rows, "solid": solid}
+
+
+static func grid_cell_pos(g: Dictionary, cx: int, cz: int) -> Vector2:
+	return Vector2(g.o) + Vector2(cx, cz) * float(g.s)
+
+
+## Packed arrays are copied on write when read out of a Dictionary, so the array is written back (bulk fills should
+## build a local PackedByteArray and assign it once, as GuardianBoss.build_arena_grid does).
+static func grid_set(g: Dictionary, cx: int, cz: int, v: bool) -> void:
+	var sol: PackedByteArray = g.solid
+	sol[cz * int(g.c) + cx] = 1 if v else 0
+	g["solid"] = sol
+
+
+static func grid_free(g: Dictionary, p: Vector2) -> bool:
+	if g.is_empty():
+		return true
+	var q: Vector2 = (p - Vector2(g.o)) / float(g.s)
+	var cx := int(round(q.x))
+	var cz := int(round(q.y))
+	if cx < 0 or cz < 0 or cx >= int(g.c) or cz >= int(g.r):
+		return false
+	return (g.solid as PackedByteArray)[cz * int(g.c) + cx] == 0
+
+
+## The straight way a -> b is clear (sampled every 0.25 m).
+static func path_free(g: Dictionary, a: Vector2, b: Vector2) -> bool:
+	if g.is_empty():
+		return true
+	var d := a.distance_to(b)
+	var n := maxi(1, int(ceil(d / 0.25)))
+	for i in range(1, n + 1):
+		if not grid_free(g, a.lerp(b, float(i) / float(n))):
+			return false
+	return true
+
+
+## How far a lane from `o` along `dir` runs before a wall / spire or the arena edge (at most max_len, at least min_len).
+## Lanes (charges, beams, currents) stop there, and the telegraph is drawn with the same length.
+static func lane_length(g: Dictionary, o: Vector2, dir: Vector2, max_len: float, arena: Rect2, min_len := 1.5) -> float:
+	var d := 0.5
+	while d <= max_len + 1e-4:
+		var p := o + dir * d
+		if not arena.grow(0.3).has_point(p) or (not g.is_empty() and not grid_free(g, p)):
+			return clampf(d - 0.25, minf(min_len, max_len), max_len)
+		d += 0.25
+	return max_len
+
+
+static func free_fraction(g: Dictionary) -> float:
+	if g.is_empty():
+		return 1.0
+	var sol: PackedByteArray = g.solid
+	var n := 0
+	for v in sol:
+		if v == 0:
+			n += 1
+	return float(n) / float(maxi(1, sol.size()))
 
 
 static func inside_any(shapes: Array, p: Vector2) -> bool:

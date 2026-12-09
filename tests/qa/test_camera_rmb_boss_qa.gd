@@ -369,7 +369,7 @@ func _test_boss_full(gid: String) -> void:
 	scene.player.is_down = false
 	scene.state.guardians.weapon_tier = 3 # T3 Crystal-Powered Weapon for crisp real-playthrough defeat
 	var safety := 0
-	while boss != null and is_instance_valid(boss) and boss.boss_state != GuardianBoss.BossState.DEFEATED and safety < 600:
+	while boss != null and is_instance_valid(boss) and boss.boss_state != GuardianBoss.BossState.DEFEATED and safety < 4800:   # 4W-01B: Guardian HP raised
 		safety += 1
 		if gid == "neravoss":
 			scene.state.uw.oxygen = 100.0
