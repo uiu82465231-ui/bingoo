@@ -98,3 +98,30 @@ They were not changed: there is no playtest data that says they are wrong.
 Starter weapon damage by tier: 30 / 52 / 85 (weak point x1.75). A boss dies in 20-47 hits at tier 1, so the difficulty comes from
 reading the telegraph and staying out of range, not from HP. Five HP and 1-2 damage per hit means 3-5 mistakes per fight. Whether that
 feels fair is NEEDS HUMAN REVIEW; the real-shot QA refills the player's HP during the final burn-down, so no run proves an unassisted win.
+
+## Performance (section 22) — CPU / HEADLESS ONLY, not a GPU benchmark
+
+`godot --headless --path . -s res://tools/qa/benchmark_4v.gd -- 3` in this container (dummy renderer, `draw_calls=0`, vsync n/a),
+SHA `9271493`, game code identical to `ee9aada`. The mean frame is pinned near 6.9 ms by the engine's frame cap in headless mode, so
+read p99, 1 % low and physics time, not the mean. RTX 3050: PENDING HARDWARE. Public live check: not part of this phase.
+
+| Scenario | 4V-I p99 / 1 % low | now p99 / 1 % low | now physics ms | nodes |
+|---|---|---|---:|---:|
+| 01 Ship Hub + Capsule | 10.30 / 87.6 | 9.92 / 100.0 | 3.05 | 2926 |
+| 02 dense Root Forest | 12.76 / 73.3 | 12.72 / 74.7 | 8.30 | 3563 |
+| 05 Frontier streaming | 12.51 / 75.0 | 12.33 / 74.5 | 11.96 | 3386 |
+| 09 Vespara (engaged) | 11.07 / 79.8 | 9.49 / 102.8 | 4.99 | 3072 |
+| 10 Kryolith (engaged) | 13.12 / 72.4 | 11.68 / 65.5 | 9.17 | 3456 |
+| 11 Neravoss (engaged, diving) | 11.28 / 86.9 | 11.82 / 75.4 | 7.53 | 3425 |
+| 13 factory, 242 buildings | 19.47 / 44.1 | 20.10 / 45.0 | 13.09 | 5743 |
+| 14 factory + raid + rain + capsule | 21.16 / 42.1 | 19.24 / 46.6 | 15.72 | 5478 |
+| 15 settlement with NPCs | 20.37 / 44.8 | 18.70 / 48.5 | 15.55 | 5824 |
+| 17 Underwater Reef | 22.67 / 33.7 | 20.87 / 43.1 | **25.97** | 6089 |
+
+- Every Guardian scenario was measured engaged (the benchmark prints INVALID otherwise); `transit_result=PASS`, 4 / 4 beacon round trips, nodes +0,
+  orphans +0, objects +0, static RAM +0.0 MB after warm-up.
+- No regression against 4V-I (the game code did not change; differences are run-to-run noise).
+- The heaviest physics cost is the Underwater Reef (26 ms per physics step on this CPU, 6089 nodes) followed by the factory / settlement
+  scenes (13-16 ms). If a frame budget problem shows up on real hardware, look there first. Single-thread Web will be slower than this headless run.
+- 300-load memory audit: static RAM +0.00 / +0.04 / +0.04 MB per 100 loads, nodes / orphans / resources +0, replaced states alive 0
+  (the audit's own WeakRef list adds the +100 objects per 100 loads that PERFORMANCE-4V explains).
