@@ -20,9 +20,9 @@ Agent runs are not human playtests.
 |---|---|---|---|---|
 | 01 | Main menu | **PARTIAL** | Web 4V steps 1-4 (menu, settings; CI 48180437356 on identical game code), `test_ux_4v` 29/0 | keyboard-only navigation and focus order not tested |
 | 02 | New game creation | **PASS** | Web 4T fresh-save 16/16 (CI), `test_phase4v_qa` QA-J saves; agent run PLAYTHROUGH-4T | — |
-| 03 | Difficulty selection | **PARTIAL** | `Phase2AState.DIFFICULTIES` = explorer / standard / hardcore, validated on load (main suite); menu row exists | drain multipliers (0.5x / 1x / 1.5x) not measured in play; AGENTS.md still says "Critical" (4V2-04) |
-| 04 | Opening sequence | **PARTIAL** | Web boot + 4V Web (CI) | first-time comprehension needs a human |
-| 05 | Tutorial | **PARTIAL** | 4V auto tips: every tip has a trigger (`test_ux_4v` 29/0) | whether a new player understands the tips: PENDING HUMAN REVIEW |
+| 03 | Difficulty selection | **PASS** | `Phase2AState.DIFFICULTIES` = explorer / standard / hardcore, validated on load (main suite); menu row exists · **4V-III:** `test_survival_4v3`: Explorer x0.5 / Standard x1 / Hardcore x1.5 measured on the real state (thirst 401 / 200 / 134 s, hunger 801 / 400 / 267 s); AGENTS.md fixed | menu click path not exercised |
+| 04 | Opening sequence | **NEEDS HUMAN REVIEW** | Web boot + 4V Web (CI) · **4V-III:** fresh state: opening not done, not modal, the explorer starts in the ship (`test_fresh_progression_4v3_qa`) | comprehension needs a human |
+| 05 | Tutorial | **NEEDS HUMAN REVIEW** | 4V auto tips: every tip has a trigger (`test_ux_4v` 29/0) | comprehension needs a human; no tip mentions healing or the lamp's 12 s (GAMEPLAY-FRICTION-4V-III) |
 | 06 | Player movement | **PASS** | new `test_audit_4v2_qa` 26/0 (Input actions), `test_phase4t_qa` 24/0, `test_phase4o_qa` 130/0 marsh gap | — |
 | 07 | Dash | **PASS** | `test_audit_4v2_qa` M-A 8 directions 3.34 m each, no launch / fall; M-C seam from 4 start z, both ways; M-B wall | dash on ramps / bridge / cliff edge not probed |
 | 08 | Camera | **PARTIAL** | `test_camera_rmb_boss_qa` 42/0, tree fade in 4D QA 44/0 | obstruction by tall props and by machines in a 240-building factory not measured |
@@ -37,36 +37,36 @@ Agent runs are not human playtests.
 | 17 | Storage | **PASS** | `test_phase4h_qa` 29/0 (locker, Cargo Expansion), Guardian reward overflow goes to the unlimited locker (`GuardianState.claim_reward`) | — |
 | 18 | Crafting | **PASS** | 4J QA, recipe graph audit: 0 unobtainable inputs, 0 cycles (`tools/qa/audit_resources_4v2.py`) | — |
 | 19 | Equipment | **PASS** | `test_phase4r_qa` 22/0, `test_phase4s_qa` 13/0 | — |
-| 20 | Suit modules | **PARTIAL** | 6 Guardian modules in 4R rules | in-scene effect of each module not probed |
-| 21 | Health | **PARTIAL** | player HP in camera / boss QA, `GuardianState.bonus_max_hp` | regen / death loop balance: PENDING HUMAN REVIEW |
+| 20 | Suit modules | **PARTIAL** | 6 Guardian modules in 4R rules · **4V-III:** `test_audit_4v3_qa` G proves Mobility (+14 % speed) and Kinetic Shield / armour (-damage) in the scene and found them NOT applied before the fix (4V3-01); `test_audit_4v3` M asserts the other four modules' values | damage, mining, environment and efficiency modules are asserted through their functions and callers, not measured in the scene |
+| 21 | Health | **NEEDS HUMAN REVIEW** | player HP in camera / boss QA, `GuardianState.bonus_max_hp` · **4V-III:** no HP regeneration anywhere (60 s on the deck and on the landing at 1 HP: 1); the only heals are Restorative Broth (was broken, 4V3-06, fixed), Abyssal pack +1, gear crafts +2, a companion heal; two unprepared runs died in thorns and respawned with full HP, the bag left behind | whether this is fair is a design question |
 | 22 | Oxygen | **PASS** | `test_phase4f_qa` 37/0, 4K hazards (gas / heat / O2) | — |
-| 23 | Hunger | **PARTIAL** | 4D QA bars, 4E QA eat | drain rate vs. exploration time not measured (SURVIVAL section) |
-| 24 | Thirst | **PARTIAL** | same as Hunger | same |
-| 25 | Energy | **PARTIAL** | flashlight and cells in the main suite (1B) | — |
+| 23 | Hunger | **PASS** | 4D QA bars, 4E QA eat · **4V-III:** `test_survival_4v3`: 80 -> 0 in 400 s Standard; nothing drains before the first route resource; 0 = x0.8 walk speed, no damage | what food is for: GAMEPLAY-FRICTION-4V-III F5 |
+| 24 | Thirst | **PASS** | same as Hunger · **4V-III:** `test_survival_4v3`: 70 -> 0 in 200 s Standard; one ration +45 water = 129 s | same |
+| 25 | Energy | **PASS** | flashlight and cells in the main suite (1B) · **4V-III:** fresh run: the lamp starts with 12 s, a cell adds 25 s and swaps in by itself; the thorn run needs a cell crafted first (`test_fresh_progression_4v3_qa`) | — |
 | 26 | Farming | **PASS** | `test_phase4e_qa` 36/0, 4N QA 62/0, Web 4N (CI) | — |
 | 27 | Wild creatures | **PASS** | `test_frontier_wildlife_cave_qa` 21/0, 4N fauna, `test_wetland_ecology` | — |
 | 28 | Creature capture | **PASS** | 4L rules in the main suite, Web 4L (CI) | — |
-| 29 | Companion AI | **PARTIAL** | `test_phase4l_advanced_qa` 312/0 (modes assist / defensive / guard / passive / stay / return) | "does not attack a calm animal the player only aims at" not asserted |
+| 29 | Companion AI | **PASS** | `test_phase4l_advanced_qa` 312/0 (modes assist / defensive / guard / passive / stay / return) · **4V-III:** `test_companion_scene` lines 254-258 assert "ASSIST ignores a docile creature you only locked" (missed in 4V-II) | — |
 | 30 | Breeding and evolution | **PASS** | `test_phase4l_advanced_qa` 312/0 | — |
 | 31 | Mounts | **PASS** | `test_phase4l_advanced_qa`, `test_companion_advanced_scene` | mount through a seam not probed |
 | 32 | Base construction | **PASS** | `test_phase4h_qa` 29/0, `test_phase4p_qa` 23/0 | — |
-| 33 | Base repair | **PARTIAL** | repair appears in 4O / 4K / 4I QA | no dedicated repair-and-refund audit |
+| 33 | Base repair | **PASS** | repair appears in 4O / 4K / 4I QA · **4V-III:** `test_audit_4v3` R: Repair Kit consumed once, +40 capped at max, refused at full HP / without a kit; dismantle refunds the whole cost, overflow goes to the locker | — |
 | 34 | Industrial machines | **PASS** | `test_phase4m_qa` 314/0 | — |
 | 35 | Logistics and power | **PASS** | `test_phase4m_qa` 314/0, `test_phase4p_qa` | 240-building scale: see PERFORMANCE (U2) |
 | 36 | Rover | **PASS** | `test_rover_scene`, `test_phase4i_qa` 23/0, Web rover (CI) | — |
 | 37 | Drones | **PASS** | `test_drone_scene`, Web drone (CI) | — |
 | 38 | Underground layers | **PASS** | `test_phase4k_qa` 235/0 (BFS on several seeds, L-1..L-5) | — |
 | 39 | Swimming and diving | **PASS** | `test_phase4f_qa` 37/0, `test_aquatic_4u`, Web 4T pond swim (CI) | — |
-| 40 | Procedural frontier | **PASS** | `test_world_4t_rules` (10 seeds), new `test_audit_4v2` (1732 features / 4662 points, none inside a wall, none off its chunk), `test_phase4t_qa` 24/0 | real-physics traversal only on seed 40291 |
+| 40 | Procedural frontier | **PASS** | `test_world_4t_rules` (10 seeds), new `test_audit_4v2` (1732 features / 4662 points, none inside a wall, none off its chunk), `test_phase4t_qa` 24/0 · **4V-III:** `test_seed_traversal_4v3_qa`: 10 seeds, 150 checks of real WASD / Dash traversal (landing, gate, the z = -3 seam both ways, 3 free legs, 3 generated features per seed, K + L) | — |
 | 41 | NPC and trading | **PASS** | `test_phase4o_qa` 130/0 | — |
 | 42 | Dungeon and discoveries | **PASS** | `test_phase4o_qa`, `test_phase4t_qa` QA-C (claim with E, supported ground) | — |
 | 43 | Base raids | **PASS** | `test_phase4o_qa`, `test_reload_soak_4o` 20/0 (raid reload) | — |
-| 44 | Guardian combat | **PASS** | `test_camera_rmb_boss_qa` 42/0 — Vespara, Kryolith, Neravoss fought with real LMB shots both ways, weak point, underwater rule, defeat | the player's HP is refilled during the final burn-down, so an unassisted fight is not proven; feel and difficulty: NEEDS HUMAN REVIEW |
-| 45 | Guardian loot and rematch | **PASS** | `test_phase4r_guardians` (rematch, 0 duplicate Cores, bag-full overflow to the locker), `test_phase4r_qa` 22/0 | — |
+| 44 | Guardian combat | **PASS** | `test_camera_rmb_boss_qa` 42/0 — Vespara, Kryolith, Neravoss fought with real LMB shots both ways, weak point, underwater rule, defeat · **4V-III:** `test_guardian_real_4v3_qa`: all three Guardians defeated by real input with no HP / oxygen / cooldown help (7-10 s); plus rematch, claim, K + L | feel and fairness: NEEDS HUMAN REVIEW; AETHRON not re-fought |
+| 45 | Guardian loot and rematch | **PASS** | `test_phase4r_guardians` (rematch, 0 duplicate Cores, bag-full overflow to the locker), `test_phase4r_qa` 22/0 · **4V-III:** real E at the pedestal and at the altar: one Core, rematch materials once (3 Guardians) | double E at the pedestal starts a rematch (4V3-03) |
 | 46 | Guardian Energy Capsule | **PASS** | `test_phase4r_qa` 22/0, `test_phase4g_qa` 24/0 | — |
 | 47 | Save, load, migration, reload | **PASS** | `test_phase4v_qa` J, 100-load soaks in 4P / 4Q / 4R / 4S / 4V, `test_reload_soak_4o` 20/0, 300-load memory audit (this session) | legacy V1 / V2 fixtures are in the main suite; malformed block rejection is per block |
 
-Totals: PARTIAL 14, PASS 33 (47).
+Totals: NEEDS HUMAN REVIEW 3, PARTIAL 5, PASS 39 (47).
 
 ## Survival without unnecessary stress (section 13, from tuning, not from play)
 
@@ -132,7 +132,7 @@ read p99, 1 % low and physics time, not the mean. RTX 3050: PENDING HARDWARE. Pu
 |---|---|
 | Previous work recovery documented | DONE (PROGRESS-4V-II U0): nothing recoverable beyond the pushed art kit |
 | Git base verified | DONE (`ee9aada` = `origin/playtest`) |
-| All 47 systems have an explicit status | DONE: 33 PASS, 14 PARTIAL |
+| All 47 systems have an explicit status | DONE (4V-II: 33 PASS, 14 PARTIAL; after 4V-III: see the totals line above) |
 | Confirmed P0 / P1 fixed or blocked | no P0 / P1 found by these checks |
 | Important P2 fixed | 4V2-02 open (test coverage note); no gameplay P2 found |
 | Real-input movement tested | DONE (`test_audit_4v2_qa` 26 / 0, Web fresh-save run) |
@@ -148,3 +148,10 @@ read p99, 1 % low and physics time, not the mean. RTX 3050: PENDING HARDWARE. Pu
 | Tripo readiness document | DONE (`TRIPO-3D-READINESS.md`) |
 | Handoff complete | DONE |
 | Feature branch pushed | DONE |
+
+## 4V-III update (rows above changed in place)
+
+Statuses moved: 03, 23, 24, 25, 29, 33 PARTIAL -> PASS; 04, 05, 21 PARTIAL -> NEEDS HUMAN REVIEW (the evidence is in; the judgement is not an agent's);
+01, 08, 10, 14, 20 stay PARTIAL (not closed, see their gap cells). Two evidence corrections: row 29's gap was already asserted in `test_companion_scene`; row 44's
+"PASS" of 4V-II rested on a test that refilled HP (now replaced by a fight without help). Two bugs were found by closing rows: 4V3-01 (gear effects not applied) and
+4V3-06 (Restorative Broth did not heal).

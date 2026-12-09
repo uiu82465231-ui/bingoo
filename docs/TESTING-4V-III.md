@@ -30,3 +30,33 @@ Remaining limitation: `RealWalk` steers in a straight line; routes that need a d
 ## 4V2-01 negative control (claimed in the 4V-II register, now run)
 
 Scratch script (not committed): an empty bag row makes the `test_overhaul_qa` bag predicate `false`; one cyan ore makes it `true`.
+
+## New suites in 4V-III
+
+| Suite | Command | Checks | What it proves |
+|---|---|---:|---|
+| `test_audit_4v3` (unit) | `STARLIT_TEST_ONLY=test_audit_4v3 godot --headless --path . -s res://tests/run_tests.gd` | 16 | repair + dismantle refund rules, suit module values |
+| `test_acquisition_4v3` (unit) | same pattern | 21 | 7 underwater nodes + 3 route points: right item, tool gate, full bag, charges, timer, save round trip |
+| `test_survival_4v3` (unit) | same pattern | 12 | hunger / thirst / oxygen / lamp numbers per difficulty |
+| `test_crafting_lifecycle_4v3` (unit) | same pattern | 23 | craft -> equip -> effect -> save -> reload on five paths |
+| `test_audit_4v3_qa` (scene) | `godot --headless --path . -s res://tests/qa/test_audit_4v3_qa.gd` | 15 | gear speed / damage-taken effects in play (4V3-01), healing reaches the explorer (4V3-06) |
+| `test_guardian_real_4v3_qa` (scene) | `... -- vespara\|kryolith\|neravoss [nododge]` | 16 / 16 / 20 | the three Guardians with no HP help, claim, K + L, rematch (GUARDIAN-COMBAT-QA-4V-III) |
+| `test_seed_traversal_4v3_qa` (scene) | `godot --headless --path . -s res://tests/qa/test_seed_traversal_4v3_qa.gd` | 150 | 10 seeds of real WASD / Dash traversal incl. generated features |
+| `test_fresh_progression_4v3_qa` (scene) | `godot --headless --path . -s res://tests/qa/test_fresh_progression_4v3_qa.gd` | 13 | the fresh Standard route (PROGRESSION-VALIDATION-4V-III) |
+| `tools/qa/audit_tool_gates_4v3.py` | `python3 tools/qa/audit_tool_gates_4v3.py` | — | starter-tool closure: every non-Guardian resource is reachable |
+
+In CI (headless job): `test_audit_4v2_qa`, `test_overhaul_qa`, `test_audit_4v3_qa`, `audit_resources_4v2.py`, `audit_tool_gates_4v3.py`. Not in CI because of run time:
+`test_guardian_real_4v3_qa` (~2.5 min each), `test_seed_traversal_4v3_qa` (~4 min), `test_fresh_progression_4v3_qa` (~2 min); the unit suites run inside `run_tests.gd`.
+
+Helpers: `tests/support/real_walk.gd` (`walk_to`, `walk_route` with a per-frame hook, `plan`: A* over a grid from physics queries, thorn / hazard callback).
+
+## Game changes made in 4V-III (the first gameplay code of the 4V-II / III audit)
+
+| Change | Files | Why |
+|---|---|---|
+| Guardian armour / module speed and damage-taken effects applied | `forest_landing.gd` (`_apply_gear_effects`), `player_controller.gd` (`damage_reduction`, carried fraction in `take_hit`) | 4V3-01 |
+| Healing items reach the explorer | `sandbox_state_4s.gd` (`consume_supply` queues `pending_heal`), `game_state_1b.gd` (`pending_heal`), `player_controller.gd` (`heal`), `forest_landing.gd` | 4V3-06 |
+| comment only | `click_orders.gd` (`place_order` is not a player input path) | 4V2-03 |
+
+Balance impact of 4V3-01: Brood Carapace Armor (-22 %), Titan (-32 %), Abyssal (-25 %) and the Kinetic Shield module (-15 %) now work as their descriptions say; a boss lunge of 1-2 damage is absorbed
+about one time in four to six. No Guardian HP, damage or telegraph value changed. Not re-measured: Guardian fights with armour equipped.
