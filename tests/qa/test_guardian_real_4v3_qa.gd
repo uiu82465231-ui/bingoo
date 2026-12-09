@@ -23,6 +23,8 @@ var gid := "vespara"
 var no_dodge := false   # second argument "nododge": stand and shoot, never read a telegraph (measures how dangerous the fight is)
 var m := {}
 var fight_weapon := "pulse_rifle"
+var trace := false   # "trace": print positions / lock / state every 2 s (diagnostics)
+var difficulty := "standard"   # 4W-01B: optional "diff=explorer|standard|hardcore" (the save's state.p2.difficulty)
 var shoot_max := 13.0
 var keep_near := 6.0
 var keep_far := 10.0
@@ -46,6 +48,10 @@ func _initialize() -> void:
 	for a in args:
 		if String(a).begins_with("weapon="):
 			fight_weapon = String(a).substr(7)
+		if String(a) == "trace":
+			trace = true
+		if String(a).begins_with("diff="):
+			difficulty = String(a).substr(5)
 	# watchdog: a script error inside a coroutine would otherwise leave the process running forever
 	create_timer(2400.0).timeout.connect(func() -> void:
 		print("WATCHDOG: 2400 s wall clock, stopping")
@@ -89,6 +95,17 @@ func _hold(action: String, on: bool) -> void:
 		Input.action_release(action)
 
 
+## 4W-01B: walk with WASD along a grid path around walls and crystal spires (RealWalk.plan), not in a straight line. The
+## 4W-01A "Kryolith + Venom pedestal 2.3 m short" case was the straight walk stopping against the central spire.
+func _walk_planned(goal: Vector3) -> Dictionary:
+	var space := scene.player.get_world_3d().direct_space_state
+	var pts: Array = RealWalk.plan(space, scene.player.global_position, goal, 6.0, 0.5, 0.55)
+	if pts.size() > 1:
+		pts.remove_at(0)
+	pts.append(goal)
+	return await RealWalk.walk_route(self, scene.player, pts, 300, 0.6)
+
+
 func _steer(dir: Vector3) -> void:
 	_hold("move_right", dir.x > 0.3)
 	_hold("move_left", dir.x < -0.3)
@@ -115,7 +132,9 @@ func _run() -> void:
 	scene.state.location = "planet"
 	scene.state.frontier.ensure_seed(40291)
 	var st: GameState1B = scene.state
-	m = {"guardian": gid, "mode": "no_dodge (stands and shoots)" if no_dodge else "reads telegraphs, strafes + dashes", "fixture": "explorer placed outside the arena; starter loadout (weapon tier %d, armour tier %d, modules %d)" % [st.guardians.weapon_tier, st.guardians.armor_tier, st.guardian4r.equipped_modules.size()]}
+	st.p2.difficulty = difficulty
+	scene.guardian_ctl.apply_world()   # Guardians read the difficulty when they are set up
+	m = {"guardian": gid, "difficulty": difficulty, "mode": "no_dodge (stands and shoots)" if no_dodge else "reads telegraphs, strafes + dashes", "fixture": "explorer placed outside the arena; starter loadout (weapon tier %d, armour tier %d, modules %d)" % [st.guardians.weapon_tier, st.guardians.armor_tier, st.guardian4r.equipped_modules.size()]}
 	if fight_weapon != "pulse_rifle":
 		# FIXTURE (preparation only, 4W-01A): the weapon is crafted through SandboxState4S.craft_weapon with granted materials;
 		# a Guardian weapon also needs the earlier Guardian's attunement, which is set here (it is not the Guardian being fought).
@@ -234,6 +253,10 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 	var stuck_pos := p.global_position
 	var stuck_frames := 0
 	var stuck_turn := 0
+	# line of sight: firing with no damage for 1.5 s (a rock / spire in the way: the game shows BLOCKED) -> strafe sideways
+	var no_dmg_frames := 0
+	var strafe_left := 0
+	var strafe_sign := 1.0
 	while frames < MAX_FRAMES:
 		if not is_instance_valid(boss):
 			boss = scene.guardian_ctl.bosses.get(gid)
@@ -324,7 +347,10 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 			dash_done = false
 			Input.action_release("dash")
 			var want := Vector3.ZERO
-			if dist < keep_near:
+			if strafe_left > 0:
+				strafe_left -= 1
+				want = Vector3(-to_p.z, 0.0, to_p.x).normalized() * strafe_sign
+			elif dist < keep_near:
 				want = to_p.normalized()
 			elif dist > keep_far:
 				want = -to_p.normalized()
@@ -353,6 +379,14 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 			if drop >= 5.0:
 				shots += 1
 				hit_sum += drop
+		if boss.hp < prev_hp - 0.5 or not Input.is_action_pressed("shoot"):
+			no_dmg_frames = 0
+		else:
+			no_dmg_frames += 1
+			if no_dmg_frames >= 90 and strafe_left <= 0:
+				strafe_left = 45
+				strafe_sign = -strafe_sign
+				no_dmg_frames = 0
 		prev_hp = boss.hp
 		if boss.weak_point_open:
 			weak_frames += 1
@@ -368,6 +402,8 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 		last_state = bs
 		if st.uw.diving:
 			o2_min = minf(o2_min, st.uw.oxygen)
+		if trace and frames % 120 == 0:
+			print("    [trace] t %.0f  boss %s hp %.0f state %d  player %s hp %d  dist %.2f  locked %s  shoot %s  dz %d" % [frames / 60.0, str(boss.global_position), boss.hp, boss.boss_state, str(p.global_position), p.hp, dist, str(p.click_orders.has_locked_target()), str(Input.is_action_pressed("shoot")), boss.danger_zones().size()])
 		if frames % 60 == 0:
 			hp_log.append([frames / 60, int(boss.hp), p.hp])
 		if p.is_down or scene.dying:
@@ -403,7 +439,7 @@ func _after(_boss) -> void:
 		return
 	var core_id := String(st.guardians.guardian_def(gid).get("core_id", ""))
 	var before := st.bag.total() + st.locker.total()
-	var wr: Dictionary = await RealWalk.walk_to(self, scene.player, ped.global_position + Vector3(0.0, 0.0, 1.0), 400, 0.9)
+	var wr: Dictionary = await _walk_planned(ped.global_position + Vector3(0.0, 0.0, 1.0))
 	await _step(10)
 	var it0: Interactable = scene.interact_target
 	m["reward_walk"] = {"walk": str(wr), "pedestal": str(ped.global_position), "player": str(scene.player.global_position),
@@ -488,7 +524,7 @@ func _rematch() -> void:
 		if not bool(qr.get("ok", false)):
 			break
 	m["between_fights_heal"] = {"hp_before": hp_before, "hp_after": scene.player.hp, "broths_used": used}
-	await RealWalk.walk_to(self, scene.player, altar.global_position + Vector3(0.0, 0.0, 1.0), 400, 0.9)
+	await _walk_planned(altar.global_position + Vector3(0.0, 0.0, 1.0))
 	await _step(10)
 	var it1: Interactable = scene.interact_target
 	print("    [altar] target %s, player %s, altar %s, armed %s" % [(String(it1.kind) + " @ " + str(it1.global_position)) if it1 != null else "none", str(scene.player.global_position), str(altar.global_position), str(scene.guardian_ctl.altar_armed(gid))])
@@ -509,7 +545,7 @@ func _rematch() -> void:
 	var altar2: Interactable = scene.guardian_ctl.altars.get(gid)
 	if altar2 != null and is_instance_valid(altar2):
 		var before := st.bag.total() + st.locker.total()
-		await RealWalk.walk_to(self, scene.player, altar2.global_position + Vector3(0.0, 0.0, 1.0), 400, 0.9)
+		await _walk_planned(altar2.global_position + Vector3(0.0, 0.0, 1.0))
 		await _step(10)
 		await _press_once("interact", 3)
 		await _step(10)

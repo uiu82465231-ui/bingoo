@@ -1,0 +1,336 @@
+{
+ "cleanup_cycles": {
+  "hazard_peak": 6,
+  "nodes_after": 3484,
+  "nodes_before": 3138,
+  "nodes_per_cycle": [
+   3456,
+   3488,
+   3456,
+   3488,
+   3454,
+   3488,
+   3454,
+   3486,
+   3454,
+   3486
+  ],
+  "orphans_after": 0,
+  "orphans_before": 0
+ },
+ "difficulty_kryolith": {
+  "explorer": {
+   "eruption_hazard_s": 2.0,
+   "eruption_zones": 2,
+   "gap_s": 2.5,
+   "profile": "explorer",
+   "quake_damage": 1,
+   "quake_recover_s": 2.38,
+   "quake_telegraph_s": 1.56
+  },
+  "hardcore": {
+   "eruption_hazard_s": 2.88,
+   "eruption_zones": 4,
+   "gap_s": 1.7,
+   "profile": "hardcore",
+   "quake_damage": 2,
+   "quake_recover_s": 1.62,
+   "quake_telegraph_s": 1.02
+  },
+  "standard": {
+   "eruption_hazard_s": 2.5,
+   "eruption_zones": 3,
+   "gap_s": 2.0,
+   "profile": "standard",
+   "quake_damage": 1,
+   "quake_recover_s": 1.9,
+   "quake_telegraph_s": 1.2
+  }
+ },
+ "kryolith/crystal_eruption/stepped out of the zone": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 0.0,
+  "rec_s": 1.0,
+  "tel_s": 1.18,
+  "weak": false
+ },
+ "kryolith/crystal_eruption/stood still in the zone": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 0.0,
+  "rec_s": 1.0,
+  "tel_s": 1.18,
+  "weak": false
+ },
+ "kryolith/crystal_quake/edge in": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 0.0,
+  "rec_s": 1.92,
+  "tel_s": 1.18,
+  "weak": true
+ },
+ "kryolith/crystal_quake/edge out": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 0.0,
+  "rec_s": 1.92,
+  "tel_s": 1.18,
+  "weak": true
+ },
+ "kryolith/crystal_quake/inside": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 0.0,
+  "rec_s": 1.92,
+  "tel_s": 1.18,
+  "weak": true
+ },
+ "kryolith/crystal_quake/phase2": {
+  "back_in": 0,
+  "disk_only": 1,
+  "ring": 1
+ },
+ "kryolith/crystal_quake/ran out after the telegraph started": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 0.0,
+  "rec_s": 1.92,
+  "tel_s": 1.18,
+  "weak": true
+ },
+ "kryolith/lance_weak_point": {
+  "lance_mult": 2.188,
+  "rifle_mult": 1.75
+ },
+ "kryolith/resonance_beam/behind_spire": {
+  "dist": 6.0,
+  "hits": 0,
+  "len": 1.5
+ },
+ "kryolith/resonance_beam/edge in, moved after commit": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 11.0,
+  "rec_s": 1.0,
+  "tel_s": 0.98,
+  "weak": false
+ },
+ "kryolith/resonance_beam/edge out, moved after commit": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 11.0,
+  "rec_s": 1.0,
+  "tel_s": 0.98,
+  "weak": false
+ },
+ "kryolith/resonance_beam/inside": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 11.0,
+  "rec_s": 1.0,
+  "tel_s": 0.98,
+  "weak": false
+ },
+ "kryolith/resonance_beam/lateral dodge after commit": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 11.0,
+  "rec_s": 1.0,
+  "tel_s": 0.98,
+  "weak": false
+ },
+ "neravoss/current_surge/edge in, moved after commit": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 13.5,
+  "rec_s": 0.6,
+  "tel_s": 0.98,
+  "weak": false
+ },
+ "neravoss/current_surge/edge out, moved after commit": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 13.5,
+  "rec_s": 0.6,
+  "tel_s": 0.98,
+  "weak": false
+ },
+ "neravoss/current_surge/inside": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 13.5,
+  "rec_s": 0.6,
+  "tel_s": 0.98,
+  "weak": false
+ },
+ "neravoss/current_surge/lateral dodge after commit": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 13.5,
+  "rec_s": 0.6,
+  "tel_s": 0.98,
+  "weak": false
+ },
+ "neravoss/current_surge/pull": {
+  "cap_m": 5.2,
+  "pulled_m": 4.5,
+  "swim_away_gain_m": 3.98
+ },
+ "neravoss/pressure_pulse/edge in": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 0.0,
+  "rec_s": 1.1,
+  "tel_s": 1.45,
+  "weak": false
+ },
+ "neravoss/pressure_pulse/edge out": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 0.0,
+  "rec_s": 1.1,
+  "tel_s": 1.45,
+  "weak": false
+ },
+ "neravoss/pressure_pulse/inside": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 0.0,
+  "rec_s": 1.1,
+  "tel_s": 1.45,
+  "weak": false
+ },
+ "neravoss/pressure_pulse/ran out after the telegraph started": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 0.0,
+  "rec_s": 1.1,
+  "tel_s": 1.45,
+  "weak": false
+ },
+ "neravoss/tidal_charge/edge in, moved after commit": {
+  "hit": 1,
+  "hp_lost": 2,
+  "len": 6.5,
+  "rec_s": 1.72,
+  "tel_s": 1.03,
+  "weak": true
+ },
+ "neravoss/tidal_charge/edge out, moved after commit": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 6.5,
+  "rec_s": 1.72,
+  "tel_s": 1.03,
+  "weak": true
+ },
+ "neravoss/tidal_charge/inside": {
+  "hit": 1,
+  "hp_lost": 2,
+  "len": 6.5,
+  "rec_s": 1.72,
+  "tel_s": 1.03,
+  "weak": true
+ },
+ "neravoss/tidal_charge/lateral dodge after commit": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 6.5,
+  "rec_s": 1.72,
+  "tel_s": 1.03,
+  "weak": true
+ },
+ "reload_during_recovery": {
+  "bosses_live": 1,
+  "hazards_before": 3,
+  "nodes_after": 3459,
+  "nodes_before": 3500
+ },
+ "rematch_confirm": {
+  "arm_s": 1.5,
+  "min_gap_s": 0.5,
+  "window_s": 6.0
+ },
+ "vespara/claw_rush/edge in, moved after commit": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 6.0,
+  "rec_s": 1.62,
+  "tel_s": 0.93,
+  "weak": true
+ },
+ "vespara/claw_rush/edge out, moved after commit": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 6.0,
+  "rec_s": 1.62,
+  "tel_s": 0.93,
+  "weak": true
+ },
+ "vespara/claw_rush/inside": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 6.0,
+  "rec_s": 1.62,
+  "tel_s": 0.93,
+  "weak": true
+ },
+ "vespara/claw_rush/lateral dodge after commit": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 6.0,
+  "rec_s": 1.62,
+  "tel_s": 0.93,
+  "weak": true
+ },
+ "vespara/spore_bloom/stepped out of the zone": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 0.0,
+  "rec_s": 0.9,
+  "tel_s": 1.08,
+  "weak": false
+ },
+ "vespara/spore_bloom/stood still in the zone": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 0.0,
+  "rec_s": 0.9,
+  "tel_s": 1.08,
+  "weak": false
+ },
+ "vespara/sweeping_claw/behind the Guardian after commit": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 0.0,
+  "rec_s": 1.1,
+  "tel_s": 0.73,
+  "weak": false
+ },
+ "vespara/sweeping_claw/edge in": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 0.0,
+  "rec_s": 1.1,
+  "tel_s": 0.73,
+  "weak": false
+ },
+ "vespara/sweeping_claw/inside": {
+  "hit": 1,
+  "hp_lost": 1,
+  "len": 0.0,
+  "rec_s": 1.1,
+  "tel_s": 0.73,
+  "weak": false
+ },
+ "vespara/sweeping_claw/out of reach after commit": {
+  "hit": 0,
+  "hp_lost": 0,
+  "len": 0.0,
+  "rec_s": 1.1,
+  "tel_s": 0.73,
+  "weak": false
+ }
+}

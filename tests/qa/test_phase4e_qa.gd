@@ -171,6 +171,17 @@ func _run() -> void:
 	var hp_before := scene.player.hp
 	scene.player.global_position = Vector3(52.2, 0.0, -9.6)
 	await _step(12)
+	# 4W-01B: the stalker's home lies inside the Kryolith arena; while that Guardian encounter runs it stays out of the
+	# fight (no second attacker). Outside an encounter (here: Kryolith already defeated, a FIXTURE) it behaves as in 4E.
+	var kb: GuardianBoss = scene.guardian_ctl.bosses.get("kryolith")
+	check(kb != null and kb.is_engaged() and ch.state_name() in ["calm", "return"] and scene.player.hp == hp_before,
+		"4W-01B: during the Kryolith encounter the stalker does not engage (%s, Guardian state %d)" % [ch.state_name(), kb.boss_state if kb != null else -1])
+	scene.state.guardians.mark_defeated("kryolith")
+	scene.guardian_ctl.apply_world()
+	scene.player.global_position = Vector3(49.2, 0.0, -14.8)
+	await _step(30)
+	scene.player.global_position = Vector3(52.2, 0.0, -9.6)
+	await _step(12)
 	check(ch.state_name() == "warn", "Approaching guardian triggers WARN state (%s)" % ch.state_name())
 	scene.player.global_position = Vector3(48.0, 0.0, -14.8)
 	await _step(18)

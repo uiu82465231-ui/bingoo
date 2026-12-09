@@ -727,7 +727,8 @@ func _attack_feedback(res: Dictionary, fx_parent: Node) -> void:
 	var tgt: Node3D = click_orders.target as Node3D
 	if tgt == null or int(res.get("deliveries", 0)) > 0:
 		return
-	var now := Time.get_ticks_msec() / 1000.0
+	# game time (physics frames), not the wall clock: the same in a slow frame, a pause or a fixed-fps test run
+	var now := float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
 	if now < _feedback_cd:
 		return
 	var tdist := global_position.distance_to(tgt.global_position)

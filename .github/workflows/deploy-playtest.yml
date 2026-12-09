@@ -153,6 +153,12 @@ jobs:
       - name: Phase 4W-01A weapon QA (intervals, cooldown bypass, shotgun pellets, Guardian weapon effects, save)
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_weapon_4w1_qa.gd
 
+      - name: Phase 4W-01B Guardian combat QA (nine attacks, geometry = damage, cleanup, pause, reload, rematch confirm, rewards)
+        run: ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_guardian_combat_4w1b_qa.gd
+
+      - name: Phase 4W-01B real-input Guardian fight (Vespara, starter loadout, claim, save/load, confirmed rematch)
+        run: ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_guardian_real_4v3_qa.gd -- vespara
+
       - name: Phase 4V-II resource graph audit (every recipe input has a source, no cycles)
         run: |
           python3 tools/qa/audit_resources_4v2.py

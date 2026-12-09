@@ -285,7 +285,9 @@ func _test_boss_full(gid: String) -> void:
 		if scene.state.uw.diving:
 			scene.state.uw.surface()
 			scene.player.diving = false
-		scene.player.reset_to(home + Vector3(-4.2, 0.0, 0.0))
+		# 4W-01B: the Vespara arena is the nest clearing east of its home (west of it is the WestForest wall), so the
+		# explorer stands 4.2 m east there; the other arenas keep the 4.2 m west spot
+		scene.player.reset_to(home + Vector3(4.2 if gid == "vespara" else -4.2, 0.0, 0.0))
 		scene.camera_rig.snap_to_target()
 		await _wait_physics(10)
 
