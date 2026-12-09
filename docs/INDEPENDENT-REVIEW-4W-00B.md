@@ -135,11 +135,21 @@ Re-measured with `tools/qa/measure_weapon_rates_4w0.gd` (run again in this sessi
 
 ## 5. Regression after the fix
 
-Headless, this container, Godot 4.7.2, on the fix commit `d439d24` (code identical at the docs commit): main suite **3449 / 0** (3444 at 4W-00 + the 5 new unit checks); `test_reload_soak_4o` 20 / 0; `test_phase4v_qa` 29 / 0 (incl. the 100-load soak); `test_audit_4v3_qa` 40 / 0. GitHub CI has **not** been dispatched for this fix.
+Headless, this container, Godot 4.7.2, on the fix commit `d439d24` (code identical at the docs commit): main suite **3449 / 0** (3444 at 4W-00 + the 5 new unit checks); `test_reload_soak_4o` 20 / 0; `test_phase4v_qa` 29 / 0 (incl. the 100-load soak); `test_audit_4v3_qa` 40 / 0. 
+
+**CI gate closed.** Run **48276288663** (`workflow_dispatch`, branch `claude/starlit-gameplay-quality-audit`, tested SHA **`212b4ca9e4180fdfe8a5bb92effbb56633149d8c`**, which contains `d439d24` fix + tests, `382fd28` UIDs and the review doc) finished **success**. The workflow runs `test_audit_4v3_qa` (H3 and G3 included) in `build-and-headless`.
+
+| Job | Result |
+|---|---|
+| build-and-headless | success |
+| web-qa: cave-camera-resources, engineering-4p, civilization-4o, commercial-4u, boot-save-frontier, core-gameplay-4r, underground-companions, world-4t, alpha-4v, industry-living-planet (10 groups) | all success |
+| deploy | **skipped** (gated by `github.ref == 'refs/heads/playtest'`) |
+
+No new failures. Later commits (`ee0c18e`, this record) change documentation only.
 
 ## 6. Remaining risks and unverified claims
 
-- CI has **not** run on the fix commit. One dispatch is needed before any integration into `playtest`.
+- CI on the fix: **run 48276288663 green on `212b4ca`** (section 5). The max HP check is a range check only; consistency with equipped armour is recorded in the Package B handoff section 6 (with 4W0-08).
 - Not re-run: Kryolith and Neravoss real fights, `nododge` numbers (4.6 s / 9.4 s deaths), Web suites, benchmark, the other QA suites (4R / 4S) after the fix, swimming and floor-guard behaviour of the gear (existing G tests), mounted movement (code only).
 - 4W0-08 (armour max HP applied only at load / respawn) is open; players see the HP bonus only after dying or reloading.
 - 4W0-05 (broth wasted while downed), 4W0-04 (first-hit carry), 4W0-06 (mount speed) are open and classified above.
@@ -169,8 +179,8 @@ Neither package was started.
 
 ## 8. Final review conclusion
 
-**READY WITH LIMITATIONS.**
+**READY WITH LIMITATIONS (CI gate closed: READY FOR 4W-01A).**
 
 - No remaining integration blocker *after* the section 3 fix, which removes a save-lock that was reachable by ordinary play with Guardian armour.
-- Limitations: the fix has no CI run yet; 4W0-08, 4W0-05, 4W0-04, 4W0-06 are open and recorded; Packages A and B still own the weapon / Guardian / equipment work.
+- Limitations: 4W0-08, 4W0-05, 4W0-04, 4W0-06 are open and recorded; Packages A and B still own the weapon / Guardian / equipment work.
 - Existing weapon and balance defects (4W0-02, 4W0-03, 4V3-05) are scheduled for 4W-01A and do not block it.
