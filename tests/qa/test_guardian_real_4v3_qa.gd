@@ -19,6 +19,10 @@ var scene: ForestLanding
 var gid := "vespara"
 var no_dodge := false   # second argument "nododge": stand and shoot, never read a telegraph (measures how dangerous the fight is)
 var m := {}
+var fight_weapon := "pulse_rifle"
+var shoot_max := 13.0
+var keep_near := 6.0
+var keep_far := 10.0
 
 
 func check(cond: bool, msg: String) -> void:
@@ -35,6 +39,10 @@ func _initialize() -> void:
 	if args.size() > 0:
 		gid = String(args[0])
 	no_dodge = args.size() > 1 and String(args[1]) == "nododge"
+	# 4W-01A: optional "weapon=<id>" (any position after the Guardian id) selects the fight weapon; default = starter Pulse Rifle.
+	for a in args:
+		if String(a).begins_with("weapon="):
+			fight_weapon = String(a).substr(7)
 	# watchdog: a script error inside a coroutine would otherwise leave the process running forever
 	create_timer(420.0).timeout.connect(func() -> void:
 		print("WATCHDOG: 420 s wall clock, stopping")
@@ -105,6 +113,26 @@ func _run() -> void:
 	scene.state.frontier.ensure_seed(40291)
 	var st: GameState1B = scene.state
 	m = {"guardian": gid, "mode": "no_dodge (stands and shoots)" if no_dodge else "reads telegraphs, strafes + dashes", "fixture": "explorer placed outside the arena; starter loadout (weapon tier %d, armour tier %d, modules %d)" % [st.guardians.weapon_tier, st.guardians.armor_tier, st.guardian4r.equipped_modules.size()]}
+	if fight_weapon != "pulse_rifle":
+		# FIXTURE (preparation only, 4W-01A): the weapon is crafted through SandboxState4S.craft_weapon with granted materials;
+		# a Guardian weapon also needs the earlier Guardian's attunement, which is set here (it is not the Guardian being fought).
+		var wdef0: Dictionary = st.s4s.weapon_def(fight_weapon)
+		for k in (wdef0.get("craft_cost", {}) as Dictionary):
+			st.locker.add(String(k), int(wdef0.craft_cost[k]) * 2)
+		var greq := String(wdef0.get("guardian_req", ""))
+		if greq != "":
+			check(greq != gid, "fixture: the Guardian weapon comes from another Guardian (%s), not from %s" % [greq, gid])
+			st.guardian4r.attuned[greq] = true
+		var cr := st.s4s.craft_weapon(fight_weapon, st.bag, st.locker)
+		st.s4s.equip_primary(fight_weapon)
+		check(bool(cr.ok) and st.s4s.primary_weapon == fight_weapon, "fixture: %s crafted with granted materials and equipped (%s)" % [fight_weapon, str(cr)])
+		var rng := float(wdef0.get("range", 14.0))
+		shoot_max = minf(13.0, rng - 0.3)
+		keep_near = minf(6.0, rng * 0.5)
+		keep_far = minf(10.0, rng * 0.85)
+		m["fixture"] = String(m["fixture"]) + "; weapon %s crafted from granted materials%s; stand-off %.1f-%.1f m, fires within %.1f m" % [fight_weapon, (" (+ %s attunement set)" % greq) if greq != "" else "", keep_near, keep_far, shoot_max]
+	m["weapon"] = fight_weapon
+	m["weapon_interval_ms"] = snappedf(st.s4s.weapon_interval_s(fight_weapon) * 1000.0, 0.1)
 	var cfg: Dictionary = GuardianController.ARENAS[gid]
 	var home: Vector3 = cfg.home
 	var rect: Rect2 = cfg.rect
@@ -240,9 +268,9 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 				dodge_dir = Vector3.ZERO
 			Input.action_release("dash")
 			var want := Vector3.ZERO
-			if dist < 6.0:
+			if dist < keep_near:
 				want = to_p.normalized()
-			elif dist > 10.0:
+			elif dist > keep_far:
 				want = -to_p.normalized()
 			# keep inside the arena
 			var ar: Rect2 = boss.arena_rect
@@ -251,7 +279,7 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 				want = (c - pp).normalized()
 			_steer(want)
 		# shoot (real action) whenever the boss is locked and in the rifle's reach
-		_hold("shoot", p.click_orders.has_locked_target() and dist <= 13.0 and bs not in [GuardianBoss.BossState.DORMANT, GuardianBoss.BossState.RESETTING])
+		_hold("shoot", p.click_orders.has_locked_target() and dist <= shoot_max and bs not in [GuardianBoss.BossState.DORMANT, GuardianBoss.BossState.RESETTING])
 		await physics_frame
 		await process_frame
 		if not is_instance_valid(boss):

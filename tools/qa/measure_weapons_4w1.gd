@@ -201,6 +201,8 @@ func _run() -> void:
 	var boss_reset := func() -> void:
 		vb.hp = float(BIG)
 		vb.weak_point_open = false
+		if vb.has_method("clear_dot"):
+			vb.call("clear_dot")
 	# discarded warm-up pass (the very first measured scenario of a run reads low; 4W-00 noted the same)
 	var _discard := await _measure("pulse_rifle", vb, boss_hp, boss_reset, vb.global_position + Vector3(4.0, 0.1, 0.0))
 	print("[warm-up discarded] hits %d / %d" % [_discard.triggers_that_hit, _discard.shots])
@@ -219,6 +221,8 @@ func _run() -> void:
 	var boss_reset_wp := func() -> void:
 		vb.hp = float(BIG)
 		vb.weak_point_open = true
+		if vb.has_method("clear_dot"):
+			vb.call("clear_dot")
 	for wid in WEAPONS:
 		var dist := 2.6 if wid == "plasma_blade" else 4.0
 		rows.append(await _measure(wid, vb, boss_hp, boss_reset_wp, vb.global_position + Vector3(dist, 0.1, 0.0)))

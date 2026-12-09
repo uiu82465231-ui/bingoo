@@ -73,7 +73,7 @@ func _run() -> void:
 	if vesp != null:
 		var s := 0
 		while vesp.hp > 0.0 and s < 40:
-			vesp.take_hit(1, vesp.global_position)
+			vesp.take_hit(24.0, vesp.global_position)
 			s += 1
 	await _step(4)
 	await _snap("07_vespara_core_pedestal.png")
@@ -93,7 +93,7 @@ func _run() -> void:
 	await _step(4)
 	var vrem: GuardianBoss = scene.guardian_ctl.bosses.get("vespara")
 	if vrem != null:
-		vrem.take_hit(1, vrem.global_position)
+		vrem.take_hit(24.0, vrem.global_position)
 		ActionJuiceScript.spawn_floating_text(scene, vrem.global_position + Vector3(0.0, 1.9, 0.0), "-46 VENOM!", Color(0.62, 1.0, 0.45))
 	await _snap("09_vespara_rematch_venom_rifle.png")
 

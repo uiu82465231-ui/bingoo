@@ -1,4 +1,6 @@
 extends SceneTree
+## 4W-01A: GuardianBoss.take_hit uses the damage it is given; the fixture kills pass 24 (one Pulse Rifle shot), which costs the
+## same 30 per call at tier 1 as the old code charged for any value.
 ## STARLiT Phase 4S Integrated 3D QA, 3-Guardian Full Combat/Rematch Audit (Vespara, Kryolith, Neravoss),
 ## 7 Weapon Families Live Firing, 4 Playstyle Route Validation (Nomad, Hunter, Creature, Engineer),
 ## Multi-Resolution UI & Quickbar Check, Legacy Save Compat & 100-Load Memory/Orphan Soak.
@@ -46,7 +48,7 @@ func _clear_guardian_3d(scene: ForestLanding, gid: String, underwater := false) 
 		return false
 	var shots := 0
 	while b.hp > 0.0 and shots < 60:
-		b.take_hit(1, b.global_position)
+		b.take_hit(24.0, b.global_position)
 		shots += 1
 	await _step_frames(3)
 	var ped: Interactable = scene.guardian_ctl.pedestals.get(gid)
@@ -71,7 +73,7 @@ func _clear_guardian_3d(scene: ForestLanding, gid: String, underwater := false) 
 		return false
 	var rshots := 0
 	while brem.hp > 0.0 and rshots < 60:
-		brem.take_hit(1, brem.global_position)
+		brem.take_hit(24.0, brem.global_position)
 		rshots += 1
 	await _step_frames(3)
 	var caltar: Interactable = scene.guardian_ctl.altars.get(gid)

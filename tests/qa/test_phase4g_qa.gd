@@ -1,4 +1,6 @@
 extends SceneTree
+## 4W-01A: GuardianBoss.take_hit uses the damage it is given; the fixture kills pass 24 (one Pulse Rifle shot), which costs the
+## same 30 per call at tier 1 as the old code charged for any value.
 ## Phase 4G Planet Guardians, Boss Encounters & Planet Progression QA Suite:
 ##   1. Shared Guardian definitions (Vespara 600, Kryolith 900, Neravoss 1200) & SaveV3 migration
 ##   2. Weapon Tier 1/2/3 & Armor Tier 1/2 upgrades + weak-point 1.75x damage
@@ -86,13 +88,13 @@ func _run() -> void:
 
 	# Verify Phase 1 -> Phase 2 -> Phase 3 transitions + defeat
 	while v_boss.phase < 2 and v_boss.hp > 0:
-		v_boss.take_hit(1)
+		v_boss.take_hit(24.0)
 	check(v_boss.phase == 2, "Vespara transitioned to Phase 2 (<=70% HP)")
 	while v_boss.phase < 3 and v_boss.hp > 0:
-		v_boss.take_hit(1)
+		v_boss.take_hit(24.0)
 	check(v_boss.phase == 3, "Vespara transitioned to Phase 3 (<=35% HP)")
 	while v_boss.hp > 0:
-		v_boss.take_hit(1)
+		v_boss.take_hit(24.0)
 	await _step(6)
 	check(scene.state.guardians.is_defeated("vespara") and scene.guardian_ctl.pedestals.has("vespara"),
 		"Vespara defeated & Brood Core pedestal spawned")
@@ -117,7 +119,7 @@ func _run() -> void:
 	check(scene.state.guardians.is_scanned("kryolith") and "Weakness:" in scene.state.guardians.codex_bbcode(),
 		"Kryolith scan unlocks weakness in Guardian Codex")
 	var k_boss: GuardianBoss = scene.guardian_ctl.bosses["kryolith"]
-	k_boss.take_hit(1)
+	k_boss.take_hit(24.0)
 	check(k_boss.hp < k_boss.max_hp, "Kryolith takes damage")
 	# Leave arena -> resets cleanly
 	scene.player.global_position = Vector3(34.0, 0.0, -23.5)
@@ -126,7 +128,7 @@ func _run() -> void:
 	await _step(16)
 	k_boss = scene.guardian_ctl.bosses["kryolith"]
 	while k_boss.hp > 0:
-		k_boss.take_hit(1)
+		k_boss.take_hit(24.0)
 	await _step(6)
 	var kr := scene.state.guardians.claim_reward("kryolith", scene.state.bag, scene.state.locker)
 	check(kr.ok and scene.state.guardians.has_core("crystal_core"), "Kryolith defeated & Crystal Core claimed")
@@ -142,7 +144,7 @@ func _run() -> void:
 	check(scene.state.uw.oxygen > 45.0, "Crystal Abyss Oxygen Vent refills O2 during battle (%.1f)" % scene.state.uw.oxygen)
 	var n_boss: GuardianBoss = scene.guardian_ctl.bosses["neravoss"]
 	while n_boss.hp > 0:
-		n_boss.take_hit(1)
+		n_boss.take_hit(24.0)
 	await _step(6)
 	var nr := scene.state.guardians.claim_reward("neravoss", scene.state.bag, scene.state.locker)
 	check(nr.ok and scene.state.guardians.all_cores_collected(), "Neravoss defeated & all 3/3 Guardian Cores collected!")

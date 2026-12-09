@@ -49,6 +49,9 @@ var _attack_speed := 8.0
 var _attack_hit := false
 var last_attack_name := ""
 var last_damage_taken := 0.0
+## Phase 4W-01A diagnostics (not saved): the last weapon hit and the number of weapon hits taken.
+var last_hit: Dictionary = {}
+var hits_taken := 0
 var last_damage_dealt := 0
 var _flash_t := 0.0
 var _textures := {}
@@ -59,6 +62,8 @@ var is_rematch := false
 var _dot_left := 0.0
 var _dot_dps := 0.0
 var _dot_acc := 0.0
+## Total Venom damage dealt by ticks (diagnostics, not saved).
+var dot_damage_total := 0.0
 
 
 func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater := false, p_rematch := false) -> void:
@@ -181,13 +186,21 @@ func aim_center() -> Vector3:
 	return global_position + Vector3.UP * 1.25
 
 
-## Called directly by PlayerController.fire_at() via ShotResolver hitscan!
+## Weapon hits from PlayerController.fire_at(): one call per target per attack (a shotgun trigger sums the pellets that hit
+## this Guardian). shot_res carries weapon_id, raw_damage (float, weapon units) and pellets_hit (Phase 4W-01A).
 func apply_shot(raw_dmg: int, shot_res: Dictionary = {}) -> void:
-	take_hit(raw_dmg, shot_res.get("origin", Vector3.ZERO))
+	take_hit(float(shot_res.get("raw_damage", raw_dmg)), shot_res.get("origin", Vector3.ZERO),
+		String(shot_res.get("weapon_id", "")), int(shot_res.get("pellets_hit", 1)))
 
 
-func take_hit(_raw_dmg: int, _from: Vector3 = Vector3.ZERO) -> void:
-	if boss_state == BossState.DEFEATED:
+## Phase 4W-01A authoritative Guardian damage boundary. `raw_dmg` is the actual weapon damage in weapon units (one Pulse
+## Rifle shot = 24) after falloff, chain decay, underwater bonus, suit modules and buffs (SandboxState4S.effective_damage);
+## it is no longer replaced by the fixed tier value. Here, once each: tier scale (4G weapon_damage / 24), weak point
+## (1.75 x (1 + Guardian-weapon weak_point_bonus)), armour (with the firing weapon's armor_penetration; ignored while the weak
+## point is open or after a scan), floor 1. `weapon_id` selects the effects of the weapon that fired ("" = neutral hit).
+## Last damage and HP are floats; the popup shows the value rounded half away from zero.
+func take_hit(raw_dmg: float, _from: Vector3 = Vector3.ZERO, weapon_id := "", pellets := 1) -> void:
+	if boss_state == BossState.DEFEATED or hp <= 0.0:
 		return
 	if underwater_only and host != null and not host.state.uw.diving:
 		last_damage_taken = 0.0
@@ -199,37 +212,83 @@ func take_hit(_raw_dmg: int, _from: Vector3 = Vector3.ZERO) -> void:
 		_enter_state(BossState.AWAKENING)
 		if host and host.hud:
 			host.hud.show_toast("Guardian Awakened: %s!" % display_name, 2.6)
-	var dmg: float = host.state.guardians.guardian_shot_damage(weak_point_open)
-	var g4r: GuardianProgression4R = host.state.guardian4r if host != null and host.state != null else null
-	if g4r != null:
-		dmg = (dmg + g4r.weapon_damage_bonus()) * g4r.weapon_damage_mult()
-		if weak_point_open and g4r.weak_point_bonus() > 0.0:
-			dmg *= (1.0 + g4r.weak_point_bonus())
-		if underwater_only and g4r.underwater_damage_bonus() > 0.0:
-			dmg *= (1.0 + g4r.underwater_damage_bonus())
-		var dot := g4r.weapon_dot_dps()
-		if dot > 0.0:
-			_dot_dps = dot
-			_dot_left = 3.0
-	var base_armor := float(def.get("armor", 1.0))
-	var armor := base_armor
-	var scanned: bool = host.state.guardians.is_scanned(guardian_id)
-	var armored_hit := false
-	if weak_point_open or scanned:
-		armor = 1.0
-	elif base_armor < 0.99:
-		armored_hit = true
-	dmg = maxf(5.0, dmg * armor)
+	var st = host.state
+	var g4r: GuardianProgression4R = st.guardian4r
+	var wdef: Dictionary = st.s4s.weapon_def(weapon_id) if weapon_id != "" and st.s4s != null else {}
+	var fx := WeaponCombat4W.guardian_weapon_effects(g4r, weapon_id)
+	var scanned: bool = st.guardians.is_scanned(guardian_id)
+	var r := WeaponCombat4W.guardian_hit(raw_dmg, {
+		"tier_value": st.guardians.guardian_shot_damage(false),
+		"reference": WeaponCombat4W.reference_damage(st.s4s),
+		"weak_point": weak_point_open,
+		"weak_point_mult": float(st.guardians.defs.get("weak_point_multiplier", 1.75)),
+		"weak_point_bonus": float(fx.get("weak_point_bonus", 0.0)),
+		"armor": float(def.get("armor", 1.0)),
+		"armor_ignored": weak_point_open or scanned,
+		"armor_pen": float(wdef.get("armor_penetration", 0.0)),
+	})
+	var dmg: float = r.damage
+	var dot := float(fx.get("dot_dps", 0.0))
+	if dot > 0.0:
+		apply_dot(dot)
 	last_damage_taken = dmg
+	last_hit = {"raw": raw_dmg, "damage": dmg, "weapon_id": weapon_id, "pellets": pellets, "weak_point": weak_point_open,
+		"armor_factor": r.armor_factor, "weak_mult": r.weak_mult}
+	hits_taken += 1
 	hp = maxf(0.0, hp - dmg)
 	_flash_t = 0.16
-	_spawn_dmg_popup(int(round(dmg)), weak_point_open, armored_hit)
+	_spawn_dmg_popup(int(round(dmg)), weak_point_open, bool(r.armored), pellets)
 	if is_inside_tree():
 		ActionJuiceScript.spawn_burst(host, global_position + Vector3(0.0, 1.2, 0.0),
 			Color(1.0, 0.85, 0.35, 0.9) if weak_point_open else _accent_color(), 8, 2.6, 0.12, 0.30)
 	_check_phase_transition()
 	if hp <= 0.0:
 		_on_defeated()
+
+
+## Venom (Guardian weapon dot_dps): refresh, never stack. A fresh application starts its tick clock, so the first tick comes
+## DOT_TICK_S after the hit; the stronger of the running and the new rate is kept. One status per Guardian (no nodes).
+func apply_dot(dps: float) -> void:
+	if dps <= 0.0 or boss_state == BossState.DEFEATED:
+		return
+	if _dot_left <= 0.0:
+		_dot_acc = 0.0
+		_dot_dps = dps
+	else:
+		_dot_dps = maxf(_dot_dps, dps)
+	_dot_left = WeaponCombat4W.DOT_DURATION_S
+
+
+func clear_dot() -> void:
+	_dot_left = 0.0
+	_dot_dps = 0.0
+	_dot_acc = 0.0
+
+
+func dot_active() -> bool:
+	return _dot_left > 0.0
+
+
+## Returns true when the tick defeated the Guardian.
+func _tick_dot(delta: float) -> bool:
+	if _dot_left <= 0.0 or hp <= 0.0:
+		return false
+	var step := minf(delta, _dot_left)
+	_dot_left = maxf(0.0, _dot_left - delta)
+	_dot_acc += step
+	while _dot_acc >= WeaponCombat4W.DOT_TICK_S - 1e-6 and hp > 0.0:
+		_dot_acc -= WeaponCombat4W.DOT_TICK_S
+		var tick_dmg := _dot_dps * WeaponCombat4W.DOT_TICK_S
+		hp = maxf(0.0, hp - tick_dmg)
+		dot_damage_total += tick_dmg
+		_spawn_status_popup("-%d VENOM" % int(round(tick_dmg)), Color(0.62, 1.0, 0.48), 24)
+		_check_phase_transition()
+	if _dot_left <= 0.0:
+		clear_dot()
+	if hp <= 0.0:
+		_on_defeated()
+		return true
+	return false
 
 
 func _check_phase_transition() -> void:
@@ -250,6 +309,9 @@ func _check_phase_transition() -> void:
 
 
 func _on_defeated() -> void:
+	if boss_state == BossState.DEFEATED:
+		return
+	clear_dot()
 	boss_state = BossState.DEFEATED
 	weak_point_open = false
 	attack_warning = ""
@@ -268,8 +330,10 @@ func _on_defeated() -> void:
 	set_physics_process(false)
 
 
-func _spawn_dmg_popup(amount: int, crit: bool, armored := false) -> void:
+func _spawn_dmg_popup(amount: int, crit: bool, armored := false, pellets := 1) -> void:
 	var suffix := " WEAK!" if crit else (" ARMOR" if armored else "")
+	if pellets > 1:
+		suffix = " x%d%s" % [pellets, suffix]
 	var col := Color(1.0, 0.88, 0.32) if crit else (Color(0.68, 0.86, 1.0) if armored else Color(0.95, 0.95, 1.0))
 	_spawn_status_popup("-%d%s" % [amount, suffix], col, 38 if crit else 30)
 
@@ -311,6 +375,8 @@ var last_telegraph: Node3D = null
 
 
 func _enter_state(s: BossState) -> void:
+	if s == BossState.RESETTING:
+		clear_dot()   # 4W-01A: leaving the arena ends the Venom; it cannot finish a resetting Guardian
 	boss_state = s
 	_state_t = 0.0
 	weak_point_open = s == BossState.RECOVERING
@@ -324,24 +390,17 @@ func _enter_state(s: BossState) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if boss_state == BossState.DEFEATED or host == null or not ai_enabled:
+	if boss_state == BossState.DEFEATED or host == null:
+		return
+	# 4W-01A: the Venom status runs on game time even while the AI is paused (it is the target's state, not its behaviour).
+	if _tick_dot(delta):
+		return
+	if not ai_enabled:
 		return
 	_t += delta
 	_state_t += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_flash_t = maxf(0.0, _flash_t - delta)
-	if _dot_left > 0.0 and hp > 0.0:
-		_dot_left = maxf(0.0, _dot_left - delta)
-		_dot_acc += delta
-		if _dot_acc >= 0.5:
-			_dot_acc -= 0.5
-			var tick_dmg := _dot_dps * 0.5
-			hp = maxf(0.0, hp - tick_dmg)
-			_spawn_status_popup("-%d VENOM" % int(round(tick_dmg)), Color(0.62, 1.0, 0.48), 24)
-			_check_phase_transition()
-			if hp <= 0.0:
-				_on_defeated()
-				return
 	if _prop and _prop.sprite:
 		_prop.sprite.modulate = Color(1.5, 0.6, 0.6) if _flash_t > 0.0 else Color.WHITE
 

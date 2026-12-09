@@ -310,9 +310,14 @@ func effective_damage(wid: String, distance_m := 4.0, weak_point := false, under
 		dmg *= maxf(0.25, pow(1.0 - dec, float(chain_hop)))
 	if weak_point:
 		dmg *= float(w.get("weak_point_multiplier", 1.25))
-	if underwater and String(w.get("environment_bonus", "")) == "underwater_35pct":
-		dmg *= 1.35
 	var gs = _gs()
+	if underwater and String(w.get("environment_bonus", "")) == "underwater_35pct":
+		# 4W-01A: one underwater bonus. The Guardian equipment value (underwater_bonus 0.35) is the source when crafted; the
+		# GuardianBoss no longer multiplies it a second time.
+		var uw_bonus := 0.35
+		if gs != null and gs.guardian4r != null:
+			uw_bonus = float(gs.guardian4r.weapon_effects_for(wid).get("underwater_bonus", uw_bonus))
+		dmg *= 1.0 + uw_bonus
 	if gs != null and gs.guardian4r != null:
 		dmg *= gs.guardian4r.weapon_damage_mult()
 	if buff_hunter_ms > 0:
@@ -320,11 +325,31 @@ func effective_damage(wid: String, distance_m := 4.0, weak_point := false, under
 	return maxf(1.0, snappedf(dmg, 0.1))
 
 
+## Phase 4W-01A: fire-rate multiplier of the weapon that fires (Guardian equipment fire_rate_mult, only for that weapon).
+func fire_rate_mult(wid: String) -> float:
+	var gs = _gs()
+	if gs == null or gs.guardian4r == null:
+		return 1.0
+	var m := float(gs.guardian4r.weapon_effects_for(wid).get("fire_rate_mult", 1.0))
+	return m if m > 0.0 else 1.0
+
+
+## Phase 4W-01A: seconds between two attacks of `wid` (attack_interval_ms / fire_rate_mult, floor 0.1 s).
+func weapon_interval_s(wid: String) -> float:
+	return WeaponCombat4W.effective_interval_s(weapon_def(wid), fire_rate_mult(wid))
+
+
+## Paper DPS: per-pellet base_damage x pellets / effective interval (base_damage is per pellet; 4W-01A).
+func weapon_paper_dps(wid: String) -> float:
+	var w := weapon_def(wid)
+	return float(w.get("base_damage", 24)) * float(w.get("pellets", 1)) / weapon_interval_s(wid)
+
+
 func compare_weapons(wid_a: String, wid_b: String) -> Dictionary:
 	var a := weapon_def(wid_a)
 	var b := weapon_def(wid_b)
-	var dps_a := float(a.get("base_damage", 24)) * float(a.get("pellets", 1)) * (1000.0 / maxf(100.0, float(a.get("attack_interval_ms", 240))))
-	var dps_b := float(b.get("base_damage", 24)) * float(b.get("pellets", 1)) * (1000.0 / maxf(100.0, float(b.get("attack_interval_ms", 240))))
+	var dps_a := weapon_paper_dps(wid_a)
+	var dps_b := weapon_paper_dps(wid_b)
 	return {
 		"current_id": wid_a,
 		"selected_id": wid_b,

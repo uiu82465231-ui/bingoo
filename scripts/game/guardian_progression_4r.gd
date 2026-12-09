@@ -337,6 +337,19 @@ func _mod_effect_sum(key: String) -> float:
 	return s
 
 
+## Phase 4W-01A: effects of a Guardian weapon recipe, only when that weapon is crafted. The combat code asks with the id of the
+## weapon that actually fires, so a Guardian weapon selected earlier never boosts the Pulse Rifle or another weapon.
+func weapon_effects_for(wid: String) -> Dictionary:
+	if not bool(crafted_tech.get(wid, false)) or not _recipe_by_id.has(wid):
+		return {}
+	var r: Dictionary = _recipe_by_id[wid]
+	if String(r.get("slot", "")) != "weapon":
+		return {}
+	return r.get("effects", {}) as Dictionary
+
+
+## Kept for the UI and older tests: the bonus of the *selected* Guardian weapon. Combat no longer adds it (4W-01A: it is
+## part of that weapon's own base_damage, see docs/WEAPON-SYSTEM-4W-01A.md).
 func weapon_damage_bonus() -> float:
 	return float(_recipe_by_id.get(active_weapon, {}).get("effects", {}).get("damage_bonus", 0.0))
 

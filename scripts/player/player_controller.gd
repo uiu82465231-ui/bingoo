@@ -512,8 +512,14 @@ func _update_visual() -> void:
 
 # --- Actions -------------------------------------------------------------
 
-## Fire one hitscan shot toward target. Respects the fire cooldown unless
-## `force` is true (tests). Returns the ShotResolver result.
+## Fire one attack of the equipped weapon toward target. Respects the fire cooldown unless `force` is true (tests).
+## Returns the ShotResolver result of the aim ray, plus (4W-01A) weapon_id, interval_s, deliveries (targets damaged) and pellets_hit.
+##
+## Phase 4W-01A pipeline (docs/WEAPON-SYSTEM-4W-01A.md):
+##   cooldown  = attack_interval_ms / Guardian fire_rate_mult of THIS weapon (SandboxState4S.weapon_interval_s)
+##   raw hit   = SandboxState4S.effective_damage(weapon, distance, false, diving, hop)  (all weapons, the rifle included)
+##   delivery  = one apply_shot per target per attack: shotgun pellets that hit the same target are summed, never dropped
+##   Guardians / AETHRON convert raw themselves (take_hit); ordinary creatures get WeaponCombat4W.creature_units (carry)
 func fire_at(target: Vector3, force := false) -> Dictionary:
 	if is_down:
 		return {}
@@ -522,7 +528,6 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 	var d := MovementMath.flat_direction(global_position, target, 0.25)
 	if d != Vector3.ZERO:
 		_set_aim_direction(d)
-	fire_cooldown.trigger()
 	var exclude: Array[RID] = [get_rid()]
 	var muzzle := muzzle_socket.global_position
 	var s4s: SandboxState4S = null
@@ -530,10 +535,15 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 	if par != null and "state" in par and par.state != null and par.state.s4s != null:
 		s4s = par.state.s4s
 	var wdef: Dictionary = s4s.active_weapon_def() if s4s != null else {}
+	var wid := String(wdef.get("weapon_id", "pulse_rifle"))
+	var interval_s := s4s.weapon_interval_s(wid) if s4s != null else fire_interval
+	fire_cooldown.trigger(interval_s)
 	var pattern := String(wdef.get("attack_pattern", "hitscan"))
 	var eff_range := float(wdef.get("range", shot_range)) if not wdef.is_empty() else shot_range
 	var res := ShotResolver.resolve(get_world_3d().direct_space_state, _body_center(),
 		muzzle, target, exclude, eff_range)
+	res["weapon_id"] = wid
+	res["interval_s"] = interval_s
 	last_shot = res
 	_shoot_anim_left = visual.manifest.total_duration_sec("player_shoot") if visual and visual.manifest else 0.2
 	if visual:
@@ -541,11 +551,13 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 		visual.on_shot(res.direction)
 	var fx_parent := get_tree().current_scene if get_tree().current_scene else get_parent()
 	# Phase 4U: each weapon family has its own sound.
-	SfxSynth.play_tone(self, SfxSynth.WEAPON_KINDS.get(String(wdef.get("weapon_id", "pulse_rifle")), &"wpn_pulse"), -10.0)
+	SfxSynth.play_tone(self, SfxSynth.WEAPON_KINDS.get(wid, &"wpn_pulse"), -10.0)
 	var wcol_arr: Array = wdef.get("color", [0.35, 0.92, 1.0])
 	var wcol := Color(float(wcol_arr[0]), float(wcol_arr[1]), float(wcol_arr[2]), 0.92)
+	var hits := {}   # instance id -> {node, raw, pellets, res}
 	if pattern == "melee_arc":
-		# S1 Plasma Blade: 120-degree melee arc sweep (zero energy, hits enemies within range)
+		# S1 Plasma Blade: 120-degree melee arc sweep (zero energy). 4W-01A: needs a clear line from the explorer to the target
+		# (no hits through walls), a similar height (no hits across cave layers) and a living target.
 		var fwd: Vector3 = res.direction
 		fwd.y = 0.0
 		if fwd.length_squared() < 0.001:
@@ -553,39 +565,41 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 		fwd = fwd.normalized()
 		ActionJuice.spawn_burst(fx_parent, global_position + fwd * 1.4 + Vector3.UP * 0.8, wcol, 10, 3.0, 0.12, 0.24)
 		for node in get_tree().get_nodes_in_group("enemy"):
-			if node is Node3D and is_instance_valid(node) and node.has_method("apply_shot"):
+			if node is Node3D and node.has_method("apply_shot") and ClickOrders.is_target_alive(node):
 				var delta_v := (node as Node3D).global_position - global_position
+				if absf(delta_v.y) > MELEE_MAX_DY:
+					continue
 				delta_v.y = 0.0
 				var dist := delta_v.length()
-				if dist <= eff_range and (dist < 0.2 or fwd.dot(delta_v.normalized()) >= 0.5):
-					node.apply_shot(int(roundf(s4s.effective_damage("plasma_blade", dist, false, diving))), res)
+				if dist <= eff_range and (dist < 0.2 or fwd.dot(delta_v.normalized()) >= 0.5) and _clear_line_to(node as Node3D, exclude):
+					_queue_hit(hits, node, _raw_damage(s4s, wid, dist, 0), res)
 					res["hit"] = true
 	elif pattern == "cone_spread":
-		# S1 Plasma Shotgun: 5-pellet cone spread with distance falloff
+		# S1 Plasma Shotgun: independent rays (pellets) across a 32-degree fan, each with its own falloff and its own cover.
 		var pellets := maxi(3, int(wdef.get("pellets", 5)))
 		var base_dir: Vector3 = res.direction
+		var pellets_fired := 0
 		for pi in pellets:
-			var ang := deg_to_rad(-16.0 + (32.0 * float(pi) / float(pellets - 1)))
+			var ang := deg_to_rad(-SHOTGUN_HALF_SPREAD_DEG + (2.0 * SHOTGUN_HALF_SPREAD_DEG * float(pi) / float(pellets - 1)))
 			var rdir: Vector3 = base_dir.rotated(Vector3.UP, ang)
 			var pres := ShotResolver.resolve(get_world_3d().direct_space_state, _body_center(),
 				muzzle, muzzle + rdir * eff_range, exclude, eff_range)
+			pellets_fired += 1
 			if pres.hit:
 				var pc = pres.collider
-				if pc is Object and (pc as Object).has_method("apply_shot"):
+				if pc is Node and (pc as Object).has_method("apply_shot"):
 					var dist_p := global_position.distance_to(pres.position)
-					var pdmg := int(roundf(s4s.effective_damage("plasma_shotgun", dist_p, false, diving))) if s4s != null else shot_damage
-					pc.apply_shot(pdmg, pres)
+					_queue_hit(hits, pc, _raw_damage(s4s, wid, dist_p, 0), pres)
 				ActionJuice.spawn_burst(fx_parent, pres.position, wcol, 4, 2.0, 0.09, 0.22)
+		res["pellets_fired"] = pellets_fired
 	else:
 		if res.hit:
 			var c = res.collider
-			if c is Object and (c as Object).has_method("apply_shot"):
+			if c is Node and (c as Object).has_method("apply_shot"):
 				var dist_h := global_position.distance_to(res.position)
-				var hdmg := shot_damage
-				if s4s != null and s4s.primary_weapon != "pulse_rifle":
-					hdmg = int(roundf(s4s.effective_damage(s4s.primary_weapon, dist_h, false, diving)))
-				c.apply_shot(hdmg, res)
-				# S1 Arc Blaster: chain lightning to up to 2 nearby hostile enemies (never hits allies/companions/NPCs)
+				_queue_hit(hits, c, _raw_damage(s4s, wid, dist_h, 0), res)
+				# S1 Arc Blaster: chain lightning to up to 2 nearby hostile enemies (never hits allies/companions/NPCs).
+				# 4W-01A: hops skip dead targets and need a clear line from the previous target.
 				if pattern == "chain_arc" and s4s != null:
 					var hops := int(wdef.get("chain_hops", 2))
 					var hit_nodes := [c]
@@ -594,23 +608,128 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 						var best_n: Node3D = null
 						var best_d := 6.5
 						for en in get_tree().get_nodes_in_group("enemy"):
-							if en is Node3D and is_instance_valid(en) and not hit_nodes.has(en) and en.has_method("apply_shot"):
+							if en is Node3D and not hit_nodes.has(en) and en.has_method("apply_shot") and ClickOrders.is_target_alive(en):
 								var d_en := (en as Node3D).global_position.distance_to(prev_pos)
-								if d_en < best_d:
+								if d_en < best_d and _clear_line_between(prev_pos, en as Node3D, exclude):
 									best_d = d_en
 									best_n = en as Node3D
 						if best_n == null:
 							break
 						hit_nodes.append(best_n)
-						var cdmg := int(roundf(s4s.effective_damage("arc_blaster", best_d, false, diving, h)))
-						best_n.apply_shot(cdmg, res)
+						_queue_hit(hits, best_n, _raw_damage(s4s, wid, best_d, h), res)
 						prev_pos = best_n.global_position + Vector3.UP * 0.8
 						ActionJuice.spawn_burst(fx_parent, prev_pos, wcol, 8, 2.4, 0.10, 0.28)
 			SpriteFx.spawn_impact(fx_parent, res.position, res.normal)
-			if s4s != null and s4s.primary_weapon != "pulse_rifle":
+			if wid != "pulse_rifle":
 				ActionJuice.spawn_burst(fx_parent, res.position, wcol, 7, 2.2, 0.10, 0.25)
+	var delivered := _deliver_hits(hits, wid, s4s, fx_parent)
+	res["deliveries"] = delivered.size()
+	var pellets_on_targets := 0
+	for e in hits.values():
+		pellets_on_targets += int(e.pellets)
+	res["pellets_hit"] = pellets_on_targets
+	last_deliveries = delivered
+	_attack_feedback(res, fx_parent)
 	shot_fired.emit(res)
 	return res
+
+
+const MELEE_MAX_DY := 1.6
+const SHOTGUN_HALF_SPREAD_DEG := 16.0
+## Phase 4W-01A diagnostics (not saved): what the last attack delivered, per target.
+var last_deliveries: Array = []
+var _feedback_cd := 0.0
+
+
+func _raw_damage(s4s: SandboxState4S, wid: String, dist: float, hop: int) -> float:
+	if s4s == null:
+		return float(WeaponCombat4W.REFERENCE_DAMAGE_FALLBACK) * float(shot_damage)
+	return s4s.effective_damage(wid, dist, false, diving, hop)
+
+
+func _queue_hit(hits: Dictionary, node: Object, raw: float, hit_res: Dictionary) -> void:
+	var key := node.get_instance_id()
+	if hits.has(key):
+		hits[key].raw = float(hits[key].raw) + raw
+		hits[key].pellets = int(hits[key].pellets) + 1
+	else:
+		hits[key] = {"node": node, "raw": raw, "pellets": 1, "res": hit_res}
+
+
+## One apply_shot per target. Guardians / AETHRON receive the raw weapon damage and the weapon id; ordinary creatures receive
+## integer creature units (Pulse Rifle shot = shot_damage = 1) with the fraction carried on the creature.
+func _deliver_hits(hits: Dictionary, wid: String, s4s: SandboxState4S, fx_parent: Node) -> Array:
+	var out: Array = []
+	var ref := WeaponCombat4W.reference_damage(s4s)
+	for key in hits:
+		var e: Dictionary = hits[key]
+		var node: Object = e.node
+		if not is_instance_valid(node) or not ClickOrders.is_target_alive(node):
+			continue
+		var raw := float(e.raw)
+		var hres: Dictionary = (e.res as Dictionary).duplicate()
+		hres["weapon_id"] = wid
+		hres["raw_damage"] = raw
+		hres["pellets_hit"] = int(e.pellets)
+		if node is GuardianBoss or node is AethronBoss:
+			node.apply_shot(int(round(raw)), hres)
+			out.append({"target": node, "raw": raw, "pellets": int(e.pellets), "units": -1})
+			continue
+		var carry := float(node.get_meta(WeaponCombat4W.CARRY_META, 0.0))
+		var cu := WeaponCombat4W.creature_units(raw, ref, float(shot_damage), carry)
+		node.set_meta(WeaponCombat4W.CARRY_META, float(cu[1]))
+		var dealt := int(cu[0])
+		if dealt > 0:
+			node.apply_shot(dealt, hres)
+		elif node is Node3D and fx_parent != null and (node as Node3D).is_inside_tree():
+			# below one unit: the hit counts (carried) but takes no HP yet; show a small graze so the hit still reads
+			ActionJuice.spawn_burst(fx_parent, (node as Node3D).global_position + Vector3.UP * 0.8, Color(1.0, 0.9, 0.6, 0.7), 3, 1.2, 0.06, 0.18)
+		out.append({"target": node, "raw": raw, "pellets": int(e.pellets), "units": dealt})
+	return out
+
+
+## Clear world line from the explorer's body to `node` (melee).
+func _clear_line_to(node: Node3D, exclude: Array[RID]) -> bool:
+	return _clear_line_between(_body_center(), node, exclude)
+
+
+func _clear_line_between(from: Vector3, node: Node3D, exclude: Array[RID]) -> bool:
+	var to := (node.call("aim_center") as Vector3) if node.has_method("aim_center") else node.global_position + Vector3.UP * 0.8
+	var q := PhysicsRayQueryParameters3D.create(from, to, ShotResolver.LAYER_WORLD, exclude)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.is_empty() or hit.collider == node
+
+
+## 4W-01A feedback for a locked target the attack could not reach: "BLOCKED" (cover) or "OUT OF RANGE". Rate-limited.
+func _attack_feedback(res: Dictionary, fx_parent: Node) -> void:
+	if click_orders == null or not click_orders.has_locked_target() or click_orders.target is Interactable:
+		return
+	var tgt: Node3D = click_orders.target as Node3D
+	if tgt == null or int(res.get("deliveries", 0)) > 0:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now < _feedback_cd:
+		return
+	var tdist := global_position.distance_to(tgt.global_position)
+	var wrange := shot_range
+	var par := get_parent()
+	if par != null and "state" in par and par.state != null and par.state.s4s != null:
+		wrange = float(par.state.s4s.weapon_def(String(res.get("weapon_id", "pulse_rifle"))).get("range", shot_range))
+	var txt := ""
+	if tdist > wrange + 0.5:
+		txt = "OUT OF RANGE"
+	elif bool(res.get("hit", false)) and res.get("collider") != tgt:
+		txt = "BLOCKED"
+	if txt == "":
+		return
+	_feedback_cd = now + 1.2
+	last_feedback = txt
+	if fx_parent != null:
+		ActionJuice.spawn_floating_text(fx_parent, (res.get("position", global_position) as Vector3) + Vector3.UP * 0.4 if txt == "BLOCKED" else global_position + Vector3.UP * 2.2,
+			txt, Color(0.75, 0.85, 1.0) if txt == "BLOCKED" else Color(1.0, 0.72, 0.45), 22, 0.7)
+
+
+var last_feedback := ""
 
 
 ## Water float height under `p`, or NAN when not over a water area.

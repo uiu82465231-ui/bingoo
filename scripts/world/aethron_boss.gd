@@ -25,6 +25,8 @@ var max_hp := 780.0
 var hp := 780.0
 var phase := 1
 var boss_state: int = GuardianBoss.BossState.DORMANT
+## Phase 4W-01A diagnostics (not saved).
+var last_damage_taken := 0.0
 var _state: State = State.DORMANT
 var weak_point_open := false
 var shield_active := false
@@ -123,21 +125,34 @@ func aim_center() -> Vector3:
 	return global_position + Vector3.UP * 1.45
 
 
-func apply_shot(raw_dmg: int, _res: Dictionary = {}) -> void:
-	take_hit(raw_dmg)
+func apply_shot(raw_dmg: int, res: Dictionary = {}) -> void:
+	take_hit(float(res.get("raw_damage", raw_dmg)), String(res.get("weapon_id", "")))
 
 
-func take_hit(_raw_dmg: int = 1) -> void:
-	if _state == State.DEFEATED:
+## Phase 4W-01A: the same damage boundary as GuardianBoss.take_hit (actual weapon damage x tier scale x weak point), with the
+## energy shield as the damage factor while it is up and the weak point is closed. It used to charge the full tier value per
+## call whatever the weapon (a shotgun trigger = 5 x 30). No Venom, no armour penetration on the shield.
+func take_hit(raw_dmg: float = 24.0, weapon_id := "") -> void:
+	if _state == State.DEFEATED or hp <= 0.0:
 		return
 	if _state == State.DORMANT:
 		_state = State.COMBAT
 		boss_state = GuardianBoss.BossState.COMBAT
 		if host and host.hud:
 			host.hud.show_toast("Sentinel Awakened: %s!" % display_name, 3.0)
-	var dmg: float = host.state.guardians.guardian_shot_damage(weak_point_open)
-	if shield_active and not weak_point_open:
-		dmg *= float(def.get("armor_shield", 0.45))
+	var st = host.state
+	var fx := WeaponCombat4W.guardian_weapon_effects(st.guardian4r, weapon_id)
+	var shielded := shield_active and not weak_point_open
+	var r := WeaponCombat4W.guardian_hit(raw_dmg, {
+		"tier_value": st.guardians.guardian_shot_damage(false),
+		"reference": WeaponCombat4W.reference_damage(st.s4s),
+		"weak_point": weak_point_open,
+		"weak_point_mult": float(st.guardians.defs.get("weak_point_multiplier", 1.75)),
+		"weak_point_bonus": float(fx.get("weak_point_bonus", 0.0)),
+		"armor": float(def.get("armor_shield", 0.45)) if shielded else 1.0,
+	})
+	var dmg: float = r.damage
+	last_damage_taken = dmg
 	hp = maxf(0.0, hp - dmg)
 	var ratio := hp / maxf(1.0, max_hp)
 	phase = 3 if ratio <= 0.35 else (2 if ratio <= 0.70 else 1)

@@ -61,7 +61,7 @@ func _run() -> void:
 	if vesp != null:
 		var shots := 0
 		while vesp.hp > 0.0 and shots < 40:
-			vesp.take_hit(1, vesp.global_position)
+			vesp.take_hit(24.0, vesp.global_position)
 			shots += 1
 		await _step_frames(3)
 		_check(scene.state.guardians.is_defeated("vespara"), "4R QA: Vespara first-clear defeat recorded")
@@ -92,7 +92,8 @@ func _run() -> void:
 	if vesp_rem != null:
 		vesp_rem.ai_enabled = true
 		var hp_before := vesp_rem.hp
-		vesp_rem.take_hit(1, vesp_rem.global_position)
+		# 4W-01A: Guardian weapon effects follow the weapon that fires; one Venom Pulse shot = 38 raw (sandbox_4s base_damage).
+		vesp_rem.take_hit(38.0, vesp_rem.global_position, "venom_pulse_weapon")
 		var dmg := hp_before - vesp_rem.hp
 		_check(dmg >= 35.0 and vesp_rem._dot_left > 0.0,
 			"4R QA: Venom Pulse Rifle boosts live boss damage (%.1f) and applies Venom DoT" % dmg)
@@ -103,7 +104,7 @@ func _run() -> void:
 		# Finish rematch boss with real shots
 		var rshots := 0
 		while vesp_rem.hp > 0.0 and rshots < 40:
-			vesp_rem.take_hit(1, vesp_rem.global_position)
+			vesp_rem.take_hit(24.0, vesp_rem.global_position)
 			rshots += 1
 		await _step_frames(3)
 		_check(scene.state.guardian4r.rematch_pending.has("vespara"),

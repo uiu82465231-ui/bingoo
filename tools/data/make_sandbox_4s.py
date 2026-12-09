@@ -13,6 +13,8 @@ import os
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFS = os.path.join(ROOT, "data", "definitions")
 
+# Phase 4W-01A: Venom / Tidal attack_interval_ms are the 240 ms Pulse chassis; their Guardian equipment fire_rate_mult
+# (1.10 / 1.15 in guardians_4r.json) is applied once at runtime (218 / 209 ms). Shotgun base_damage is PER PELLET (13 x 5).
 WEAPONS = [
     {
         "weapon_id": "pulse_rifle",
@@ -43,7 +45,7 @@ WEAPONS = [
         "weapon_id": "plasma_shotgun",
         "weapon_family": "plasma_shotgun",
         "name": "Plasma Shotgun",
-        "base_damage": 11,
+        "base_damage": 13,
         "attack_interval_ms": 580,
         "range": 7.5,
         "projectile_speed": 28.0,
@@ -94,7 +96,7 @@ WEAPONS = [
         "weapon_family": "venom_rifle",
         "name": "Venom Pulse Rifle",
         "base_damage": 38,
-        "attack_interval_ms": 220,
+        "attack_interval_ms": 240,
         "range": 14.5,
         "projectile_speed": 38.0,
         "energy_cost": 2,
@@ -169,7 +171,7 @@ WEAPONS = [
         "weapon_family": "tidal_cannon",
         "name": "Tidal Pulse Cannon",
         "base_damage": 42,
-        "attack_interval_ms": 210,
+        "attack_interval_ms": 240,
         "range": 15.0,
         "projectile_speed": 40.0,
         "energy_cost": 2,
