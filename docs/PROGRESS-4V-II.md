@@ -32,7 +32,7 @@ Risk: any gameplay fixes the stopped session made locally are lost. Every audit 
 | Web fresh-save playtest (4T route) | 16 / 16, **445 s real**, 0 errors |
 | Memory audit 300 loads | static RAM +0.00 / +0.04 / +0.04 MB per 100, nodes / orphans / resources +0 |
 | benchmark_4v 3 rounds (CPU headless only) | PASS, no regression vs 4V-I |
-| GitHub CI on the branch | see the last section |
+| GitHub CI on the branch (dispatch, no deploy) | run 48219152049 on `5309c92`: `build-and-headless` **success** (includes the two new 4V-II steps); `web-qa` core-gameplay-4r success, the other 9 groups were still running when this was written (result: see the run) |
 
 ## Checkpoints
 
