@@ -10,7 +10,8 @@ Branch `claude/starlit-phase-4w-weapon-foundation`, created from `claude/starlit
 | `d449648` | A0 / A6a: measurement tool and baseline (pre-fix) data |
 | `088bf8f` | A2–A5: damage pipeline, per-weapon cooldown, shotgun pellets, Guardian weapon effects, tests, CI step |
 | `b882ab0` | Arc nearest-first LOS, perf / compare tools, after data, audio test race fix, `.uid` files |
-| (this commit) | docs, final perf, results |
+| `655da0b` | docs, final perf, results (CI-tested SHA) |
+| (next) | CI result recorded in this file (docs only) |
 
 ## A0–A7 status
 
@@ -49,7 +50,15 @@ One flaky test found and fixed in the harness only: `test_audio_4v` "an engaged 
 
 ### Feature CI
 
-CI_PLACEHOLDER
+Dispatched once: **run 48305781349** (`workflow_dispatch` on `claude/starlit-phase-4w-weapon-foundation`), tested SHA
+**`655da0bc9306977bc7544d4e2ea337869b2438f5`**, conclusion **success**.
+
+- build-and-headless: success. Main headless suite **3488 / 0**; Phase 4W-01A weapon QA **40 / 0**; 4V-II audit QA 26 / 0, 31 / 0 and 40 / 0; every other phase QA step green.
+- Web QA: all 10 groups success (boot-save-frontier, cave-camera-resources, core-gameplay-4r, world-4t, underground-companions,
+  industry-living-planet, engineering-4p, civilization-4o, commercial-4u, alpha-4v) on the single Web export of that SHA.
+- deploy: **skipped** (gated to `playtest`; nothing deployed).
+
+The commit that adds this paragraph changes docs only and was not re-dispatched.
 
 ## Performance (CPU / headless only, dummy renderer; no GPU or RTX 3050 claim)
 

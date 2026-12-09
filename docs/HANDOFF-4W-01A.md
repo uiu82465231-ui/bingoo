@@ -1,7 +1,7 @@
 # STARLiT — Phase 4W-01A Handoff (to 4W-01B)
 
 Branch: `claude/starlit-phase-4w-weapon-foundation` (not merged, not deployed; `main` untouched; no force-push).
-Source: `claude/starlit-gameplay-quality-audit` @ `95243c2`. Final SHA and CI run: see PROGRESS-4W-01A.md.
+Source: `claude/starlit-gameplay-quality-audit` @ `95243c2`. CI: run 48305781349 green on `655da0b` (headless 3488 / 0, weapon QA 40 / 0, Web QA 10 / 10 groups, deploy skipped). Details in PROGRESS-4W-01A.md.
 
 ## What 4W-01A delivers
 
