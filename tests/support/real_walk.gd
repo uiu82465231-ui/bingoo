@@ -18,7 +18,7 @@ static func release_all() -> void:
 
 ## Hold the WASD keys that point at `goal` (axis dead zone 0.25 m so it does not jitter), one physics frame at a
 ## time, until within `tol` metres (xz) or `frames` run out. Dash is pressed for one frame at `dash_at`.
-static func walk_to(tree: SceneTree, player: Node3D, goal: Vector3, frames: int, tol := 0.4, dash_at := -1) -> Dictionary:
+static func walk_to(tree: SceneTree, player: Node3D, goal: Vector3, frames: int, tol := 0.4, dash_at := -1, on_frame := Callable()) -> Dictionary:
 	var start := player.global_position
 	var min_y := start.y
 	var max_y := start.y
@@ -27,6 +27,8 @@ static func walk_to(tree: SceneTree, player: Node3D, goal: Vector3, frames: int,
 	var reached := false
 	var path: Array = []
 	for t in frames:
+		if on_frame.is_valid():
+			on_frame.call()
 		var p := player.global_position
 		var dx := goal.x - p.x
 		var dz := goal.z - p.z
@@ -58,11 +60,11 @@ static func walk_to(tree: SceneTree, player: Node3D, goal: Vector3, frames: int,
 
 
 ## Walk a list of waypoints in order (how a person goes through a narrow gap). Stops at the first one not reached.
-static func walk_route(tree: SceneTree, player: Node3D, points: Array, frames_each: int, tol := 0.4) -> Dictionary:
+static func walk_route(tree: SceneTree, player: Node3D, points: Array, frames_each: int, tol := 0.4, on_frame := Callable()) -> Dictionary:
 	var min_y := player.global_position.y
 	var last := {}
 	for i in points.size():
-		last = await walk_to(tree, player, points[i], frames_each, tol)
+		last = await walk_to(tree, player, points[i], frames_each, tol, -1, on_frame)
 		min_y = minf(min_y, float(last.min_y))
 		if not bool(last.reached):
 			return {"reached": false, "failed_at": i, "end": last.end, "min_y": min_y}
@@ -74,3 +76,38 @@ static func _hold(action: String, on: bool) -> void:
 		Input.action_press(action)
 	else:
 		Input.action_release(action)
+
+
+## A route a person would pick by looking at the map: A* over a grid whose solid cells come from physics queries on the world
+## layer (a 0.45 m sphere at 1 m), plus an optional `avoid(Vector3) -> bool` for hazards that are not colliders (thorns). Returns waypoints (world points, y = 0) to feed walk_route(); the walking itself is still
+## WASD. Empty array = no way found inside `region`. Water is not solid here (the player swims through it with the same keys).
+static func plan(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, margin := 8.0, step := 0.5, radius := 0.55, avoid := Callable()) -> Array:
+	var lo := Vector2(minf(from.x, to.x) - margin, minf(from.z, to.z) - margin)
+	var hi := Vector2(maxf(from.x, to.x) + margin, maxf(from.z, to.z) + margin)
+	var cols := int(ceil((hi.x - lo.x) / step)) + 1
+	var rows := int(ceil((hi.y - lo.y) / step)) + 1
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(0, 0, cols, rows)
+	grid.cell_size = Vector2(step, step)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	var sh := SphereShape3D.new()
+	sh.radius = radius
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.collision_mask = 1
+	for cx in cols:
+		for cz in rows:
+			q.transform = Transform3D(Basis(), Vector3(lo.x + cx * step, 1.0, lo.y + cz * step))
+			if not space.intersect_shape(q, 1).is_empty() or (avoid.is_valid() and bool(avoid.call(Vector3(lo.x + cx * step, 0.0, lo.y + cz * step)))):
+				grid.set_point_solid(Vector2i(cx, cz), true)
+	var a := Vector2i(int(round((from.x - lo.x) / step)), int(round((from.z - lo.y) / step)))
+	var b := Vector2i(int(round((to.x - lo.x) / step)), int(round((to.z - lo.y) / step)))
+	grid.set_point_solid(a, false)
+	grid.set_point_solid(b, false)
+	var ids := grid.get_id_path(a, b)
+	var pts: Array = []
+	for i in ids.size():
+		if i == ids.size() - 1 or i % 2 == 0:
+			pts.append(Vector3(lo.x + ids[i].x * step, 0.0, lo.y + ids[i].y * step))
+	return pts
