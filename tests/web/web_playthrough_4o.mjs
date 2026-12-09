@@ -163,6 +163,19 @@ const fight = async (page, enemyOf, wallMs = 240000) => {
   let firing = false;
   let lastHp = null;
   const stopFire = async () => { if (firing) { await page.mouse.up({ button: 'left' }); firing = false; } };
+  // State-synchronised wait: instead of one blind sleep (a telegraph is only 0.8-0.9 s long and a slow runner
+  // stretches every sleep), poll the enemy every ~60 ms and return early the moment a telegraph on us starts,
+  // so the step-out at the top of the loop always gets its turn.
+  const waitWatching = async (ms) => {
+    const until = Date.now() + ms;
+    while (Date.now() < until) {
+      await page.waitForTimeout(60);
+      const s2 = await S(page);
+      const e2 = enemyOf(s2);
+      if (!e2 || e2.hp <= 0 || s2.hp <= 0 || s2.dying) return;
+      if (e2.state === 'TELEGRAPH' && Math.hypot(s2.pos[0] - e2.pos[0], s2.pos[2] - e2.pos[1]) < 4.5) return;
+    }
+  };
   try {
     while (Date.now() < end) {
       const s = await S(page);
@@ -191,7 +204,7 @@ const fight = async (page, enemyOf, wallMs = 240000) => {
           if (px > 4 && px < 1276 && py > 4 && py < 716) await page.mouse.click(px, py, { button: 'right' });
           else if (process.env.QAJ_VERBOSE) console.log(`  fight: target off screen at ${b}`);
         }
-        await page.waitForTimeout(400);
+        await waitWatching(400);
         continue;
       }
       locked = true;
@@ -201,7 +214,7 @@ const fight = async (page, enemyOf, wallMs = 240000) => {
         await page.mouse.down({ button: 'left' });
         firing = true;
       }
-      await page.waitForTimeout(250);
+      await waitWatching(250);
     }
   } finally {
     await stopFire();
@@ -223,6 +236,10 @@ const shot = async (page, name) => page.screenshot({ path: `${outDir}/web_4o_${n
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
+  if (process.env.QAJ_CPU_THROTTLE) {   // debugging aid: emulate a slow runner (e.g. 4 = four times slower)
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.QAJ_CPU_THROTTLE) });
+  }
   page.setDefaultTimeout(120000);
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
