@@ -116,7 +116,9 @@ Measured with `tools/qa/measure_weapon_rates_4w0.gd` (new):
 
 ## 8. Regression after the fix
 
-Filled at the end of the review (main suite and the save-related QA suites); see the final report and PROGRESS-4V-III.
+Headless, this container, after `0e88270`: main suite **3444 / 0**; `test_phase4v_qa` 29 / 0 (incl. the 100-load soak); `test_reload_soak_4o` 20 / 0;
+`test_phase4s_qa` 13 / 0; `test_phase4r_qa` 22 / 0; `test_audit_4v3_qa` 27 / 0. GitHub CI: one dispatch on the final SHA (recorded in the final report).
+Not re-run here: the other QA suites (no code they cover changed) and the Web suites locally.
 
 ## 9. Recommendation
 
