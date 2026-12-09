@@ -773,7 +773,16 @@ func _tick_thorns(delta: float) -> void:
 		patch.set_lit(lit)
 		if not lit and patch.contains(player.global_position):
 			in_unlit = true
-	player.speed_scale = float(_db.tune("thorns.slow_factor", 0.45)) if in_unlit else 1.0
+	# 4V-III: Guardian gear that promises speed (Mobility module, Titan armour, Abyssal suit) and less damage taken is
+	# applied here; the rules (GuardianProgression4R) existed since 4R but nothing in the scene read them (BUG 4V3-01).
+	var gear_speed := 1.0
+	var gear_reduce := 0.0
+	if state.guardian4r != null:
+		var wet: bool = player.traverse == "swim" or player.traverse == "dive"
+		gear_speed = state.guardian4r.swim_speed_mult() if wet else state.guardian4r.move_speed_mult()
+		gear_reduce = state.guardian4r.armor_damage_reduction()
+	player.speed_scale = (float(_db.tune("thorns.slow_factor", 0.45)) if in_unlit else 1.0) * gear_speed
+	player.damage_reduction = gear_reduce
 	if in_unlit and _thorn_cooldown <= 0.0 and not player.is_down and not player.in_vehicle:
 		_thorn_cooldown = float(_db.tune("thorns.damage_interval_s", 1.2))
 		player.take_hit(int(_db.tune("thorns.damage", 1)), player.global_position)

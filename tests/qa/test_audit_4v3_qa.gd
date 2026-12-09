@@ -1,0 +1,173 @@
+extends SceneTree
+## Phase 4V-III scene checks (real scene, real physics frames, Input actions).
+##   G. Guardian equipment effects are delivered in play (V3-05): a suit module / armour that promises speed or less
+##      damage must change what the explorer actually does. Swapping the item removes the bonus.
+## Tests write only under user://test_saves/.
+
+const RealWalk := preload("res://tests/support/real_walk.gd")
+const SAVE_PATH := "user://test_saves/audit_4v3_qa.json"
+var passed := 0
+var failed := 0
+var scene: ForestLanding
+var spot := Vector3.INF
+
+
+func check(cond: bool, msg: String) -> void:
+	if cond:
+		passed += 1
+		print("  PASS: ", msg)
+	else:
+		failed += 1
+		print("  FAIL: ", msg)
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _step(n := 12) -> void:
+	for _i in n:
+		await physics_frame
+		await process_frame
+
+
+func _place(p: Vector3) -> void:
+	scene.frontier_ctl.ensure_floor_for(p)
+	await _step(2)
+	scene.player.reset_to(p + Vector3(0, 0.1, 0))
+	scene.camera_rig.snap_to_target()
+	await _step(8)
+
+
+func _clear_ring(p: Vector3, r: float) -> bool:
+	var space := scene.get_world_3d().direct_space_state
+	for i in 16:
+		var a := TAU * float(i) / 16.0
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.5, 0), p + Vector3(cos(a) * r, 0.5, sin(a) * r), 1)
+		if not space.intersect_ray(q).is_empty():
+			return false
+	return true
+
+
+## Distance walked east in `frames` physics frames of held move_right from the open spot (real input, no dash).
+func _walk_dist(frames := 45) -> float:
+	await _place(spot)
+	await _step(20)
+	var a := scene.player.global_position
+	Input.action_press("move_right")
+	for _i in frames:
+		await physics_frame
+		await process_frame
+	Input.action_release("move_right")
+	await _step(2)
+	return scene.player.global_position.distance_to(a)
+
+
+func _g() -> GuardianProgression4R:
+	return scene.state.guardian4r
+
+
+func _run() -> void:
+	print("=== STARLiT Phase 4V-III scene audit ===")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://test_saves"))
+	InputSetup.ensure_actions()
+	root.size = Vector2i(1280, 720)
+	scene = (load("res://scenes/world/forest_landing.tscn") as PackedScene).instantiate() as ForestLanding
+	scene.save_path = SAVE_PATH
+	scene.autosave = false
+	scene.load_save_on_start = false
+	root.add_child(scene)
+	current_scene = scene
+	await _step(8)
+	scene.saver = SaveService.new(SAVE_PATH)
+	scene.saver.delete_save()
+	scene.enemy.ai_enabled = false
+	scene.phase2a.boss_ai = false
+	scene.state.location = "planet"
+	scene.state.frontier.ensure_seed(40291)
+	for gx in range(-30, 66, 4):
+		for gz in range(-14, 31, 4):
+			if spot != Vector3.INF:
+				break
+			var cand := Vector3(float(gx), 0.0, float(gz))
+			await _place(cand)
+			if _clear_ring(cand, 6.0):
+				spot = cand
+	check(spot != Vector3.INF, "an open 6 m ring exists for the speed probe (%s)" % str(spot))
+	if spot != Vector3.INF:
+		await _g_speed()
+		await _g_damage()
+	scene.saver.delete_save()
+	print("RESULT: %d passed, %d failed" % [passed, failed])
+	quit(0 if failed == 0 else 1)
+
+
+func _g_speed() -> void:
+	print("-- G speed")
+	var d0 := await _walk_dist()
+	check(d0 > 2.0, "baseline walk: %.2f m in 45 frames" % d0)
+	scene.state.bag.add("mod_mobility", 1)
+	check(bool(_g().equip_module("mod_mobility", scene.state.bag, scene.state.locker).ok), "Thruster Mobility Module equipped")
+	var d1 := await _walk_dist()
+	check(d1 / d0 > 1.10 and d1 / d0 < 1.18, "Mobility Module (+14 %%): walked %.2f m vs %.2f m = x%.3f" % [d1, d0, d1 / d0])
+	_g().unequip_module("mod_mobility", scene.state.bag, scene.state.locker)
+	var d2 := await _walk_dist()
+	check(absf(d2 / d0 - 1.0) < 0.02, "unequipped: back to baseline (x%.3f)" % (d2 / d0))
+	_g().crafted_tech["titan_guard_armor"] = true
+	_g().select_guardian_equipment("titan_guard_armor")
+	var d3 := await _walk_dist()
+	check(d3 / d0 > 0.93 and d3 / d0 < 0.97, "Titan Guard Armor (-5 %% speed): x%.3f" % (d3 / d0))
+	_g().active_armor = ""
+	# swimming speed with the Abyssal Pressure Suit: the player's speed scale while in the water
+	_g().crafted_tech["abyssal_pressure_suit"] = true
+	_g().select_guardian_equipment("abyssal_pressure_suit")
+	await _place(Vector3(-8.4, 0.0, 8.6))
+	var r: Dictionary = await RealWalk.walk_to(self, scene.player, Vector3(-12.2, 0.035, 8.6), 260, 0.3)
+	await _step(4)
+	var swimming: bool = scene.player.traverse == "swim"
+	check(swimming and absf(scene.player.speed_scale - _g().swim_speed_mult()) < 0.01,
+		"Abyssal Pressure Suit: swimming speed scale %.2f, expected %.2f (traverse %s)" % [scene.player.speed_scale, _g().swim_speed_mult(), scene.player.traverse])
+	_g().active_armor = ""
+
+
+func _g_damage() -> void:
+	print("-- G damage taken")
+	await _place(spot)
+	# Rule measurement, not combat: 100 one-damage hits, HP topped up between hits so the explorer is never downed.
+	var lost0 := 0
+	for _i in 100:
+		scene.player.hp = scene.player.max_hp
+		scene.player.take_hit(1)
+		lost0 += scene.player.max_hp - scene.player.hp
+		scene.player._hit_left = 0.0
+	check(lost0 == 100, "no armour: 100 hits of 1 take 100 HP (%d)" % lost0)
+	_g().crafted_tech["brood_carapace_armor"] = true
+	_g().select_guardian_equipment("brood_carapace_armor")
+	await _step(4)
+	var lost1 := 0
+	for _i in 100:
+		scene.player.hp = scene.player.max_hp
+		scene.player.take_hit(1)
+		lost1 += scene.player.max_hp - scene.player.hp
+		scene.player._hit_left = 0.0
+	check(lost1 >= 76 and lost1 <= 80, "Brood Carapace Armor (-22 %%): 100 hits of 1 take %d HP (expected 78)" % lost1)
+	scene.state.bag.add("mod_shield", 1)
+	_g().equip_module("mod_shield", scene.state.bag, scene.state.locker)
+	await _step(4)
+	var lost2 := 0
+	for _i in 100:
+		scene.player.hp = scene.player.max_hp
+		scene.player.take_hit(1)
+		lost2 += scene.player.max_hp - scene.player.hp
+		scene.player._hit_left = 0.0
+	check(lost2 >= 61 and lost2 <= 65, "plus Kinetic Shield Module (-15 %%, total -37 %%): %d HP (expected 63)" % lost2)
+	_g().unequip_module("mod_shield", scene.state.bag, scene.state.locker)
+	_g().active_armor = ""
+	await _step(4)
+	var lost3 := 0
+	for _i in 100:
+		scene.player.hp = scene.player.max_hp
+		scene.player.take_hit(1)
+		lost3 += scene.player.max_hp - scene.player.hp
+		scene.player._hit_left = 0.0
+	check(lost3 == 100, "swapped back: full damage again (%d)" % lost3)

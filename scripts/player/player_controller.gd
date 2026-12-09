@@ -23,6 +23,10 @@ signal mine_requested(target: Interactable)
 
 @export_group("Combat")
 @export var max_hp := 5
+## Share of incoming damage absorbed by Guardian armour / modules (0..0.6, set by ForestLanding each frame). HP is whole numbers,
+## so the absorbed part is carried: over many hits the HP lost matches (1 - reduction) of the damage dealt, never below 0 for a hit.
+var damage_reduction := 0.0
+var _dmg_carry := 0.0
 @export var fire_interval := 0.24
 @export var shot_range := 30.0
 @export var shot_damage := 1
@@ -673,7 +677,12 @@ func request_dash() -> void:
 func take_hit(amount: int, _from: Vector3 = Vector3.ZERO) -> void:
 	if is_down or amount <= 0 or in_vehicle:
 		return
-	hp = maxi(0, hp - amount)
+	var dealt := amount
+	if damage_reduction > 0.0:
+		_dmg_carry += float(amount) * (1.0 - damage_reduction)
+		dealt = int(floor(_dmg_carry + 0.0001))
+		_dmg_carry -= float(dealt)
+	hp = maxi(0, hp - dealt)
 	_hit_left = hit_stun
 	if visual:
 		visual.update_state(true, false, false, false)
@@ -705,6 +714,7 @@ func respawn() -> void:
 ## Restore HP, timers and position (R key / test fixtures).
 func reset_to(position_: Vector3) -> void:
 	_pending_click = null
+	_dmg_carry = 0.0
 	if click_orders:
 		click_orders.cancel()
 	_set_in_vehicle(false)
