@@ -10,6 +10,7 @@ func run(runner) -> void:
 	t = runner
 	_repair()
 	_dismantle_refund()
+	_modules()
 
 
 func _fresh() -> GameState1B:
@@ -76,3 +77,29 @@ func _dismantle_refund() -> void:
 	var total_after := gs2.bag.count("alien_wood") + gs2.bag.count("ore_cyan") + gs2.locker.count("alien_wood") + gs2.locker.count("ore_cyan")
 	t.check(bool(r2.ok) and total_after == lock_before + bag_before + 4,
 		"4V-III R: with a full bag the refund is kept in full (bag room for wood was %d, 4 items refunded, total now %d)" % [free_before, total_after])
+
+
+## Row 20 (suit modules): the value each module promises, through the functions the scene reads. In-scene proof exists for
+## Mobility and Kinetic Shield (test_audit_4v3_qa); the other four are read by ShotResolver-side code (damage), HarvestController (mining),
+## and GameState1B.tick through UnderwaterState.tick (oxygen).
+func _modules() -> void:
+	var gs := _fresh()
+	var g: GuardianProgression4R = gs.guardian4r
+	t.check(is_equal_approx(g.weapon_damage_mult(), 1.0) and is_equal_approx(g.mining_speed_mult(), 1.0) and is_equal_approx(g.oxygen_drain_mult(), 1.0), "4V-III M: no module = all multipliers 1.0")
+	gs.bag.add("mod_damage", 1)
+	g.equip_module("mod_damage", gs.bag, gs.locker)
+	t.check(is_equal_approx(g.weapon_damage_mult(), 1.18), "4V-III M: Overclocked Damage Module -> weapon damage x1.18 (%.2f)" % g.weapon_damage_mult())
+	g.unequip_module("mod_damage", gs.bag, gs.locker)
+	t.check(is_equal_approx(g.weapon_damage_mult(), 1.0) and gs.bag.count("mod_damage") == 1, "4V-III M: unequipping removes the bonus and returns the item once")
+	gs.bag.add("mod_mining", 1)
+	g.equip_module("mod_mining", gs.bag, gs.locker)
+	t.check(is_equal_approx(g.mining_speed_mult(), 1.3) and is_equal_approx(g.harvest_speed_mult(), 1.3), "4V-III M: Harmonic Mining Module -> mining and harvest x1.30")
+	g.unequip_module("mod_mining", gs.bag, gs.locker)
+	gs.bag.add("mod_env", 1)
+	g.equip_module("mod_env", gs.bag, gs.locker)
+	t.check(is_equal_approx(g.oxygen_drain_mult(), 0.85), "4V-III M: Bio-Environment Module -> oxygen drain x0.85 (%.2f)" % g.oxygen_drain_mult())
+	g.unequip_module("mod_env", gs.bag, gs.locker)
+	gs.bag.add("mod_efficiency", 1)
+	g.equip_module("mod_efficiency", gs.bag, gs.locker)
+	t.check(is_equal_approx(g.oxygen_drain_mult(), 0.75), "4V-III M: Flux Efficiency Module -> oxygen drain x0.75 (%.2f)" % g.oxygen_drain_mult())
+	t.check(not bool(g.equip_module("mod_efficiency", gs.bag, gs.locker).ok), "4V-III M: the same module cannot be equipped twice")
