@@ -50,7 +50,27 @@ line-of-sight strafe after 1.5 s without damage, `last_hit_from` diagnostics, ox
 | Fresh progression 4V-III | 13 / 0 |
 | 4E QA | 37 / 0 |
 | Real-input fights (Standard, starter, x3) | all checks pass |
-| Web QA | CI only (no Web export templates in this container) |
+| Web QA (CI run 48365027739 on `14cf9a7`) | 9 / 10 groups green; `civilization-4o` 21 / 26 (see below) |
+| Web QA 4O part A, local Web export of `14cf9a7` | 17 / 17 in 3 of 3 runs (Ancient Defender down, explorer 5 / 5 / 3 HP) |
+
+## CI run 48365027739 (`14cf9a7`, dispatched once)
+
+- build-and-headless: success. Web QA: 9 of 10 groups success.
+- `web-qa (civilization-4o)`: `web_playthrough_4o.mjs` 21 / 26. First failure: "RMB lock + LMB fire: the Ancient
+  Defender falls ... explorer alive" -> `{"locked":true,"hits":6,"dead":false,"died":true}` (the explorer went down
+  after 6 hit bursts in ~50 s). The other four failures (Seed Vault plates, chest [E], portal return, [K] + reload
+  persistence) follow from it: the run continues in the dungeon with a downed explorer.
+- Investigation:
+  - No file this branch changes touches the dungeon, the 4O enemies, weapons or the 4O fixture. The Guardian code that
+    runs everywhere (wake, `encounter_near`, pause) cannot reach a room at y -200 (no Guardian arena overlaps the
+    Sanctuary rooms in XZ; Guardian damage also has a 3 m vertical check).
+  - The fight is wall-clock driven (Playwright polls every 250-400 ms; the game runs freely). In the 11 earlier
+    green CI runs the explorer ended this fight at 3 or 5 HP of 5, i.e. one more hit loses it.
+  - Local Web export (Godot 4.7.2 web templates), `QAJ_PART=A`: `14cf9a7` 3 / 3 runs pass (17, 17, 16 hit bursts;
+    explorer 5, 5, 3 HP); baseline `655da0b` passes too (3 HP).
+  - Verdict: timing-sensitive test, not a regression from this branch. Not re-dispatched (same code; the brief allows
+    one dispatch). The assertion was not changed. Needs a CI re-run by a human, or a later phase can give that fight
+    a margin (it is not a Guardian test).
 
 ## Not tested here / limits
 

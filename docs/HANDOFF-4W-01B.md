@@ -28,7 +28,9 @@ TESTING-4W-01B, PROGRESS-4W-01B. Data: `docs/data/guardian_combat_4w1b_*.json`, 
   Arc Blaster has no Guardian niche. Needs measurements on ordinary enemies before any `base_damage` change.
 - Optional Neravoss reposition move (not added; four spires + a narrow passage make safe navigation non-trivial).
 - Companion behaviour during Guardian fights was not exercised.
-- Web QA runs only in CI from this container (no Web export templates locally).
+- CI 48365027739: `civilization-4o` Web QA failed once at the Ancient Defender fight (wall-clock test with a 1-hit
+  margin; passes 3 / 3 locally on the same SHA). Re-run that job before merging; consider giving that fight more
+  margin in the test (not a Guardian test, so not changed here).
 - Deferred by the brief and untouched: 4W0-04/05/06/08, 4W-02 items, 4W-03/04/05, 4Y, Phase 5.
 
 ## How to run
