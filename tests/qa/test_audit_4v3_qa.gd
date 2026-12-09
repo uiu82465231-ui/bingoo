@@ -98,6 +98,7 @@ func _run() -> void:
 		await _g_speed()
 		await _g_damage()
 		await _h_heal()
+		await _h2_heal_edges()
 	scene.saver.delete_save()
 	print("RESULT: %d passed, %d failed" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -193,3 +194,62 @@ func _h_heal() -> void:
 	var r2: Dictionary = st.s4s.use_quickbar_slot(1, st.bag, st.locker)
 	await _step(6)
 	check(scene.player.hp == scene.player.max_hp and st.bag.count("restorative_broth") == 0, "a second broth tops up to max HP only (%d / %d) and is consumed once" % [scene.player.hp, scene.player.max_hp])
+
+
+## H2. 4W-00 review: healing edge cases (save in the same frame, load in the same frame, heal + damage, two heals, full HP).
+## HP is set between cases as a measurement fixture; no fight is involved.
+func _saved_hp() -> int:
+	var rd: Dictionary = scene.saver.read()
+	return int(rd.get("data", {}).get("player", {}).get("hp", -1))
+
+
+func _h2_heal_edges() -> void:
+	print("-- H2 healing edge cases")
+	var st: GameState1B = scene.state
+	await _place(spot)
+	scene.saver.delete_save()
+	# 1. heal, then a save in the same frame (an autosave from a UI callback runs before the next physics frame)
+	scene.player.hp = 1
+	st.hp = 1
+	st.bag.add("restorative_broth", 1)
+	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
+	scene.save_game("review_same_frame")
+	check(_saved_hp() == 4, "save in the same frame as the broth writes the healed HP (file hp %d)" % _saved_hp())
+	await _step(4)
+	check(scene.player.hp == 4 and st.pending_heal == 0, "the heal is applied once (player %d, queue %d)" % [scene.player.hp, st.pending_heal])
+	# 2. a load in the same frame as a broth must not carry the heal into the loaded game
+	scene.player.hp = 2
+	st.hp = 2
+	scene.save_game("review_hp2")
+	await _step(2)
+	check(_saved_hp() == 2, "saved at HP 2")
+	st.bag.add("restorative_broth", 1)
+	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
+	scene.load_game()
+	await _step(6)
+	check(scene.player.hp == 2 and scene.state.pending_heal == 0, "loading in the same frame drops the queued heal (HP %d, queue %d)" % [scene.player.hp, scene.state.pending_heal])
+	st = scene.state
+	# 3. damage and heal in the same frame
+	scene.player.hp = 3
+	st.hp = 3
+	st.bag.add("restorative_broth", 1)
+	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
+	scene.player.take_hit(2)
+	await _step(4)
+	check(scene.player.hp == 4, "hit for 2 then +3 in the same frame: 3 -> 1 -> 4 (got %d)" % scene.player.hp)
+	scene.player._hit_left = 0.0
+	# 4. two broths in one frame: capped at max HP, two items gone
+	scene.player.hp = 1
+	st.hp = 1
+	st.bag.add("restorative_broth", 2)
+	var b0 := st.bag.count("restorative_broth")
+	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
+	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
+	await _step(4)
+	check(scene.player.hp == scene.player.max_hp and st.bag.count("restorative_broth") == b0 - 2, "two broths in one frame: HP %d / %d, %d items used" % [scene.player.hp, scene.player.max_hp, b0 - st.bag.count("restorative_broth")])
+	# 5. at full HP (existing rule: the broth is still eaten for its food / water) never exceeds max
+	st.bag.add("restorative_broth", 1)
+	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
+	await _step(4)
+	check(scene.player.hp == scene.player.max_hp and st.pending_heal == 0, "at full HP the heal does not go past max (%d)" % scene.player.hp)
+	scene.saver.delete_save()

@@ -477,6 +477,7 @@ func _supported_checkpoint(point: Vector3, underground := false, ug_ref: Undergr
 
 
 func _sync_player_into_state() -> void:
+	_apply_pending_heal()
 	state.hp = player.hp
 	state.checkpoint_position = player.global_position if state.location == "ship" else last_safe_position
 	if dying:
@@ -776,6 +777,12 @@ func _apply_gear_effects(in_unlit: bool) -> void:
 		gear_reduce = state.guardian4r.armor_damage_reduction()
 	player.speed_scale = (float(_db.tune("thorns.slow_factor", 0.45)) if in_unlit else 1.0) * gear_speed
 	player.damage_reduction = gear_reduce
+	_apply_pending_heal()
+
+
+## Moves healing queued by rules code onto the player. Called every physics frame and before any save sync, so a save made in the
+## same frame as a consumed item (an autosave from a UI callback) never writes the pre-heal HP (4W-00 review).
+func _apply_pending_heal() -> void:
 	if state.pending_heal > 0:
 		var queued := state.pending_heal
 		state.pending_heal = 0
