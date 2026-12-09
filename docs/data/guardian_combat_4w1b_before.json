@@ -1,0 +1,407 @@
+{
+ "label": "before (0cdb173, 4W-01A post-weapon-fix)",
+ "engine": "Godot 4.7.2 headless --fixed-fps 60",
+ "harness": "tests/qa/test_guardian_real_4v3_qa.gd",
+ "loadout": "starter Pulse Rifle, no armour/modules; Neravoss: crafted rebreather + pressure suit",
+ "difficulty": "standard",
+ "runs": {
+  "kryolith_dodge": {
+   "fight": {
+    "avg_damage_per_hit": 24.2,
+    "boss_hp_end": 0,
+    "boss_max_hp": 900.0,
+    "damage_taken": 2,
+    "deaths": 0,
+    "effective_dps": 100.9,
+    "first_hit_at_s": 1.6,
+    "frames": 535,
+    "healing_used": 0,
+    "hits_landed": 35,
+    "hits_taken": 1,
+    "lunges_dodged": 2,
+    "phase_end": 3,
+    "player_hp_end": 3,
+    "player_hp_start": 5,
+    "seconds": 8.92,
+    "telegraphs": 3,
+    "weak_point_seconds": 1.3,
+    "won": true
+   },
+   "rematch_fight": {
+    "avg_damage_per_hit": 23.1,
+    "boss_hp_end": 0,
+    "boss_max_hp": 900.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "effective_dps": 89.0,
+    "first_hit_at_s": 9.9,
+    "frames": 607,
+    "healing_used": 0,
+    "hits_landed": 37,
+    "hits_taken": 1,
+    "lunges_dodged": 3,
+    "phase_end": 3,
+    "player_hp_end": 1,
+    "player_hp_start": 2,
+    "seconds": 10.12,
+    "telegraphs": 3,
+    "weak_point_seconds": 0.9,
+    "won": true
+   },
+   "reward": {
+    "bag": [
+     {
+      "count": 4,
+      "item_id": "titan_shard"
+     },
+     {
+      "count": 2,
+      "item_id": "crystal_plate"
+     },
+     {
+      "count": 1,
+      "item_id": "titan_shard"
+     },
+     {
+      "count": 2,
+      "item_id": "resonant_crystal"
+     },
+     {
+      "count": 2,
+      "item_id": "titan_heart_fragment"
+     }
+    ],
+    "claimed": true,
+    "core": "crystal_core",
+    "has_core": true,
+    "items_gained": 13,
+    "locker_total": 2
+   },
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 13
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   }
+  },
+  "kryolith_nododge": {
+   "fight": {
+    "avg_damage_per_hit": 22.5,
+    "boss_hp_end": 157,
+    "boss_max_hp": 900.0,
+    "damage_taken": 5,
+    "deaths": 1,
+    "effective_dps": 95.2,
+    "first_hit_at_s": 1.6,
+    "frames": 468,
+    "healing_used": 0,
+    "hits_landed": 33,
+    "hits_taken": 3,
+    "lunges_dodged": 0,
+    "phase_end": 3,
+    "player_hp_end": 0,
+    "player_hp_start": 5,
+    "seconds": 7.8,
+    "telegraphs": 0,
+    "weak_point_seconds": 0.7,
+    "won": false
+   }
+  },
+  "neravoss_dodge": {
+   "fight": {
+    "avg_damage_per_hit": 33.2,
+    "boss_hp_end": 0,
+    "boss_max_hp": 1200.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "effective_dps": 127.7,
+    "first_hit_at_s": -1.0,
+    "frames": 564,
+    "healing_used": 0,
+    "hits_landed": 35,
+    "hits_taken": 0,
+    "lunges_dodged": 3,
+    "phase_end": 3,
+    "player_hp_end": 4,
+    "player_hp_start": 4,
+    "seconds": 9.4,
+    "telegraphs": 3,
+    "weak_point_seconds": 2.4,
+    "won": true
+   },
+   "rematch_fight": {
+    "avg_damage_per_hit": 30.5,
+    "boss_hp_end": 0,
+    "boss_max_hp": 1200.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "effective_dps": 130.9,
+    "first_hit_at_s": -1.0,
+    "frames": 550,
+    "healing_used": 0,
+    "hits_landed": 38,
+    "hits_taken": 0,
+    "lunges_dodged": 3,
+    "phase_end": 3,
+    "player_hp_end": 3,
+    "player_hp_start": 3,
+    "seconds": 9.17,
+    "telegraphs": 3,
+    "weak_point_seconds": 1.7,
+    "won": true
+   },
+   "reward": {
+    "bag": [
+     {
+      "count": 4,
+      "item_id": "leviathan_scale"
+     },
+     {
+      "count": 2,
+      "item_id": "deepwater_crystal"
+     },
+     {
+      "count": 3,
+      "item_id": "abyssal_shard"
+     },
+     {
+      "count": 2,
+      "item_id": "pressure_membrane"
+     },
+     {
+      "count": 2,
+      "item_id": "abyssal_resonance_tissue"
+     }
+    ],
+    "claimed": true,
+    "core": "abyssal_core",
+    "has_core": true,
+    "items_gained": 13,
+    "locker_total": 0
+   },
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 13
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "swim_in": {
+    "end": "(54.24605, 0.001, -66.3882)",
+    "oxygen_after": 138.6,
+    "reached": true
+   },
+   "exit": {
+    "diving": false,
+    "max_oxygen": 150.0,
+    "oxygen": 150.0,
+    "pos": "(51.8, 0.03494, -23.2)"
+   }
+  },
+  "neravoss_nododge": {
+   "fight": {
+    "avg_damage_per_hit": 30.9,
+    "boss_hp_end": 582,
+    "boss_max_hp": 1200.0,
+    "damage_taken": 4,
+    "deaths": 1,
+    "effective_dps": 133.9,
+    "first_hit_at_s": 1.3,
+    "frames": 277,
+    "healing_used": 0,
+    "hits_landed": 20,
+    "hits_taken": 2,
+    "lunges_dodged": 0,
+    "phase_end": 2,
+    "player_hp_end": 0,
+    "player_hp_start": 4,
+    "seconds": 4.62,
+    "telegraphs": 0,
+    "weak_point_seconds": 0.9,
+    "won": false
+   },
+   "swim_in": {
+    "end": "(54.24605, 0.001, -66.3882)",
+    "oxygen_after": 138.6,
+    "reached": true
+   }
+  },
+  "vespara_dodge": {
+   "fight": {
+    "avg_damage_per_hit": 35.6,
+    "boss_hp_end": 0,
+    "boss_max_hp": 600.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "effective_dps": 99.2,
+    "first_hit_at_s": -1.0,
+    "frames": 363,
+    "healing_used": 0,
+    "hits_landed": 16,
+    "hits_taken": 0,
+    "lunges_dodged": 1,
+    "phase_end": 3,
+    "player_hp_end": 5,
+    "player_hp_start": 5,
+    "seconds": 6.05,
+    "telegraphs": 3,
+    "weak_point_seconds": 0.8,
+    "won": true
+   },
+   "rematch_fight": {
+    "avg_damage_per_hit": 31.2,
+    "boss_hp_end": 0,
+    "boss_max_hp": 600.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "effective_dps": 88.7,
+    "first_hit_at_s": -1.0,
+    "frames": 406,
+    "healing_used": 0,
+    "hits_landed": 19,
+    "hits_taken": 0,
+    "lunges_dodged": 2,
+    "phase_end": 3,
+    "player_hp_end": 5,
+    "player_hp_start": 5,
+    "seconds": 6.77,
+    "telegraphs": 3,
+    "weak_point_seconds": 0.1,
+    "won": true
+   },
+   "reward": {
+    "bag": [
+     {
+      "count": 2,
+      "item_id": "chitin_plate"
+     },
+     {
+      "count": 2,
+      "item_id": "venom_sac"
+     },
+     {
+      "count": 3,
+      "item_id": "brood_shard"
+     },
+     {
+      "count": 2,
+      "item_id": "sovereign_carapace"
+     },
+     {
+      "count": 2,
+      "item_id": "resonant_bio_tissue"
+     }
+    ],
+    "claimed": true,
+    "core": "brood_core",
+    "has_core": true,
+    "items_gained": 13,
+    "locker_total": 2
+   },
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 13
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   }
+  },
+  "vespara_nododge": {
+   "fight": {
+    "avg_damage_per_hit": 34.0,
+    "boss_hp_end": 0,
+    "boss_max_hp": 600.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "effective_dps": 107.8,
+    "first_hit_at_s": 1.4,
+    "frames": 334,
+    "healing_used": 0,
+    "hits_landed": 17,
+    "hits_taken": 1,
+    "lunges_dodged": 0,
+    "phase_end": 3,
+    "player_hp_end": 4,
+    "player_hp_start": 5,
+    "seconds": 5.57,
+    "telegraphs": 0,
+    "weak_point_seconds": 0.5,
+    "won": true
+   },
+   "rematch_fight": {
+    "avg_damage_per_hit": 30.0,
+    "boss_hp_end": 0,
+    "boss_max_hp": 600.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "effective_dps": 130.4,
+    "first_hit_at_s": -1.0,
+    "frames": 276,
+    "healing_used": 0,
+    "hits_landed": 19,
+    "hits_taken": 0,
+    "lunges_dodged": 1,
+    "phase_end": 3,
+    "player_hp_end": 4,
+    "player_hp_start": 4,
+    "seconds": 4.6,
+    "telegraphs": 0,
+    "weak_point_seconds": 0.0,
+    "won": true
+   },
+   "reward": {
+    "bag": [
+     {
+      "count": 2,
+      "item_id": "chitin_plate"
+     },
+     {
+      "count": 2,
+      "item_id": "venom_sac"
+     },
+     {
+      "count": 3,
+      "item_id": "brood_shard"
+     },
+     {
+      "count": 2,
+      "item_id": "sovereign_carapace"
+     },
+     {
+      "count": 2,
+      "item_id": "resonant_bio_tissue"
+     }
+    ],
+    "claimed": true,
+    "core": "brood_core",
+    "has_core": true,
+    "items_gained": 13,
+    "locker_total": 2
+   },
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 13
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   }
+  }
+ }
+}
