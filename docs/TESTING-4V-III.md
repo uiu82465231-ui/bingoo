@@ -61,12 +61,12 @@ Helpers: `tests/support/real_walk.gd` (`walk_to`, `walk_route` with a per-frame 
 Balance impact of 4V3-01: Brood Carapace Armor (-22 %), Titan (-32 %), Abyssal (-25 %) and the Kinetic Shield module (-15 %) now work as their descriptions say; a boss lunge of 1-2 damage is absorbed
 about one time in four to six. No Guardian HP, damage or telegraph value changed. Not re-measured: Guardian fights with armour equipped.
 
-## Full regression (this container, headless, after the last game change `de9a0ed`)
+## Full regression (this container, headless, after the last game change (`de9a0ed`))
 
 | Check | Result |
 |---|---|
 | Main regression `tests/run_tests.gd` | **3444 passed / 0 failed** (3368 at the 4V-II baseline + 76 new unit checks: audit_4v2 4, audit_4v3 16, acquisition 21, survival 12, crafting lifecycle 23) |
-| `tests/qa/test_*.gd`, all 31 suites (28 old + 3 added in 4V-II / III, plus the 4 new 4V-III scene suites counted among them) | every one exit 0; e.g. 4M 314 / 0, 4L-II 312 / 0, 4K 235 / 0, 4O 130 / 0, 4N 62 / 0, camera / RMB / boss 42 / 0, floor + minimap 19 / 0, overhaul 31 / 0 |
+| `tests/qa/test_*.gd`, all 31 scene suites (26 older + 5 added in 4V-II / III) | every one exit 0; e.g. 4M 314 / 0, 4L-II 312 / 0, 4K 235 / 0, 4O 130 / 0, 4N 62 / 0, camera / RMB / boss 42 / 0, floor + minimap 19 / 0, overhaul 31 / 0 |
 | New scene suites | audit_4v2 26 / 0, audit_4v3 15 / 0, Guardian (vespara) 16 / 0, seed traversal 150 / 0, fresh progression 13 / 0 (Kryolith 16 / 0 and Neravoss 20 / 0 run separately) |
 | Memory soak | the 100-load soaks inside the 4O / 4P / 4Q / 4R / 4S / 4V QA suites pass; the 300-load audit was **not** re-run in 4V-III |
 | Web QA | not run locally in 4V-III; the GitHub dispatch of the last commit is listed in PROGRESS-4V-III |
