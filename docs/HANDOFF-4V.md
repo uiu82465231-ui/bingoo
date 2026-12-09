@@ -70,3 +70,17 @@
 | Live check | the public github.io host is not reachable from the agent container, so the **gh-pages tree was served locally**. build-info and the in-game F3 SHA both show `ee9aada…`; WASD works; 0 console errors. Screenshot 31 |
 | Windows | local export `STARLiT.exe` (126 MB, PE32+, embedded pck), unsigned, **not launched on Windows** (no Windows / Wine here): PENDING HARDWARE |
 | After the deploy | this handoff section + screenshot 31 are committed to the feature branch only, so `playtest` stays on the verified `ee9aada` |
+
+## Findings from the art kit export (task V2-01)
+
+`tools/art/make_art_kit_4v.py` exports the 131 slots as `docs/art-kit-4v/STARLIT-4V-ART-PRODUCTION-KIT/` (+ `.zip`). Building it
+exposed gaps in the 4V art hand-off that earlier 4V text did not state. Nothing was fixed here (V2-01 is spec export only):
+
+1. **60 of 131 slots have no runtime consumer**: `player.explorer_back`, the 6 `wildlife.*` sheets and all of batches E–I. The `integration`
+   field of the E–I slots in the manifest ("opt-in by slot id") describes code that does not exist. Delivered files would install but show nothing.
+2. **Glow masks**: the importer requires `_glow.png` for all 131 slots (262 files); the game reads glow only for `weapon.*` and `guardian.*` (25 slots).
+3. **Explorer `melee` (6) and `mount` (4) rows** are required by the importer but no code selects those states.
+4. **Spec conflicts**: `env.cave.l*_kit` text says "4 props in one row" but the slot is one 128x128 cell; `vfx.1..4` text says "6 frames in a row" but the slot is one
+   64x64 cell, and its files are the bare `1.png`..`4.png`. Subjects of grouped slots (rooms, machines, UI icons, VFX, cave kits, reef pieces) are only implied by listed order.
+5. **Music loop**: `MusicDirector4V` loads delivered `.ogg` files without setting `loop`; the **Loop** import option must be ticked per file (a one-line code change would remove this).
+6. `ART-BIBLE-4U` section 4 still lists the older 256-px canvases; the 4V slot sizes are the ones the importer enforces.
