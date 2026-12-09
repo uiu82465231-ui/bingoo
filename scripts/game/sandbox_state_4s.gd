@@ -693,6 +693,9 @@ func consume_supply(sid: String, bag: Inventory, locker: Inventory) -> Dictionar
 	if gs != null:
 		if int(eff.get("heal_hp", 0)) > 0:
 			gs.hp = mini(gs.max_hp, gs.hp + int(eff.heal_hp))
+			# The explorer's HP lives on the player node and is copied into gs.hp at save time, so a change to gs.hp alone is
+			# lost (BUG 4V3-06). The scene applies this queue to the player on its next frame.
+			gs.pending_heal += int(eff.heal_hp)
 		if float(eff.get("food", 0.0)) > 0.0 and gs.route != null:
 			gs.route.hunger = minf(100.0, gs.route.hunger + float(eff.food))
 		if float(eff.get("water", 0.0)) > 0.0 and gs.route != null:

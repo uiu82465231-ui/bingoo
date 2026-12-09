@@ -97,6 +97,7 @@ func _run() -> void:
 	if spot != Vector3.INF:
 		await _g_speed()
 		await _g_damage()
+		await _h_heal()
 	scene.saver.delete_save()
 	print("RESULT: %d passed, %d failed" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -171,3 +172,24 @@ func _g_damage() -> void:
 		lost3 += scene.player.max_hp - scene.player.hp
 		scene.player._hit_left = 0.0
 	check(lost3 == 100, "swapped back: full damage again (%d)" % lost3)
+
+
+## H. Healing items reach the explorer (BUG 4V3-06): Restorative Broth must raise the player's HP, survive the save sync,
+## and cost the item exactly once. HP is set to 1 once as a measurement fixture (this is not a fight).
+func _h_heal() -> void:
+	print("-- H healing")
+	var st: GameState1B = scene.state
+	await _place(spot)
+	scene.player.hp = 1
+	st.hp = 1
+	st.bag.add("restorative_broth", 2)
+	st.s4s.set_quickbar_slot(1, "restorative_broth")
+	var r: Dictionary = st.s4s.use_quickbar_slot(1, st.bag, st.locker)
+	await _step(6)
+	check(bool(r.get("ok", false)) and st.bag.count("restorative_broth") == 1, "Restorative Broth is used once from the Quickbar (left %d)" % st.bag.count("restorative_broth"))
+	check(scene.player.hp == 4, "the explorer's HP rises 1 -> 4 (+3), player %d, state %d" % [scene.player.hp, st.hp])
+	scene._sync_player_into_state()
+	check(st.hp == 4, "the save sync keeps the healed HP (state %d)" % st.hp)
+	var r2: Dictionary = st.s4s.use_quickbar_slot(1, st.bag, st.locker)
+	await _step(6)
+	check(scene.player.hp == scene.player.max_hp and st.bag.count("restorative_broth") == 0, "a second broth tops up to max HP only (%d / %d) and is consumed once" % [scene.player.hp, scene.player.max_hp])

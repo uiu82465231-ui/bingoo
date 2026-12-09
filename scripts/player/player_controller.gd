@@ -674,6 +674,14 @@ func request_dash() -> void:
 	_sim_dash_request = true
 
 
+## Healing from items and abilities (the one place HP goes up outside a respawn). Capped at max HP; nothing happens while down.
+func heal(amount: int) -> void:
+	if is_down or amount <= 0:
+		return
+	hp = mini(max_hp, hp + amount)
+	health_changed.emit(hp, max_hp)
+
+
 func take_hit(amount: int, _from: Vector3 = Vector3.ZERO) -> void:
 	if is_down or amount <= 0 or in_vehicle:
 		return

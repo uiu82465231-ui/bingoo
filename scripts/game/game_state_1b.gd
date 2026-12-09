@@ -27,6 +27,8 @@ var location := "ship"                       # ship | planet
 var checkpoint_position := Vector3.ZERO
 var hp := 5
 var max_hp := 5
+## Healing queued by rules code (supplies); the scene applies it to the player node and clears it. Never saved.
+var pending_heal := 0
 var tools: Array = ["mining_tool", "flashlight"]
 var flashlight_charge := 12.0
 var flashlight_on := false

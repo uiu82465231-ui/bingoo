@@ -616,6 +616,8 @@ func _physics_process(delta: float) -> void:
 		interior.update_roof(ppos)
 		_tick_thorns(delta)
 		_tick_gate(delta)
+	else:
+		_apply_gear_effects(false)
 	_tick_mining(delta)
 	_tick_pod_harvest(delta)
 	_tick_recover(delta)
@@ -762,6 +764,25 @@ func _track_safe_position() -> void:
 
 # --- Thorns (flashlight) ---------------------------------------------------
 
+## 4V-III: Guardian gear that promises speed (Mobility module, Titan armour, Abyssal suit) and less damage taken, and healing queued
+## by items, are applied here every frame, on the surface and underground (BUGs 4V3-01 and 4V3-06). The rules in
+## GuardianProgression4R existed since 4R but nothing in the scene read them; supplies healed gs.hp, which the save sync overwrites.
+func _apply_gear_effects(in_unlit: bool) -> void:
+	var gear_speed := 1.0
+	var gear_reduce := 0.0
+	if state.guardian4r != null:
+		var wet: bool = player.traverse == "swim" or player.traverse == "dive"
+		gear_speed = state.guardian4r.swim_speed_mult() if wet else state.guardian4r.move_speed_mult()
+		gear_reduce = state.guardian4r.armor_damage_reduction()
+	player.speed_scale = (float(_db.tune("thorns.slow_factor", 0.45)) if in_unlit else 1.0) * gear_speed
+	player.damage_reduction = gear_reduce
+	if state.pending_heal > 0:
+		var queued := state.pending_heal
+		state.pending_heal = 0
+		player.heal(queued)
+		state.hp = player.hp
+
+
 func _tick_thorns(delta: float) -> void:
 	_thorn_cooldown = maxf(0.0, _thorn_cooldown - delta)
 	var in_unlit := false
@@ -773,16 +794,7 @@ func _tick_thorns(delta: float) -> void:
 		patch.set_lit(lit)
 		if not lit and patch.contains(player.global_position):
 			in_unlit = true
-	# 4V-III: Guardian gear that promises speed (Mobility module, Titan armour, Abyssal suit) and less damage taken is
-	# applied here; the rules (GuardianProgression4R) existed since 4R but nothing in the scene read them (BUG 4V3-01).
-	var gear_speed := 1.0
-	var gear_reduce := 0.0
-	if state.guardian4r != null:
-		var wet: bool = player.traverse == "swim" or player.traverse == "dive"
-		gear_speed = state.guardian4r.swim_speed_mult() if wet else state.guardian4r.move_speed_mult()
-		gear_reduce = state.guardian4r.armor_damage_reduction()
-	player.speed_scale = (float(_db.tune("thorns.slow_factor", 0.45)) if in_unlit else 1.0) * gear_speed
-	player.damage_reduction = gear_reduce
+	_apply_gear_effects(in_unlit)
 	if in_unlit and _thorn_cooldown <= 0.0 and not player.is_down and not player.in_vehicle:
 		_thorn_cooldown = float(_db.tune("thorns.damage_interval_s", 1.2))
 		player.take_hit(int(_db.tune("thorns.damage", 1)), player.global_position)
