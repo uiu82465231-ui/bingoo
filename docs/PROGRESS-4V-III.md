@@ -24,6 +24,10 @@
 | V3-10 | four play styles | verified graph; paths B, C, D not played |
 | V3-11 | friction register | 10 rows |
 
+## Regression (details in TESTING-4V-III)
+
+Main 3444 / 0; all QA suites exit 0; the 4V-III scene suites green; same-session A / B benchmark shows no regression (CPU / headless only). Web QA on GitHub: see the dispatch recorded below.
+
 ## Next
 
 Close 01, 08, 10, 14, 20; decide F1-F6 (small owner / design calls); a human 30-minute playtest; Neon / Opus on 4V3-02 and 4V3-05; Fable 5.2 review before any merge.

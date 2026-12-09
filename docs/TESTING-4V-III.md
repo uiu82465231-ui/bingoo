@@ -60,3 +60,27 @@ Helpers: `tests/support/real_walk.gd` (`walk_to`, `walk_route` with a per-frame 
 
 Balance impact of 4V3-01: Brood Carapace Armor (-22 %), Titan (-32 %), Abyssal (-25 %) and the Kinetic Shield module (-15 %) now work as their descriptions say; a boss lunge of 1-2 damage is absorbed
 about one time in four to six. No Guardian HP, damage or telegraph value changed. Not re-measured: Guardian fights with armour equipped.
+
+## Full regression (this container, headless, after the last game change `de9a0ed`)
+
+| Check | Result |
+|---|---|
+| Main regression `tests/run_tests.gd` | **3444 passed / 0 failed** (3368 at the 4V-II baseline + 76 new unit checks: audit_4v2 4, audit_4v3 16, acquisition 21, survival 12, crafting lifecycle 23) |
+| `tests/qa/test_*.gd`, all 31 suites (28 old + 3 added in 4V-II / III, plus the 4 new 4V-III scene suites counted among them) | every one exit 0; e.g. 4M 314 / 0, 4L-II 312 / 0, 4K 235 / 0, 4O 130 / 0, 4N 62 / 0, camera / RMB / boss 42 / 0, floor + minimap 19 / 0, overhaul 31 / 0 |
+| New scene suites | audit_4v2 26 / 0, audit_4v3 15 / 0, Guardian (vespara) 16 / 0, seed traversal 150 / 0, fresh progression 13 / 0 (Kryolith 16 / 0 and Neravoss 20 / 0 run separately) |
+| Memory soak | the 100-load soaks inside the 4O / 4P / 4Q / 4R / 4S / 4V QA suites pass; the 300-load audit was **not** re-run in 4V-III |
+| Web QA | not run locally in 4V-III; the GitHub dispatch of the last commit is listed in PROGRESS-4V-III |
+
+## Performance (CPU / HEADLESS ONLY, not a GPU benchmark; RTX 3050 PENDING HARDWARE)
+
+`tools/qa/benchmark_4v.gd -- 1`, same container, same session, A / B on the commit before the game changes (`ee9aada`) and on this branch:
+
+| Scenario | `ee9aada` p99 / physics ms | branch p99 / physics ms | branch, second run |
+|---|---|---|---|
+| 13 factory, 242 buildings | 24.57 / 18.5 | 25.96 / 20.3 | 23.12 / 18.1 |
+| 14 factory + raid + rain + capsule | 22.95 / 21.1 | 25.19 / 64.7 (spike) | 23.86 / 23.3 |
+| 15 settlement with NPCs | 25.21 / 21.8 | 25.54 / 28.4 | 25.45 / 23.4 |
+| 17 underwater reef | 23.64 / 39.6 | 23.91 / 33.6 | 24.44 / 37.4 |
+
+No regression from the 4V-III changes: the per-frame additions are a few multiplications and one integer test. These one-round numbers are higher than the 4V-II three-round run (p99 19-21 ms)
+because this session's machine was slower and noisier (the unchanged commit shows the same), so compare A with B, never with the older table. `transit_result=PASS`, nodes / orphans / objects +0.
