@@ -61,3 +61,14 @@ recover_s, phase_thresholds, phase_names, rewards}`, `weapon_damage`, `weak_poin
   still wins all three with the starter loadout (Neravoss with rebreather + pressure suit).
 - Time to kill stays a fight, not a sponge (record the new numbers; no HP increase just to lengthen fights).
 - All tests in section 4 green; main suite green; one CI dispatch green.
+
+## 7. Corrections from the 4W-00B review
+
+- **Root cause of 4W0-03 (the real `GuardianBoss.take_hit` defect):** `take_hit(_raw_dmg, …)` (`guardian_boss.gd:189`) never reads its argument. Damage is
+  `GuardianState.guardian_shot_damage()` (tier table 30 / 52 / 85) plus Guardian-item bonuses, so *every* call costs the full tier value whatever the weapon's
+  `base_damage`, pellet count or falloff. The five shotgun rays are legitimate separate hits (8 degrees apart, `player_controller.gd:565-577`); do **not** deduplicate rays, fix the damage model
+  (for example scale the tier value by `raw_dmg / weapon base_damage`, or split the tier value across pellets), then re-measure.
+- Tested CI is run **48252902442 on `075e82a`** (plus the 4W-00B fix; its own CI run is recorded in INDEPENDENT-REVIEW-4W-00B).
+- `fire_rate_mult` has no consumer anywhere; Venom (220 ms) and Tidal (210 ms) are faster than the 240 ms default, so a per-weapon cooldown makes them faster than the Pulse Rifle.
+- 125 DPS is raw potential; effective DPS in the three real fights was 82-129 (GUARDIAN-COMBAT-QA-4V-III).
+- `measure_weapon_rates_4w0.gd`: the first Pulse Rifle row reads low (warm-up); use the second pass.

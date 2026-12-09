@@ -46,3 +46,17 @@ No new items, no value changes.
   machine cycle /1.15, companion hit +30 % with the documented rounding, companion damage taken -20 %, spore / toxin damage -35 %), the effect
   removed when not crafted, and unchanged after save + load.
 - Energy conservation and determinism tests unchanged and green; main suite green; one CI dispatch green.
+
+## 6. Added by the 4W-00B review (4W0-08 and the max HP validation concern)
+
+| # | Item | Detail |
+|---|---|---|
+| 8 | **4W0-08 (P2, CONFIRMED):** Guardian armour `bonus_hp` (Brood +3, Titan +5, Abyssal +4) | reaches `player.max_hp` only in `ForestLanding._apply_world` (load / respawn / new game), not when the armour is crafted, equipped or removed. The 4G craft paths `scripts/ui/phase4j_ui.gd:732` and `scripts/world/outpost_controller.gd:1307` also write `max_hp = 5 + guardians.bonus_max_hp()` and drop the 4R part. Acceptance: equip / unequip changes `player.max_hp` at once; survives save -> load -> save -> load |
+
+**Open design concern (from the 4W-00B fix `d439d24`).** `GameState1B.load_dict` now accepts any saved `max_hp` from 5 to 64 (`MAX_HP_SANITY`). That removed a
+save-lock (a file written at max HP 10 was rejected on the second load), but it is a **range check, not a consistency check**: it does not verify
+that the saved max HP equals 5 + the 4G armour tier bonus + the bonus of the armour that is legitimately equipped in the same file. A hand-edited save
+with max HP 60 and no armour loads. Because `player.max_hp` is stale in-session after equip / unequip (4W0-08), a strict equality check at load would
+reject honest saves; so the proper fix is: (1) make `max_hp` derived from equipment at all times (single function used by `_apply_world`, the craft paths and
+equip / unequip), (2) then validate `max_hp == derived value` after the guardian blocks are loaded, with a migration that clamps (never rejects) files written before this fix.
+Keep `test_audit_4v3` (`_save_with_bonus_hp`) and `test_audit_4v3_qa` G3 green throughout.
