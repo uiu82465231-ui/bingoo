@@ -17,6 +17,7 @@ var passed := 0
 var failed := 0
 var scene: ForestLanding
 var gid := "vespara"
+var no_dodge := false   # second argument "nododge": stand and shoot, never read a telegraph (measures how dangerous the fight is)
 var m := {}
 
 
@@ -33,6 +34,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		gid = String(args[0])
+	no_dodge = args.size() > 1 and String(args[1]) == "nododge"
 	# watchdog: a script error inside a coroutine would otherwise leave the process running forever
 	create_timer(420.0).timeout.connect(func() -> void:
 		print("WATCHDOG: 420 s wall clock, stopping")
@@ -102,7 +104,7 @@ func _run() -> void:
 	scene.state.location = "planet"
 	scene.state.frontier.ensure_seed(40291)
 	var st: GameState1B = scene.state
-	m = {"guardian": gid, "fixture": "explorer placed outside the arena; starter loadout (weapon tier %d, armour tier %d, modules %d)" % [st.guardians.weapon_tier, st.guardians.armor_tier, st.guardian4r.equipped_modules.size()]}
+	m = {"guardian": gid, "mode": "no_dodge (stands and shoots)" if no_dodge else "reads telegraphs, strafes + dashes", "fixture": "explorer placed outside the arena; starter loadout (weapon tier %d, armour tier %d, modules %d)" % [st.guardians.weapon_tier, st.guardians.armor_tier, st.guardian4r.equipped_modules.size()]}
 	var cfg: Dictionary = GuardianController.ARENAS[gid]
 	var home: Vector3 = cfg.home
 	var rect: Rect2 = cfg.rect
@@ -156,13 +158,14 @@ func _run() -> void:
 	check(boss.is_engaged() or boss.boss_state == GuardianBoss.BossState.AWAKENING, "walking in triggers the encounter (state %d)" % boss.boss_state)
 	await _fight(boss)
 	await _after(boss)
+	await _rematch()
 	scene.saver.delete_save()
 	print("METRICS ", JSON.stringify(m))
 	print("RESULT: %d passed, %d failed" % [passed, failed])
 	quit(0 if failed == 0 else 1)
 
 
-func _fight(boss: GuardianBoss) -> void:
+func _fight(boss: GuardianBoss, key := "fight") -> void:
 	var st: GameState1B = scene.state
 	var p: PlayerController = scene.player
 	var hp0 := boss.max_hp
@@ -215,7 +218,9 @@ func _fight(boss: GuardianBoss) -> void:
 			await _rmb(sp)
 			relock_cd = 30
 		# movement
-		if bs == GuardianBoss.BossState.TELEGRAPH:
+		if no_dodge:
+			_steer(Vector3.ZERO)
+		elif bs == GuardianBoss.BossState.TELEGRAPH:
 			if dodge_dir == Vector3.ZERO:
 				var ad: Vector3 = boss._attack_dir
 				var perp := Vector3(-ad.z, 0.0, ad.x).normalized()
@@ -282,15 +287,15 @@ func _fight(boss: GuardianBoss) -> void:
 			break
 	for a in ["move_left", "move_right", "move_up", "move_down", "dash", "shoot"]:
 		Input.action_release(a)
-	var won := st.guardians.is_defeated(gid)
+	var won := st.guardians.is_defeated(gid) if key == "fight" else (not scene.state.guardian4r.rematch_active.has(gid))
 	var secs := float(frames) / float(Engine.physics_ticks_per_second)
-	m["fight"] = {"won": won, "deaths": deaths, "seconds": snappedf(secs, 0.01), "frames": frames, "boss_max_hp": hp0, "boss_hp_end": int(last_boss_hp),
+	m[key] = {"won": won, "deaths": deaths, "seconds": snappedf(secs, 0.01), "frames": frames, "boss_max_hp": hp0, "boss_hp_end": int(last_boss_hp),
 		"player_hp_start": php0, "player_hp_end": p.hp, "hits_taken": hits_taken, "damage_taken": dmg_taken, "healing_used": healing,
 		"telegraphs": telegraphs, "lunges_dodged": dodged, "hits_landed": shots, "avg_damage_per_hit": snappedf(hit_sum / maxf(1.0, float(shots)), 0.1),
 		"effective_dps": snappedf(float(hp0 - last_boss_hp) / maxf(0.01, secs), 0.1), "weak_point_seconds": snappedf(float(weak_frames) / 60.0, 0.1),
 		"first_hit_at_s": snappedf(float(first_hit_frame) / 60.0, 0.1) if first_hit_frame >= 0 else -1.0, "phase_end": last_phase,
 		"timeline_s_bosshp_playerhp": hp_log.slice(0, 40)}
-	check(won, "%s defeated by real input in %.1f s (deaths %d, hits taken %d, dodged %d of %d lunges)" % [gid, secs, deaths, hits_taken, dodged, telegraphs])
+	check(won, "%s %sdefeated by real input in %.1f s (deaths %d, hits taken %d, dodged %d of %d lunges)" % [gid, "rematch " if key != "fight" else "", secs, deaths, hits_taken, dodged, telegraphs])
 
 
 func _after(_boss) -> void:
@@ -312,8 +317,10 @@ func _after(_boss) -> void:
 	m["reward"] = {"claimed": claimed, "core": core_id, "has_core": st.guardians.has_core(core_id), "items_gained": st.bag.total() + st.locker.total() - before,
 		"bag": st.bag.to_array(), "locker_total": st.locker.total()}
 	check(claimed and st.guardians.has_core(core_id), "E at the pedestal claims the reward and the Core %s" % core_id)
-	await _press_once("interact", 3)
-	check(st.guardians.cores.count(core_id) == 1, "pressing E again does not duplicate the Core (count %d)" % st.guardians.cores.count(core_id))
+	# NOTE: a second real E press here would hit the Resonance Altar, which spawns on the pedestal's spot the moment the reward is
+	# claimed, and would start a rematch (finding 4V3-03). The duplicate check is therefore made on the claim rule itself.
+	var dup := st.guardians.claim_reward(gid, st.bag, st.locker)
+	check(not bool(dup.ok) and st.guardians.cores.count(core_id) == 1, "a second claim is refused (%s) and the Core count stays %d" % [String(dup.get("reason", "")), st.guardians.cores.count(core_id)])
 	if gid == "neravoss":
 		# safe exit: V surfaces; the explorer must be on valid ground with oxygen restored, not stuck below the floor
 		await _press_once("dive", 3)
@@ -331,3 +338,50 @@ func _after(_boss) -> void:
 	var reloaded_ok := st2.guardians.is_defeated(gid) and st2.guardians.is_reward_claimed(gid) and st2.guardians.cores.count(core_id) == 1 and st2.bag.total() + st2.locker.total() == items_after_save
 	m["reload"] = {"defeated": st2.guardians.is_defeated(gid), "claimed": st2.guardians.is_reward_claimed(gid), "core_count": st2.guardians.cores.count(core_id), "items": st2.bag.total() + st2.locker.total()}
 	check(reloaded_ok, "K then L: defeat, claim and exactly one Core persist, item total unchanged (%d)" % items_after_save)
+
+
+func _rematch() -> void:
+	var st: GameState1B = scene.state
+	if not st.guardians.is_reward_claimed(gid):
+		return
+	var g4r: GuardianProgression4R = st.guardian4r
+	var core_id := String(st.guardians.guardian_def(gid).get("core_id", ""))
+	if gid == "neravoss":
+		# back down: V at the wetlands pool, then the same swim
+		await _press_once("dive", 3)
+		var rs: Dictionary = await RealWalk.walk_route(self, scene.player, [Vector3(52.0, 0.0, -45.0), Vector3(52.0, 0.0, -62.0), Vector3(54.2, 0.0, -66.4)], 600, 0.8)
+		check(bool(rs.reached), "rematch: swam back to the arena (%s)" % str(rs.end))
+	await _step(120)
+	var altar: Interactable = scene.guardian_ctl.altars.get(gid)
+	if altar == null:
+		print("    [altar debug] defeated=%s claimed=%s rematch_on=%s bosses=%s altars=%s chunk_loaded=%s pos=%s" % [str(st.guardians.is_defeated(gid)), str(st.guardians.is_reward_claimed(gid)), str(g4r.rematch_active.has(gid)), str(scene.guardian_ctl.bosses.keys()), str(scene.guardian_ctl.altars.keys()), str(scene.guardian_ctl._chunk_loaded(String(GuardianController.ARENAS[gid].chunk))), str(scene.player.global_position)])
+	check(altar != null and is_instance_valid(altar), "the Resonance Altar stands in the arena after the first clear")
+	if altar == null or not is_instance_valid(altar):
+		return
+	await RealWalk.walk_to(self, scene.player, altar.global_position + Vector3(0.0, 0.0, 1.0), 400, 0.9)
+	await _step(10)
+	await _press_once("interact", 3)
+	await _step(30)
+	check(g4r.rematch_active.has(gid), "E on the altar starts the %s rematch" % gid)
+	var boss2: GuardianBoss = scene.guardian_ctl.bosses.get(gid)
+	check(boss2 != null and is_instance_valid(boss2), "a fresh boss appears for the rematch")
+	if boss2 == null or not is_instance_valid(boss2):
+		return
+	await RealWalk.walk_to(self, scene.player, scene.player.global_position + Vector3(0.0, 0.0, 0.0), 2, 0.5)
+	await _fight(boss2, "rematch_fight")
+	await _step(40)
+	check(g4r.rematch_pending.has(gid) or g4r.rematch_clears.get(gid, 0) >= 1, "rematch victory recorded (pending claim %s, clears %s)" % [str(g4r.rematch_pending.has(gid)), str(g4r.rematch_clears.get(gid, 0))])
+	var altar2: Interactable = scene.guardian_ctl.altars.get(gid)
+	if altar2 != null and is_instance_valid(altar2):
+		var before := st.bag.total() + st.locker.total()
+		await RealWalk.walk_to(self, scene.player, altar2.global_position + Vector3(0.0, 0.0, 1.0), 400, 0.9)
+		await _step(10)
+		await _press_once("interact", 3)
+		await _step(10)
+		var gained := st.bag.total() + st.locker.total() - before
+		m["rematch_reward"] = {"items_gained": gained, "pending_after": g4r.rematch_pending.has(gid), "cores": st.guardians.cores.count(core_id)}
+		check(gained > 0 and not g4r.rematch_pending.has(gid) and st.guardians.cores.count(core_id) == 1, "altar E pays the rematch materials once (+%d items) and no second Core (count %d)" % [gained, st.guardians.cores.count(core_id)])
+		await _press_once("interact", 3)
+		check(st.bag.total() + st.locker.total() == before + gained, "pressing E again pays nothing more")
+	else:
+		check(false, "the altar is back after the rematch to pay the materials")
