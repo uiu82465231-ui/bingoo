@@ -69,7 +69,7 @@ about one time in four to six. No Guardian HP, damage or telegraph value changed
 | `tests/qa/test_*.gd`, all 31 scene suites (26 older + 5 added in 4V-II / III) | every one exit 0; e.g. 4M 314 / 0, 4L-II 312 / 0, 4K 235 / 0, 4O 130 / 0, 4N 62 / 0, camera / RMB / boss 42 / 0, floor + minimap 19 / 0, overhaul 31 / 0 |
 | New scene suites | audit_4v2 26 / 0, audit_4v3 15 / 0, Guardian (vespara) 16 / 0, seed traversal 150 / 0, fresh progression 13 / 0 (Kryolith 16 / 0 and Neravoss 20 / 0 run separately) |
 | Memory soak | the 100-load soaks inside the 4O / 4P / 4Q / 4R / 4S / 4V QA suites pass; the 300-load audit was **not** re-run in 4V-III |
-| Web QA | not run locally in 4V-III; the GitHub dispatch of the last commit is listed in PROGRESS-4V-III |
+| Web QA | not run locally in 4V-III; GitHub dispatch 48239859631 on `2c5c34f`: all 10 Web groups success (it includes the game changes) |
 
 ## Performance (CPU / HEADLESS ONLY, not a GPU benchmark; RTX 3050 PENDING HARDWARE)
 

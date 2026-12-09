@@ -26,7 +26,7 @@
 
 ## Regression (details in TESTING-4V-III)
 
-Main 3444 / 0; all QA suites exit 0; the 4V-III scene suites green; same-session A / B benchmark shows no regression (CPU / headless only). Web QA on GitHub: see the dispatch recorded below.
+Main 3444 / 0; all QA suites exit 0; the 4V-III scene suites green; same-session A / B benchmark shows no regression (CPU / headless only). Web QA on GitHub: run **48239859631** (dispatch, no deploy) on `2c5c34f`: `build-and-headless` success (the new audit QA, overhaul QA, resource graph and tool-gate steps included), all 10 Web QA groups success, deploy skipped (feature branch).
 
 ## Next
 
