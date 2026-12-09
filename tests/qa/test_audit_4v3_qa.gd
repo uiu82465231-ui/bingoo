@@ -99,7 +99,9 @@ func _run() -> void:
 		await _g_damage()
 		await _h_heal()
 		await _h2_heal_edges()
+		await _h3_heal_underground_down()
 		await _g2_combined()
+		await _g3_armour_max_hp_roundtrip()
 	scene.saver.delete_save()
 	print("RESULT: %d passed, %d failed" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -253,6 +255,104 @@ func _h2_heal_edges() -> void:
 	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
 	await _step(4)
 	check(scene.player.hp == scene.player.max_hp and st.pending_heal == 0, "at full HP the heal does not go past max (%d)" % scene.player.hp)
+	scene.saver.delete_save()
+
+
+## H3. 4W-00B review: healing underground, across a layer transition, then a save + reload, while downed, and ten broths in a row.
+## HP is set between cases as a measurement fixture; no fight is involved.
+func _h3_heal_underground_down() -> void:
+	print("-- H3 healing underground / transition / downed / rapid")
+	var st: GameState1B = scene.state
+	scene.saver.delete_save()
+	# 1. underground (Luminous Cavern): heal reaches the player, one item, exactly once
+	var mouth := Vector3(46.0, 0.0, 1.2)
+	scene.frontier_ctl.ensure_floor_for(mouth)
+	scene.player.reset_to(mouth)
+	scene.camera_rig.snap_to_target()
+	await _step(8)
+	var entered: bool = scene.cave_ctl.enter_cave()
+	await _step(6)
+	check(entered and st.cave.in_cave, "entered the cavern (underground)")
+	scene.player.hp = 1
+	st.hp = 1
+	st.bag.add("restorative_broth", 1)
+	var n0 := st.bag.count("restorative_broth")
+	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
+	await _step(4)
+	check(scene.player.hp == 4 and st.pending_heal == 0 and st.bag.count("restorative_broth") == n0 - 1, "underground: HP 1 -> 4, queue empty, one item used (HP %d, queue %d, items %d -> %d)" % [scene.player.hp, st.pending_heal, n0, st.bag.count("restorative_broth")])
+	# 2. heal and a layer transition (leave the cavern) in the same frame: applied once, nothing lost or repeated
+	scene.player.hp = 2
+	st.hp = 2
+	st.bag.add("restorative_broth", 1)
+	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
+	scene.cave_ctl.exit_cave()
+	await _step(8)
+	check(not st.cave.in_cave and scene.player.hp == 5 and st.hp == 5 and st.pending_heal == 0, "heal + exit the cavern in one frame: HP 2 -> 5 once (player %d, state %d, queue %d)" % [scene.player.hp, st.hp, st.pending_heal])
+	# 3. heal then an immediate save, reload: the file holds the healed HP and the reload does not heal again
+	await _place(spot)
+	scene.player.hp = 1
+	st.hp = 1
+	st.bag.add("restorative_broth", 1)
+	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
+	scene.save_game("h3_save")
+	var items_saved := st.bag.count("restorative_broth")
+	scene.load_game()
+	await _step(8)
+	st = scene.state
+	check(scene.player.hp == 4 and st.hp == 4 and st.pending_heal == 0, "save in the heal frame then reload: HP 4, queue 0 (player %d, state %d, queue %d)" % [scene.player.hp, st.hp, st.pending_heal])
+	check(st.bag.count("restorative_broth") == items_saved, "reload keeps the item count of the save (%d vs %d)" % [st.bag.count("restorative_broth"), items_saved])
+	await _step(30)
+	check(scene.player.hp == 4, "no later heal appears after the reload (HP %d)" % scene.player.hp)
+	# 4. rapid repeated use: ten broths in ten frames from HP 1 -> capped, ten items used, no stale queue
+	await _place(spot)
+	scene.player.hp = 1
+	st.hp = 1
+	st.bag.add("restorative_broth", 10)
+	var r0 := st.bag.count("restorative_broth")
+	for _i in 10:
+		st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
+		await physics_frame
+	await _step(3)
+	check(scene.player.hp == scene.player.max_hp and st.pending_heal == 0 and st.bag.count("restorative_broth") == r0 - 10, "ten broths in ten frames: HP %d / %d, queue %d, %d used" % [scene.player.hp, scene.player.max_hp, st.pending_heal, r0 - st.bag.count("restorative_broth")])
+	# 5. downed: the broth is consumed with no effect on the downed player; the queue does not survive into the respawn
+	scene.player.hp = 1
+	st.hp = 1
+	scene.player.take_hit(5)
+	check(scene.player.is_down, "explorer is down")
+	st.bag.add("restorative_broth", 1)
+	var d0 := st.bag.count("restorative_broth")
+	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
+	await _step(2)
+	# 4W0-05 (known, P3): a broth used while down is spent with no effect. The queue is not applied while the death sequence runs
+	# (`_physics_process` returns early), so it waits for the respawn, which already restores full HP; it is then a no-op.
+	check(scene.player.hp == 0 and scene.player.is_down, "healing while downed does not revive (HP %d, queue %d)" % [scene.player.hp, st.pending_heal])
+	check(st.bag.count("restorative_broth") == d0 - 1, "4W0-05 (known): the broth is spent while downed (%d -> %d)" % [d0, st.bag.count("restorative_broth")])
+	for _i in 300:
+		await physics_frame
+		if not scene.dying and scene.player.hp == scene.player.max_hp:
+			break
+	await _step(6)
+	check(scene.player.hp == scene.player.max_hp and st.pending_heal == 0, "respawn restores full HP and nothing is left queued (HP %d, queue %d)" % [scene.player.hp, st.pending_heal])
+	scene.saver.delete_save()
+
+
+## G3. 4W-00B: Guardian armour raises max HP at the next load / respawn; the file written after that must load again.
+## (Before the fix the second load was rejected as "inconsistent player state" and the save was locked.)
+func _g3_armour_max_hp_roundtrip() -> void:
+	print("-- G3 armour max HP round trip")
+	var g := _g()
+	g.crafted_tech["titan_guard_armor"] = true
+	g.select_guardian_equipment("titan_guard_armor")
+	scene.saver.delete_save()
+	scene.save_game("g3_a")
+	scene.load_game()
+	await _step(8)
+	check(scene.player.max_hp == 10 and scene.state.max_hp == 10, "Titan armour: max HP 10 after the first load (%d)" % scene.player.max_hp)
+	scene.save_game("g3_b")
+	scene.load_game()
+	await _step(8)
+	check(scene.load_status == SaveService.Status.OK and not scene.save_locked and scene.player.max_hp == 10 and _g().active_armor == "titan_guard_armor", "the save written at max HP 10 loads again (status %s, locked %s, max %d)" % [SaveService.status_name(scene.load_status), str(scene.save_locked), scene.player.max_hp])
+	_g().active_armor = ""
 	scene.saver.delete_save()
 
 

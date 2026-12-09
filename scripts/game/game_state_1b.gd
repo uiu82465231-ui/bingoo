@@ -27,6 +27,8 @@ var location := "ship"                       # ship | planet
 var checkpoint_position := Vector3.ZERO
 var hp := 5
 var max_hp := 5
+## Upper sanity bound for a saved max HP (base 5 + armour bonuses are far below this).
+const MAX_HP_SANITY := 64
 ## Healing queued by rules code (supplies); the scene applies it to the player node and clears it. Never saved.
 var pending_heal := 0
 var tools: Array = ["mining_tool", "flashlight"]
@@ -824,7 +826,9 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	s.planet_id = String(d.planet_id)
 	if not db.has_planet(s.planet_id):
 		errs.append("planet %s unknown" % s.planet_id)
-	if d.deaths < 0 or d.player.max_hp != s.max_hp:
+	# Max HP is 5 plus armour bonuses (4G armour tier, 4R Guardian armour), so a valid file can hold more than a fresh state's 5.
+	# The old test `!= s.max_hp` rejected the second save after wearing such armour (4W-00B). hp <= max_hp is checked below.
+	if d.deaths < 0 or d.player.max_hp < s.max_hp or d.player.max_hp > MAX_HP_SANITY:
 		errs.append("inconsistent player state")
 	if d.trip.started_ms < 0 or d.trip.started_ms > d.game_time_ms or not _valid_routes(d.trip.routes):
 		errs.append("invalid current trip")

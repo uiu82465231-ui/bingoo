@@ -11,6 +11,7 @@ func run(runner) -> void:
 	_repair()
 	_dismantle_refund()
 	_modules()
+	_save_with_bonus_hp()
 
 
 func _fresh() -> GameState1B:
@@ -103,3 +104,25 @@ func _modules() -> void:
 	g.equip_module("mod_efficiency", gs.bag, gs.locker)
 	t.check(is_equal_approx(g.oxygen_drain_mult(), 0.75), "4V-III M: Flux Efficiency Module -> oxygen drain x0.75 (%.2f)" % g.oxygen_drain_mult())
 	t.check(not bool(g.equip_module("mod_efficiency", gs.bag, gs.locker).ok), "4V-III M: the same module cannot be equipped twice")
+
+
+## 4W-00B: a save whose max HP is above the base 5 (Guardian armour / 4G armour tier raise it) must load again. Before the fix
+## `load_dict` compared the file's max_hp with a fresh state's 5, so the second save after wearing such armour was rejected as
+## "inconsistent player state" and locked the file.
+func _save_with_bonus_hp() -> void:
+	var gs := _fresh()
+	gs.max_hp = 10
+	gs.hp = 7
+	var svc := SaveService.new("user://test_saves/audit_4v3_maxhp.json")
+	var d: Dictionary = JSON.parse_string(JSON.stringify(svc.snapshot(gs)))
+	var back := _fresh()
+	var errs := back.load_dict(d)
+	t.check(errs.is_empty() and back.max_hp == 10 and back.hp == 7, "a save with max HP 10 (armour bonus) loads: max %d, hp %d" % [back.max_hp, back.hp], str(errs))
+	for bad in [0, 4, 65]:
+		var d2: Dictionary = JSON.parse_string(JSON.stringify(svc.snapshot(gs)))
+		d2.player.max_hp = bad
+		d2.player.hp = mini(3, bad)
+		t.check(not _fresh().load_dict(d2).is_empty(), "a save with max HP %d is still rejected" % bad)
+	var d3: Dictionary = JSON.parse_string(JSON.stringify(svc.snapshot(gs)))
+	d3.player.hp = 11
+	t.check(not _fresh().load_dict(d3).is_empty(), "HP above max HP is still rejected")
