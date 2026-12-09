@@ -125,3 +125,26 @@ read p99, 1 % low and physics time, not the mean. RTX 3050: PENDING HARDWARE. Pu
   scenes (13-16 ms). If a frame budget problem shows up on real hardware, look there first. Single-thread Web will be slower than this headless run.
 - 300-load memory audit: static RAM +0.00 / +0.04 / +0.04 MB per 100 loads, nodes / orphans / resources +0, replaced states alive 0
   (the audit's own WeakRef list adds the +100 objects per 100 loads that PERFORMANCE-4V explains).
+
+## Acceptance (master prompt section 24), honest status
+
+| Criterion | Status |
+|---|---|
+| Previous work recovery documented | DONE (PROGRESS-4V-II U0): nothing recoverable beyond the pushed art kit |
+| Git base verified | DONE (`ee9aada` = `origin/playtest`) |
+| All 47 systems have an explicit status | DONE: 33 PASS, 14 PARTIAL |
+| Confirmed P0 / P1 fixed or blocked | no P0 / P1 found by these checks |
+| Important P2 fixed | 4V2-02 open (test coverage note); no gameplay P2 found |
+| Real-input movement tested | DONE (`test_audit_4v2_qa` 26 / 0, Web fresh-save run) |
+| Guardian combat tested | PASS by real shots, all three; unassisted-fight balance NEEDS HUMAN REVIEW |
+| Resource progression audited | DONE for the data graph; play-through of crafting PARTIAL |
+| Save compatibility verified | DONE through the existing suites (main 3372 / 0, 100-load soaks, 300-load audit) |
+| UI interaction verified | PARTIAL: 4V UI resolution QA and Web 4V 22 / 22; keyboard navigation not tested |
+| No item duplication / unintended loss | none found; Guardian rewards overflow to the unlimited locker |
+| No known progression softlock | none found by these checks; not proven by a full human run |
+| No unresolved regression | main 3372 / 0, QA suites green |
+| Performance status documented | DONE, CPU / HEADLESS ONLY; RTX 3050 PENDING HARDWARE |
+| Fresh-save playtest evidence | 7.4 min real, agent, one route; NOT 30 minutes; not a human playtest |
+| Tripo readiness document | DONE (`TRIPO-3D-READINESS.md`) |
+| Handoff complete | DONE |
+| Feature branch pushed | DONE |

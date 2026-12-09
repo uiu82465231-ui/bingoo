@@ -19,19 +19,37 @@
 
 Risk: any gameplay fixes the stopped session made locally are lost. Every audit finding below is re-derived from this SHA.
 
-## Baseline (this container, headless, SHA `c72c81e`)
+## Results (this container, SHA of each line in git log)
 
-| Suite | Result |
+| Check | Result |
 |---|---|
-| Main regression (`tests/run_tests.gd`) | **3368 passed / 0 failed** (same as the reported ee9aada baseline) |
+| Main regression at takeover (`c72c81e`) | 3368 passed / 0 failed |
+| Main regression after U1 (`9271493`) | **3372 passed / 0 failed** (+4 `test_audit_4v2`) |
+| All 28 `tests/qa/test_*.gd` at takeover | 27 green; `test_overhaul_qa` 30 / **1 failed** (4V2-01) -> fixed, now 31 / 0 |
+| New `test_audit_4v2_qa` (real input) | 26 / 0 |
+| 4M QA | 314 / 0 (docs said 302: the suite grew) |
+| Web 4V on a local export of this branch | 22 / 22, 0 errors |
+| Web fresh-save playtest (4T route) | 16 / 16, **445 s real**, 0 errors |
+| Memory audit 300 loads | static RAM +0.00 / +0.04 / +0.04 MB per 100, nodes / orphans / resources +0 |
+| benchmark_4v 3 rounds (CPU headless only) | PASS, no regression vs 4V-I |
+| GitHub CI on the branch | see the last section |
 
 ## Checkpoints
 
 | ID | Task | Status |
 |---|---|---|
 | U0 | recovery + baseline | DONE |
-| U1 | 47-system audit, movement, combat, Guardians | NOT STARTED |
-| U2 | resources, saves, soak, perf, fresh-save playtest, Tripo readiness | NOT STARTED |
+| U1 | 47-system audit table, real-input movement QA, 10-seed feature reachability, Guardian / survival numbers | DONE (PARTIAL rows listed) |
+| U2 | resource graph audit, memory soak, performance, fresh-save playtest, Tripo readiness | DONE for what an agent can do; human playtest, RTX 3050, Windows launch remain PENDING |
+
+## Remaining (not done in this phase)
+
+- 14 PARTIAL systems in GAMEPLAY-AUDIT-4V-II: each row names its gap.
+- Real-physics traversal on seeds other than 40291 (rules cover 10 seeds).
+- A 30-minute fresh-save run, the four playstyle runs, tutorial comprehension, Guardian feel: PENDING HUMAN REVIEW.
+- RTX 3050 benchmark, Windows exe launch: PENDING HARDWARE. Art / audio / Tripo models: PENDING ART / AUDIO / TRIPO.
+- Bugs 4V2-02, 4V2-03 (test-only click-to-walk path), 4V2-04 (AGENTS.md says "Critical"): open, P2 / P3.
+- No merge into `playtest`, no deploy (not allowed in this phase).
 
 ## Next command
 
@@ -39,4 +57,4 @@ Risk: any gameplay fixes the stopped session made locally are lost. Every audit 
 git fetch origin --prune && git checkout claude/starlit-gameplay-quality-audit && godot --headless --path . --editor --import
 ```
 
-Recommended model for U1: Sonnet (Opus/Neon only for escalations in BUG-REGISTER-4V-II).
+Recommended model: Sonnet for the PARTIAL rows; Fable 5.2 for the independent final review before any merge.
