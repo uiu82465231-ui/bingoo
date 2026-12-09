@@ -3,14 +3,14 @@
     "nodes": 2905,
     "objects": 7498,
     "orphans": 0,
-    "static_mb": 245.46
+    "static_mb": 245.45
   },
   "fire_at_us_median": {
-    "arc_blaster": 470.3,
-    "plasma_blade": 369.2,
-    "plasma_shotgun": 451.8,
-    "pulse_rifle": 114.6,
-    "venom_pulse_weapon": 263.8
+    "arc_blaster": 503.5,
+    "plasma_blade": 258.5,
+    "plasma_shotgun": 498.5,
+    "pulse_rifle": 120.0,
+    "venom_pulse_weapon": 471.6
   },
   "godot": "4.7.2-stable (official)",
   "label": "before",
@@ -33,41 +33,41 @@
       "frames": 600,
       "nodes": 2913,
       "objects": 7518,
-      "physics_ms_mean": 10.748,
-      "physics_ms_p95": 12.983,
-      "physics_ms_p99": 12.983
+      "physics_ms_mean": 7.668,
+      "physics_ms_p95": 9.272,
+      "physics_ms_p99": 9.272
     },
     "plasma_blade_pack6": {
       "frames": 600,
       "nodes": 2909,
       "objects": 7508,
-      "physics_ms_mean": 4.383,
-      "physics_ms_p95": 12.983,
-      "physics_ms_p99": 12.983
+      "physics_ms_mean": 5.572,
+      "physics_ms_p95": 6.049,
+      "physics_ms_p99": 6.049
     },
     "plasma_shotgun_pack6": {
       "frames": 600,
       "nodes": 2917,
       "objects": 7528,
-      "physics_ms_mean": 5.79,
-      "physics_ms_p95": 5.881,
-      "physics_ms_p99": 5.881
+      "physics_ms_mean": 6.657,
+      "physics_ms_p95": 7.361,
+      "physics_ms_p99": 7.361
     },
     "rifle_guardian": {
       "frames": 600,
       "nodes": 2982,
       "objects": 7578,
-      "physics_ms_mean": 7.335,
-      "physics_ms_p95": 10.46,
-      "physics_ms_p99": 10.46
+      "physics_ms_mean": 18.04,
+      "physics_ms_p95": 85.219,
+      "physics_ms_p99": 85.219
     },
     "venom_guardian": {
       "frames": 600,
       "nodes": 2984,
       "objects": 7583,
-      "physics_ms_mean": 8.244,
-      "physics_ms_p95": 10.316,
-      "physics_ms_p99": 10.316
+      "physics_ms_mean": 6.494,
+      "physics_ms_p95": 7.975,
+      "physics_ms_p99": 7.975
     }
   },
   "start": {
