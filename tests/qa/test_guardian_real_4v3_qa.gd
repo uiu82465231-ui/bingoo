@@ -12,7 +12,7 @@ extends SceneTree
 
 const RealWalk := preload("res://tests/support/real_walk.gd")
 const SAVE_PATH := "user://test_saves/guardian_real_4v3.json"
-const MAX_FRAMES := 7200
+const MAX_FRAMES := 14400   # 240 s of game time (4W-01B fights are 45-150 s by design)
 var passed := 0
 var failed := 0
 var scene: ForestLanding
@@ -44,8 +44,8 @@ func _initialize() -> void:
 		if String(a).begins_with("weapon="):
 			fight_weapon = String(a).substr(7)
 	# watchdog: a script error inside a coroutine would otherwise leave the process running forever
-	create_timer(420.0).timeout.connect(func() -> void:
-		print("WATCHDOG: 420 s wall clock, stopping")
+	create_timer(2400.0).timeout.connect(func() -> void:
+		print("WATCHDOG: 2400 s wall clock, stopping")
 		print("METRICS ", JSON.stringify(m))
 		quit(2))
 	_run()
@@ -220,6 +220,10 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 	var hit_sum := 0.0
 	var last_phase: int = boss.phase
 	var healing := 0
+	var seq_seen: int = boss.attack_seq
+	var o2_start := st.uw.oxygen
+	var o2_min := st.uw.oxygen
+	var rep_live: Dictionary = boss.combat_report()
 	while frames < MAX_FRAMES:
 		if not is_instance_valid(boss):
 			boss = scene.guardian_ctl.bosses.get(gid)
@@ -245,27 +249,50 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 			var sp := scene.camera_rig.camera.unproject_position(boss.global_position + Vector3.UP * 1.6)
 			await _rmb(sp)
 			relock_cd = 30
-		# movement
+		# movement (4W-01B): read the marked danger areas (GuardianBoss.danger_zones(): the telegraphs and placed hazards a
+		# person sees) and walk / dash / sprint-swim to the nearest free point; otherwise keep a stand-off distance.
+		var p2 := Vector2(pp.x, pp.z)
+		var arena: Rect2 = boss.arena_rect
+		var next_wave: Array = []
+		var urgent := 9.0
+		var pulled := false
+		if not no_dodge:
+			var dz: Array = boss.danger_zones()
+			var t_next := INF
+			for z in dz:
+				if float(z.t_end) > 0.0:
+					t_next = minf(t_next, float(z.t_damage))
+			for z in dz:
+				if float(z.t_end) > 0.0 and float(z.t_damage) <= t_next + 0.3:
+					next_wave.append(z.shape)
+					if GuardianAttacks4W.contains(z.shape, p2):
+						urgent = minf(urgent, float(z.t_damage))
+						pulled = pulled or bool(z.get("pull", false))
+			if seq_seen != boss.attack_seq:
+				seq_seen = boss.attack_seq
+				telegraphs += 1
 		if no_dodge:
 			_steer(Vector3.ZERO)
-		elif bs == GuardianBoss.BossState.TELEGRAPH:
-			if dodge_dir == Vector3.ZERO:
-				var ad: Vector3 = boss._attack_dir
-				var perp := Vector3(-ad.z, 0.0, ad.x).normalized()
-				var arena: Rect2 = boss.arena_rect
-				var side := perp if arena.has_point(Vector2(pp.x + perp.x * 3.5, pp.z + perp.z * 3.5)) else -perp
-				dodge_dir = side
-				telegraphs += 1
-				dash_done = false
-			_steer(dodge_dir)
-			if not dash_done and boss._state_t >= 0.25:
+			Input.action_release("dash")
+		elif urgent < 9.0:
+			var esc = GuardianAttacks4W.escape_point(next_wave, p2, arena, 7.0, Vector2(to_p.x, to_p.z) if dist < keep_near else Vector2.ZERO)
+			var go := Vector3.ZERO
+			if esc != null:
+				var dv: Vector2 = esc - p2
+				go = Vector3(dv.x, 0.0, dv.y).normalized() if dv.length() > 0.05 else Vector3.ZERO
+			dodge_dir = go
+			_steer(go)
+			# dash on foot when the hit is close; underwater the dash key is the sprint-swim and is held while escaping
+			if scene.player.diving:
+				_hold("dash", true)
+			elif urgent < 0.45 and not dash_done:
 				Input.action_press("dash")
 				dash_done = true
 			else:
 				Input.action_release("dash")
 		else:
-			if dodge_dir != Vector3.ZERO:
-				dodge_dir = Vector3.ZERO
+			dodge_dir = Vector3.ZERO
+			dash_done = false
 			Input.action_release("dash")
 			var want := Vector3.ZERO
 			if dist < keep_near:
@@ -277,6 +304,9 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 			if not ar.grow(-1.2).has_point(Vector2(pp.x, pp.z)):
 				var c := Vector3(ar.get_center().x, 0.0, ar.get_center().y)
 				want = (c - pp).normalized()
+			# never step into a marked area
+			if want != Vector3.ZERO and not next_wave.is_empty() and GuardianAttacks4W.inside_any(next_wave, p2 + Vector2(want.x, want.z) * 0.8):
+				want = Vector3.ZERO
 			_steer(want)
 		# shoot (real action) whenever the boss is locked and in the rifle's reach
 		_hold("shoot", p.click_orders.has_locked_target() and dist <= shoot_max and bs not in [GuardianBoss.BossState.DORMANT, GuardianBoss.BossState.RESETTING])
@@ -287,6 +317,7 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 			continue
 		last_boss_hp = boss.hp
 		last_phase = boss.phase
+		rep_live = boss.combat_report()
 		# bookkeeping (reads only)
 		if boss.hp < prev_hp - 0.5:
 			var drop := prev_hp - boss.hp
@@ -305,9 +336,9 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 		if p.hp > last_php:
 			healing += p.hp - last_php
 		last_php = p.hp
-		if last_state == GuardianBoss.BossState.ATTACKING and bs != GuardianBoss.BossState.ATTACKING and not boss._attack_hit:
-			dodged += 1
 		last_state = bs
+		if st.uw.diving:
+			o2_min = minf(o2_min, st.uw.oxygen)
 		if frames % 60 == 0:
 			hp_log.append([frames / 60, int(boss.hp), p.hp])
 		if p.is_down or scene.dying:
@@ -315,15 +346,21 @@ func _fight(boss: GuardianBoss, key := "fight") -> void:
 			break
 	for a in ["move_left", "move_right", "move_up", "move_down", "dash", "shoot"]:
 		Input.action_release(a)
+	if is_instance_valid(boss):
+		rep_live = boss.combat_report()
+	var rep: Dictionary = rep_live
 	var won := st.guardians.is_defeated(gid) if key == "fight" else (not scene.state.guardian4r.rematch_active.has(gid))
 	var secs := float(frames) / float(Engine.physics_ticks_per_second)
 	m[key] = {"won": won, "deaths": deaths, "seconds": snappedf(secs, 0.01), "frames": frames, "boss_max_hp": hp0, "boss_hp_end": int(last_boss_hp),
 		"player_hp_start": php0, "player_hp_end": p.hp, "hits_taken": hits_taken, "damage_taken": dmg_taken, "healing_used": healing,
-		"telegraphs": telegraphs, "lunges_dodged": dodged, "hits_landed": shots, "avg_damage_per_hit": snappedf(hit_sum / maxf(1.0, float(shots)), 0.1),
+		"telegraphs": telegraphs, "attacks_executed": rep.get("attacks_executed", {}), "player_hits_by_attack": rep.get("player_hits", {}),
+		"attacks_avoided": rep.get("dodged", {}), "hazards_spawned": rep.get("hazards_spawned", 0), "hazards_peak": rep.get("hazards_peak", 0),
+		"weak_windows": rep.get("weak_windows", 0), "recover_windows": rep.get("recover_windows", 0), "difficulty": rep.get("difficulty", ""),
+		"oxygen_start": snappedf(o2_start, 0.1), "oxygen_min": snappedf(o2_min, 0.1), "weapon": fight_weapon, "hits_landed": shots, "avg_damage_per_hit": snappedf(hit_sum / maxf(1.0, float(shots)), 0.1),
 		"effective_dps": snappedf(float(hp0 - last_boss_hp) / maxf(0.01, secs), 0.1), "weak_point_seconds": snappedf(float(weak_frames) / 60.0, 0.1),
 		"first_hit_at_s": snappedf(float(first_hit_frame) / 60.0, 0.1) if first_hit_frame >= 0 else -1.0, "phase_end": last_phase,
 		"timeline_s_bosshp_playerhp": hp_log.slice(0, 40)}
-	check(won, "%s %sdefeated by real input in %.1f s (deaths %d, hits taken %d, dodged %d of %d lunges)" % [gid, "rematch " if key != "fight" else "", secs, deaths, hits_taken, dodged, telegraphs])
+	check(won, "%s %sdefeated by real input in %.1f s (deaths %d, hits taken %d, %d attacks)" % [gid, "rematch " if key != "fight" else "", secs, deaths, hits_taken, telegraphs])
 
 
 func _after(_boss) -> void:

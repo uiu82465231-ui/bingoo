@@ -1139,8 +1139,33 @@ func _system_modifier_held() -> bool:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		focus_lost = true
 		if player != null:
 			player.clear_orders()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		focus_lost = false
+
+
+## Phase 4W-01B: true while the window has lost focus (set by the focus notifications; any key or mouse press clears it,
+## since input means the window has focus again).
+var focus_lost := false
+
+
+func _input(event: InputEvent) -> void:
+	if focus_lost and (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		focus_lost = false
+
+
+## Phase 4W-01B: Guardian encounters freeze (attacks, hazards, Venom) while the explorer cannot act: the menu, the Star
+## Map or a modal window is open, or the window lost focus. Nothing is reset; the fight resumes where it stopped.
+func combat_paused() -> bool:
+	if focus_lost:
+		return true
+	if menu_ui != null and menu_ui.is_open:
+		return true
+	if phase2b != null and phase2b.map_open:
+		return true
+	return player != null and player.ui_modal_open
 
 
 func _pressed(action: StringName) -> bool:

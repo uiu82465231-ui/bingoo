@@ -3,6 +3,10 @@ extends CharacterBody3D
 ## Reusable Phase 4G Planet Guardian Boss Controller (Vespara, Kryolith, Neravoss).
 ## Supports all 10 states, 3 combat phases, telegraphed attacks, weak-point windows,
 ## arena boundary leashing, damage feedback, and clean reset/defeat lifecycle.
+## Phase 4W-01B: each Guardian has three attack families (data/definitions/guardian_combat_4w.json, rules in
+## GuardianAttacks4W). Shared lifecycle: DORMANT (idle) -> AWAKENING (engage) -> COMBAT (select attack) -> TELEGRAPH
+## -> ATTACKING (execute) -> RECOVERING (weak point after heavy attacks only) -> COMBAT; ENRAGED = phase transition,
+## RESETTING = disengaged. Telegraph shape == hit shape; one hit per attack; hazards are bounded and freed with the boss.
 
 signal defeated(guardian_id: String)
 
@@ -43,10 +47,28 @@ var _light: OmniLight3D
 var _warn_label: Label3D
 var _t := 0.0
 var _state_t := 0.0
-var _cooldown := 1.0
+## Direction of the current attack (x, 0, z); kept for older QA readers.
 var _attack_dir := Vector3.FORWARD
-var _attack_speed := 8.0
 var _attack_hit := false
+## 4W-01B attack lifecycle (none of this is saved: a reload resets the encounter).
+var difficulty := "standard"
+var _prof: Dictionary = {}
+var _gdef: Dictionary = {}
+var _cursor := 0
+var _gap := 1.0
+var _grace := 0.0
+var attack: Dictionary = {}
+var attack_seq := 0
+var hazards: Array = []
+var hazards_spawned := 0
+var hazards_peak := 0
+var attack_counts := {}
+var executed_counts := {}
+var player_hits := {}
+var dodged_counts := {}
+var weak_windows := 0
+var recover_windows := 0
+var _weak_marker: MeshInstance3D
 var last_attack_name := ""
 var last_damage_taken := 0.0
 ## Phase 4W-01A diagnostics (not saved): the last weapon hit and the number of weapon hits taken.
@@ -77,6 +99,9 @@ func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater :=
 	display_name = String(def.get("name", gid.capitalize())) + (" (Rematch)" if is_rematch else "")
 	max_hp = float(def.get("max_hp", 600))
 	hp = max_hp
+	difficulty = String(host.state.p2.difficulty) if host.state != null and host.state.p2 != null else "standard"
+	_prof = GuardianAttacks4W.profile(difficulty)
+	_gdef = GuardianAttacks4W.guardian(gid)
 	phase = 1
 	add_to_group("enemy")
 	collision_layer = 4 # Enemy layer (AimResolver & ShotResolver hit natively!)
@@ -160,6 +185,24 @@ func _build_body() -> void:
 	_warn_label.position = Vector3(0.0, 2.75, 0.0)
 	_warn_label.visible = false
 	add_child(_warn_label)
+	# 4W-01B weak-point indicator: a bright core marker on the body while the weak point is open (shape + label, not colour only)
+	_weak_marker = MeshInstance3D.new()
+	_weak_marker.name = "WeakPointMarker"
+	var sm := SphereMesh.new()
+	sm.radius = 0.32
+	sm.height = 0.64
+	_weak_marker.mesh = sm
+	var wm := StandardMaterial3D.new()
+	wm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wm.albedo_color = Color(1.0, 0.92, 0.4, 0.95)
+	wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wm.no_depth_test = true
+	wm.render_priority = 11
+	_weak_marker.material_override = wm
+	_weak_marker.position = Vector3(0.0, 1.5, 0.45)
+	_weak_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_weak_marker.visible = false
+	add_child(_weak_marker)
 
 
 func _accent_color() -> Color:
@@ -312,8 +355,12 @@ func _on_defeated() -> void:
 	if boss_state == BossState.DEFEATED:
 		return
 	clear_dot()
+	_cancel_attack()
+	clear_hazards()
 	boss_state = BossState.DEFEATED
 	weak_point_open = false
+	if _weak_marker:
+		_weak_marker.visible = false
 	attack_warning = ""
 	_set_pose("defeated")
 	if _warn_label:
@@ -370,27 +417,56 @@ func _set_pose(pose: String) -> void:
 		_prop.glow_texture = gl
 
 
-## Phase 4U: the latest telegraph node (QA reads its shape / duration).
+## Phase 4U: the latest Guardian emblem (under the Guardian's body: identity + cue, not a damage area; QA-C reads it).
 var last_telegraph: Node3D = null
+## Phase 4W-01B: the first danger telegraph of the current attack (the marked damage area).
+var last_attack_telegraph: Node3D = null
 
 
 func _enter_state(s: BossState) -> void:
 	if s == BossState.RESETTING:
 		clear_dot()   # 4W-01A: leaving the arena ends the Venom; it cannot finish a resetting Guardian
+	if s in [BossState.RESETTING, BossState.DEFEATED, BossState.DORMANT]:
+		_cancel_attack()
+		clear_hazards()
+	elif s == BossState.ENRAGED or s == BossState.COMBAT:
+		# a phase transition interrupts the attack in progress (its telegraph disappears, nothing lands); placed hazards stay
+		_cancel_attack()
+	var was := boss_state
 	boss_state = s
 	_state_t = 0.0
-	weak_point_open = s == BossState.RECOVERING
-	attack_warning = _telegraph_label() if s == BossState.TELEGRAPH else ""
+	weak_point_open = s == BossState.RECOVERING and bool(attack.get("heavy", false))
+	attack_warning = String(attack.get("name", _telegraph_label())) if s == BossState.TELEGRAPH else ""
 	if s == BossState.AWAKENING:
-		host.state.guardians.mark_discovered(guardian_id)
-	elif s == BossState.TELEGRAPH and is_inside_tree() and host != null:
-		var rcol := Color(1.0, 0.22, 0.56, 0.78) if guardian_id == "vespara" else (Color(0.68, 0.36, 1.0, 0.78) if guardian_id == "kryolith" else Color(0.24, 0.90, 1.0, 0.78))
-		SfxSynth.play_tone(self, SfxSynth.GUARDIAN_CUES.get(guardian_id, &"gdn_vespara_warn"), -6.0)
-		last_telegraph = ActionJuiceScript.spawn_guardian_telegraph(host, global_position, 2.8 + float(phase) * 0.45, guardian_id, rcol, float(def.get("telegraph_s", 0.9)))
+		if host != null:
+			host.state.guardians.mark_discovered(guardian_id)
+		_gap = 1.0
+	elif s == BossState.COMBAT and was == BossState.RECOVERING:
+		_gap = GuardianAttacks4W.gap_s(guardian_id, phase, _prof)
+	elif s == BossState.ENRAGED:
+		_gap = 0.6
+	elif s == BossState.RECOVERING:
+		recover_windows += 1
+		if weak_point_open:
+			weak_windows += 1
+	elif s == BossState.TELEGRAPH:
+		if attack.is_empty():
+			# entered from outside the scheduler (tests): the first attack of the phase pattern, deterministic
+			var pat := GuardianAttacks4W.pattern(guardian_id, phase)
+			if not pat.is_empty():
+				_make_attack(String(pat[0]))
+		if is_inside_tree() and host != null:
+			var rcol := Color(1.0, 0.22, 0.56, 0.78) if guardian_id == "vespara" else (Color(0.68, 0.36, 1.0, 0.78) if guardian_id == "kryolith" else Color(0.24, 0.90, 1.0, 0.78))
+			SfxSynth.play_tone(self, SfxSynth.GUARDIAN_CUES.get(guardian_id, &"gdn_vespara_warn"), -6.0)
+			last_telegraph = ActionJuiceScript.spawn_guardian_telegraph(host, global_position, 1.5, guardian_id, rcol, float(attack.get("t_tel", 0.9)))
+			_spawn_attack_telegraphs()
 
 
 func _physics_process(delta: float) -> void:
 	if boss_state == BossState.DEFEATED or host == null:
+		return
+	# 4W-01B: a modal window, the menu or a lost window focus pauses the whole encounter (attacks, hazards, Venom).
+	if host.has_method("combat_paused") and host.combat_paused():
 		return
 	# 4W-01A: the Venom status runs on game time even while the AI is paused (it is the target's state, not its behaviour).
 	if _tick_dot(delta):
@@ -399,10 +475,12 @@ func _physics_process(delta: float) -> void:
 		return
 	_t += delta
 	_state_t += delta
-	_cooldown = maxf(0.0, _cooldown - delta)
+	_gap = maxf(0.0, _gap - delta)
+	_grace = maxf(0.0, _grace - delta)
 	_flash_t = maxf(0.0, _flash_t - delta)
 	if _prop and _prop.sprite:
 		_prop.sprite.modulate = Color(1.5, 0.6, 0.6) if _flash_t > 0.0 else Color.WHITE
+	_tick_hazards(delta)
 
 	var player: PlayerController = host.player
 	if player == null or player.is_down or (underwater_only and not host.state.uw.diving):
@@ -412,8 +490,11 @@ func _physics_process(delta: float) -> void:
 	var p2 := Vector2(player.global_position.x, player.global_position.z)
 	var in_arena := arena_rect.has_point(p2)
 	var far_out := not arena_rect.grow(2.5).has_point(p2)
-	var dist := global_position.distance_to(player.global_position)
+	var b2 := Vector2(global_position.x, global_position.z)
+	var dist := b2.distance_to(p2)
 	var speed := float(def.get("speed", 2.8)) * (1.0 + (phase - 1) * 0.16)
+	if _weak_marker:
+		_weak_marker.visible = weak_point_open
 
 	match boss_state:
 		BossState.DORMANT:
@@ -430,58 +511,50 @@ func _physics_process(delta: float) -> void:
 			if _state_t >= 0.8:
 				_enter_state(BossState.COMBAT)
 		BossState.PATROL, BossState.COMBAT:
+			# SELECT_ATTACK: close in to the Guardian's working distance, then start the next attack of the phase pattern
 			_set_pose("idle_01" if int(floor(_t * 3.0)) % 2 == 0 else "idle_02")
 			_warn_label.visible = false
 			if far_out:
 				_enter_state(BossState.RESETTING)
 				return
-			var step := Vector3(player.global_position.x, 0.0, player.global_position.z)
-			position = position.move_toward(step, delta * speed)
-			_clamp_to_arena()
+			var keep := float(_gdef.get("keep_distance_m", 2.5))
+			if dist > keep:
+				var step := Vector3(player.global_position.x, position.y, player.global_position.z)
+				position = position.move_toward(step, delta * speed)
+				_clamp_to_arena()
 			if _prop:
 				_prop.flip = player.global_position.x > global_position.x
-			if _cooldown <= 0.0 and dist <= float(def.get("attack_range_m", 7.0)):
-				var flat_to := Vector3(player.global_position.x - global_position.x, 0.0, player.global_position.z - global_position.z)
-				var flat_len := flat_to.length()
-				_attack_dir = flat_to.normalized() if flat_len > 0.05 else Vector3.FORWARD
-				# Scale lunge velocity to cover the telegraphed distance cleanly (dodgeable by moving/dashing!)
-				_attack_speed = clampf(maxf(speed * 2.6, flat_len / 0.44), speed * 2.2, 14.5)
-				last_attack_name = _telegraph_label()
-				_attack_hit = false
-				_enter_state(BossState.TELEGRAPH)
+			if _gap <= 0.0:
+				var pick := GuardianAttacks4W.pick_attack(guardian_id, phase, _cursor, dist)
+				if String(pick.id) != "":
+					_cursor = int(pick.cursor)
+					_make_attack(String(pick.id))
+					_enter_state(BossState.TELEGRAPH)
 		BossState.TELEGRAPH:
 			_set_pose("telegraph")
-			attack_warning = _telegraph_label()
 			_warn_label.text = "! " + attack_warning
 			_warn_label.modulate = Color(1.0, 0.30, 0.42)
 			_warn_label.visible = true
-			if int(floor(_state_t * 6.0)) != int(floor((_state_t - delta) * 6.0)):
-				ActionJuiceScript.spawn_burst(host, global_position + Vector3(0.0, 0.35, 0.0), Color(1.0, 0.25, 0.42, 0.85), 6, 2.4, 0.12, 0.25)
-			if _state_t >= float(def.get("telegraph_s", 0.9)):
+			_tick_tracking(delta, p2)
+			var f := _state_t / maxf(0.01, float(attack.get("t_tel", 1.0)))
+			for e in attack.get("shapes", []):
+				GuardianTelegraph4W.set_progress(e.node, _state_t / maxf(0.01, float(attack.t_tel) + float(e.delay)))
+			if f >= 1.0:
 				_enter_state(BossState.ATTACKING)
+				_start_execute()
 		BossState.ATTACKING:
 			_set_pose("attack")
 			_warn_label.visible = false
-			position += _attack_dir * delta * _attack_speed
-			_clamp_to_arena()
-			var flat_d := Vector2(global_position.x - player.global_position.x, global_position.z - player.global_position.z).length()
-			if not _attack_hit and flat_d <= 2.25:
-				_attack_hit = true
-				var dmg_out := int(def.get("damage", 1))
-				last_damage_dealt = dmg_out
-				player.take_hit(dmg_out, global_position)
-				if is_inside_tree():
-					ActionJuiceScript.spawn_burst(host, player.global_position + Vector3(0.0, 0.8, 0.0), Color(1.0, 0.30, 0.42, 0.95), 10, 3.0, 0.14, 0.35)
-			if _state_t >= 0.48:
-				_cooldown = float(def.get("attack_cooldown_s", 2.2)) * (0.82 if phase == 3 else 1.0)
+			_tick_execute(delta, player, p2)
+			if _state_t >= float(attack.get("t_exec", 0.3)):
+				_finish_execute()
 				_enter_state(BossState.RECOVERING)
 		BossState.RECOVERING:
 			_set_pose("idle_02")
-			weak_point_open = true
-			_warn_label.text = "WEAK POINT OPEN!"
-			_warn_label.modulate = Color(1.0, 0.90, 0.34)
+			_warn_label.text = "WEAK POINT OPEN!" if weak_point_open else "RECOVERING"
+			_warn_label.modulate = Color(1.0, 0.90, 0.34) if weak_point_open else Color(0.75, 0.85, 1.0)
 			_warn_label.visible = true
-			if _state_t >= float(def.get("recover_s", 1.4)):
+			if _state_t >= float(attack.get("t_rec", 1.0)):
 				weak_point_open = false
 				_enter_state(BossState.COMBAT)
 		BossState.ENRAGED:
@@ -494,11 +567,301 @@ func _physics_process(delta: float) -> void:
 		BossState.RESETTING:
 			_set_pose("idle_01")
 			_warn_label.visible = false
-			position = position.move_toward(home_pos, delta * 4.5)
-			if position.distance_to(home_pos) < 0.25:
+			position = position.move_toward(Vector3(home_pos.x, position.y, home_pos.z), delta * 4.5)
+			if Vector2(position.x - home_pos.x, position.z - home_pos.z).length() < 0.25:
 				hp = max_hp
 				phase = 1
+				_cursor = 0
 				_enter_state(BossState.DORMANT)
+
+
+# --- 4W-01B attack lifecycle ------------------------------------------------------------------------------------------
+
+## Build the attack instance (shapes are fixed here, except the direction of tracking attacks during the telegraph).
+func _make_attack(aid: String) -> void:
+	var a := GuardianAttacks4W.attack_def(guardian_id, aid)
+	if a.is_empty():
+		attack = {}
+		return
+	attack_seq += 1
+	var player: Node3D = host.player if host != null else null
+	var b2 := Vector2(global_position.x, global_position.z)
+	var p2 := Vector2(player.global_position.x, player.global_position.z) if player != null else b2 + Vector2(0.0, 1.0)
+	var to_p := p2 - b2
+	var dist := to_p.length()
+	var dir := to_p / dist if dist > 0.05 else Vector2(0.0, 1.0)
+	_attack_dir = Vector3(dir.x, 0.0, dir.y)
+	var t_tel := GuardianAttacks4W.telegraph_s(a, _prof)
+	var inst := {"id": aid, "seq": attack_seq, "name": String(a.get("name", aid.to_upper())), "kind": String(a.get("shape", "")),
+		"heavy": bool(a.get("heavy", false)), "dmg": GuardianAttacks4W.damage_out(a, _prof), "t_tel": t_tel,
+		"t_rec": GuardianAttacks4W.recover_s(a, _prof), "t_exec": float(a.get("execute_s", 0.2)),
+		"track_left": t_tel * float(a.get("track_frac", 0.0)), "turn": GuardianAttacks4W.turn_rate(a, _prof),
+		"dir": dir, "origin": b2, "hit": false, "shapes": [], "def": a}
+	var shapes: Array = []
+	match String(a.get("shape", "")):
+		"rect":
+			var ln := float(a.get("fixed_length", 0.0))
+			if ln <= 0.0:
+				ln = clampf(dist + float(a.get("length_extra", 2.0)), float(a.get("min_length", 4.0)), float(a.get("max_length", 9.0)))
+			inst["len"] = ln
+			shapes.append({"shape": GuardianAttacks4W.rect(b2, dir, ln, float(a.get("half_width", 0.9))), "delay": 0.0, "active_s": float(a.get("execute_s", 0.3))})
+		"fan":
+			shapes.append({"shape": GuardianAttacks4W.fan(b2, dir, float(a.get("radius", 3.5)), deg_to_rad(float(a.get("half_angle_deg", 60.0)))), "delay": 0.0, "active_s": float(a.get("execute_s", 0.15))})
+		"circle":
+			shapes.append({"shape": GuardianAttacks4W.circle(b2, float(a.get("radius", 4.0))), "delay": 0.0, "active_s": float(a.get("execute_s", 0.15))})
+		"quake":
+			var r := float(a.get("radius", 4.2))
+			var w := float(a.get("execute_s", 0.15))
+			shapes.append({"shape": GuardianAttacks4W.circle(b2, r), "delay": 0.0, "active_s": w})
+			if phase >= int(a.get("second_wave_from_phase", 2)):
+				var dl := float(a.get("wave_delay_s", 0.6))
+				shapes.append({"shape": GuardianAttacks4W.ring(b2, r, float(a.get("ring_outer", 7.2))), "delay": dl, "active_s": w})
+				inst["t_exec"] = dl + w
+		"zones":
+			var zr := float(a.get("zone_radius", 1.3))
+			var n := GuardianAttacks4W.zone_count(a, phase, _prof)
+			var reach := _escape_speed() * t_tel * 0.8
+			var pts := GuardianAttacks4W.place_zones(p2, b2, arena_rect, n, zr, float(a.get("spacing_m", 3.0)), attack_seq, reach)
+			var burst := bool(a.get("burst", false))
+			for c in pts:
+				shapes.append({"shape": GuardianAttacks4W.circle(c, zr), "delay": 0.0, "active_s": float(a.get("execute_s", 0.1)) if burst else 0.0, "zone": true})
+			inst["hazard_s"] = float(a.get("hazard_s", 3.0)) * float(_prof.get("hazard_duration_mult", 1.0))
+			inst["burst"] = burst
+	inst["shapes"] = shapes
+	attack = inst
+	last_attack_name = String(inst.name)
+	_attack_hit = false
+	attack_counts[aid] = int(attack_counts.get(aid, 0)) + 1
+
+
+## Movement speed the explorer has in this arena (walk, or dive underwater): used to keep every zone layout escapable.
+func _escape_speed() -> float:
+	if host != null and host.player != null:
+		return float(host.player.dive_speed) if underwater_only else float(host.player.walk_speed)
+	return 3.0
+
+
+func _spawn_attack_telegraphs() -> void:
+	last_attack_telegraph = null
+	var col := _accent_color()
+	for e in attack.get("shapes", []):
+		var node := GuardianTelegraph4W.build(self, e.shape, global_position.y, col, bool(e.get("zone", false)))
+		e["node"] = node
+		if last_attack_telegraph == null:
+			last_attack_telegraph = node
+		if float(attack.get("track_left", 0.0)) <= 0.0:
+			GuardianTelegraph4W.set_committed(node)
+
+
+## Limited tracking before commitment: lanes / cones turn toward the explorer at turn_rate_deg/s for track_frac of the
+## telegraph, then lock (the border turns solid). The Guardian never re-aims during the execute.
+func _tick_tracking(delta: float, p2: Vector2) -> void:
+	var left := float(attack.get("track_left", 0.0))
+	if left <= 0.0:
+		return
+	left -= delta
+	attack["track_left"] = left
+	var b2: Vector2 = attack.origin
+	var want := p2 - b2
+	var dir: Vector2 = GuardianAttacks4W.rotate_toward(attack.dir, want, float(attack.turn) * delta)
+	attack["dir"] = dir
+	_attack_dir = Vector3(dir.x, 0.0, dir.y)
+	for e in attack.shapes:
+		var s: Dictionary = e.shape
+		if s.has("dir"):
+			s["dir"] = dir
+			GuardianTelegraph4W.update_pose(e.node, s, global_position.y)
+	if left <= 0.0:
+		for e in attack.shapes:
+			GuardianTelegraph4W.set_committed(e.node)
+
+
+func _start_execute() -> void:
+	executed_counts[String(attack.get("id", ""))] = int(executed_counts.get(String(attack.get("id", "")), 0)) + 1
+	if String(attack.get("kind", "")) == "zones":
+		# placed zones become timed hazards now (Spore Bloom arms; Crystal Eruption bursts, then lingers)
+		for e in attack.shapes:
+			_add_hazard(e.shape, e.node, float(attack.hazard_s), int(attack.dmg), String(attack.id), bool(attack.get("burst", false)))
+			e["node"] = null
+		attack["shapes"] = []
+	if bool(attack.def.get("moves_boss", false)):
+		var ln := float(attack.get("len", 4.0))
+		attack["move_to"] = Vector2(attack.origin) + Vector2(attack.dir) * maxf(0.0, ln - 0.8)
+
+
+func _tick_execute(delta: float, player: PlayerController, p2: Vector2) -> void:
+	var t := _state_t
+	if attack.has("move_to"):
+		var tgt: Vector2 = attack.move_to
+		var total := maxf(0.05, float(attack.t_exec))
+		var o: Vector2 = attack.origin
+		var cur := o.lerp(tgt, clampf(t / total, 0.0, 1.0))
+		position.x = cur.x
+		position.z = cur.y
+		_clamp_to_arena()
+	var pull := float(attack.def.get("pull_speed", 0.0))
+	for e in attack.get("shapes", []):
+		var t0 := float(e.delay)
+		var t1 := t0 + float(e.active_s)
+		if t < t0:
+			GuardianTelegraph4W.set_progress(e.node, (float(attack.t_tel) + t) / maxf(0.01, float(attack.t_tel) + t0))
+			continue
+		if t <= t1:
+			if not bool(e.get("lit", false)):
+				e["lit"] = true
+				GuardianTelegraph4W.set_active(e.node)
+			if pull > 0.0:
+				if _player_in(e.shape, player, p2):
+					var d: Vector2 = attack.dir
+					player.apply_current(Vector3(-d.x, 0.0, -d.y) * pull, 0.1)
+					attack["pulled"] = true
+			elif not bool(attack.hit) and _player_in(e.shape, player, p2):
+				attack["hit"] = _hit_player(int(attack.dmg), String(attack.id))
+		elif e.node != null and is_instance_valid(e.node):
+			e.node.queue_free()
+			e["node"] = null
+
+
+func _finish_execute() -> void:
+	_attack_hit = bool(attack.get("hit", false))
+	if not _attack_hit and int(attack.get("dmg", 0)) > 0:
+		dodged_counts[String(attack.id)] = int(dodged_counts.get(String(attack.id), 0)) + 1
+	for e in attack.get("shapes", []):
+		if e.get("node") != null and is_instance_valid(e.node):
+			e.node.queue_free()
+		e["node"] = null
+
+
+func _cancel_attack() -> void:
+	for e in attack.get("shapes", []):
+		if e.get("node") != null and is_instance_valid(e.node):
+			e.node.queue_free()
+		e["node"] = null
+	attack = {}
+
+
+func _player_in(shape: Dictionary, player: PlayerController, p2: Vector2) -> bool:
+	if player == null or player.is_down or player.in_vehicle:
+		return false
+	if absf(player.global_position.y - global_position.y) > float(GuardianAttacks4W.data().get("body_vertical_tolerance_m", 3.0)):
+		return false
+	return GuardianAttacks4W.contains(shape, p2)
+
+
+## One hit on the explorer from attack `aid`. A short shared grace (hit_grace_s) stops overlapping attacks / hazards from
+## landing twice in a row. Returns true when the hit landed.
+func _hit_player(dmg: int, aid: String) -> bool:
+	if dmg <= 0 or _grace > 0.0 or host == null or host.player == null:
+		return false
+	var player: PlayerController = host.player
+	_grace = float(GuardianAttacks4W.data().get("hit_grace_s", 0.9))
+	last_damage_dealt = dmg
+	player.take_hit(dmg, global_position)
+	player_hits[aid] = int(player_hits.get(aid, 0)) + 1
+	if is_inside_tree():
+		ActionJuiceScript.spawn_burst(host, player.global_position + Vector3(0.0, 0.8, 0.0), Color(1.0, 0.30, 0.42, 0.95), 10, 3.0, 0.14, 0.35)
+	return true
+
+
+# --- hazards (temporary, bounded; children of the Guardian, freed with it) -----------------------------------------------
+
+func _add_hazard(shape: Dictionary, node: Node3D, life: float, dmg: int, aid: String, burst: bool) -> void:
+	var cap := int(GuardianAttacks4W.data().get("max_hazards", 8))
+	while hazards.size() >= cap:
+		_free_hazard(hazards.pop_front())
+	if node == null or not is_instance_valid(node):
+		node = GuardianTelegraph4W.build(self, shape, global_position.y, _accent_color(), true)
+	GuardianTelegraph4W.set_active(node)
+	if burst and node != null:
+		_add_crystals(node, shape)
+	hazards.append({"shape": shape, "node": node, "life": life, "dmg": dmg, "attack": aid, "hit": false})
+	hazards_spawned += 1
+	hazards_peak = maxi(hazards_peak, hazards.size())
+
+
+func _add_crystals(node: Node3D, shape: Dictionary) -> void:
+	var r := float(shape.get("r", 1.0))
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.72, 0.55, 1.0)
+	for k in 3:
+		var mi := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(0.35, 0.9 - 0.15 * float(k), 0.35)
+		mi.mesh = pm
+		mi.material_override = mat
+		var a := TAU * float(k) / 3.0 + 0.4
+		mi.position = Vector3(cos(a), 0.45, sin(a)) * Vector3(r * 0.4, 1.0, r * 0.4)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(mi)
+
+
+func _tick_hazards(delta: float) -> void:
+	if hazards.is_empty():
+		return
+	var player: PlayerController = host.player if host != null else null
+	var p2 := Vector2(player.global_position.x, player.global_position.z) if player != null else Vector2(INF, INF)
+	var i := 0
+	while i < hazards.size():
+		var h: Dictionary = hazards[i]
+		h.life = float(h.life) - delta
+		if float(h.life) <= 0.0:
+			_free_hazard(h)
+			hazards.remove_at(i)
+			continue
+		if not bool(h.hit) and player != null and _player_in(h.shape, player, p2):
+			h["hit"] = _hit_player(int(h.dmg), String(h.attack))
+		i += 1
+
+
+func _free_hazard(h: Dictionary) -> void:
+	var n = h.get("node")
+	if n != null and is_instance_valid(n):
+		n.queue_free()
+	h["node"] = null
+
+
+func clear_hazards() -> void:
+	for h in hazards:
+		_free_hazard(h)
+	hazards.clear()
+
+
+func _exit_tree() -> void:
+	_cancel_attack()
+	clear_hazards()
+
+
+## Everything that can hurt the explorer right now or soon (the telegraph a person reads). Each entry:
+## {shape, attack, active (damaging now), t_damage (s until damaging), t_end (s until it stops)}. Read-only (QA agent, HUD).
+func danger_zones() -> Array:
+	var out: Array = []
+	var tel := float(attack.get("t_tel", 0.0))
+	if boss_state == BossState.TELEGRAPH or boss_state == BossState.ATTACKING:
+		for e in attack.get("shapes", []):
+			var start := (tel - _state_t if boss_state == BossState.TELEGRAPH else -_state_t) + float(e.delay)
+			var dur := float(e.active_s)
+			if bool(e.get("zone", false)):
+				dur = float(attack.get("hazard_s", 3.0))
+			if bool(attack.get("hit", false)) and not bool(e.get("zone", false)):
+				continue
+			out.append({"shape": e.shape, "attack": attack.id, "active": start <= 0.0, "t_damage": maxf(0.0, start), "t_end": start + dur,
+				"pull": float(attack.def.get("pull_speed", 0.0)) > 0.0, "committed": float(attack.get("track_left", 0.0)) <= 0.0})
+	for h in hazards:
+		if not bool(h.hit):
+			out.append({"shape": h.shape, "attack": h.attack, "active": true, "t_damage": 0.0, "t_end": float(h.life), "pull": false, "committed": true})
+	return out
+
+
+func current_attack_id() -> String:
+	return String(attack.get("id", ""))
+
+
+## Diagnostics for QA / measurement (not saved).
+func combat_report() -> Dictionary:
+	return {"attacks_started": attack_counts.duplicate(), "attacks_executed": executed_counts.duplicate(), "player_hits": player_hits.duplicate(),
+		"dodged": dodged_counts.duplicate(), "hazards_spawned": hazards_spawned, "hazards_peak": hazards_peak, "hazards_live": hazards.size(),
+		"weak_windows": weak_windows, "recover_windows": recover_windows, "difficulty": difficulty, "phase": phase, "hp": hp, "max_hp": max_hp}
 
 
 func _telegraph_label() -> String:

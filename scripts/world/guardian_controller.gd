@@ -36,6 +36,18 @@ var pedestals: Dictionary = {}       # gid -> Interactable
 var altars: Dictionary = {}          # gid -> Interactable (Phase 4R Resonance Altar for Rematches)
 var active_boss: GuardianBoss = null
 var _vent_bubble_t := 0.0
+## Phase 4W-01B rematch confirmation (existing "press E again to confirm" convention, cf. the survey station):
+## the altar charges for ALTAR_ARM_S after it appears (it replaces the pedestal on the same spot, so the claim press and a
+## mashed E cannot reach it), the first E asks, a second E between CONFIRM_MIN_GAP_S and CONFIRM_WINDOW_S later starts the
+## rematch. Walking away, opening the menu or waiting cancels; cancelling changes nothing (no state, no items).
+const ALTAR_ARM_S := 1.5
+const CONFIRM_MIN_GAP_S := 0.5
+const CONFIRM_WINDOW_S := 6.0
+const CONFIRM_CANCEL_DIST := 3.6
+var _clock := 0.0
+var _altar_born: Dictionary = {}    # gid -> _clock when the altar appeared
+var confirm_gid := ""
+var _confirm_at := 0.0
 
 
 func setup(p_host) -> void:
@@ -67,6 +79,7 @@ func _clear_all() -> void:
 			altars[gid].queue_free()
 	altars.clear()
 	active_boss = null
+	confirm_gid = ""
 
 
 func _chunk_loaded(chunk_name: String) -> bool:
@@ -152,6 +165,7 @@ func _spawn_pedestal(gid: String, pos: Vector3) -> void:
 
 
 func _spawn_altar(gid: String, pos: Vector3) -> void:
+	_altar_born[gid] = _clock
 	var it := Interactable.new()
 	it.name = "ResonanceAltar_" + gid
 	it.kind = "guardian_altar"
@@ -186,10 +200,33 @@ func _on_guardian_defeated(gid: String) -> void:
 	host._autosave("guardian_defeated_" + gid)
 
 
+## True once the altar has charged (ALTAR_ARM_S after it appeared).
+func altar_armed(gid: String) -> bool:
+	return _clock - float(_altar_born.get(gid, -INF)) >= ALTAR_ARM_S
+
+
+func cancel_rematch_confirm() -> void:
+	confirm_gid = ""
+
+
+func _tick_confirm() -> void:
+	if confirm_gid == "":
+		return
+	var altar = altars.get(confirm_gid)
+	var away := altar == null or not is_instance_valid(altar) or host.player == null \
+		or host.player.global_position.distance_to((altar as Node3D).global_position) > CONFIRM_CANCEL_DIST
+	var menu: bool = host.menu_ui != null and host.menu_ui.is_open
+	if away or menu or _clock - _confirm_at > CONFIRM_WINDOW_S:
+		confirm_gid = ""
+
+
 func tick(delta: float) -> void:
+	_clock += delta
 	if not on_forest():
 		active_boss = null
+		confirm_gid = ""
 		return
+	_tick_confirm()
 	_sync_all()
 	active_boss = null
 	var best_dist := INF
@@ -228,7 +265,11 @@ func prompt_for(it: Interactable) -> String:
 		var g4r: GuardianProgression4R = host.state.guardian4r
 		if g4r != null and g4r.rematch_pending.has(it.target_id):
 			return "[E] Claim %s Rematch Materials" % it.target_id.capitalize()
-		return "[E] Activate Resonance Altar — Start %s Rematch" % it.target_id.capitalize()
+		if not altar_armed(it.target_id):
+			return "Resonance Altar charging..."
+		if confirm_gid == it.target_id:
+			return "[E] CONFIRM: start the %s rematch (walk away to cancel)" % it.target_id.capitalize()
+		return "[E] Resonance Altar — %s Rematch (asks to confirm)" % it.target_id.capitalize()
 	return ""
 
 
@@ -247,7 +288,19 @@ func interact(it: Interactable) -> bool:
 				_sync_all()
 				host._autosave("guardian_rematch_claim_" + it.target_id)
 			return true
-		var sres := g4r.start_rematch(it.target_id)
+		var gid := String(it.target_id)
+		if not altar_armed(gid):
+			host.hud.show_toast("The Resonance Altar is still charging...", 1.4)
+			return true
+		if confirm_gid != gid:
+			confirm_gid = gid
+			_confirm_at = _clock
+			host.hud.show_toast("Start a %s rematch? Press [E] again to confirm. Walk away to cancel." % gid.capitalize(), 3.0)
+			return true
+		if _clock - _confirm_at < CONFIRM_MIN_GAP_S:
+			return true   # the same burst of presses: not a confirmation
+		confirm_gid = ""
+		var sres := g4r.start_rematch(gid)
 		if bool(sres.ok):
 			host.hud.show_toast("Resonance Altar Awakened: %s Rematch!" % it.target_id.capitalize(), 3.2)
 			SfxSynthScript.play_tone(self, &"pod_open")

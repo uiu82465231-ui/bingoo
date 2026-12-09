@@ -101,6 +101,12 @@ var _shoot_needs_release := false
 var remote_control := false
 var build_mode_active := false
 var ui_modal_open := false
+## Phase 4W-01B: external water current (Neravoss Current Surge). Added to the move_and_slide step only (walls and floors
+## still collide), never stored in velocity, capped in speed and duration, and it never takes input away.
+const CURRENT_MAX_SPEED := 3.5
+const CURRENT_MAX_S := 0.25
+var current_push := Vector3.ZERO
+var _current_left := 0.0
 var frontier_water_check: Callable
 ## After the drone returns, held movement keys must be released first.
 var _move_needs_release := false
@@ -332,7 +338,13 @@ func _physics_process(delta: float) -> void:
 				velocity.x = 0.0
 			if not ok_z:
 				velocity.z = 0.0
+	var push := Vector3.ZERO
+	if _current_left > 0.0 and not is_down and not in_vehicle:
+		push = Vector3(current_push.x, 0.0, current_push.z)
+		_current_left = maxf(0.0, _current_left - delta)
+	velocity += push
 	move_and_slide()
+	velocity -= push
 
 	if global_position.y < layer_base_y + kill_height:
 		push_warning("Player fell below kill height at %s; respawning." % global_position)
@@ -807,9 +819,20 @@ func heal(amount: int) -> void:
 	health_changed.emit(hp, max_hp)
 
 
+## Phase 4W-01B: a short horizontal push (m/s) for up to CURRENT_MAX_S seconds; re-applied each frame while the current lasts.
+func apply_current(v: Vector3, duration := 0.1) -> void:
+	current_push = Vector3(v.x, 0.0, v.z).limit_length(CURRENT_MAX_SPEED)
+	_current_left = clampf(duration, 0.0, CURRENT_MAX_S)
+
+
+## Diagnostics (not saved): where the last damage came from (QA reads it to tell Guardian hits from other sources).
+var last_hit_from := Vector3.ZERO
+
+
 func take_hit(amount: int, _from: Vector3 = Vector3.ZERO) -> void:
 	if is_down or amount <= 0 or in_vehicle:
 		return
+	last_hit_from = _from
 	var dealt := amount
 	if damage_reduction > 0.0:
 		_dmg_carry += float(amount) * (1.0 - damage_reduction)
@@ -848,6 +871,8 @@ func respawn() -> void:
 func reset_to(position_: Vector3) -> void:
 	_pending_click = null
 	_dmg_carry = 0.0
+	current_push = Vector3.ZERO
+	_current_left = 0.0
 	if click_orders:
 		click_orders.cancel()
 	_set_in_vehicle(false)
