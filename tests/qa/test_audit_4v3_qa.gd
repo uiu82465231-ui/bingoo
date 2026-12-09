@@ -99,6 +99,7 @@ func _run() -> void:
 		await _g_damage()
 		await _h_heal()
 		await _h2_heal_edges()
+		await _g2_combined()
 	scene.saver.delete_save()
 	print("RESULT: %d passed, %d failed" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -252,4 +253,62 @@ func _h2_heal_edges() -> void:
 	st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
 	await _step(4)
 	check(scene.player.hp == scene.player.max_hp and st.pending_heal == 0, "at full HP the heal does not go past max (%d)" % scene.player.hp)
+	scene.saver.delete_save()
+
+
+## G2. 4W-00 review: combined modifiers, save / load does not stack them, respawn keeps them.
+func _hits_lost(n: int) -> int:
+	var lost := 0
+	for _i in n:
+		scene.player.hp = scene.player.max_hp
+		scene.player.take_hit(1)
+		lost += scene.player.max_hp - scene.player.hp
+		scene.player._hit_left = 0.0
+	return lost
+
+
+func _g2_combined() -> void:
+	print("-- G2 combined modifiers")
+	var st: GameState1B = scene.state
+	var g := _g()
+	g.active_armor = ""
+	for mid in g.equipped_modules.duplicate():
+		g.unequip_module(String(mid), st.bag, st.locker)
+	await _step(2)
+	var d0 := await _walk_dist()
+	st.bag.add("mod_mobility", 1)
+	st.bag.add("mod_shield", 1)
+	g.equip_module("mod_mobility", st.bag, st.locker)
+	g.equip_module("mod_shield", st.bag, st.locker)
+	g.crafted_tech["titan_guard_armor"] = true
+	g.select_guardian_equipment("titan_guard_armor")
+	await _step(2)
+	var d1 := await _walk_dist()
+	check(absf(d1 / d0 - 1.09) < 0.015, "Mobility (+14 %%) with Titan armour (-5 %%): x%.3f (expected 1.09)" % (d1 / d0))
+	var lost := _hits_lost(100)
+	check(lost >= 51 and lost <= 55, "Titan (-32 %%) + Kinetic Shield (-15 %%) = -47 %%: 100 hits of 1 take %d HP (expected 53)" % lost)
+	# save and load: the bonuses come from the equipment, not from a stored value, so they cannot stack
+	scene.saver.delete_save()
+	scene.save_game("review_mods")
+	await _step(2)
+	scene.load_game()
+	await _step(10)
+	var d2 := await _walk_dist()
+	var lost2 := _hits_lost(100)
+	check(absf(d2 / d0 - 1.09) < 0.015 and lost2 >= 51 and lost2 <= 55, "after save + load: x%.3f speed, %d HP per 100 hits (unchanged, not stacked)" % [d2 / d0, lost2])
+	# death and respawn keep the equipment
+	scene.player.hp = 1
+	scene.player.take_hit(5)
+	for _i in 240:
+		await physics_frame
+		if not scene.dying and scene.player.hp == scene.player.max_hp:
+			break
+	await _step(10)
+	var g2 := _g()
+	check(g2.equipped_modules.has("mod_mobility") and g2.equipped_modules.has("mod_shield") and g2.active_armor == "titan_guard_armor", "after a death and respawn the modules and armour are still on (%s, %s)" % [str(g2.equipped_modules), g2.active_armor])
+	var d3 := await _walk_dist()
+	check(absf(d3 / d0 - 1.09) < 0.015, "and still apply after respawn (x%.3f)" % (d3 / d0))
+	for mid in g2.equipped_modules.duplicate():
+		g2.unequip_module(String(mid), scene.state.bag, scene.state.locker)
+	g2.active_armor = ""
 	scene.saver.delete_save()
