@@ -50,6 +50,7 @@ const SUITES := [
 	"res://tests/unit/test_save_compat_4o.gd",
 	"res://tests/integration/test_reload_raid_4o.gd",
 	"res://tests/unit/test_world_4t_rules.gd",
+	"res://tests/unit/test_audit_4v2.gd",
 	"res://tests/integration/test_world_4t_scene.gd",
 	"res://tests/integration/test_interact_priority_4u.gd",
 	"res://tests/integration/test_beacon_travel_4u.gd",
