@@ -144,6 +144,14 @@ jobs:
       - name: Run Phase 4V QA (art slots, audio, UX, saves, 100-load soak)
         run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4v_qa.gd
 
+      - name: Phase 4V-II audit QA (real-input dash / wall / seam / focus, HUD bag row)
+        run: |
+          ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_audit_4v2_qa.gd
+          ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_overhaul_qa.gd
+
+      - name: Phase 4V-II resource graph audit (every recipe input has a source, no cycles)
+        run: python3 tools/qa/audit_resources_4v2.py
+
       - name: Phase 4V asset slots (importer self-test + slot table up to date)
         run: |
           python3 tools/art/import_assets_4v.py --self-test
