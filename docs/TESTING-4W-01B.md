@@ -67,7 +67,7 @@ line-of-sight strafe after 1.5 s without damage, `last_hit_from` diagnostics, ox
   - The fight is wall-clock driven (Playwright polls every 250-400 ms; the game runs freely). In the 11 earlier
     green CI runs the explorer ended this fight at 3 or 5 HP of 5, i.e. one more hit loses it.
   - Local Web export (Godot 4.7.2 web templates), `QAJ_PART=A`: `14cf9a7` 3 / 3 runs pass (17, 17, 16 hit bursts;
-    explorer 5, 5, 3 HP); baseline `655da0b` passes too (3 HP).
+    explorer 5, 5, 3 HP); baseline `655da0b` passes 2 / 2 (16-17 hit bursts; explorer 3, 5 HP).
   - Verdict: timing-sensitive test, not a regression from this branch. Not re-dispatched (same code; the brief allows
     one dispatch). The assertion was not changed. Needs a CI re-run by a human, or a later phase can give that fight
     a margin (it is not a Guardian test).
