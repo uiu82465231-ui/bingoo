@@ -1,0 +1,333 @@
+extends SceneTree
+## Phase 4V-III V3-06: a Guardian fought with the real input pipeline only.
+##   godot --headless --path . -s res://tests/qa/test_guardian_real_4v3_qa.gd -- vespara|kryolith|neravoss
+##
+## What is allowed: a fixture that PLACES the explorer outside the arena (and the default starter loadout: Pulse Rifle tier 1,
+## no armour, no modules, 5 HP). What is NOT done during the fight: no HP edit, no invulnerability, no boss HP edit, no debug
+## kill, no teleport, no cooldown reset, no ammo cheat, no healing by test code. Every action is a held key or a real mouse
+## event: WASD, Dash, RMB (lock), LMB / shoot, E (claim, altar), V (dive), K (save), L (load).
+## The "agent" reads the boss state (telegraph, lunge line) the way a person reads the telegraph ring; it is not a human and its
+## reaction time is one physics frame, so a win here shows the fight is possible, not that it is fair or fun to a person.
+## Tests write only under user://test_saves/.
+
+const RealWalk := preload("res://tests/support/real_walk.gd")
+const SAVE_PATH := "user://test_saves/guardian_real_4v3.json"
+const MAX_FRAMES := 7200
+var passed := 0
+var failed := 0
+var scene: ForestLanding
+var gid := "vespara"
+var m := {}
+
+
+func check(cond: bool, msg: String) -> void:
+	if cond:
+		passed += 1
+		print("  PASS: ", msg)
+	else:
+		failed += 1
+		print("  FAIL: ", msg)
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		gid = String(args[0])
+	# watchdog: a script error inside a coroutine would otherwise leave the process running forever
+	create_timer(420.0).timeout.connect(func() -> void:
+		print("WATCHDOG: 420 s wall clock, stopping")
+		print("METRICS ", JSON.stringify(m))
+		quit(2))
+	_run()
+
+
+func _step(n := 12) -> void:
+	for _i in n:
+		await physics_frame
+		await process_frame
+
+
+func _press_once(action: String, frames := 2) -> void:
+	Input.action_press(action)
+	await _step(frames)
+	Input.action_release(action)
+	await _step(2)
+
+
+func _rmb(sp: Vector2) -> void:
+	var vp := scene.player.get_viewport()
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_RIGHT
+	ev.pressed = true
+	ev.position = sp
+	ev.global_position = sp
+	vp.push_input(ev, true)
+	await _step(2)
+	var up := ev.duplicate() as InputEventMouseButton
+	up.pressed = false
+	vp.push_input(up, true)
+	await _step(2)
+
+
+func _hold(action: String, on: bool) -> void:
+	if on:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+
+func _steer(dir: Vector3) -> void:
+	_hold("move_right", dir.x > 0.3)
+	_hold("move_left", dir.x < -0.3)
+	_hold("move_down", dir.z > 0.3)
+	_hold("move_up", dir.z < -0.3)
+
+
+func _run() -> void:
+	print("=== STARLiT 4V-III real-input Guardian fight: %s ===" % gid)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://test_saves"))
+	InputSetup.ensure_actions()
+	root.size = Vector2i(1280, 720)
+	scene = (load("res://scenes/world/forest_landing.tscn") as PackedScene).instantiate() as ForestLanding
+	scene.save_path = SAVE_PATH
+	scene.autosave = false
+	scene.load_save_on_start = false
+	root.add_child(scene)
+	current_scene = scene
+	await _step(8)
+	scene.saver = SaveService.new(SAVE_PATH)
+	scene.saver.delete_save()
+	scene.enemy.ai_enabled = false
+	scene.phase2a.boss_ai = false
+	scene.state.location = "planet"
+	scene.state.frontier.ensure_seed(40291)
+	var st: GameState1B = scene.state
+	m = {"guardian": gid, "fixture": "explorer placed outside the arena; starter loadout (weapon tier %d, armour tier %d, modules %d)" % [st.guardians.weapon_tier, st.guardians.armor_tier, st.guardian4r.equipped_modules.size()]}
+	var cfg: Dictionary = GuardianController.ARENAS[gid]
+	var home: Vector3 = cfg.home
+	var rect: Rect2 = cfg.rect
+	# Start outside the arena, east of it (4-8 m from its edge), then walk in.
+	var start := Vector3(rect.end.x + 8.0, 0.0, home.z)
+	var route: Array = [home + Vector3(3.0, 0.0, 0.0)]
+	if gid == "vespara":
+		# the way 2A uses: from the violet clearing, west, then into the carved nest clearing
+		start = Vector3(-3.0, 0.0, -9.0)
+		route = [Vector3(-6.5, 0.0, -9.0), Vector3(-9.5, 0.0, -7.0), Vector3(-10.6, 0.0, -8.0)]
+	if gid == "kryolith":
+		# the Highlands are closed on the east, south and west; the only way in is the north passage from the wetlands (x 49.5..54)
+		start = Vector3(51.8, 0.0, -19.0)
+		route = [Vector3(51.8, 0.0, -15.2)]
+	if gid == "neravoss":
+		start = Vector3(52.0, 0.0, -21.0)
+	scene.frontier_ctl.ensure_floor_for(start)
+	await _step(2)
+	scene.player.reset_to(start + Vector3(0, 0.1, 0))
+	scene.camera_rig.snap_to_target()
+	await _step(30)
+	check(not rect.has_point(Vector2(scene.player.global_position.x, scene.player.global_position.z)), "starts outside the arena rect (%s)" % str(scene.player.global_position))
+	if gid == "neravoss":
+		# FIXTURE (preparation only): the legitimate underwater progression is Basic Rebreather -> Pressure Suit. The materials are
+		# granted, then the two real recipes are crafted with GameState1B.craft(); no gear flag is set by hand.
+		var crafted: Array = []
+		for rid in ["craft_basic_rebreather", "craft_pressure_suit"]:
+			for ing in st.db.recipe(rid).inputs:
+				st.locker.add(String(ing.item_id), int(ing.count))
+			var cerr := st.craft(rid)
+			crafted.append("%s:%s" % [rid, "ok" if cerr == "" else cerr])
+		m["prep"] = crafted
+		m["fixture"] = String(m["fixture"]) + "; plus crafted Basic Rebreather and Pressure Suit (materials granted, real recipes)"
+		check(st.uw.has_gear("basic_rebreather") and st.uw.has_gear("pressure_suit"), "underwater gear crafted through the game's recipes %s (safe depth %.0f m, max O2 %.0f)" % [str(crafted), st.uw.safe_depth_m(), st.uw.max_oxygen()])
+		# dive with the real V key, then swim to the Crystal Abyss arena with WASD
+		await _press_once("dive", 3)
+		check(scene.player.diving, "V toggles the dive (diving=%s, oxygen %.0f)" % [str(scene.player.diving), st.uw.oxygen])
+		var r0: Dictionary = await RealWalk.walk_route(self, scene.player, [Vector3(52.0, 0.0, -45.0), Vector3(52.0, 0.0, -62.0), Vector3(home.x, 0.0, home.z + 5.0)], 600, 0.8)
+		m["swim_in"] = {"reached": r0.reached, "end": str(r0.end), "oxygen_after": snappedf(st.uw.oxygen, 0.1)}
+		check(bool(r0.reached), "swam to the Crystal Abyss arena with WASD (oxygen %.0f, route result %s)" % [st.uw.oxygen, str(r0)])
+	else:
+		var r1: Dictionary = await RealWalk.walk_route(self, scene.player, route, 500, 0.8)
+		check(bool(r1.reached), "walked into the arena with WASD (%s)" % str(r1.end))
+	await _step(20)
+	var boss: GuardianBoss = scene.guardian_ctl.bosses.get(gid)
+	check(boss != null and is_instance_valid(boss), "boss exists in its arena")
+	if boss == null:
+		print("METRICS ", JSON.stringify(m))
+		quit(1)
+		return
+	check(boss.is_engaged() or boss.boss_state == GuardianBoss.BossState.AWAKENING, "walking in triggers the encounter (state %d)" % boss.boss_state)
+	await _fight(boss)
+	await _after(boss)
+	scene.saver.delete_save()
+	print("METRICS ", JSON.stringify(m))
+	print("RESULT: %d passed, %d failed" % [passed, failed])
+	quit(0 if failed == 0 else 1)
+
+
+func _fight(boss: GuardianBoss) -> void:
+	var st: GameState1B = scene.state
+	var p: PlayerController = scene.player
+	var hp0 := boss.max_hp
+	var php0 := p.hp
+	print("    [fight start] player hp %d/%d at %s, boss %s state %d, locked=%s" % [p.hp, p.max_hp, str(p.global_position), str(boss.global_position), boss.boss_state, str(p.click_orders.has_locked_target())])
+	var frames := 0
+	var telegraphs := 0
+	var dodged := 0
+	var hits_taken := 0
+	var dmg_taken := 0
+	var shots := 0
+	var weak_frames := 0
+	var last_state: int = boss.boss_state
+	var last_php := p.hp
+	var last_ready := true
+	var dodge_dir := Vector3.ZERO
+	var dash_done := false
+	var relock_cd := 0
+	var first_hit_frame := -1
+	var deaths := 0
+	var hp_log: Array = []
+	var last_boss_hp := boss.hp
+	var prev_hp := boss.hp
+	var hit_sum := 0.0
+	var last_phase: int = boss.phase
+	var healing := 0
+	while frames < MAX_FRAMES:
+		if not is_instance_valid(boss):
+			boss = scene.guardian_ctl.bosses.get(gid)
+			if boss == null or not is_instance_valid(boss):
+				await physics_frame
+				frames += 1
+				if st.guardians.is_defeated(gid):
+					break
+				continue
+		if boss.boss_state == GuardianBoss.BossState.DEFEATED:
+			break
+		frames += 1
+		var pp := p.global_position
+		var bb := boss.global_position
+		var to_p := Vector3(pp.x - bb.x, 0.0, pp.z - bb.z)
+		var dist := to_p.length()
+		var bs: int = boss.boss_state
+		# lock: a real right-click on the boss body when the lock is lost
+		relock_cd -= 1
+		if (not p.click_orders.has_locked_target() or p.click_orders.target != boss) and relock_cd <= 0 and bs != GuardianBoss.BossState.DEFEATED:
+			Input.action_release("shoot")
+			_steer(Vector3.ZERO)
+			var sp := scene.camera_rig.camera.unproject_position(boss.global_position + Vector3.UP * 1.6)
+			await _rmb(sp)
+			relock_cd = 30
+		# movement
+		if bs == GuardianBoss.BossState.TELEGRAPH:
+			if dodge_dir == Vector3.ZERO:
+				var ad: Vector3 = boss._attack_dir
+				var perp := Vector3(-ad.z, 0.0, ad.x).normalized()
+				var arena: Rect2 = boss.arena_rect
+				var side := perp if arena.has_point(Vector2(pp.x + perp.x * 3.5, pp.z + perp.z * 3.5)) else -perp
+				dodge_dir = side
+				telegraphs += 1
+				dash_done = false
+			_steer(dodge_dir)
+			if not dash_done and boss._state_t >= 0.25:
+				Input.action_press("dash")
+				dash_done = true
+			else:
+				Input.action_release("dash")
+		else:
+			if dodge_dir != Vector3.ZERO:
+				dodge_dir = Vector3.ZERO
+			Input.action_release("dash")
+			var want := Vector3.ZERO
+			if dist < 6.0:
+				want = to_p.normalized()
+			elif dist > 10.0:
+				want = -to_p.normalized()
+			# keep inside the arena
+			var ar: Rect2 = boss.arena_rect
+			if not ar.grow(-1.2).has_point(Vector2(pp.x, pp.z)):
+				var c := Vector3(ar.get_center().x, 0.0, ar.get_center().y)
+				want = (c - pp).normalized()
+			_steer(want)
+		# shoot (real action) whenever the boss is locked and in the rifle's reach
+		_hold("shoot", p.click_orders.has_locked_target() and dist <= 13.0 and bs not in [GuardianBoss.BossState.DORMANT, GuardianBoss.BossState.RESETTING])
+		await physics_frame
+		await process_frame
+		if not is_instance_valid(boss):
+			last_boss_hp = 0.0
+			continue
+		last_boss_hp = boss.hp
+		last_phase = boss.phase
+		# bookkeeping (reads only)
+		if boss.hp < prev_hp - 0.5:
+			var drop := prev_hp - boss.hp
+			if drop >= 5.0:
+				shots += 1
+				hit_sum += drop
+		prev_hp = boss.hp
+		if boss.weak_point_open:
+			weak_frames += 1
+		if p.hp < last_php:
+			print("    [hit] frame %d  player hp %d -> %d  boss_state %d (phase %d) dist %.2f  boss %s  player %s  dodge_dir %s" % [frames, last_php, p.hp, bs, boss.phase, dist, str(boss.global_position), str(p.global_position), str(dodge_dir)])
+			hits_taken += 1
+			dmg_taken += last_php - p.hp
+			if first_hit_frame < 0:
+				first_hit_frame = frames
+		if p.hp > last_php:
+			healing += p.hp - last_php
+		last_php = p.hp
+		if last_state == GuardianBoss.BossState.ATTACKING and bs != GuardianBoss.BossState.ATTACKING and not boss._attack_hit:
+			dodged += 1
+		last_state = bs
+		if frames % 60 == 0:
+			hp_log.append([frames / 60, int(boss.hp), p.hp])
+		if p.is_down or scene.dying:
+			deaths += 1
+			break
+	for a in ["move_left", "move_right", "move_up", "move_down", "dash", "shoot"]:
+		Input.action_release(a)
+	var won := st.guardians.is_defeated(gid)
+	var secs := float(frames) / float(Engine.physics_ticks_per_second)
+	m["fight"] = {"won": won, "deaths": deaths, "seconds": snappedf(secs, 0.01), "frames": frames, "boss_max_hp": hp0, "boss_hp_end": int(last_boss_hp),
+		"player_hp_start": php0, "player_hp_end": p.hp, "hits_taken": hits_taken, "damage_taken": dmg_taken, "healing_used": healing,
+		"telegraphs": telegraphs, "lunges_dodged": dodged, "hits_landed": shots, "avg_damage_per_hit": snappedf(hit_sum / maxf(1.0, float(shots)), 0.1),
+		"effective_dps": snappedf(float(hp0 - last_boss_hp) / maxf(0.01, secs), 0.1), "weak_point_seconds": snappedf(float(weak_frames) / 60.0, 0.1),
+		"first_hit_at_s": snappedf(float(first_hit_frame) / 60.0, 0.1) if first_hit_frame >= 0 else -1.0, "phase_end": last_phase,
+		"timeline_s_bosshp_playerhp": hp_log.slice(0, 40)}
+	check(won, "%s defeated by real input in %.1f s (deaths %d, hits taken %d, dodged %d of %d lunges)" % [gid, secs, deaths, hits_taken, dodged, telegraphs])
+
+
+func _after(_boss) -> void:
+	var st: GameState1B = scene.state
+	if not st.guardians.is_defeated(gid):
+		return
+	await _step(30)
+	var ped: Interactable = scene.guardian_ctl.pedestals.get(gid)
+	check(ped != null and is_instance_valid(ped), "reward pedestal appears after the victory")
+	if ped == null:
+		return
+	var core_id := String(st.guardians.guardian_def(gid).get("core_id", ""))
+	var before := st.bag.total() + st.locker.total()
+	await RealWalk.walk_to(self, scene.player, ped.global_position + Vector3(0.0, 0.0, 1.0), 400, 0.9)
+	await _step(10)
+	await _press_once("interact", 3)
+	await _step(10)
+	var claimed := st.guardians.is_reward_claimed(gid)
+	m["reward"] = {"claimed": claimed, "core": core_id, "has_core": st.guardians.has_core(core_id), "items_gained": st.bag.total() + st.locker.total() - before,
+		"bag": st.bag.to_array(), "locker_total": st.locker.total()}
+	check(claimed and st.guardians.has_core(core_id), "E at the pedestal claims the reward and the Core %s" % core_id)
+	await _press_once("interact", 3)
+	check(st.guardians.cores.count(core_id) == 1, "pressing E again does not duplicate the Core (count %d)" % st.guardians.cores.count(core_id))
+	if gid == "neravoss":
+		# safe exit: V surfaces; the explorer must be on valid ground with oxygen restored, not stuck below the floor
+		await _press_once("dive", 3)
+		await _step(40)
+		var pp := scene.player.global_position
+		m["exit"] = {"diving": scene.player.diving, "pos": str(pp), "oxygen": snappedf(st.uw.oxygen, 0.1), "max_oxygen": st.uw.max_oxygen()}
+		check(not scene.player.diving and pp.y > -0.5 and st.uw.oxygen >= st.uw.max_oxygen() - 1.0, "V surfaces safely after the victory (pos %s, oxygen %.0f / %.0f)" % [str(pp), st.uw.oxygen, st.uw.max_oxygen()])
+	# real K save, then L load
+	await _press_once("save_game", 3)
+	await _step(10)
+	var items_after_save := st.bag.total() + st.locker.total()
+	await _press_once("load_game", 3)
+	await _step(30)
+	var st2: GameState1B = scene.state
+	var reloaded_ok := st2.guardians.is_defeated(gid) and st2.guardians.is_reward_claimed(gid) and st2.guardians.cores.count(core_id) == 1 and st2.bag.total() + st2.locker.total() == items_after_save
+	m["reload"] = {"defeated": st2.guardians.is_defeated(gid), "claimed": st2.guardians.is_reward_claimed(gid), "core_count": st2.guardians.cores.count(core_id), "items": st2.bag.total() + st2.locker.total()}
+	check(reloaded_ok, "K then L: defeat, claim and exactly one Core persist, item total unchanged (%d)" % items_after_save)
