@@ -50,7 +50,7 @@ static func can_afford(st: GameState1B, cost: Dictionary, near_st: Array = []) -
 static func source_hint(db: ContentDB, st: GameState1B, id: String) -> String:
 	var r: Dictionary = db.registry.resource(id)
 	if r.is_empty():
-		return ""
+		return _unregistered_hint(db, id)
 	var areas := PackedStringArray()
 	for b in r.get("biome", []):
 		areas.append(String(b).replace("_", " ").capitalize())
@@ -62,6 +62,16 @@ static func source_hint(db: ContentDB, st: GameState1B, id: String) -> String:
 	if cut >= 0:
 		src = src.substr(0, cut)
 	return "%s (%s)" % [src, ", ".join(areas)] if not areas.is_empty() else src
+
+
+## Items outside the resource registry: the Phase 3 route's own sources, or the recipe that makes them.
+static func _unregistered_hint(db: ContentDB, id: String) -> String:
+	if (db.tuning.get("route", {}) as Dictionary).get("sources", {}).values().has(id):
+		return "River Glade, west of the landing"
+	for rid in db.recipe_ids():
+		if String(db.recipe(rid).get("output", {}).get("item_id", "")) == id:
+			return "craft it from " + ", ".join(inputs_of(db.recipe(rid)).keys().map(func(k): return item_name(db, String(k))))
+	return ""
 
 
 ## One line per short material: "Missing 1 Cyan Ore: Cyan Ore Veins (Landing Clearing, Quarry, ...)".

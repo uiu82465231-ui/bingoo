@@ -258,7 +258,7 @@ BASE_UTILITIES = [
         "cost": {"alien_wood": 3, "steel_plate": 1},
         "power_w": 0,
         "storage_slots": 8,
-        "desc": "Compact field camp hub providing local storage, rest recovery, and basic supply access.",
+        "desc": "Field camp crate: stores up to 8 stacks of raw materials that nearby crafting can use.",
         "icon_path": "res://assets/sprites/sandbox_4s/item_expedition_supply_station.png",
     },
     {
@@ -268,7 +268,7 @@ BASE_UTILITIES = [
         "cost": {"steel_plate": 2, "ore_cyan": 1},
         "power_w": 0,
         "storage_slots": 6,
-        "desc": "Stores spare weapons/armor and supports instant 1-click Loadout Preset switching.",
+        "desc": "Opens your Loadout Presets in the field for 1-click switching.",
         "icon_path": "res://assets/sprites/sandbox_4s/item_equipment_rack.png",
     },
     {
@@ -278,7 +278,7 @@ BASE_UTILITIES = [
         "cost": {"refined_alloy": 2, "battery": 1},
         "power_w": 5,
         "storage_slots": 0,
-        "desc": "Repairs nearby damaged outpost structures and recharges explorer suit energy.",
+        "desc": "Recharges weapon energy and applies a Repair Kit to a damaged defense within 10 m.",
         "icon_path": "res://assets/sprites/sandbox_4s/item_repair_terminal.png",
     },
     {
@@ -298,7 +298,7 @@ BASE_UTILITIES = [
         "cost": {"steel_plate": 2, "crystal_fragment": 2},
         "power_w": 0,
         "storage_slots": 0,
-        "desc": "Showcases attuned Planet Guardian holograms (Vespara, Kryolith, Neravoss) without duplicating Cores.",
+        "desc": "Shows which Planet Guardians you have attuned (Vespara, Kryolith, Neravoss).",
         "icon_path": "res://assets/sprites/sandbox_4s/item_guardian_trophy_display.png",
     },
 ]

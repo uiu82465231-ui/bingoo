@@ -53,6 +53,7 @@ func _run() -> void:
 
 	await _stations()
 	await _recipe_panels()
+	await _utilities()
 
 	scene.saver.delete_save()
 	print("PROGRESSION 4W-03B QA RESULT: %d passed, %d failed" % [passed, failed])
@@ -186,3 +187,107 @@ func _recipe_panels() -> void:
 	check(text.contains("Cost: ") and text.contains("Guardian Arsenal"), "Guardian Arsenal shows costs")
 	scene.menu_ui.close()
 	await _step(2)
+
+
+## The four stations in the real scene: checked placement, collision, [E] / [C] / [U], save and load.
+func _utilities() -> void:
+	var s: SandboxState4S = scene.state.s4s
+	var ctl := scene.utility_ctl
+	var p := scene.player
+	scene.state.bag.stacks.clear()
+	scene.state.locker.stacks.clear()
+	for id in ["alien_wood", "steel_plate", "ore_cyan", "refined_alloy", "battery", "crystal_fragment"]:
+		scene.state.locker.add(id, 20)
+	var before := scene.state.locker.to_array()
+
+	# Facing a ship station: refused, nothing taken.
+	var locker_use := scene.get_node("Level/Ship/CargoLocker/Use") as Interactable
+	p.global_position = Vector3(locker_use.global_position.x, p.global_position.y, locker_use.global_position.z + 1.5)
+	p.aim_dir = Vector3.FORWARD
+	await _step(2)
+	p.aim_dir = Vector3.FORWARD
+	var bad := ctl.place("expedition_supply_station")
+	check(not bool(bad.ok) and scene.state.locker.to_array() == before and s.placed_utilities.is_empty(),
+		"invalid spot consumes nothing (%s)" % String(bad.get("reason", "")))
+
+	# An open spot on the landing: search a small area for one the check accepts.
+	var spot := Vector3.INF
+	for x in range(-8, 9, 2):
+		for z in [2, 0, -2, 4, 6, -4]:
+			p.global_position = Vector3(x, 0.1, z)
+			p.velocity = Vector3.ZERO
+			await _step(3)
+			p.aim_dir = Vector3.RIGHT
+			if bool(ctl.place_spot().ok):
+				spot = p.global_position
+				break
+		if spot != Vector3.INF:
+			break
+	check(spot != Vector3.INF, "found open ground to build on")
+	var wood := scene.state.locker.count("alien_wood")
+	p.aim_dir = Vector3.RIGHT
+	var r := ctl.place("expedition_supply_station")
+	check(bool(r.ok) and scene.state.locker.count("alien_wood") == wood - 3, "station built, cost taken once")
+	if not bool(r.ok):
+		return
+	var uid := String(r.uid)
+	await _step(3)
+	var node: Node3D = ctl.visuals.get(uid)
+	check(node != null and node.get_node_or_null("Solid") != null and node.get_node_or_null("Use") != null,
+		"it appears in the world with collision and an [E] point")
+	p.aim_dir = Vector3.RIGHT
+	var again := ctl.place("expedition_supply_station")
+	check(not bool(again.ok) and s.placed_utilities.size() == 1, "a repeated Build Here does not stack a second one")
+
+	scene.state.bag.add("ore_cyan", 2)
+	scene._update_interaction()
+	check(scene.interact_target != null and scene.interact_target.kind == UtilityController4S.KIND
+		and scene._prompt_text().contains("Store materials"), "[E] targets it and the prompt explains it")
+	scene.interact()
+	check(scene.state.bag.count("ore_cyan") == 0, "[E] stores the bag materials")
+	scene.craft_at_station()
+	check(scene.state.bag.count("ore_cyan") == 2, "[C] takes them back")
+	scene.interact()
+
+	check(scene.save_game() if scene.has_method("save_game") else true, "save")
+	var wood_saved := scene.state.locker.count("alien_wood")
+	scene.load_game()
+	await _step(8)
+	node = scene.utility_ctl.visuals.get(uid)
+	s = scene.state.s4s   # load_game builds a fresh state
+	check(s.placed_utilities.size() == 1 and node != null and scene.utility_ctl.root.get_child_count() == 1
+		and scene.state.locker.count("alien_wood") == wood_saved, "load restores one station, no duplicate, no extra cost")
+
+	var use := node.get_node("Use") as Interactable
+	check(scene.utility_ctl.dismantle_target(use), "[U] dismantles it")
+	await _step(3)
+	check(s.placed_utilities.is_empty() and scene.utility_ctl.root.get_child_count() == 0
+		and scene.state.locker.count("alien_wood") + scene.state.bag.count("alien_wood") == wood_saved + 3
+		and scene.state.bag.count("ore_cyan") + scene.state.locker.count("ore_cyan") == 22,
+		"full refund including stored materials, nothing duplicated")
+
+	# The other three open their existing function.
+	for id in ["equipment_rack", "repair_terminal", "guardian_trophy_display"]:
+		p.global_position = spot
+		p.velocity = Vector3.ZERO
+		await _step(3)
+		p.aim_dir = Vector3.RIGHT
+		var built := scene.utility_ctl.place(id)
+		check(bool(built.ok), "%s builds (%s)" % [id, String(built.get("reason", ""))])
+		if not bool(built.ok):
+			continue
+		await _step(2)
+		var it := (scene.utility_ctl.visuals[String(built.uid)] as Node).get_node("Use") as Interactable
+		scene.state.s4s.weapon_energy = 10.0
+		check(scene.utility_ctl.interact(it), "%s answers [E]" % id)
+		if id == "equipment_rack":
+			check(scene.menu_ui.is_open and scene.menu_ui.screen == "sandbox_4s" and scene.menu_ui._s4s_tab == "loadouts",
+				"the rack opens Loadout Presets")
+			scene.menu_ui.close()
+			await _step(2)
+			check(not scene.player.movement_locked, "closing it restores movement")
+		if id == "repair_terminal":
+			check(scene.state.s4s.weapon_energy >= 100.0, "the terminal recharges weapon energy")
+		scene.utility_ctl.dismantle_target(it)
+		await _step(2)
+	check(s.placed_utilities.is_empty(), "all dismantled")

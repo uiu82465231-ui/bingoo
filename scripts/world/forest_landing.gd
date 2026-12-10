@@ -77,6 +77,7 @@ var frontier_ctl: FrontierController
 ## Phase 4T world exploration (features, discoveries, shortcuts, waypoints).
 var exploration_ctl: ExplorationController4T
 var beacon_ctl: BeaconController4U
+var utility_ctl: UtilityController4S
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
 var harvest_ctl: HarvestController
@@ -212,6 +213,9 @@ func _ready() -> void:
 	beacon_ctl = BeaconController4U.new()
 	add_child(beacon_ctl)
 	beacon_ctl.setup(self)
+	utility_ctl = UtilityController4S.new()
+	add_child(utility_ctl)
+	utility_ctl.setup(self)
 	cave_ctl = CaveController.new()
 	cave_ctl.name = "CaveCtl"
 	add_child(cave_ctl)
@@ -534,6 +538,8 @@ func _apply_world() -> void:
 		exploration_ctl.apply_world()
 	if beacon_ctl:
 		beacon_ctl.apply_world()
+	if utility_ctl:
+		utility_ctl.apply_world()
 	if cave_ctl:
 		cave_ctl.apply_world()
 	if ug_ctl:
@@ -653,6 +659,8 @@ func _physics_process(delta: float) -> void:
 		exploration_ctl.tick(delta)
 	if beacon_ctl:
 		beacon_ctl.tick(delta)
+	if utility_ctl:
+		utility_ctl.tick(delta)
 	if cave_ctl:
 		cave_ctl.tick(delta)
 	if ug_ctl:
@@ -1293,7 +1301,9 @@ func _handle_input() -> void:
 			outpost_ctl.cycle_locker_recipe()
 		else:
 			outpost_ctl.cycle_machine_target(interact_target)
-	if _pressed(&"dismantle") and interact_target and industry_ctl and industry_ctl.dismantle_target(interact_target):
+	if _pressed(&"dismantle") and utility_ctl and utility_ctl.dismantle_target(interact_target):
+		pass
+	elif _pressed(&"dismantle") and interact_target and industry_ctl and industry_ctl.dismantle_target(interact_target):
 		pass
 	elif _pressed(&"dismantle") and interact_target and outpost_ctl:
 		outpost_ctl.dismantle_target(interact_target)
@@ -1317,6 +1327,8 @@ func _handle_input() -> void:
 ## targeted locker.
 func craft_at_station() -> void:
 	if rover_ctl.driving or drone_ctl.flying() or rover_ctl.craft_at_cargo():
+		return
+	if utility_ctl and utility_ctl.secondary_action(interact_target):
 		return
 	if interact_target:
 		match interact_target.kind:
@@ -1517,6 +1529,10 @@ func _prompt_text() -> String:
 		var b_prompt := beacon_ctl.prompt_for(interact_target)
 		if b_prompt != "":
 			return b_prompt
+	if utility_ctl:
+		var u_prompt := utility_ctl.prompt_for(interact_target)
+		if u_prompt != "":
+			return u_prompt
 	if exploration_ctl:
 		var x_prompt := exploration_ctl.prompt_for(interact_target)
 		if x_prompt != "":
@@ -1647,6 +1663,8 @@ func interact() -> void:
 	if industry_ctl and industry_ctl.interact(it):
 		return
 	if beacon_ctl and beacon_ctl.interact(it):
+		return
+	if utility_ctl and utility_ctl.interact(it):
 		return
 	if exploration_ctl and exploration_ctl.interact(it):
 		return

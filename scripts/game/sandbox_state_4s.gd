@@ -597,6 +597,59 @@ func dismantle_utility(uid: String, bag: Inventory, locker: Inventory) -> Dictio
 	return {"ok": true, "uid": uid, "refunded": ret}
 
 
+## 4W-03B: move raw materials from the bag into a utility's storage (bounded by its storage_slots).
+## Returns how many items moved. Exact conservation.
+func store_in_utility(uid: String, bag: Inventory) -> int:
+	for e in placed_utilities:
+		if String(e.uid) != uid:
+			continue
+		var slots := int(_util_by_id.get(String(e.id), {}).get("storage_slots", 0))
+		var box := _utility_box(e, slots)
+		var moved := 0
+		for st in bag.to_array():
+			var iid := String(st.item_id)
+			if String(_gs().db.item(iid).get("kind", "")) != "resource":
+				continue
+			var n := mini(bag.count(iid), box.space_for(iid))
+			if n > 0 and bag.remove({iid: n}):
+				box.add(iid, n)
+				moved += n
+		if moved > 0:
+			e["storage"] = box.to_array()
+			rev += 1
+		return moved
+	return 0
+
+
+## Move stored items back into the bag, as far as they fit.
+func take_from_utility(uid: String, bag: Inventory) -> int:
+	for e in placed_utilities:
+		if String(e.uid) != uid:
+			continue
+		var left: Array = []
+		var moved := 0
+		for st in (e.get("storage", []) as Array):
+			var iid := String((st as Dictionary).item_id)
+			var count := int((st as Dictionary).count)
+			var n := mini(count, bag.space_for(iid))
+			if n > 0:
+				bag.add(iid, n)
+				moved += n
+			if count - n > 0:
+				left.append({"item_id": iid, "count": count - n})
+		if moved > 0:
+			e["storage"] = left
+			rev += 1
+		return moved
+	return 0
+
+
+func _utility_box(e: Dictionary, slots: int) -> Inventory:
+	var box := Inventory.new(_gs().db, maxi(1, slots))
+	box.load_array((e.get("storage", []) as Array).duplicate(true))
+	return box
+
+
 func trophy_display_summary() -> Dictionary:
 	var gs = _gs()
 	var g4r: GuardianProgression4R = gs.guardian4r if gs != null else null

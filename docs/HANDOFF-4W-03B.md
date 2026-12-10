@@ -31,6 +31,18 @@ Not taken from the audit: new alloy recipe, cost changes, start-charge change, e
 - [C]: the prompted station wins, otherwise the nearest reachable one; refusals name the station and shortfall.
 - Tests: `tests/unit/test_progression_4w03b.gd`, `tests/qa/test_progression_4w03b_qa.gd`.
 
+## B2 (done)
+
+- Cyan: no softlock. Landing 6; quarry nodes 6 + 4 and regrowing Frontier cyan on seeds 40291, 4201, 7, 777, 123456
+  (data level, not walked). Remedy is the hints; no ore added.
+- The four stations are intended placeable buildings ("Build Here", position, layer, storage, dismantle).
+  `scripts/world/utility_controller_4s.gd` gives them a placeholder body, collision and [E]; [U] refunds 100 %.
+  Build Here now checks the spot first (floor, room, 1.5 m from any usable point). Beacons unchanged.
+- Utilities saved by older builds appear where they were built; one on top of a usable point or the explorer is
+  not solid.
+- Wording changed to what really happens: no rest healing, no holograms, no stored weapons, `power_w` unused.
+- Beacons still have no dismantle control.
+
 ## Open
 
 - `Interactable.can_use_from` has no line-of-sight test (affects [E] and [C] alike).
