@@ -56,6 +56,20 @@ SaveV1 / V2 fixtures load with max 5.
 - The 4G craft heal (+2) is still given on every weapon / armour craft (intentional, unchanged).
 - Still open from earlier reviews: 4W0-04/05/06, industrial / companion Guardian effects, Mobility on mounts.
 
+## Deferred issues (recorded, not fixed here)
+
+- HP is restored to the maximum when changing cave layers (`reset_to` on enter / exit cave).
+- There is no player-facing unequip button for Guardian armour (only "Equip" of another armour).
+- Combined 4G plate + 4R Guardian armour Max HP (e.g. 14 with tier 2 + Titan) needs real combat playtesting.
+
+## Integrated fix: recipe categories (c77706b, from `gemini/starlit-4w03b01-recipe-category`)
+
+Cherry-picked alone (not the Carbon audit branch). `resources_4j.json` `recipe_categories`: `craft_underwater_mining_tool` ->
+`craft_uw_mining_tool` (tools) and `craft_advanced_oxygen_tank` -> `craft_oxygen_tank` (equipment); the real recipe ids are in
+`content_1b.json`, which is untouched (no cost, ingredient, unlock or effect change). `run_tests.gd` conflict: both suite
+registrations kept. The cherry-picked test called `ContentDB.has_recipe`, which does not exist, so it crashed after its first
+check while the runner still printed `FAILED 0`; it now uses `recipe_ids().has(...)` (9 checks, all run).
+
 ## CI
 
 Run 48449937483 on `212d3e9` (one feature-branch dispatch): build-and-headless success, all 10 Web QA groups success,

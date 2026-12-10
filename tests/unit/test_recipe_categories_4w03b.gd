@@ -10,13 +10,13 @@ func run(runner) -> void:
 	var reg: ResourceRegistry = db.registry
 	t.check(db.is_valid() and reg != null and reg.is_valid(), "ContentDB and ResourceRegistry load cleanly")
 
-	t.check(db.has_recipe("craft_uw_mining_tool"), "craft_uw_mining_tool exists in ContentDB")
+	t.check(db.recipe_ids().has("craft_uw_mining_tool"), "craft_uw_mining_tool exists in ContentDB")
 	t.check(String(db.recipe("craft_uw_mining_tool").get("output", {}).get("item_id", "")) == "underwater_mining_tool",
 		"craft_uw_mining_tool outputs underwater_mining_tool")
 	t.check(reg.recipe_category("craft_uw_mining_tool") == "tools",
 		"craft_uw_mining_tool maps to tools category (not components fallback)")
 
-	t.check(db.has_recipe("craft_oxygen_tank"), "craft_oxygen_tank exists in ContentDB")
+	t.check(db.recipe_ids().has("craft_oxygen_tank"), "craft_oxygen_tank exists in ContentDB")
 	t.check(String(db.recipe("craft_oxygen_tank").get("output", {}).get("item_id", "")) == "advanced_oxygen_tank",
 		"craft_oxygen_tank outputs advanced_oxygen_tank")
 	t.check(reg.recipe_category("craft_oxygen_tank") == "equipment",
