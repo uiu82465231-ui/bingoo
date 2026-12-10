@@ -61,6 +61,9 @@ var has_breeding_habitat := false
 var outpost_modules: Array = []      # runtime only (4L-II): built habitat modules (CompanionAdvanced.apply_module_effects)
 var next_egg := 1
 var _hunger_acc: Dictionary = {}    # runtime only: fractional hunger per creature
+## 4W-02C: crafted Guardian companion items are read live from here (weak: no cycle); nothing about them is saved.
+var _g4r_ref: WeakRef = null
+var _damage_acc: Dictionary = {}    # runtime only: hundredths of outgoing damage still owed, per creature
 
 
 func _init(p_db: ContentDB = null, p_reg: CreatureRegistry = null) -> void:
@@ -1173,6 +1176,32 @@ func _kill(c: Dictionary) -> void:
 	c.health = 0
 	if active_uid == String(c.unique_creature_id):
 		active_uid = ""
+
+
+func bind_guardian4r(g4r: GuardianProgression4R) -> void:
+	_g4r_ref = weakref(g4r) if g4r != null else null
+
+
+func _g4r() -> GuardianProgression4R:
+	return _g4r_ref.get_ref() as GuardianProgression4R if _g4r_ref != null else null
+
+
+## True for the one companion that is out: the "active companion" the Guardian items name.
+func _is_out(uid: String) -> bool:
+	return String(find(uid).get("active_status", "")) == STATUS_ACTIVE
+
+
+## One attack of this companion, in the integer damage units of `apply_shot`. The harness percentage is kept in
+## hundredths per creature and paid out when it reaches a whole point (floor with carry), so any run of hits stays at or
+## below the exact bonus. The carry is not saved: a load can lose under one point, never gain one.
+func outgoing_damage(uid: String, amount: int) -> int:
+	var g := _g4r()
+	var pct := g.companion_damage_bonus_pct() if g != null else 0
+	if pct <= 0 or amount <= 0 or not _is_out(uid):
+		return amount
+	var total := amount * (100 + pct) + int(_damage_acc.get(uid, 0))
+	_damage_acc[uid] = total % 100
+	return total / 100
 
 
 ## Spend stamina on a skill; false when too tired.

@@ -420,8 +420,19 @@ func pressure_immune() -> bool:
 	return bool(_recipe_by_id.get(active_armor, {}).get("effects", {}).get("pressure_immune", false))
 
 
+## Configured effect of a crafted item as a whole percentage (0 while it is not crafted).
+func _crafted_pct(rid: String, key: String) -> int:
+	if not bool(crafted_tech.get(rid, false)):
+		return 0
+	return int(round(float(_recipe_by_id.get(rid, {}).get("effects", {}).get(key, 0.0)) * 100.0))
+
+
+func companion_damage_bonus_pct() -> int:
+	return _crafted_pct("companion_bio_harness", "companion_damage_mult")
+
+
 func companion_damage_mult() -> float:
-	return 1.30 if bool(crafted_tech.get("companion_bio_harness", false)) else 1.0
+	return 1.0 + float(companion_damage_bonus_pct()) / 100.0
 
 
 func companion_aquatic_safe() -> bool:

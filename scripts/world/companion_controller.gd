@@ -748,6 +748,7 @@ func _attack_tick(c: Dictionary) -> void:
 				host.player.hp = mini(host.player.max_hp, host.player.hp + 1)
 				host.player.health_changed.emit(host.player.hp, host.player.max_hp)
 		_popup(String(skill.name) + "!", Color(1.0, 0.85, 0.4))
+	dmg = comp().outgoing_damage(actor_uid, dmg)      # Guardian harness: applied once, to the whole hit
 	var key := wild_key(engaged) if engaged is WildlifeBody else String(engaged.name)
 	engaged.apply_shot(dmg, {"source": "companion", "companion": actor_uid})
 	hits += 1
