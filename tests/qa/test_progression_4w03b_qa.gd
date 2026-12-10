@@ -6,7 +6,7 @@ extends SceneTree
 
 const SAVE_PATH := "user://test_saves/progression_4w03b_qa.json"
 const CRAFT_KINDS := ["incubator", "route_camp", "pet_pad", "locker", "station"]
-const PREFIX := {"locker": "Cargo Locker:", "station": "Battery Station:"}
+const STATION_NAME := {"locker": "(Cargo Locker)", "station": "(Battery Station)"}
 
 var passed := 0
 var failed := 0
@@ -106,11 +106,11 @@ func _stations() -> void:
 				var ok := true
 				match kind:
 					"locker":
-						ok = said.begins_with(PREFIX.locker)
+						ok = said.begins_with("Need ") and said.contains(STATION_NAME.locker) or said.begins_with("Crafted")
 					"station":
-						ok = said.begins_with(PREFIX.station)
+						ok = said.contains(STATION_NAME.station)
 					"pet_pad":
-						ok = not said.begins_with(PREFIX.locker) and not said.begins_with(PREFIX.station) and not said.contains("Egg")
+						ok = not said.contains(STATION_NAME.locker) and not said.contains(STATION_NAME.station) and not said.contains("Egg")
 					"incubator":
 						ok = said.contains("shard") or said.contains("Ember") or said.contains("cell")
 				targeted += 1

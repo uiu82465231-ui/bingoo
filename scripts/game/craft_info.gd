@@ -95,10 +95,11 @@ static func missing_text(db: ContentDB, st: GameState1B, cost: Dictionary, near_
 	return "\n".join(lines)
 
 
-## A refusal from GameState1B.craft() with the short materials and where to find them.
-static func refusal(db: ContentDB, st: GameState1B, recipe_id: String, err: String) -> String:
+## A refusal from GameState1B.craft(): the rule's reason first, then the station and where the materials are.
+static func refusal(db: ContentDB, st: GameState1B, recipe_id: String, err: String, station := "") -> String:
+	var out := err if station == "" else "%s (%s)" % [err, station]
 	var extra := missing_text(db, st, inputs_of(db.recipe(recipe_id)))
-	return err if extra == "" else "%s · %s" % [err, extra]
+	return out if extra == "" else "%s · %s" % [out, extra]
 
 
 ## Item description or effect, from whichever definition carries one.

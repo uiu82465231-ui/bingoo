@@ -1436,7 +1436,7 @@ func _craft_battery() -> void:
 			drone_ctl.note_craft()
 		_autosave("craft")
 	else:
-		hud.show_toast("Battery Station: " + CraftInfo.refusal(_db, state, "craft_battery", err), 3.2)
+		hud.show_toast(CraftInfo.refusal(_db, state, "craft_battery", err, "Battery Station"), 3.2)
 
 
 func _on_mine_requested(ore: Interactable) -> void:
