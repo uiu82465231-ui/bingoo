@@ -419,7 +419,7 @@ func tick_ms(dt_ms: int) -> Array:
 			if int(j.carry_count) > 0:
 				j.state = "Storage Full"
 				continue
-		j.progress_ms = int(j.progress_ms) + int(float(dt_ms) * comp.work_efficiency(c))
+		j.progress_ms = int(j.progress_ms) + comp.work_units("job:" + String(uid), dt_ms, comp.work_efficiency(c))
 		while int(j.progress_ms) >= cycle:
 			if int(c.stamina) < cost:
 				j.state = "Resting"
@@ -583,7 +583,7 @@ func _assist(j: Dictionary, c: Dictionary, dt_ms: int, cost: int) -> void:
 		j.state = "Resting"
 		return
 	var speed := float(job_def("processor_assistant").get("speedup", 0.35)) * comp.work_efficiency(c)
-	m.progress_ms = int(m.progress_ms) + int(float(dt_ms) * speed)
+	m.progress_ms = int(m.progress_ms) + comp.work_units("assist:" + String(c.unique_creature_id), dt_ms, speed)
 	j.progress_ms = int(j.progress_ms) + dt_ms
 	if int(j.progress_ms) >= 30000:
 		j.progress_ms = int(j.progress_ms) - 30000
@@ -611,7 +611,8 @@ func _habitat_minutes(dt_ms: int) -> void:
 					_eat(c)
 				if comfortable(uid):
 					comp.add_bond(uid, int(tune("habitat_bond_per_min", 1)))
-					c.morale = mini(100, int(c.morale) + 1)
+					if comp.fed_for_care(c):
+						c.morale = mini(100, int(c.morale) + 1)
 				else:
 					c.morale = maxi(0, int(c.morale) - 1)
 				if st == CompanionState.STATUS_RESTING and not _near(home, ["companion_rest_pad"], float(habitat_def("companion_rest_pad").get("radius_m", 6.0))).is_empty():

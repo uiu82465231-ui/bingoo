@@ -67,6 +67,8 @@ var _damage_acc: Dictionary = {}    # runtime only: hundredths of outgoing damag
 var _armor_acc: Dictionary = {}     # runtime only: hundredths of incoming damage not yet applied, per creature
 var ridden_uid := ""                # runtime only: the mount under the explorer, set by the scene
 var _stamina_acc: Dictionary = {}   # runtime only: thousandths of a stamina point not yet granted, per creature
+var _morale_acc: Dictionary = {}    # runtime only: signed millionths of a morale point not yet applied, per creature
+var _work_acc: Dictionary = {}      # runtime only: ten-thousandths of a work millisecond not yet counted, per task
 
 
 func _init(p_db: ContentDB = null, p_reg: CreatureRegistry = null) -> void:
@@ -76,6 +78,7 @@ func _init(p_db: ContentDB = null, p_reg: CreatureRegistry = null) -> void:
 
 
 func reset() -> void:
+	_clear_carries()
 	next_uid = 1
 	next_egg = 1
 	rng_state = 0x5EED4C
@@ -657,7 +660,11 @@ func env_check(uid: String, region_id: String) -> Dictionary:
 	if int(r.get("toxic", 0)) > int(p.get("toxic", 0)):
 		hazards.append("toxic")
 		missing.append("companion_toxic_filter" if int(r.get("toxic", 0)) >= 3 else "companion_rebreather")
-	if int(r.get("pressure", 0)) > int(p.get("pressure", 0)):
+	# 4W-02E: the Abyssal Companion Suit covers water pressure for whichever creature wears it out; it does not
+	# teach swimming (the "water" check below is unchanged) and does nothing against heat, gas or cold.
+	var g4r := _g4r()
+	var sealed := g4r != null and g4r.companion_aquatic_safe()
+	if int(r.get("pressure", 0)) > int(p.get("pressure", 0)) and not sealed:
 		hazards.append("pressure")
 		missing.append("pressure_pet_armor")
 	if int(r.get("cold", 0)) > int(p.get("cold", 0)) + 1:
@@ -1100,7 +1107,7 @@ func tick_ms(dt_ms: int, ctx: Dictionary = {}) -> Dictionary:
 		_hunger_acc[uidk] = acc - float(whole)
 		c.hunger = clampi(int(c.hunger) - whole, 0, 100)
 		_recover_stamina(c, dt_ms, float(t.get("stamina_regen_per_s", 4.0)))
-		c.morale = clampi(int(c.morale) + (1 if int(c.hunger) > 50 and minutes > 0.5 else 0) - (1 if int(c.hunger) == 0 else 0), 0, 100)
+		_tick_morale(c, dt_ms)
 		if status == STATUS_ACTIVE:
 			var ex: Dictionary = c.exposure_ms
 			ex[region] = int(ex.get(region, 0)) + dt_ms
@@ -1111,7 +1118,7 @@ func tick_ms(dt_ms: int, ctx: Dictionary = {}) -> Dictionary:
 			var role := reg.work_role(String(c.assigned_role))
 			var cycle := int(role.get("cycle_s", 0)) * 1000
 			if cycle > 0:
-				c.work_ms = int(c.work_ms) + int(float(dt_ms) * work_efficiency(c))
+				c.work_ms = int(c.work_ms) + work_units("role:" + String(c.unique_creature_id), dt_ms, work_efficiency(c))
 				while int(c.work_ms) >= cycle:
 					c.work_ms = int(c.work_ms) - cycle
 					ev.work.append({"uid": String(c.unique_creature_id), "item_id": String(role.item_id)})
@@ -1145,6 +1152,51 @@ func _recover_stamina(c: Dictionary, dt_ms: int, per_s: float) -> void:
 	var acc := int(_stamina_acc.get(uid, 0)) + int(round(rate * float(dt_ms)))
 	_stamina_acc[uid] = acc % 1000
 	c.stamina = mini(cap, int(c.stamina) + acc / 1000)
+
+
+## Fed well enough for care to lift morale.
+func fed_for_care(c: Dictionary) -> bool:
+	return int(c.hunger) > int(reg.tune("morale_care_hunger_min", 50))
+
+
+## Morale over simulated time: a starving companion loses it, a fed and resting one gets it back. Storage and downed
+## are suspended (nothing changes), the dead never reach here. Whole millionths carry over in memory; a load drops
+## the carry (under one point either way).
+func _tick_morale(c: Dictionary, dt_ms: int) -> void:
+	var uid := String(c.unique_creature_id)
+	var status := String(c.active_status)
+	var per_s := 0.0
+	if status != STATUS_STORAGE and status != STATUS_DOWNED:
+		if int(c.hunger) == 0:
+			per_s = -float(reg.tune("morale_decay_per_s", 0.1))
+		elif status == STATUS_RESTING and fed_for_care(c):
+			per_s = float(reg.tune("morale_recovery_per_s", 0.2))
+	if per_s == 0.0:
+		return
+	if (per_s > 0.0 and int(c.morale) >= 100) or (per_s < 0.0 and int(c.morale) <= 0):
+		_morale_acc.erase(uid)
+		return
+	var step := int(round(per_s * 1000.0)) * dt_ms
+	var acc := int(_morale_acc.get(uid, 0))
+	if (acc > 0) != (step > 0):
+		acc = 0
+	acc += step
+	_morale_acc[uid] = acc % 1000000
+	c.morale = clampi(int(c.morale) + acc / 1000000, 0, 100)
+
+
+## Whole milliseconds of work done in `dt_ms` at `rate` (to 1/10000). The part millisecond carries to the next frame,
+## so the total does not depend on the frame rate. Runtime only: a load loses under 1 ms per task, never gains.
+func work_units(key: String, dt_ms: int, rate: float) -> int:
+	var total := int(_work_acc.get(key, 0)) + dt_ms * int(round(rate * 10000.0))
+	_work_acc[key] = total % 10000
+	return total / 10000
+
+
+func _clear_carries() -> void:
+	_stamina_acc.clear()
+	_morale_acc.clear()
+	_work_acc.clear()
 
 
 ## Work output lands in `into` (the ship locker); XP per finished cycle only.
@@ -1366,6 +1418,7 @@ func restore(d: Variant) -> bool:
 			if not seen.has(String(uid)):
 				return false
 	# Commit.
+	_clear_carries()
 	next_uid = int(d.next_uid)
 	next_egg = int(d.next_egg)
 	rng_state = int(d.rng_state)
