@@ -54,6 +54,8 @@ func _run() -> void:
 	await _stations()
 	await _recipe_panels()
 	await _utilities()
+	await _warnings()
+	await _layout()
 
 	scene.saver.delete_save()
 	print("PROGRESSION 4W-03B QA RESULT: %d passed, %d failed" % [passed, failed])
@@ -291,3 +293,90 @@ func _utilities() -> void:
 		scene.utility_ctl.dismantle_target(it)
 		await _step(2)
 	check(s.placed_utilities.is_empty(), "all dismantled")
+
+
+## Low / empty lamp warnings in the running scene, and a thorn hit that does not bury the empty message.
+func _warnings() -> void:
+	var st := scene.state
+	var p := scene.player
+	st.bag.stacks.clear()
+	p.global_position = Vector3(4.0, 0.1, 4.8)
+	p.velocity = Vector3.ZERO
+	st.flashlight_on = true
+	st.flashlight_charge = 4.05
+	scene.hud.show_toast("-", 0.1)
+	await _step(20)
+	check(scene.hud.toast_text().begins_with("Flashlight low"), "low-lamp warning at 4 s with no spare cell: " + scene.hud.toast_text())
+	scene.hud.show_toast("Game saved", 1.5)
+	check(scene.hud.toast_text().begins_with("Flashlight low"), "an ordinary toast waits behind the warning")
+	check(scene.hud._light_label.text.ends_with("LOW"), "HUD marks the lamp LOW")
+	st.flashlight_charge = 0.03
+	await _step(8)
+	check(scene.hud.toast_text().begins_with("Flashlight empty"), "empty-lamp message: " + scene.hud.toast_text())
+	var thorn: ThornPatch = null
+	for n in get_nodes_in_group("thorns"):
+		if (n as ThornPatch).can_process():
+			thorn = n as ThornPatch
+			break
+	check(thorn != null, "a thorn patch exists")
+	if thorn:
+		p.global_position = Vector3(thorn.global_position.x, 0.1, thorn.global_position.z)
+		p.velocity = Vector3.ZERO
+		await _step(30)
+		check(scene.hud.toast_text().contains("flashlight is empty"), "thorn hit keeps the empty-lamp fact: " + scene.hud.toast_text())
+		check(scene.hud._light_label.text.ends_with("EMPTY"), "HUD marks the lamp EMPTY")
+	p.reset_to(Vector3(4.0, 0.1, 4.8))
+	await _step(4)
+
+
+## Every button on the crafting and equipment screens stays inside the window horizontally (the lists
+## scroll vertically), with a long name and description, at four sizes.
+func _layout() -> void:
+	var long_text := "A deliberately very long item name and description used to try to push the buttons off the panel. ".repeat(3)
+	var supply: Dictionary = scene.state.s4s.supplies()[0]
+	var old_desc := String(supply.desc)
+	var old_name := String(supply.name)
+	supply["desc"] = long_text
+	supply["name"] = "Extraordinarily Long Restorative Broth Of The Verdant Moon Expedition"
+	for sz in [Vector2i(800, 600), Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = sz
+		await _step(3)
+		var out: Array[String] = []
+		for tab in ["weapons", "loadouts", "base", "crafting"]:
+			scene.menu_ui._s4s_tab = tab
+			scene.menu_ui.open("sandbox_4s")
+			await _step(3)
+			_outside(scene.menu_ui, tab, out)
+			_panel_inside(scene.menu_ui._card, tab, out)
+		scene.menu_ui.open("guardians")
+		await _step(3)
+		_outside(scene.menu_ui, "guardians", out)
+		scene.menu_ui.close()
+		for cat in ["tools", "equipment", "survival"]:
+			scene.phase4j_ui.craft_cat = cat
+			scene.phase4j_ui.open_panel("crafting")
+			await _step(3)
+			_outside(scene.phase4j_ui, cat, out)
+			_panel_inside(scene.phase4j_ui._frame, cat, out)
+			scene.phase4j_ui.close()
+		check(out.is_empty(), "no button leaves the window at %dx%d %s" % [sz.x, sz.y, str(out.slice(0, 4))])
+	supply["desc"] = old_desc
+	supply["name"] = old_name
+	root.size = Vector2i(1280, 720)
+
+
+func _outside(node: Node, where: String, out: Array[String]) -> void:
+	if node is Button and (node as Button).is_visible_in_tree():
+		var r := (node as Button).get_global_rect()
+		var w := (node as Button).get_viewport_rect().size.x
+		if r.position.x < -1.0 or r.end.x > w + 1.0:
+			out.append("%s:%s %d..%d/%d" % [where, node.name, int(r.position.x), int(r.end.x), int(w)])
+	for c in node.get_children():
+		_outside(c, where, out)
+
+
+## The panel itself fits the window in both directions (content scrolls inside it).
+func _panel_inside(panel: Control, where: String, out: Array[String]) -> void:
+	var view := panel.get_viewport_rect().grow(1.0)
+	if not view.encloses(panel.get_global_rect()):
+		out.append("%s: panel %s outside %s" % [where, panel.get_global_rect(), view])

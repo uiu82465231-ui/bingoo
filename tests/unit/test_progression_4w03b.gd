@@ -10,6 +10,8 @@ func run(runner) -> void:
 	_crafting(db)
 	_resources(db)
 	_utilities(db)
+	_tips(db)
+	_playstyles(db)
 
 
 func _crafting(db: ContentDB) -> void:
@@ -109,3 +111,71 @@ func _utilities(db: ContentDB) -> void:
 	t.check(bool(back.ok) and gs.bag.count("alien_wood") + gs.locker.count("alien_wood") == 3
 		and gs.bag.count("steel_plate") + gs.locker.count("steel_plate") == 1, "4W-03B: dismantle refunds the build cost")
 	t.check(not bool(s.dismantle_utility(uid, gs.bag, gs.locker).ok), "4W-03B: a second dismantle gives nothing")
+
+
+## Contextual tips: state-triggered, once each, never during a fight, legacy tip lists still load.
+func _tips(db: ContentDB) -> void:
+	var gs := GameState1B.new(db)
+	var ex: ExperienceState = gs.exp4q
+	ex.live_hurt = true
+	ex.live_in_combat = true
+	t.check(ex.auto_tips() == "", "4W-03B: no tip while in a fight")
+	ex.live_in_combat = false
+	t.check(ex.auto_tips().contains("Restorative Broth"), "4W-03B: the first damage taken explains healing once calm")
+	ex._tip_cooldown_ms = 0
+	ex._active_tip_ms = 0
+	t.check(ex.auto_tips() == "", "4W-03B: the same tip does not repeat")
+	gs.flashlight_on = true
+	t.check(ex.auto_tips().contains("Battery Cell"), "4W-03B: switching the lamp on explains its power")
+	var copy := GameState1B.new(db)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(ex.to_dict()))
+	copy.exp4q.load_dict(data)
+	t.check(copy.exp4q.completed_tips.has("first_damage") and copy.exp4q.completed_tips.has("lamp_power"), "4W-03B: new tip ids survive a save")
+	t.check(GuardianState.GUARDIAN_IDS.size() == 3 and not GuardianState.GUARDIAN_IDS.has("aethron"), "4W-03B: three planetary Guardians, AETHRON excluded")
+
+
+## DEPENDENCY ANALYSIS only (not a playthrough): each playstyle's early goals resolve to gathered materials,
+## with no smelter output, factory or Guardian material unless the goal is that.
+func _playstyles(db: ContentDB) -> void:
+	var gs := GameState1B.new(db)
+	var modules := {}
+	for m: Dictionary in gs.guardian4r.defs.get("modules", []):
+		modules[String(m.id)] = m.get("cost", {})
+	var goals := {
+		"explorer": [CraftInfo.inputs_of(db.recipe("craft_cargo_expansion")), CraftInfo.inputs_of(db.recipe("craft_basic_rebreather")),
+			CraftInfo.inputs_of(db.recipe("craft_enhanced_explorer_lamp"))],
+		"hunter": [modules.mod_mobility, modules.mod_env, modules.mod_damage, gs.s4s.supply_def("restorative_broth").cost,
+			CraftInfo.inputs_of(db.recipe("craft_uw_mining_tool")), CraftInfo.inputs_of(db.recipe("craft_pressure_suit"))],
+		"companion": [CraftInfo.inputs_of(db.recipe("craft_capture_capsule_basic")), gs.s4s.supply_def("companion_feed_pack").cost],
+		"builder": [gs.outpost.module_def("field_storage").cost, gs.outpost.module_def("power_unit").cost,
+			gs.outpost.module_def("alloy_furnace").cost],
+	}
+	for style: String in goals:
+		var blocked: Array[String] = []
+		for cost: Dictionary in goals[style]:
+			for id in cost:
+				if not _gatherable(db, String(id), 0):
+					blocked.append(String(id))
+		t.check(not goals[style].is_empty() and blocked.is_empty(),
+			"4W-03B graph: %s early goals need only gathered materials" % style, str(blocked))
+
+
+func _gatherable(db: ContentDB, id: String, depth: int) -> bool:
+	var areas: Array = db.registry.resource(id).get("biome", [])
+	var in_world := not areas.is_empty() and not areas.has("base_outpost") and not str(areas).contains("Sanctuary") \
+		and not str(areas).contains("Ship Hub")
+	for node: Dictionary in (db.tuning.get("underwater", {}) as Dictionary).get("nodes", {}).values():
+		in_world = in_world or String(node.item_id) == id   # reef and cavern dive nodes
+	if in_world or (db.tuning.get("route", {}) as Dictionary).get("sources", {}).values().has(id):
+		return true
+	if depth > 3:
+		return false
+	for rid in db.recipe_ids():
+		if String(db.recipe(rid).get("output", {}).get("item_id", "")) != id:
+			continue
+		var all := true
+		for iid in CraftInfo.inputs_of(db.recipe(rid)):
+			all = all and _gatherable(db, String(iid), depth + 1)
+		if all:
+			return true
+	return false

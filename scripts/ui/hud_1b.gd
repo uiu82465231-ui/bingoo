@@ -12,7 +12,9 @@ const MinimapWidgetScript := preload("res://scripts/ui/minimap_widget.gd")
 
 var reticle: TextureRect
 var _toast: Label
+const LOW_LAMP_S := 4.0
 var _toast_left := 0.0
+var _warn_left := 0.0   # 4W-03B: while > 0 an ordinary toast waits instead of replacing the warning
 var _toast_queue: Array[Dictionary] = []
 var _toast_history: Array[String] = []
 var _objective: Label
@@ -362,8 +364,18 @@ func weather_text() -> String:
 	return _weather.text if _weather != null and _weather.visible else ""
 
 
+## 4W-03B: a hazard warning (empty lamp, no air). Ordinary toasts queue behind it; a newer warning replaces it.
+func show_warning(text: String, seconds := 3.0) -> void:
+	_warn_left = 0.0
+	show_toast(text, seconds)
+	_warn_left = seconds
+
+
 func show_toast(text: String, seconds := 3.0) -> void:
 	if text == "":
+		return
+	if _warn_left > 0.0 and _toast.visible and _toast.text != text:
+		queue_notification(text, seconds)
 		return
 	_toast.text = text
 	_toast.visible = true
@@ -412,8 +424,14 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 	var cap := state.flashlight_capacity()
 	_light.max_value = cap
 	_light.value = state.flashlight_charge
-	_light_label.text = "Flashlight [F] %s · %ds · cells %d [Q]" % [
-		"ON" if state.flashlight_on else "off", int(ceil(state.flashlight_charge)), state.bag.count("battery")]
+	var cells := state.bag.count("battery")
+	var power := ""
+	if state.flashlight_charge <= 0.0:
+		power = " · EMPTY"
+	elif state.flashlight_charge <= LOW_LAMP_S and cells == 0:
+		power = " · LOW"
+	_light_label.text = "Flashlight [F] %s · %ds · cells %d [Q]%s" % [
+		"ON" if state.flashlight_on else "off", int(ceil(state.flashlight_charge)), cells, power]
 	if _needs_row and state.route != null:
 		_hunger.max_value = 100.0
 		_hunger.value = state.route.hunger
@@ -537,6 +555,7 @@ func _rebuild_bag(state: GameState1B) -> void:
 
 
 func _process(delta: float) -> void:
+	_warn_left = maxf(0.0, _warn_left - delta)
 	if _toast_left > 0.0:
 		_toast_left -= delta
 		if _toast_left <= 0.0:

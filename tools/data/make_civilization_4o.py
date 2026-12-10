@@ -175,7 +175,7 @@ NEW_ITEMS = [  # Phase 4O items (added to content via civilization data; Content
     {"id": "turret_ammo", "name": "Turret Ammo Pack", "max_stack": 30, "desc": "Feeds a defense turret: 1 pack = 10 shots."},
     {"id": "repair_kit", "name": "Repair Kit", "max_stack": 6, "desc": "Restores 40 HP to a defense structure, or fixes a broken relay."},
     {"id": "light_lens", "name": "Light Lens", "max_stack": 4, "desc": "A focusing lens used by old Verdari light locks."},
-    {"id": "medpatch", "name": "Medpatch", "max_stack": 6, "desc": "Restores 3 HP when used (sold by healers)."},
+    {"id": "medpatch", "name": "Medpatch", "max_stack": 6, "desc": "Healer's patch. Not usable yet: it has no effect in this build."},
     {"id": "defense_core", "name": "Defense Core", "max_stack": 4, "desc": "Powers advanced turrets and shield pylons."},
     {"id": "sanctuary_seed", "name": "Sanctuary Seed", "max_stack": 1, "desc": "Reward of the Sanctuary of Lost Roots. A Verdari treasure."},
     {"id": "foundry_cog", "name": "Foundry Master Cog", "max_stack": 1, "desc": "Reward of the Broken Foundry. The Kharuun want it back."},

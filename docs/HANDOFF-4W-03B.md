@@ -43,6 +43,17 @@ Not taken from the audit: new alloy recipe, cost changes, start-charge change, e
 - Wording changed to what really happens: no rest healing, no holograms, no stored weapons, `power_w` unused.
 - Beacons still have no dismantle control.
 
+## B3 (done)
+
+- Lamp: one warning at 4 s with no spare cell; HUD shows LOW / EMPTY; a thorn hit with an empty lamp says so;
+  hazard warnings (`Hud1B.show_warning`) are not replaced by ordinary toasts. Start charge, drain and damage unchanged.
+- Tips (existing tip pill, once each, none during a fight): healing, lamp power, companions optional, Guardian goal;
+  crafting line added to the first-ore tip; dash in the first opening step.
+- Medpatch text no longer claims an effect. **Medpatch still has no consumer.**
+- UI: no button or panel leaves the window at 800x600, 960x540, 1280x720, 1920x1080 (headless layout rectangles,
+  long name and description). Not looked at on a real GPU.
+- Playstyles: dependency analysis only (`test_progression_4w03b`), not played through with real input.
+
 ## Open
 
 - `Interactable.can_use_from` has no line-of-sight test (affects [E] and [C] alike).

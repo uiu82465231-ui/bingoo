@@ -15,7 +15,7 @@ const SAVE_KEYS := [
 const TIP_COOLDOWN_MS := 12000
 
 const OPENING_STEPS := [
-	{"id": "ship_landed", "title": "Emergency Touchdown", "hint": "Your ship landed on Verdant Moon. Press [WASD] to move around the cabin or [E] at the Cargo Locker."},
+	{"id": "ship_landed", "title": "Emergency Touchdown", "hint": "Your ship landed on Verdant Moon. Press [WASD] to move ([Space] dashes) and [E] at the Cargo Locker."},
 	{"id": "tools_ready", "title": "Check Lumen", "hint": "Toggle Flashlight with [F]. Visit the Pet Pad ([E]) to set Lumen to Follow or Work."},
 	{"id": "lumen_ready", "title": "Step Outside", "hint": "Walk down the boarding ramp onto the landing clearing to begin exploring Verdant Moon."},
 	{"id": "first_harvest", "title": "Gather Resources", "hint": "Aim with [RMB] to lock a tree or ore node, then press [E] or [LMB] to harvest."},
@@ -23,7 +23,11 @@ const OPENING_STEPS := [
 ]
 
 const CONTEXTUAL_TIPS := {
-	"first_ore": "Tip: Mined ores go into your Bag [I]. Store them in the Ship Locker or refine them in machines.",
+	"first_ore": "Tip: Mined ores go into your Bag [I]; [E] at the Ship Locker stores them. [C] crafts at a station, and the Workbench [O] shows what each recipe needs.",
+	"first_damage": "Tip: Health does not come back by itself. Craft Restorative Broth in the Workbench [O] > Survival, then use it from the Quickbar.",
+	"lamp_power": "Tip: The flashlight drains while on. Carry a Battery Cell ([C] at the Battery Station) and insert it with [Q] before dark thorn paths.",
+	"companion_optional": "Tip: Companions are optional help: Follow lights shortcuts, Work makes battery cells.",
+	"guardians_goal": "Tip: Three Planet Guardians (top right) can power the ship. Explore to find their lairs; there is no deadline.",
 	"bag_full": "Tip: Your Bag is full! Open [I] to Sort/Deposit All to Locker or build a Field Storage [B].",
 	"tier_locked": "Tip: This node requires a higher-tier tool. Craft upgrades at the Workbench [O].",
 	"first_dive": "Tip: Watch your Oxygen gauge underwater! Press [N] for O2 canister or [V] to surface.",
@@ -66,7 +70,12 @@ var _active_tip_ms := 0
 var _auto_tip_acc_ms := 0
 ## Phase 4V: tips that fire from game state (checked every 0.5 s, in this order). Event tips (tier_locked,
 ## first_raid, open_research, open_shipyard, build_mode) are triggered by the scene where the event happens.
-const AUTO_TIP_ORDER := ["first_ore", "bag_full", "guardians_intro", "first_dive", "first_egg", "first_machine", "first_npc", "planet_ready"]
+const AUTO_TIP_ORDER := ["first_damage", "first_ore", "bag_full", "guardians_intro", "first_dive", "first_egg", "first_machine", "first_npc", "planet_ready",
+	"lamp_power", "companion_optional", "guardians_goal"]
+
+## 4W-03B: set by the scene each frame (the live HP is on the player node). Not saved.
+var live_hurt := false
+var live_in_combat := false
 
 
 func _init(p_gs = null) -> void:
@@ -121,7 +130,7 @@ func auto_tips() -> String:
 	if _tip_cooldown_ms > 0 or _active_tip_ms > 0:
 		return ""
 	var gs = _gs()
-	if gs == null:
+	if gs == null or live_in_combat:
 		return ""
 	for tid in AUTO_TIP_ORDER:
 		if completed_tips.has(tid):
@@ -133,6 +142,14 @@ func auto_tips() -> String:
 
 func _tip_condition(gs, tid: String) -> bool:
 	match tid:
+		"first_damage":
+			return live_hurt
+		"lamp_power":
+			return gs.flashlight_on
+		"companion_optional":
+			return gs.pet_status != "ship"
+		"guardians_goal":
+			return opening_done
 		"first_ore":
 			return gs.bag.count("ore_cyan") + gs.bag.count("ore_violet") > 0
 		"bag_full":

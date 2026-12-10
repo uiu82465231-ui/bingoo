@@ -41,6 +41,9 @@ var _revive_left := 0.0
 var _recover_left := 0.0
 var _gate_channel := 0.0
 var _thorn_cooldown := 0.0
+var _low_lamp_warned := false
+var _last_live_hp := -1
+var _hurt_left := 0.0
 var _last_hp := 0
 var _web_debug_left := 0.0
 var _sim_actions: Array[StringName] = []
@@ -608,15 +611,16 @@ func _physics_process(delta: float) -> void:
 	if ev.auto_cell:
 		hud.show_toast("Flashlight swapped in a fresh cell (%d left)" % state.bag.count("battery"), 2.0)
 	if ev.flashlight_empty:
-		hud.show_toast("Flashlight empty. Q inserts a cell; the station makes more.", 3.0)
+		hud.show_warning("Flashlight empty. Q inserts a cell; the station makes more.", 3.0)
+	_tick_early_guidance(delta)
 	if player.flashlight_on != state.flashlight_on:
 		player.set_flashlight(state.flashlight_on)
 	if ev.get("oxygen_dmg", 0) > 0 and not player.is_down:
 		player.take_hit(int(ev.oxygen_dmg), player.global_position)
-		hud.show_toast("Oxygen depleted! Press [V] to surface", 2.0)
+		hud.show_warning("Oxygen depleted! Press [V] to surface", 2.0)
 	if ev.get("pressure_dmg", 0) > 0 and not player.is_down:
 		player.take_hit(int(ev.pressure_dmg), player.global_position)
-		hud.show_toast("High pressure! Craft Pressure-resistant suit or ascend", 2.0)
+		hud.show_warning("High pressure! Craft Pressure-resistant suit or ascend", 2.0)
 
 	# The rover moves first: while driving it carries the explorer, so the
 	# location, chunk streamers and checks below all see the vehicle position.
@@ -834,7 +838,30 @@ func _tick_thorns(delta: float) -> void:
 	if in_unlit and _thorn_cooldown <= 0.0 and not player.is_down and not player.in_vehicle:
 		_thorn_cooldown = float(_db.tune("thorns.damage_interval_s", 1.2))
 		player.take_hit(int(_db.tune("thorns.damage", 1)), player.global_position)
-		hud.show_toast("Thorns! Shine the flashlight on them to make them curl back.", 2.0)
+		if state.flashlight_charge <= 0.0:
+			var way := "[Q] inserts a cell" if state.bag.count("battery") > 0 else "craft a Battery Cell [C] at the station"
+			hud.show_warning("Thorns! The flashlight is empty: back away, then %s." % way, 3.0)
+		else:
+			hud.show_toast("Thorns! Shine the flashlight on them to make them curl back.", 2.0)
+
+
+## 4W-03B: one low-lamp warning per drain, and what the contextual tips need from the scene.
+func _tick_early_guidance(delta: float) -> void:
+	var low := state.flashlight_on and state.flashlight_charge > 0.0 and state.flashlight_charge <= Hud1B.LOW_LAMP_S \
+		and state.bag.count("battery") == 0
+	if low and not _low_lamp_warned:
+		hud.show_warning("Flashlight low: %ds left and no spare cell. Head to safety or craft one [C]." % int(ceil(state.flashlight_charge)), 2.8)
+	if low:
+		_low_lamp_warned = true
+	elif state.flashlight_charge > Hud1B.LOW_LAMP_S or state.bag.count("battery") > 0:
+		_low_lamp_warned = false
+	if _last_live_hp >= 0 and player.hp < _last_live_hp:
+		_hurt_left = 6.0
+	_last_live_hp = player.hp
+	_hurt_left = maxf(0.0, _hurt_left - delta)
+	if state.exp4q:
+		state.exp4q.live_hurt = player.hp < player.max_hp
+		state.exp4q.live_in_combat = _hurt_left > 0.0
 
 
 # --- Shortcut gate (Lumen's light) ---------------------------------------------
