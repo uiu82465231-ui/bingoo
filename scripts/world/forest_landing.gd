@@ -1596,15 +1596,18 @@ func _handle_input() -> void:
 ## point, the nearest reachable one. 4W-03B: the old fixed order ran the incubator / pet pad before a
 ## targeted locker.
 func craft_at_station() -> void:
+	if is_gameplay_input_blocked():
+		return
+	var cur := _valid_interact_target()
 	if rover_ctl.driving or drone_ctl.flying() or rover_ctl.craft_at_cargo():
 		return
-	if utility_ctl and utility_ctl.secondary_action(interact_target):
+	if utility_ctl and utility_ctl.secondary_action(cur):
 		return
-	if interact_target:
-		if interact_target.kind == "camp_trader":
+	if cur:
+		if cur.kind == "camp_trader":
 			_use_camp("camp_trade")
 			return
-		match _craft_point_of(interact_target):
+		match _craft_point_of(cur):
 			"incubator":
 				phase2a.craft_at_incubator()
 				return
@@ -1620,9 +1623,9 @@ func craft_at_station() -> void:
 			"station":
 				_craft_battery()
 				return
-	if outpost_ctl and outpost_ctl.secondary_action(interact_target):
+	if outpost_ctl and outpost_ctl.secondary_action(cur):
 		return
-	if industry_ctl and industry_ctl.secondary_action(interact_target):
+	if industry_ctl and industry_ctl.secondary_action(cur):
 		return
 	match _nearest_craft_point():
 		"incubator":
@@ -1651,15 +1654,18 @@ func _craft_point_of(it: Interactable) -> String:
 func _nearest_craft_point() -> String:
 	var best := ""
 	var best_d := INF
+	var best_key := ""
 	for n in get_tree().get_nodes_in_group("interactables"):
 		var it := n as Interactable
-		if it == null or _craft_point_of(it) == "":
+		if it == null or not is_instance_valid(it) or it.is_queued_for_deletion() or _craft_point_of(it) == "":
 			continue
 		if not it.can_use_from(player.global_position, player.aim_dir):
 			continue
 		var d := it.distance_from(player.global_position)
-		if d < best_d:
+		var key := _interact_tie_key(it)
+		if d < best_d - 0.0005 or (absf(d - best_d) <= 0.0005 and (best_key == "" or key < best_key)):
 			best_d = d
+			best_key = key
 			best = _craft_point_of(it)
 	return best
 
@@ -1693,28 +1699,46 @@ func _on_mine_requested(ore: Interactable) -> void:
 		hud.show_toast("Move closer to mine/harvest (%.1fm) — [E] or [LMB]" % dist, 1.4)
 
 
+static func _interact_tie_key(it: Interactable) -> String:
+	return "%s|%s|%s" % [it.kind, it.target_id, String(it.get_path())]
+
+
+func _valid_interact_target() -> Interactable:
+	if interact_target == null or not is_instance_valid(interact_target) or interact_target.is_queued_for_deletion():
+		interact_target = null
+		return null
+	if not interact_target.can_use_from(player.global_position, player.aim_dir):
+		interact_target = null
+		return null
+	return interact_target
+
+
 func _update_interaction() -> void:
 	interact_target = null
 	# Swimming and climbing: no E targets (the ladder is used from either end).
 	# Driving: E means "get out".
-	if mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or (ug_ctl and ug_ctl.is_excavating()) or player.movement_locked or not (player.traverse in ["walk", "dive"]) or player.in_vehicle or player.remote_control:
+	if is_gameplay_input_blocked() or mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or (ug_ctl and ug_ctl.is_excavating()) or not (player.traverse in ["walk", "dive"]) or player.in_vehicle or player.remote_control:
 		return
 	if player.click_orders and player.click_orders.has_locked_target() and player.click_orders.target is Interactable:
 		var ore := player.click_orders.target as Interactable
-		if ore.can_use_from(player.global_position, player.aim_dir):
+		if is_instance_valid(ore) and not ore.is_queued_for_deletion() and ore.can_use_from(player.global_position, player.aim_dir):
 			interact_target = ore
 			survey_route.clear_confirm_if_away(interact_target)
 			return
 	var best_d := INF
+	var best_key := ""
 	# 4T/4Q discovery markers compete by distance only with field resources (ore, veins,
-	# flora); any other usable point in range (seat, cargo hatch, station, door, NPC) wins,
+	# flora); any other reachable point in range (seat, cargo hatch, station, door, NPC) wins,
 	# so a cache marker never steals E from the rover or the survey station.
+	# 4W-05A: reachability (range, height, facing, layer-1 line of sight) is validated BEFORE
+	# priority so an obstructed high-priority target never blocks a reachable lower-priority target.
 	var disc_target: Interactable = null
 	var disc_d := INF
+	var disc_key := ""
 	var structure_in_range := false
 	for n in get_tree().get_nodes_in_group("interactables"):
 		var it := n as Interactable
-		if it == null or absf(it.global_position.y - player.global_position.y) > 4.0 or not it.can_use_from(player.global_position, player.aim_dir):
+		if it == null or not is_instance_valid(it) or it.is_queued_for_deletion() or absf(it.global_position.y - player.global_position.y) > 4.0 or not it.can_use_from(player.global_position, player.aim_dir):
 			continue
 		if it.kind == "gate_lever" and player.global_position.z > gate.global_position.z - 0.3:
 			continue
@@ -1724,17 +1748,20 @@ func _update_interaction() -> void:
 		to.y = 0.0
 		if to.length() > 0.05:
 			d *= 1.0 - 0.4 * maxf(0.0, player.aim_dir.dot(to.normalized()))
+		var key := _interact_tie_key(it)
 		if it.kind == "discovery_4t" or it.kind == "discovery_4q":
-			if d < disc_d:
+			if d < disc_d - 0.0005 or (absf(d - disc_d) <= 0.0005 and (disc_key == "" or key < disc_key)):
 				disc_d = d
+				disc_key = key
 				disc_target = it
 			continue
 		if not _is_field_resource(it):
 			structure_in_range = true
-		if d < best_d:
+		if d < best_d - 0.0005 or (absf(d - best_d) <= 0.0005 and (best_key == "" or key < best_key)):
 			best_d = d
+			best_key = key
 			interact_target = it
-	if disc_target != null and (interact_target == null or (not structure_in_range and disc_d < best_d)):
+	if disc_target != null and (interact_target == null or (not structure_in_range and (disc_d < best_d - 0.0005 or (absf(disc_d - best_d) <= 0.0005 and disc_key < best_key)))):
 		interact_target = disc_target
 	survey_route.clear_confirm_if_away(interact_target)
 
@@ -1758,7 +1785,7 @@ func _prompt_text() -> String:
 		return drone_ctl.drive_prompt()
 	if mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or (ug_ctl and ug_ctl.is_excavating()):
 		return "Excavating..." if (ug_ctl and ug_ctl.is_excavating()) else ("Harvesting..." if (harvest_ctl and harvest_ctl.is_harvesting()) else "Mining...")
-	if interact_target == null:
+	if _valid_interact_target() == null:
 		return ""
 	if interact_target.kind.begins_with("camp_"):
 		return "%s camp · %s" % [state.camp.standing(), _camp_prompt(interact_target.kind)]
@@ -1911,9 +1938,11 @@ func _next_role() -> String:
 
 
 func interact() -> void:
-	if interact_target == null:
+	if is_gameplay_input_blocked():
 		return
-	var it := interact_target
+	var it := _valid_interact_target()
+	if it == null:
+		return
 	if it.kind.begins_with("camp_"):
 		_use_camp(it.kind)
 		return

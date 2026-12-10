@@ -3,7 +3,7 @@ extends SceneTree
 ## Run: godot --headless --path . --fixed-fps 60 --script res://tests/qa/test_core_integrity_4w05a_qa.gd
 
 const SAVE_PATH := "user://test_saves/core_integrity_4w05a_qa.json"
-const MIN_CHECKS := 45
+const MIN_CHECKS := 75
 
 var passed := 0
 var failed := 0
@@ -58,8 +58,9 @@ func _run() -> void:
 	await _sec_guardian_pause_integrity()
 	await _sec_input_integrity()
 	await _sec_save_load_and_transitions()
+	await _sec_interaction_reachability_and_prompts()
 
-	check(passed >= MIN_CHECKS, "all A1 sections ran to completion (%d checks passed, at least %d expected)" % [passed, MIN_CHECKS])
+	check(passed >= MIN_CHECKS, "all A1+A2 sections ran to completion (%d checks passed, at least %d expected)" % [passed, MIN_CHECKS])
 	if scene != null and is_instance_valid(scene):
 		scene.queue_free()
 		await _step(2)
@@ -482,3 +483,270 @@ func _sec_save_load_and_transitions() -> void:
 	await _step(3)
 	check(not scene.get_tree().paused and scene.player.hp == 4,
 		"Star Map return to Verdant Moon unpauses cleanly and preserves partial HP (4/10)", "hp=%d" % scene.player.hp)
+
+
+func _make_wall(pos: Vector3, size := Vector3(4.0, 2.5, 0.35)) -> StaticBody3D:
+	var w := StaticBody3D.new()
+	w.name = "TestWall_4W05A"
+	w.collision_layer = 1
+	w.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = size
+	cs.shape = bx
+	cs.position = Vector3(0.0, size.y * 0.5, 0.0)
+	w.add_child(cs)
+	scene.get_node("Level").add_child(w)
+	w.global_position = pos
+	return w
+
+
+func _make_point(kind: String, tid: String, prompt: String, pos: Vector3, rng := 2.0) -> Interactable:
+	var it := Interactable.new()
+	it.name = "TestPt_" + tid
+	it.kind = kind
+	it.target_id = tid
+	it.prompt = prompt
+	it.range_m = rng
+	it.needs_facing = false
+	scene.get_node("Level").add_child(it)
+	it.global_position = pos
+	return it
+
+
+func _sec_interaction_reachability_and_prompts() -> void:
+	print("-- A2 interaction reachability (walls, priority, prompt consistency, lifecycle)")
+	scene.player.use_sim_input = false
+	scene.player.use_sim_aim = true
+	var test_origin := Vector3(0.0, 0.0, 8.0)   # open landing apron clear of trees and rocks
+
+	# 1. Station & Cargo behind solid wall (E & C both blocked)
+	var locker_use: Interactable = scene.get_node("Level/Ship/CargoLocker/Use")
+	var lp := locker_use.global_position
+	var wall_l := _make_wall(lp + Vector3(0.0, 0.0, 0.45), Vector3(4.0, 2.5, 0.3))
+	scene.player.teleport_to(lp + Vector3(0.0, 0.0, 0.95))
+	scene.player.sim_aim_point = lp + Vector3(0.0, 0.8, 0.0)
+	await _step(3)
+	check(not locker_use.can_use_from(scene.player.global_position, scene.player.aim_dir) and scene.interact_target != locker_use,
+		"CargoLocker behind solid wall is unreachable (not selected by E)")
+	wall_l.queue_free()
+	await _step(3)
+	check(locker_use.can_use_from(scene.player.global_position, scene.player.aim_dir) and scene.interact_target == locker_use,
+		"CargoLocker becomes reachable & selected once wall is removed")
+
+	# 2. BatteryStation behind wall: production [C] key must NOT craft through the wall
+	var batt_use: Interactable = scene.get_node("Level/Ship/BatteryStation/Use")
+	var bp := batt_use.global_position
+	scene.state.bag.add("ore_cyan", 4)
+	var cells_before := scene.state.bag.count("battery") + scene.state.locker.count("battery")
+	var wall_b := _make_wall(bp + Vector3(0.45, 0.0, 0.0), Vector3(0.25, 2.5, 4.0))
+	scene.player.teleport_to(bp + Vector3(0.95, 0.0, 0.0))
+	scene.player.sim_aim_point = bp + Vector3(0.0, 0.8, 0.0)
+	await _step(3)
+	check(not batt_use.can_use_from(scene.player.global_position, scene.player.aim_dir),
+		"BatteryStation behind solid wall is unreachable")
+	Input.action_press(&"craft")
+	await _step(2)
+	Input.action_release(&"craft")
+	await _step(2)
+	var cells_after_wall := scene.state.bag.count("battery") + scene.state.locker.count("battery")
+	check(cells_after_wall == cells_before, "production [C] does not craft through solid wall (cells %d -> %d)" % [cells_before, cells_after_wall])
+	wall_b.queue_free()
+	await _step(3)
+	check(scene.interact_target == batt_use and scene._prompt_text().contains("Craft cell"),
+		"BatteryStation prompt appears cleanly with unobstructed LOS", "target=%s prompt=%s" % [scene.interact_target.target_id if scene.interact_target else "null", scene._prompt_text()])
+	Input.action_press(&"craft")
+	await _step(2)
+	Input.action_release(&"craft")
+	await _step(2)
+	var cells_after_clear := scene.state.bag.count("battery") + scene.state.locker.count("battery")
+	check(cells_after_clear == cells_before + 1, "production [C] crafts cleanly when unobstructed (%d -> %d)" % [cells_before, cells_after_clear])
+
+	# 3. Decorative visual-only prop does NOT block interaction
+	var deco := MeshInstance3D.new()
+	deco.mesh = BoxMesh.new()
+	scene.get_node("Level").add_child(deco)
+	deco.global_position = bp + Vector3(0.0, 0.6, 0.40)
+	await _step(2)
+	check(batt_use.can_use_from(scene.player.global_position, scene.player.aim_dir),
+		"visual-only decorative object without collision does not block interaction")
+	deco.queue_free()
+
+	# 4. Two nearby stations: obstructed nearer station yields to reachable farther station
+	scene.player.teleport_to(test_origin)
+	scene.player.sim_aim_point = test_origin + Vector3(0.0, 0.8, 2.0)
+	var st_near := _make_point("station", "st_near_4w05a", "Near Station", test_origin + Vector3(0.0, 0.0, 0.9), 2.2)
+	var st_far := _make_point("station", "st_far_4w05a", "Far Station", test_origin + Vector3(0.0, 0.0, -1.4), 2.2)
+	var wall_s := _make_wall(test_origin + Vector3(0.0, 0.0, 0.45), Vector3(3.0, 2.5, 0.25))
+	await _step(3)
+	check(scene.interact_target == st_far, "obstructed nearer station yields to reachable farther station",
+		"got=%s" % [scene.interact_target.target_id if scene.interact_target else "null"])
+	wall_s.queue_free()
+	st_near.queue_free()
+	st_far.queue_free()
+	await _step(2)
+
+	# 5. Reachability BEFORE priority: obstructed high-priority station must NOT block reachable ore or discovery marker
+	var st_hi := _make_point("station", "st_hi_4w05a", "Blocked Station", test_origin + Vector3(0.0, 0.0, 1.0), 2.2)
+	var ore_lo := _make_point("ore", "ore_lo_4w05a", "Reachable Ore", test_origin + Vector3(1.3, 0.0, 0.0), 2.2)
+	var disc_lo := _make_point("discovery_4t", "disc_lo_4w05a", "Reachable Marker", test_origin + Vector3(0.8, 0.0, 0.0), 2.2)
+	# First unobstructed: station outranks both discovery marker and ore (preserves 4U priority)
+	scene.player.sim_aim_point = test_origin + Vector3(0.0, 0.8, 1.0)
+	await _step(3)
+	check(scene.interact_target == st_hi, "unobstructed station outranks closer discovery marker (4U priority preserved)")
+	# Now obstruct the station with a wall: reachability runs BEFORE priority so nearer discovery marker wins!
+	var wall_p := _make_wall(test_origin + Vector3(0.0, 0.0, 0.5), Vector3(3.0, 2.5, 0.25))
+	await _step(3)
+	check(scene.interact_target == disc_lo, "obstructed high-priority station does not block reachable discovery marker",
+		"got=%s" % [scene.interact_target.target_id if scene.interact_target else "null"])
+	# Remove discovery marker -> reachable ore wins!
+	disc_lo.queue_free()
+	await _step(3)
+	check(scene.interact_target == ore_lo, "obstructed station does not block reachable resource node (ore)",
+		"got=%s" % [scene.interact_target.target_id if scene.interact_target else "null"])
+	wall_p.queue_free()
+	st_hi.queue_free()
+	ore_lo.queue_free()
+	await _step(2)
+
+	# 6. NPC behind solid wall (settlement NPC)
+	var npc_id := "thal_verdane"
+	if scene.settlement_ctl != null and scene.settlement_ctl.npc_nodes.has(npc_id):
+		var npc_body: Node3D = scene.settlement_ctl.npc_nodes[npc_id]
+		var npc_pos := npc_body.global_position
+		scene.player.teleport_to(npc_pos + Vector3(0.0, 0.0, 1.2))
+		scene.player.sim_aim_point = npc_pos + Vector3(0.0, 0.8, 0.0)
+		await _step(5)
+		var npc_it: Interactable = npc_body.get_node_or_null("Talk") as Interactable
+		if npc_it != null:
+			check(npc_it.can_use_from(scene.player.global_position, scene.player.aim_dir),
+				"NPC reachable in open (own AnimatableBody3D does not self-block)")
+			var wall_n := _make_wall(npc_pos + Vector3(0.0, 0.0, 0.6), Vector3(3.0, 2.5, 0.25))
+			await _step(3)
+			check(not npc_it.can_use_from(scene.player.global_position, scene.player.aim_dir) and scene.interact_target != npc_it,
+				"NPC behind solid wall is unreachable")
+			wall_n.queue_free()
+			await _step(2)
+
+	# 7. Beacon behind obstruction
+	scene.state.s4s.placed_utilities.append({"uid": "b_wall_test", "id": "exploration_beacon", "pos": [test_origin.x, test_origin.y, test_origin.z], "layer": "surface"})
+	scene.beacon_ctl.sync_visuals()
+	await _step(2)
+	var b_vis: Node3D = scene.beacon_ctl.visuals.get("b_wall_test")
+	if b_vis != null:
+		var b_it: Interactable = b_vis.get_node_or_null("Use") as Interactable
+		var bpos := b_vis.global_position
+		scene.player.teleport_to(bpos + Vector3(0.0, 0.0, 1.3))
+		scene.player.sim_aim_point = bpos + Vector3(0.0, 0.8, 0.0)
+		await _step(3)
+		check(b_it != null and b_it.can_use_from(scene.player.global_position, scene.player.aim_dir),
+			"Beacon reachable in open (own Body collider does not self-block)", "bpos=%s ppos=%s" % [str(bpos), str(scene.player.global_position)])
+		var wall_bc := _make_wall(bpos + Vector3(0.0, 0.0, 0.65), Vector3(3.0, 2.5, 0.25))
+		await _step(3)
+		check(not b_it.can_use_from(scene.player.global_position, scene.player.aim_dir) and scene.interact_target != b_it,
+			"Beacon behind solid obstruction is unreachable")
+		wall_bc.queue_free()
+	scene.state.s4s.placed_utilities = scene.state.s4s.placed_utilities.filter(func(u): return String(u.get("uid", "")) != "b_wall_test")
+	scene.beacon_ctl.sync_visuals()
+	await _step(2)
+
+	# 8. Rover & cargo interaction (open vs behind solid wall)
+	scene.state.rover.unlocked = true
+	scene.rover_ctl.apply_world()
+	await _step(2)
+	if scene.rover_ctl.body != null and scene.rover_ctl.seat != null:
+		var rpos := scene.rover_ctl.seat.global_position
+		scene.player.teleport_to(rpos + Vector3(1.1, 0.0, 0.0))
+		scene.player.sim_aim_point = rpos + Vector3(0.0, 0.8, 0.0)
+		await _step(3)
+		check(scene.rover_ctl.seat.can_use_from(scene.player.global_position, scene.player.aim_dir),
+			"Rover seat reachable in open (Rover body does not self-block)")
+		var wall_rv := _make_wall(rpos + Vector3(0.55, 0.0, 0.0), Vector3(0.25, 2.5, 4.0))
+		await _step(3)
+		check(not scene.rover_ctl.seat.can_use_from(scene.player.global_position, scene.player.aim_dir),
+			"Rover seat behind solid wall is unreachable")
+		wall_rv.queue_free()
+	scene.state.rover.unlocked = false
+	scene.rover_ctl.apply_world()
+	await _step(2)
+
+	# 9. Cave entrance (open vs behind solid wall)
+	if scene.cave_ctl != null and scene.cave_ctl.mouth_root != null:
+		var cave_it: Interactable = scene.cave_ctl.mouth_root.get_node_or_null("EnterCave") as Interactable
+		if cave_it != null:
+			var cpos := cave_it.global_position
+			scene.player.teleport_to(cpos + Vector3(0.0, 0.0, 1.4))
+			scene.player.sim_aim_point = cpos + Vector3(0.0, 0.8, 0.0)
+			await _step(3)
+			check(cave_it.can_use_from(scene.player.global_position, scene.player.aim_dir),
+				"Cave entrance reachable in open")
+			var wall_cv := _make_wall(cpos + Vector3(0.0, 0.0, 0.7), Vector3(3.0, 2.5, 0.25))
+			await _step(3)
+			check(not cave_it.can_use_from(scene.player.global_position, scene.player.aim_dir),
+				"Cave entrance behind solid wall is unreachable")
+			wall_cv.queue_free()
+			await _step(2)
+
+	# 10. Guardian reward pedestal (open vs behind solid wall)
+	scene.state.guardians.mark_defeated("vespara")
+	scene.guardian_ctl._sync_all()
+	await _step(2)
+	var ped_it: Interactable = scene.guardian_ctl.pedestals.get("vespara")
+	if check(ped_it != null and is_instance_valid(ped_it), "Guardian reward pedestal spawned for defeated Vespara"):
+		var ppos := ped_it.global_position
+		scene.player.teleport_to(ppos + Vector3(0.0, 0.0, 1.3))
+		scene.player.sim_aim_point = ppos + Vector3(0.0, 0.8, 0.0)
+		await _step(3)
+		check(ped_it.can_use_from(scene.player.global_position, scene.player.aim_dir),
+			"Guardian reward pedestal reachable in open")
+		var wall_gd := _make_wall(ppos + Vector3(0.0, 0.0, 0.65), Vector3(3.0, 2.5, 0.25))
+		await _step(3)
+		check(not ped_it.can_use_from(scene.player.global_position, scene.player.aim_dir),
+			"Guardian reward pedestal behind solid wall is unreachable")
+		wall_gd.queue_free()
+		await _step(2)
+
+	# 11. Door / gateway lever interaction (closed gate blocks from locked side; open side reachable)
+	if scene.lever != null and scene.gate != null:
+		scene.gate.set_open(false)
+		var lpos := scene.lever.global_position
+		scene.player.teleport_to(lpos + Vector3(0.0, 0.0, -1.0))
+		scene.player.sim_aim_point = lpos + Vector3(0.0, 0.8, 0.0)
+		await _step(3)
+		check(scene.lever.can_use_from(scene.player.global_position, scene.player.aim_dir) and scene.interact_target == scene.lever,
+			"Shortcut gate lever reachable from open side")
+		var wall_gt := _make_wall(lpos + Vector3(0.0, 0.0, -0.5), Vector3(3.0, 2.5, 0.25))
+		await _step(3)
+		check(not scene.lever.can_use_from(scene.player.global_position, scene.player.aim_dir),
+			"Shortcut gate lever blocked behind solid wall")
+		wall_gt.queue_free()
+		await _step(2)
+
+	# 12. Deterministic tie-breaking + target destroyed / disabled / out-of-range prompt cleanup
+	scene.player.teleport_to(test_origin)
+	scene.player.sim_aim_point = test_origin + Vector3(0.0, 0.8, 1.0)
+	var tie_b := _make_point("station", "tie_b", "Tie B", test_origin + Vector3(1.0, 0.0, 0.0), 2.0)
+	var tie_a := _make_point("station", "tie_a", "Tie A", test_origin + Vector3(-1.0, 0.0, 0.0), 2.0)
+	await _step(3)
+	var first_pick := scene.interact_target
+	check(first_pick == tie_a, "deterministic tie-breaking picks stable key (tie_a before tie_b)")
+	# Destroy selected target mid-frame -> _prompt_text & interact immediately drop stale cached node!
+	tie_a.queue_free()
+	var prompt_after_free := scene._prompt_text()
+	check(not prompt_after_free.contains("Tie A"), "destroyed target clears stale prompt immediately (%s)" % prompt_after_free)
+	await _step(2)
+	check(scene.interact_target == tie_b, "remaining reachable target takes over cleanly after destruction",
+		"got=%s" % [scene.interact_target.target_id if scene.interact_target else "null"])
+	# Disable target -> prompt clears
+	tie_b.enabled = false
+	check(scene._prompt_text() == "", "disabled/unloaded target clears prompt immediately")
+	# Re-enable and move out of range -> prompt clears
+	tie_b.enabled = true
+	await _step(2)
+	check(scene.interact_target == tie_b, "re-enabled target in range selected")
+	scene.player.teleport_to(test_origin + Vector3(5.0, 0.0, 0.0))
+	await _step(2)
+	check(scene.interact_target != tie_b, "moving out of range drops target and clears prompt")
+	tie_b.queue_free()
+	scene.player.use_sim_aim = false
+	await _step(2)

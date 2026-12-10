@@ -48,5 +48,17 @@ Minimal reproduction results on unmodified `c41f982` (`repro_a0.gd`, real `fores
   - `test_core_integrity_4w05a_qa` (scene QA, A1): **52 passed, 0 failed** (zero node/orphan growth over 20 pause cycles: `3004 -> 3004`, orphans `0 -> 0`)
   - Spot checks: `test_survival_recovery_4w04_qa` **103/0**, `test_guardian_combat_4w1b_qa` **308/0**, `test_phase2b_scene` **54/0**, `test_beacon_travel_4u` **53/0**, `test_settlement_scene` **76/0**.
 
+## A2 · Interaction Reachability & E/C Prompt Consistency (Done)
+
+- **Bounded layer-1 LOS reachability (`Interactable.has_line_of_sight_from`)**: runs inside `Interactable.can_use_from()` ONLY after cheap range, height, facing, `enabled`, `is_queued_for_deletion()`, and `can_process()` checks pass (bounded to nearby candidates; zero world-wide raycasting).
+- **Self-collider & decorative safety**: excludes the player collider, child colliders (`OreNode`, `HarvestNode`, `DestructibleWall`), parent `CollisionObject3D` (`Rover`, `NPC`, `ForestCamp` props), and single-prop sibling colliders (`BatteryStation`, `CargoLocker`, `Beacon`, `Utility`, `Outpost`, `Industry`, `Defense`, `Construction`, `ShipyardTerminal`) while never excluding multi-collider containers (`Level`, `Ship`, `Shortcut`, `ForestCamp`, `Cave`, `Dungeon`, `Settlement`). Ray height (`+0.65 m` above floor) clears floor slabs and hits solid walls (`0.9–4.0 m`).
+- **Reachability before priority + deterministic tie-breaking + prompt/action consistency (`ForestLanding`)**:
+  - `_update_interaction()` filters out unreachable targets BEFORE setting `structure_in_range` or applying 4U discovery-marker priority, so an obstructed high-priority station never blocks a reachable discovery marker or resource node.
+  - Added `_interact_tie_key()` deterministic tie-breaking on both `_update_interaction()` and `_nearest_craft_point()`.
+  - Added `_valid_interact_target()` validation at the top of `_prompt_text()`, `interact()`, and `craft_at_station()` so destroyed, disabled, unloaded, or obstructed cached nodes immediately clear prompts and cannot be executed.
+- **A2 focused verification**:
+  - `test_core_integrity_4w05a_qa` (A1 + A2): **82 passed, 0 failed** (zero script errors, zero warnings)
+  - `test_interact_priority_4u`: **49/0**; `test_progression_4w03b_qa`: **51/0**; `test_rover_scene`: **106/0**; `test_forest_camp`: **27/0**.
+
 ## Status
-**IN PROGRESS** — A0 and A1 complete; proceeding to A2.
+**IN PROGRESS** — A0, A1, and A2 complete; proceeding to A3 regression and CI.
