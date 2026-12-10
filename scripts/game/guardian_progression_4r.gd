@@ -330,6 +330,26 @@ func select_guardian_equipment(rid: String) -> bool:
 	return false
 
 
+## 4W-02D: take the Guardian armour off. The recipe stays crafted; nothing is moved, created or destroyed.
+func unequip_armor() -> bool:
+	if active_armor == "":
+		return false
+	active_armor = ""
+	rev += 1
+	return true
+
+
+## What the worn armour does right now, for the equipment screen.
+func armor_bonus_text() -> String:
+	if active_armor == "":
+		return "no Guardian armour bonus"
+	var parts := ["-%d%% damage taken" % int(roundf(float(_recipe_by_id.get(active_armor, {}).get("effects", {}).get("armor_reduce", 0.0)) * 100.0)),
+		"+%d Max HP" % bonus_max_hp()]
+	if armor_bio_resist() > 0.0:
+		parts.append("%d%% less spore damage" % int(roundf(armor_bio_resist() * 100.0)))
+	return " · ".join(PackedStringArray(parts))
+
+
 func _mod_effect_sum(key: String) -> float:
 	var s := 0.0
 	for mid in equipped_modules:

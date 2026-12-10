@@ -743,6 +743,11 @@ func _render_guardians() -> void:
 	# 15 Real-Effect Guardian Equipment Recipes
 	_content.add_child(HSeparator.new())
 	_content.add_child(_mk_label("GUARDIAN EQUIPMENT FORGE (%d/15 CRAFTED)" % g4r.crafted_tech.size(), 13, Color(0.86, 0.72, 1.0)))
+	var worn := "none" if g4r.active_armor == "" else String(g4r.recipe_def(g4r.active_armor).get("name", g4r.active_armor))
+	var wl := _mk_label("WORN ARMOR: %s — %s · Max HP %d" % [worn, g4r.armor_bonus_text(), host.state.effective_max_hp()],
+		12, Color(0.55, 1.0, 0.82))
+	wl.name = "GrdWornArmor"
+	_content.add_child(wl)
 	for rec in g4r.guardian_recipes():
 		var rd: Dictionary = rec
 		var rid := String(rd.get("id", ""))
@@ -775,11 +780,23 @@ func _render_guardians() -> void:
 			bre.name = "GrdEquip_%s" % rid
 			bre.pressed.connect(func() -> void:
 				var ok: bool = g4r.select_guardian_equipment(rid_cap)
+				host.sync_max_hp()
 				_status_msg = "Equipped %s!" % rname_cap if ok else "Cannot equip %s" % rname_cap
 				_status_bad = not ok
 				_render()
 			)
 			rrow.add_child(bre)
+		elif slot == "armor" and is_sel:
+			var bru := _styled_btn("Unequip", Color(0.26, 0.16, 0.16), Color(1.0, 0.80, 0.75), 11)
+			bru.name = "GrdUnequip_%s" % rid
+			bru.pressed.connect(func() -> void:
+				var ok: bool = g4r.unequip_armor()
+				host.sync_max_hp()
+				_status_msg = "Took off %s." % rname_cap if ok else "No armour to take off"
+				_status_bad = not ok
+				_render()
+			)
+			rrow.add_child(bru)
 
 
 func _add_nav(label: String, bname: String, target: String) -> void:

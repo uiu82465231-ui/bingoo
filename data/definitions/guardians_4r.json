@@ -207,7 +207,7 @@
         "bonus_hp": 3,
         "bio_resist": 0.35
       },
-      "desc": "Living chitin exo-armor: -22% damage taken, +3 Max HP, +35% spore/toxin resistance."
+      "desc": "Living chitin exo-armor: -22% damage taken, +3 Max HP, 35% less spore damage (cave spore gas, Spore Bloom)."
     },
     {
       "id": "venom_pulse_weapon",
@@ -257,7 +257,7 @@
         "companion_damage_mult": 0.3,
         "companion_stamina_mult": 0.25
       },
-      "desc": "Boosts active companion combat power (+30%) and labor stamina (+25%)."
+      "desc": "Permanent upgrade: +30% attack for the companion that is out, +25% stamina capacity for all your companions."
     },
     {
       "id": "advanced_bio_reactor",
@@ -423,7 +423,7 @@
         "companion_aquatic_safe": true,
         "companion_armor": 0.2
       },
-      "desc": "Grants underwater/pressure safety and +20% defense to active companions."
+      "desc": "Permanent upgrade: the companion that is out takes 20% less damage; Lumen and Emberling can follow you underwater."
     },
     {
       "id": "industrial_cooling_module",
