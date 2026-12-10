@@ -1,0 +1,42 @@
+# Handoff · Phase 4W-03B · Early game progression and crafting experience
+
+- Model: Claude Sonnet 5.5
+- Base: `claude/starlit-4w02e-companion-integrity` @ `07f2ecf6d19e53168ad7f3b0fe43815e9e67b743`
+- Branch: `claude/starlit-4w03b-early-game-progression`
+- Audit read from `gemini/carbon-starlit-4w03a-progression-audit` @ `905d80f` (not merged)
+
+## B0 findings on the current base
+
+| | Finding | Result | Where | Expected / actual | Reproduction | Scope |
+|---|---|---|---|---|---|---|
+| A | Missing costs and sources | Confirmed | `main_menu_overlay.gd` Sandbox Armory / Guardian Arsenal rows; `phase4j_ui.gd` `_render_crafting` | cost before clicking, where to find / menus showed no cost, failures said only "Insufficient ... materials", no source anywhere | open Esc > Sandbox Armory > Weapons | text only |
+| B | Cyan 6 vs 7 | Confirmed, not a softlock (poor communication) | `tuning_1b.json` `ore_nodes` | landing holds 6; lamp cell + bag expansion need 7; quarry (6, 4) and Frontier regrowing nodes exist | fresh save, count nodes | hints, no resource change |
+| C | Flashlight warnings | Confirmed | `forest_landing.gd` tick (`flashlight_empty`) and `_tick_thorns` | empty message stays / thorn message replaced it on the same frame; no low warning | empty lamp inside thorns | B3 |
+| D | [C] station choice | Confirmed | `forest_landing.gd` `craft_at_station` | runs the prompted station / incubator and pet pad were tried before a prompted locker | base: of 628 spots whose prompt named the locker, 76 ran the pet pad (e.g. 3.0, 15.6: "Need 2 Spore crystal") | B1, fixed |
+| E | Utility buildings with no world object | Confirmed for 4 of 5 | `sandbox_state_4s.gd` `place_utility`; only `beacon_controller_4u.gd` builds visuals | placed building appears / materials taken, nothing appears, no dismantle control | Esc > Sandbox Armory > Base > Build Here | B2 |
+| F | Hidden healing recipes | Confirmed | broth only in Esc > Sandbox Armory > Batch Craft | in the Workbench / absent from [O] | open [O] > Survival | B1, fixed |
+| G | Missing hints | Confirmed | `experience_state.gd` tips | no tip for healing, lamp power or dash | read tip list | B3 |
+| H | Text overflow | Confirmed (known from 4W-02E) | Arsenal / Armory rows do not wrap | buttons stay on the panel | long description | B1 rows wrap; sizes checked in B3 |
+| I | Recipe categories | Already fixed | `resources_4j.json` | `craft_uw_mining_tool` tools, `craft_oxygen_tank` equipment | `test_recipe_categories_4w03b` | none; unused key `craft_refined_alloy_bench` has no recipe, left alone |
+
+Not taken from the audit: new alloy recipe, cost changes, start-charge change, extra ore or nodes, medpatch healing,
+`mod_efficiency` lamp drain (balance / out of scope, see Open).
+
+## B1 (done)
+
+- `scripts/game/craft_info.gd`: read-only recipe text (counts, shortfalls, source hints). An unrecorded material shows
+  only its habitat, as the Codex does.
+- [O]: description, station, status, missing + source; food / healing supplies under Survival.
+- Esc menus: cost line on weapon, base, batch, module and forge rows; rows wrap.
+- [C]: the prompted station wins, otherwise the nearest reachable one; refusals name the station and shortfall.
+- Tests: `tests/unit/test_progression_4w03b.gd`, `tests/qa/test_progression_4w03b_qa.gd`.
+
+## Open
+
+- `Interactable.can_use_from` has no line-of-sight test (affects [E] and [C] alike).
+- Medpatch: **nothing consumes it** although it is sold; Phase 4W-04.
+- `mod_efficiency` does not reduce flashlight drain; Phase 4W-04.
+
+## Resume
+
+Work in `D:\Projects\bingoo-4w03b`. Next: B2 (utility buildings), then B3, full regression, CI once.

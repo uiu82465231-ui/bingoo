@@ -704,7 +704,7 @@ func _render_guardians() -> void:
 		var mrow := HBoxContainer.new()
 		mrow.add_theme_constant_override("separation", 6)
 		_content.add_child(mrow)
-		var lbl := _mk_label("%s — %s [In Storage: %d%s]" % [
+		var lbl := _wrap_label("%s — %s [In Storage: %d%s]" % [
 			String(md.get("name", mid)), String(md.get("description", "")),
 			owned, " · EQUIPPED" if eq else ""], 11, Color(0.55, 1.0, 0.84) if eq else Color(0.84, 0.90, 0.98))
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -712,13 +712,15 @@ func _render_guardians() -> void:
 		var bmc := _styled_btn("Craft", Color(0.10, 0.22, 0.30), Color(0.75, 0.94, 1.0), 11)
 		bmc.name = "ModCraft_%s" % mid
 		var mid_cap := mid
+		var mcost: Dictionary = md.get("cost", {})
 		bmc.pressed.connect(func() -> void:
 			var r := g4r.craft_module(mid_cap, bag, locker)
-			_status_msg = "Crafted %s" % String(r.get("name", mid_cap)) if bool(r.ok) else String(r.reason)
+			_status_msg = "Crafted %s" % String(r.get("name", mid_cap)) if bool(r.ok) else _refusal(String(r.reason), mcost)
 			_status_bad = not bool(r.ok)
 			_render()
 		)
 		mrow.add_child(bmc)
+		_add_cost_info(mcost, "Guardian Arsenal")
 		if eq:
 			var bmu := _styled_btn("Unequip", Color(0.26, 0.16, 0.16), Color(1.0, 0.80, 0.75), 11)
 			bmu.name = "ModUnequip_%s" % mid
@@ -757,7 +759,7 @@ func _render_guardians() -> void:
 		var rrow := HBoxContainer.new()
 		rrow.add_theme_constant_override("separation", 6)
 		_content.add_child(rrow)
-		var rlbl := _mk_label("%s [%s] — %s%s" % [
+		var rlbl := _wrap_label("%s [%s] — %s%s" % [
 			String(rd.get("name", rid)), slot.to_upper(), String(rd.get("desc", "")),
 			" · ACTIVE" if is_sel else (" · CRAFTED" if crafted else "")],
 			11, Color(0.52, 1.0, 0.82) if is_sel else (Color(0.80, 0.92, 1.0) if crafted else Color(0.76, 0.80, 0.90)))
@@ -765,12 +767,14 @@ func _render_guardians() -> void:
 		rrow.add_child(rlbl)
 		var rid_cap := rid
 		var rname_cap := String(rd.get("name", rid))
+		var rcost: Dictionary = rd.get("cost", {})
 		if not crafted:
+			_add_cost_info(rcost, "Guardian Arsenal")
 			var brc := _styled_btn("Craft", Color(0.18, 0.16, 0.34), Color(0.88, 0.80, 1.0), 11)
 			brc.name = "GrdCraft_%s" % rid
 			brc.pressed.connect(func() -> void:
 				var r := g4r.craft_guardian_item(rid_cap, bag, locker)
-				_status_msg = "Forged %s!" % rname_cap if bool(r.ok) else String(r.reason)
+				_status_msg = "Forged %s!" % rname_cap if bool(r.ok) else _refusal(String(r.reason), rcost)
 				_status_bad = not bool(r.ok)
 				_render()
 			)
@@ -859,6 +863,31 @@ func _styled_btn(text: String, bg: Color, fg: Color, size: int) -> Button:
 	b.add_theme_stylebox_override("normal", _panel_style(bg, fg.darkened(0.35)))
 	b.add_theme_stylebox_override("hover", _panel_style(bg.lightened(0.12), fg))
 	return b
+
+
+## A row label that wraps instead of pushing the row's buttons off the panel.
+func _wrap_label(text: String, size: int, col: Color) -> Label:
+	var l := _mk_label(text, size, col)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size.x = 120.0
+	return l
+
+
+## Requirement line under a recipe row: owned / needed, where it is crafted, and what is still short.
+func _add_cost_info(cost: Dictionary, station: String, near_st: Array = []) -> void:
+	if cost.is_empty() or host == null or host.state == null:
+		return
+	var ok := CraftInfo.can_afford(host.state, cost, near_st)
+	var text := "    Cost: %s  —  %s" % [CraftInfo.counts_text(host._db, host.state, cost, near_st), station]
+	if not ok:
+		text += "\n    " + CraftInfo.missing_text(host._db, host.state, cost, near_st).replace("\n", "\n    ")
+	_content.add_child(_wrap_label(text, 10, Color(0.55, 0.96, 0.80) if ok else Color(1.0, 0.74, 0.56)))
+
+
+func _refusal(reason: String, cost: Dictionary) -> String:
+	var extra := CraftInfo.missing_text(host._db, host.state, cost)
+	return reason if extra == "" else "%s · %s" % [reason, extra]
 
 
 func _mk_label(text: String, size: int, col: Color) -> Label:
@@ -1017,19 +1046,24 @@ func _render_sandbox_4s() -> void:
 			wrow.add_theme_constant_override("separation", 5)
 			_content.add_child(wrow)
 			var tag := " [PRIMARY]" if is_pri else (" [SECONDARY]" if is_sec else (" [OWNED]" if owned else ""))
-			var wlbl := _mk_label("%s (DMG %d, R %.0fm, DPS %+.0f, %s)%s" % [
+			var wlbl := _wrap_label("%s (DMG %d, R %.0fm, DPS %+.0f, %s)%s" % [
 				String(wd.name), int(wd.base_damage), float(wd.range), float(cmp.dps_delta),
 				String(wd.attack_pattern), tag], 11,
 				Color(0.52, 1.0, 0.84) if is_pri else (Color(0.82, 0.92, 1.0) if owned else Color(0.76, 0.80, 0.90)))
 			wlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			wrow.add_child(wlbl)
 			var wid_cap := wid
+			var wcost: Dictionary = wd.get("craft_cost", {})
+			var wreq := String(wd.get("guardian_req", ""))
+			if wreq != "":
+				wcost = host.state.guardian4r.recipe_def(wid).get("cost", {})
 			if not owned:
+				_add_cost_info(wcost, "Sandbox Armory" if wreq == "" else "Sandbox Armory · Guardian technology")
 				var bc := _styled_btn("Craft", Color(0.18, 0.16, 0.34), Color(0.88, 0.80, 1.0), 11)
 				bc.name = "S4WepCraft_%s" % wid
 				bc.pressed.connect(func() -> void:
 					var r := s4s.craft_weapon(wid_cap, bag, locker)
-					_status_msg = "Crafted %s!" % String(r.get("name", wid_cap)) if bool(r.ok) else String(r.reason)
+					_status_msg = "Crafted %s!" % String(r.get("name", wid_cap)) if bool(r.ok) else _refusal(String(r.reason), wcost)
 					_status_bad = not bool(r.ok)
 					_render()
 				)
@@ -1072,7 +1106,7 @@ func _render_sandbox_4s() -> void:
 			lrow.add_theme_constant_override("separation", 6)
 			_content.add_child(lrow)
 			var is_act := s4s.active_loadout == i
-			var lbl := _mk_label("#%d %s — Pri: %s · Sec: %s · Mods: %d%s" % [
+			var lbl := _wrap_label("#%d %s — Pri: %s · Sec: %s · Mods: %d%s" % [
 				i + 1, String(ld.name), String(ld.primary),
 				String(ld.secondary) if String(ld.secondary) != "" else "-",
 				(ld.modules as Array).size(), " · ACTIVE" if is_act else ""], 11,
@@ -1156,21 +1190,23 @@ func _render_sandbox_4s() -> void:
 			var urow := HBoxContainer.new()
 			urow.add_theme_constant_override("separation", 6)
 			_content.add_child(urow)
-			var ulbl := _mk_label("%s — %s" % [String(ud.name), String(ud.desc)], 11, Color(0.84, 0.92, 0.98))
+			var ulbl := _wrap_label("%s — %s" % [String(ud.name), String(ud.desc)], 11, Color(0.84, 0.92, 0.98))
 			ulbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			urow.add_child(ulbl)
 			var u_cap := util_id
+			var ucost: Dictionary = ud.get("cost", {})
 			var bp := _styled_btn("Build Here", Color(0.12, 0.30, 0.28), Color(0.55, 1.0, 0.86), 11)
 			bp.name = "S4UtilPlace_%s" % util_id
 			bp.pressed.connect(func() -> void:
 				var ppos: Vector3 = host.player.global_position if host.player else Vector3.ZERO
 				var lyr: String = String(host.state.ug.current_layer) if host.state.ug else "surface"
 				var r := s4s.place_utility(u_cap, ppos, lyr, bag, locker)
-				_status_msg = "Built %s!" % u_cap if bool(r.ok) else String(r.reason)
+				_status_msg = "Built %s!" % u_cap if bool(r.ok) else _refusal(String(r.reason), ucost)
 				_status_bad = not bool(r.ok)
 				_render()
 			)
 			urow.add_child(bp)
+			_add_cost_info(ucost, "built where you stand")
 	elif _s4s_tab == "crafting":
 		var ppos: Vector3 = host.player.global_position if host.player else Vector3.ZERO
 		var lyr: String = String(host.state.ug.current_layer) if host.state.ug else "surface"
@@ -1185,7 +1221,7 @@ func _render_sandbox_4s() -> void:
 			var srow := HBoxContainer.new()
 			srow.add_theme_constant_override("separation", 4)
 			_content.add_child(srow)
-			var slbl := _mk_label("%s [Owned:%d · Max:%d] — %s" % [
+			var slbl := _wrap_label("%s [Owned:%d · Max:%d] — %s" % [
 				String(sd.name), bag.count(sid) + locker.count(sid), max_q, String(sd.desc)], 11, Color(0.86, 0.94, 1.0))
 			slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			srow.add_child(slbl)
@@ -1211,6 +1247,7 @@ func _render_sandbox_4s() -> void:
 				_render()
 			)
 			srow.add_child(bpin)
+			_add_cost_info(sd.get("cost", {}), "Sandbox Armory or Workbench [O] > Survival", near_st)
 		_content.add_child(HSeparator.new())
 		_content.add_child(_mk_label("EXPEDITION PREPARATION PROFILES (ADVISORY CHECKLIST)", 12, Color(1.0, 0.86, 0.50)))
 		for pr in s4s.expedition_profiles():

@@ -1312,31 +1312,73 @@ func _handle_input() -> void:
 	_sim_actions.clear()
 
 
+## C: the station named in the HUD prompt (`interact_target`) wins; when the prompt is not a crafting
+## point, the nearest reachable one. 4W-03B: the old fixed order ran the incubator / pet pad before a
+## targeted locker.
 func craft_at_station() -> void:
 	if rover_ctl.driving or drone_ctl.flying() or rover_ctl.craft_at_cargo():
 		return
-	if phase2a.craft_at_incubator():
-		return
-	if interact_target and interact_target.kind == "camp_trader":
-		_use_camp("camp_trade")
-		return
-	if forest_route.craft_at_camp():
-		return
-	if phase2b.craft_at_pet_pad():
-		return
+	if interact_target:
+		match interact_target.kind:
+			"camp_trader":
+				_use_camp("camp_trade")
+				return
+			"incubator":
+				phase2a.craft_at_incubator()
+				return
+			"route_camp":
+				forest_route.craft_at_camp()
+				return
+			"pet_pad":
+				phase2b.craft_at_pet_pad()
+				return
+			"locker":
+				_craft_at_locker()
+				return
+			"station":
+				_craft_battery()
+				return
 	if outpost_ctl and outpost_ctl.secondary_action(interact_target):
 		return
 	if industry_ctl and industry_ctl.secondary_action(interact_target):
 		return
-	var locker_use := get_node("Level/Ship/CargoLocker/Use") as Interactable
-	if locker_use.can_use_from(player.global_position, player.aim_dir):
-		if outpost_ctl:
-			outpost_ctl.craft_selected_at_locker()
-		return
-	var st := get_node("Level/Ship/BatteryStation/Use") as Interactable
-	if not st.can_use_from(player.global_position, player.aim_dir):
-		hud.show_toast("Craft at the battery station", 1.5)
-		return
+	match _nearest_craft_point():
+		"incubator":
+			phase2a.craft_at_incubator()
+		"route_camp":
+			forest_route.craft_at_camp()
+		"pet_pad":
+			phase2b.craft_at_pet_pad()
+		"locker":
+			_craft_at_locker()
+		"station":
+			_craft_battery()
+		_:
+			hud.show_toast("Move next to a crafting station for [C], or open the Workbench [O]", 2.2)
+
+
+func _nearest_craft_point() -> String:
+	var best := ""
+	var best_d := INF
+	for n in get_tree().get_nodes_in_group("interactables"):
+		var it := n as Interactable
+		if it == null or not it.kind in ["incubator", "route_camp", "pet_pad", "locker", "station"]:
+			continue
+		if not it.can_use_from(player.global_position, player.aim_dir):
+			continue
+		var d := it.distance_from(player.global_position)
+		if d < best_d:
+			best_d = d
+			best = it.kind
+	return best
+
+
+func _craft_at_locker() -> void:
+	if outpost_ctl:
+		outpost_ctl.craft_selected_at_locker()
+
+
+func _craft_battery() -> void:
 	var locker_cyan := state.locker.count("ore_cyan")
 	var err := state.craft("craft_battery")
 	if err == "":
@@ -1346,7 +1388,7 @@ func craft_at_station() -> void:
 			drone_ctl.note_craft()
 		_autosave("craft")
 	else:
-		hud.show_toast(err, 1.5)
+		hud.show_toast("Battery Station: " + CraftInfo.refusal(_db, state, "craft_battery", err), 3.2)
 
 
 func _on_mine_requested(ore: Interactable) -> void:

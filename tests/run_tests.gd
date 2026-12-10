@@ -83,6 +83,7 @@ const SUITES := [
 	"res://tests/unit/test_companion_effects_4w02c.gd",
 	"res://tests/unit/test_companion_completion_4w02d.gd",
 	"res://tests/unit/test_companion_integrity_4w02e.gd",
+	"res://tests/unit/test_progression_4w03b.gd",
 ]
 
 var passed := 0

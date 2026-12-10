@@ -598,6 +598,10 @@ func _render_crafting() -> void:
 	var rids: Array = host._db.recipe_ids()
 	rids.sort()
 	var shown := 0
+	var locker_ids := {}
+	if host.outpost_ctl:
+		for lr in host.outpost_ctl.locker_recipes():
+			locker_ids[String(lr.id)] = true
 	for rid_v in rids:
 		var rid := String(rid_v)
 		if reg.recipe_category(rid) != craft_cat:
@@ -639,9 +643,21 @@ func _render_crafting() -> void:
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(col)
 		var qty_suffix := " x%d" % out_qty if out_qty > 1 else ""
-		col.add_child(_mk_label("%s%s" % [out_name, qty_suffix], 14, Color(0.95, 0.98, 1.0)))
-		col.add_child(_mk_label("Requires: " + "  ·  ".join(ing_parts), 12,
+		col.add_child(_wrapped("%s%s" % [out_name, qty_suffix], 14, Color(0.95, 0.98, 1.0)))
+		var about := CraftInfo.effect_text(host._db, out_id)
+		if about != "":
+			col.add_child(_wrapped(about, 11, Color(0.74, 0.82, 0.92)))
+		col.add_child(_wrapped("Requires: " + "  ·  ".join(ing_parts), 12,
 			Color(0.55, 0.96, 0.80) if can_afford else Color(0.98, 0.62, 0.54)))
+		var where := "Station: Workbench [O], anywhere"
+		if rid == "craft_battery":
+			where += " · Battery Station [C]"
+		elif locker_ids.has(rid):
+			where += " · Cargo Locker [Tab] + [C]"
+		var status := "Owned" if already_owned else ("Ready to craft" if can_afford else "Materials missing")
+		col.add_child(_wrapped("%s · %s" % [where, status], 11, Color(0.66, 0.76, 0.88)))
+		if not already_owned and not can_afford:
+			col.add_child(_wrapped(CraftInfo.missing_text(host._db, st, CraftInfo.inputs_of(rec)), 11, Color(1.0, 0.84, 0.55)))
 
 		if already_owned:
 			row.add_child(_mk_label("OWNED", 13, Color(0.45, 0.98, 0.80)))
@@ -654,8 +670,72 @@ func _render_crafting() -> void:
 			row.add_child(cbtn)
 		list.add_child(card)
 
+	if craft_cat == "survival" and st.s4s != null:
+		shown += _render_supply_cards(list, st)
+
 	if shown == 0:
 		list.add_child(_mk_label("No recipes in this category.", 13, Color(0.7, 0.78, 0.88)))
+
+
+## 4W-03B: the 4S food / healing supplies, craftable here too (same rules as Esc > Sandbox Armory).
+func _render_supply_cards(list: VBoxContainer, st: GameState1B) -> int:
+	var n := 0
+	for sd: Dictionary in st.s4s.supplies():
+		var sid := String(sd.id)
+		var cost: Dictionary = sd.get("cost", {})
+		var ok := CraftInfo.can_afford(st, cost)
+		var card := PanelContainer.new()
+		card.name = "Supply_%s" % sid
+		card.add_theme_stylebox_override("panel", _card_style(
+			Color(0.055, 0.11, 0.16, 0.94) if ok else Color(0.048, 0.068, 0.115, 0.90),
+			Color(0.42, 0.96, 0.82) if ok else Color(0.24, 0.36, 0.50)))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		card.add_child(row)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(col)
+		col.add_child(_wrapped("%s  [Owned %d]" % [String(sd.name), st.bag.count(sid) + st.locker.count(sid)], 14, Color(0.95, 0.98, 1.0)))
+		col.add_child(_wrapped(String(sd.get("desc", "")), 11, Color(0.74, 0.82, 0.92)))
+		col.add_child(_wrapped("Requires: " + CraftInfo.counts_text(host._db, st, cost), 12,
+			Color(0.55, 0.96, 0.80) if ok else Color(0.98, 0.62, 0.54)))
+		col.add_child(_wrapped("Use it: put it on the Quickbar and press its slot button", 11, Color(0.66, 0.76, 0.88)))
+		if not ok:
+			col.add_child(_wrapped(CraftInfo.missing_text(host._db, st, cost), 11, Color(1.0, 0.84, 0.55)))
+		var cbtn := _styled_button("Craft", Color(0.14, 0.36, 0.30) if ok else Color(0.14, 0.15, 0.20),
+			Color(0.45, 0.98, 0.84) if ok else Color(0.35, 0.38, 0.46), 13)
+		cbtn.name = "SupplyCraft_%s" % sid
+		cbtn.disabled = not ok
+		cbtn.pressed.connect(func() -> void:
+			var r: Dictionary = st.s4s.craft_batch_supply(sid, 1, st.bag, st.locker)
+			host.hud.show_toast("Crafted %s!" % String(sd.name) if bool(r.ok) else String(r.reason), 2.4)
+			if bool(r.ok):
+				SfxSynthScript.play_tone(self, &"craft_done")
+				host._autosave("craft_supply")
+			refresh())
+		row.add_child(cbtn)
+		var qbtn := _styled_button("To Quickbar", Color(0.12, 0.20, 0.30), Color(1.0, 0.86, 0.50), 12)
+		qbtn.name = "SupplyQuickbar_%s" % sid
+		qbtn.pressed.connect(func() -> void:
+			# Already there, else the first empty slot, else slot 3.
+			var slot := st.s4s.quickbar.find(sid)
+			if slot < 0:
+				slot = st.s4s.quickbar.find("")
+			if slot < 0:
+				slot = 2
+			st.s4s.set_quickbar_slot(slot, sid)
+			host.hud.show_toast("%s is on Quickbar slot %d" % [String(sd.name), slot + 1], 2.0))
+		row.add_child(qbtn)
+		list.add_child(card)
+		n += 1
+	return n
+
+
+func _wrapped(text: String, size: int, color: Color) -> Label:
+	var l := _mk_label(text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
 
 
 func _render_construction_catalog(list: VBoxContainer, st: GameState1B) -> void:
@@ -726,7 +806,7 @@ func craft_recipe(rid: String) -> String:
 		host.state.hp = host.player.hp   # 4W-02A: the craft heal (+2) is relative to the live HP, not a stale copy
 	var err: String = host.state.craft(rid)
 	if err != "":
-		host.hud.show_toast(err, 2.4)
+		host.hud.show_toast(CraftInfo.refusal(host._db, host.state, rid, err), 3.2)
 		refresh()
 		return err
 	SfxSynthScript.play_tone(self, &"craft_done")

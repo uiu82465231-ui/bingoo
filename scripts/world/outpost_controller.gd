@@ -1299,7 +1299,7 @@ func craft_selected_at_locker() -> void:
 		st.hp = host.player.hp   # 4W-02A: the craft heal (+2) is relative to the live HP, not a stale copy
 	var err: String = st.craft(rid)
 	if err != "":
-		host.hud.show_toast(err, 2.2)
+		host.hud.show_toast("Cargo Locker: " + CraftInfo.refusal(host._db, st, rid, err), 3.2)
 		return
 	if rid == "craft_cargo_expansion":
 		SfxSynthScript.play_tone(self, &"lumen_chime")
