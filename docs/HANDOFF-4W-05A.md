@@ -101,4 +101,8 @@ Minimal reproduction results on unmodified `c41f982` (`repro_a0.gd`, real `fores
 - Note: `HUD` (`Hud1B._process`) stays `PROCESS_MODE_ALWAYS` so toast timers fade cleanly while paused; it holds no gameplay state.
 
 ## Status
-**CI PENDING** — local validation green; dispatching CI workflow once on this commit.
+**CI PENDING (READY LOCAL ONLY)** — all local headless tests green (Full Main Regression 4301/0, 4W-05A unit 24/0, 4W-05A scene QA 84/0, 11 other affected scene QA suites 100% green, 0 SCRIPT ERRORs).
+- Production code SHA ready for CI: `3dcfe918146cbc4a8df91dd08c6ecf7a94e5ca98` (any commit after `3dcfe91` only updates this status block).
+- CI dispatch blocked locally because GitHub CLI (`gh auth status`) is not signed in on this Windows host (`You are not logged into any GitHub hosts`).
+- To dispatch CI once authenticated:
+  `gh workflow run deploy-playtest.yml --repo uiu82465231-ui/bingoo --ref neon/starlit-4w05a-core-integrity`
