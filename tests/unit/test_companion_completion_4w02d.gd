@@ -8,6 +8,7 @@ func run(runner) -> void:
 	t = runner
 	_stamina()
 	_bio_resist()
+	_rejected_load()
 
 
 func _fresh() -> GameState1B:
@@ -173,3 +174,29 @@ func _hazard(gs: GameState1B, kind: String) -> Dictionary:
 				if int(ev.hazard_dmg) > 0:
 					return {"layer": layer, "hazard_bio": ev.get("hazard_bio", false)}
 	return {}
+
+
+# --- D6: a rejected file changes nothing -----------------------------------------------------------
+
+func _rejected_load() -> void:
+	var gs := _fresh()
+	_craft(gs, "companion_bio_harness")
+	_craft(gs, "brood_carapace_armor")
+	_craft(gs, "advanced_energy_storage")
+	var uid := _beast(gs)
+	var c := gs.comp.find(uid)
+	c.stamina = 77
+	gs.sync_max_hp()
+	var snapshot := func() -> Dictionary:
+		return JSON.parse_string(JSON.stringify(SaveService.new("user://test_saves/companion_completion_4w02d.json").snapshot(gs)))
+	var good: Dictionary = snapshot.call()
+	var before := JSON.stringify(good)
+	var bad: Dictionary = good.duplicate(true)
+	bad.guardians_4r.active_armor = ""
+	bad.guardians_4r.crafted_tech.erase("companion_bio_harness")
+	bad.companions_4l.roster[0].stamina = -5
+	var errs := gs.load_dict(bad)
+	t.check(not errs.is_empty(), "4W-02D save: an invalid companion block is rejected", ", ".join(errs))
+	t.check(JSON.stringify(snapshot.call()) == before and gs.guardian4r.active_armor == "brood_carapace_armor"
+		and int(gs.comp.find(uid).stamina) == 77 and gs.comp.stamina_max(gs.comp.find(uid)) == 125 and gs.max_hp == 8,
+		"4W-02D save: nothing from the rejected file was applied")
