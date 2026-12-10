@@ -1358,10 +1358,10 @@ func craft_at_station() -> void:
 	if utility_ctl and utility_ctl.secondary_action(interact_target):
 		return
 	if interact_target:
-		match interact_target.kind:
-			"camp_trader":
-				_use_camp("camp_trade")
-				return
+		if interact_target.kind == "camp_trader":
+			_use_camp("camp_trade")
+			return
+		match _craft_point_of(interact_target):
 			"incubator":
 				phase2a.craft_at_incubator()
 				return
@@ -1396,19 +1396,28 @@ func craft_at_station() -> void:
 			hud.show_toast("Move next to a crafting station for [C], or open the Workbench [O]", 2.2)
 
 
+## The ship / camp crafting points by their own id ("station" is also Interactable's default kind).
+const CRAFT_POINTS := {"incubator": "incubator", "route_camp": "route_camp", "pet_pad": "pet_pad",
+	"cargo_locker": "locker", "battery_station": "station"}
+
+
+func _craft_point_of(it: Interactable) -> String:
+	return String(CRAFT_POINTS.get(it.target_id, ""))
+
+
 func _nearest_craft_point() -> String:
 	var best := ""
 	var best_d := INF
 	for n in get_tree().get_nodes_in_group("interactables"):
 		var it := n as Interactable
-		if it == null or not it.kind in ["incubator", "route_camp", "pet_pad", "locker", "station"]:
+		if it == null or _craft_point_of(it) == "":
 			continue
 		if not it.can_use_from(player.global_position, player.aim_dir):
 			continue
 		var d := it.distance_from(player.global_position)
 		if d < best_d:
 			best_d = d
-			best = it.kind
+			best = _craft_point_of(it)
 	return best
 
 
