@@ -83,13 +83,13 @@ func open_panel(tab: String) -> void:
 	visible = true
 	if host and host.get("civ_ui") != null and host.civ_ui.is_open():
 		host.civ_ui.close()
-	if host and host.player:
+	if host and host.has_method("acquire_modal"):
+		host.acquire_modal(&"phase4j_ui")
+	elif host and host.player:
 		host.player.ui_modal_open = true
 		host.player.clear_orders()
 	if host and host.outpost_ctl and host.outpost_ctl.build_mode:
 		host.outpost_ctl.exit_build_mode()
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	refresh()
 
 
@@ -98,11 +98,11 @@ func close() -> void:
 		return
 	active_tab = ""
 	visible = false
-	if host and host.player:
+	if host and host.has_method("release_modal"):
+		host.release_modal(&"phase4j_ui")
+	elif host and host.player:
 		host.player.ui_modal_open = false
 		host.player._shoot_needs_release = true
-	if host and host.hide_os_cursor and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 
 func set_inv_filter(fid: String) -> void:

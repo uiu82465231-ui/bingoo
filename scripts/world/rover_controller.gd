@@ -365,7 +365,7 @@ func _drive(delta: float) -> void:
 	var move: Vector2 = host._move_input()
 	var throttle := -move.y
 	var steer := move.x
-	var handbrake: bool = sim_handbrake or (not host.player.use_sim_input and Input.is_action_pressed(&"handbrake"))
+	var handbrake: bool = sim_handbrake or (not host.player.use_sim_input and not host.is_gameplay_input_blocked() and Input.is_action_pressed(&"handbrake"))
 	var accel := float(cfg("accel", 6.0))
 	var brake := float(cfg("brake", 10.0))
 	if handbrake:

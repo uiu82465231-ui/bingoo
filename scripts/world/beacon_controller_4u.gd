@@ -29,7 +29,12 @@ var busy := false
 var last_result: Dictionary = {}
 var _sync_left := 0.0
 var _last_hp := -1
-var _hurt_at_ms := -100000
+## Phase 4W-05A: game-time post-damage combat lockout (never expires during true pause).
+var _hurt_left_ms := 0.0
+var _hurt_at_ms := -100000:
+	set(v):
+		_hurt_at_ms = v
+		_hurt_left_ms = float(COMBAT_HOLD_MS) if v > 0 else 0.0
 
 
 func setup(p_host) -> void:
@@ -59,9 +64,12 @@ func apply_world() -> void:
 
 
 func tick(delta: float) -> void:
+	_hurt_left_ms = maxf(0.0, _hurt_left_ms - delta * 1000.0)
+	if host == null:
+		return
 	if host.player != null:
 		if _last_hp >= 0 and host.player.hp < _last_hp:
-			_hurt_at_ms = Time.get_ticks_msec()
+			_hurt_left_ms = float(COMBAT_HOLD_MS)
 		_last_hp = host.player.hp
 	_sync_left -= delta
 	if _sync_left <= 0.0:
@@ -265,7 +273,7 @@ func in_combat() -> bool:
 
 ## "" when not in combat; otherwise what keeps the explorer in combat (shown in the refusal).
 func combat_reason() -> String:
-	if Time.get_ticks_msec() - _hurt_at_ms < COMBAT_HOLD_MS:
+	if _hurt_left_ms > 0.0:
 		return "you were just hurt"
 	var pp: Vector3 = host.player.global_position
 	for n in host.get_tree().get_nodes_in_group("enemy"):

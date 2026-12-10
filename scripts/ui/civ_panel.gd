@@ -203,10 +203,11 @@ func open_tab(t: String) -> void:
 	msg = ""
 	if selected_qid == "":
 		selected_qid = host.state.quests.tracked
-	host.player.ui_modal_open = true
-	host.player.clear_orders()
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if host and host.has_method("acquire_modal"):
+		host.acquire_modal(&"civ_ui")
+	else:
+		host.player.ui_modal_open = true
+		host.player.clear_orders()
 	_layout()
 	refresh()
 
@@ -216,10 +217,11 @@ func close() -> void:
 		return
 	visible = false
 	tab = ""
-	host.player.ui_modal_open = false
-	host.player._shoot_needs_release = true
-	if host.hide_os_cursor and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	if host and host.has_method("release_modal"):
+		host.release_modal(&"civ_ui")
+	else:
+		host.player.ui_modal_open = false
+		host.player._shoot_needs_release = true
 
 
 func handle_input(pressed: Callable) -> bool:

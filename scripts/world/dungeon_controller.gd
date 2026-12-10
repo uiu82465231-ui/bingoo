@@ -496,7 +496,7 @@ func tick(_delta: float) -> void:
 	for i in defs.size():
 		if room_rect(zone_id, i).has_point(Vector2(pp.x, pp.z)):
 			visited["%s:%s" % [zone_id, String(defs[i].id)]] = true
-	var paused: bool = host.player.ui_modal_open
+	var paused: bool = host.combat_paused()
 	for e in enemies:
 		if is_instance_valid(e.node):
 			(e.node as Enemy4O).paused = paused

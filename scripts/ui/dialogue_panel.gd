@@ -143,11 +143,11 @@ func open_npc(nid: String) -> void:
 	var d := cdb.npc(nid)
 	line = String((d.get("lines", {}) as Dictionary).get("greet", "..."))
 	visible = true
-	if host and host.player:
+	if host and host.has_method("acquire_modal"):
+		host.acquire_modal(&"dialogue_ui")
+	elif host and host.player:
 		host.player.ui_modal_open = true
 		host.player.clear_orders()
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_layout()
 	refresh()
 
@@ -157,13 +157,13 @@ func close() -> void:
 		return
 	visible = false
 	npc_id = ""
-	if host and host.player:
+	if host and host.has_method("release_modal"):
+		host.release_modal(&"dialogue_ui")
+	elif host and host.player:
 		host.player.ui_modal_open = false
 		host.player._shoot_needs_release = true
 	if host and host.settlement_ctl:
 		host.settlement_ctl.close_dialogue()
-	if host and host.hide_os_cursor and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 
 ## Called by ForestLanding._handle_input while open. Returns true (input consumed).

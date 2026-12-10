@@ -1132,7 +1132,7 @@ func _sync_workers(delta: float) -> void:
 		if not want.has(uid):
 			(worker_nodes[uid].root as Node3D).queue_free()
 			worker_nodes.erase(uid)
-	var t := float(Time.get_ticks_msec()) / 1000.0
+	var t := float(host.state.game_time_ms) / 1000.0 if (host != null and host.state != null) else 0.0
 	var idx := 0
 	for uid: String in want:
 		idx += 1

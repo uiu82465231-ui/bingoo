@@ -49,6 +49,39 @@ var _web_debug_left := 0.0
 var _sim_actions: Array[StringName] = []
 var _sparks: SpriteFrames
 var _db: ContentDB
+## Phase 4W-05A: single authoritative pause & modal ownership state (no competing pause manager).
+## _pause_owners holds explicit true-pause tokens (&"esc_menu", &"star_map", &"focus_lost") driving SceneTree.paused.
+## _modal_owners holds non-pausing blocking UI tokens (&"phase4j_ui", &"dialogue_ui", &"civ_ui", &"beacon_panel").
+var _pause_owners: Dictionary = {}
+var _modal_owners: Dictionary = {}
+var _pause_driver: Node
+
+
+class _PauseDriver extends Node:
+	var _host: WeakRef
+
+	func _init(p_host: ForestLanding) -> void:
+		_host = weakref(p_host)
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _physics_process(delta: float) -> void:
+		var h := _host.get_ref() as ForestLanding
+		if h != null and h.is_inside_tree() and h.get_tree().paused:
+			h._physics_process_paused(delta)
+
+	func _process(delta: float) -> void:
+		var h := _host.get_ref() as ForestLanding
+		if h != null and h.is_inside_tree() and h.get_tree().paused:
+			h._process_paused(delta)
+
+	func _input(event: InputEvent) -> void:
+		var h := _host.get_ref() as ForestLanding
+		if h != null and h.is_inside_tree() and h.get_tree().paused:
+			h._input(event)
+
+	func _exit_tree() -> void:
+		if get_tree() != null and get_tree().paused:
+			get_tree().paused = false
 
 @onready var player: PlayerController = $Player
 @onready var pet: PetController = $Pet
@@ -275,11 +308,19 @@ func _ready() -> void:
 	planet_ctl = PlanetController.new()
 	add_child(planet_ctl)
 	planet_ctl.setup(self)
+	# 4W-05A: ForestLanding stays PAUSABLE so all gameplay nodes & culling controllers pause cleanly with SceneTree.paused,
+	# while PauseDriver, HUD (incl. Star Map), MainMenuOverlay and MusicDirector stay PROCESS_MODE_ALWAYS.
+	hud.process_mode = Node.PROCESS_MODE_ALWAYS
+	_pause_driver = _PauseDriver.new(self)
+	_pause_driver.name = "PauseDriver"
+	add_child(_pause_driver)
 	menu_ui = MainMenuOverlay.new()
 	menu_ui.name = "MainMenuUI"
+	menu_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(menu_ui)
 	menu_ui.setup(self)
 	music = MusicDirector4V.new()
+	music.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(music)
 	music.setup(self)
 	player.frontier_water_check = func(wp: Vector3) -> bool:
@@ -293,8 +334,15 @@ func _ready() -> void:
 		_boot_load_pending = true
 	else:
 		_apply_world()
-	if hide_os_cursor and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	sync_pause_and_locks()
+	sync_cursor_mode()
+
+
+func _exit_tree() -> void:
+	_pause_owners.clear()
+	_modal_owners.clear()
+	if get_tree() != null and get_tree().paused:
+		get_tree().paused = false
 
 
 # --- Save / load ---------------------------------------------------------
@@ -600,6 +648,8 @@ func _apply_world() -> void:
 		dialogue_ui.close()
 	if civ_ui:
 		civ_ui.close()
+	if beacon_ctl and beacon_ctl.panel:
+		beacon_ctl.panel.close()
 	if settlement_ctl:
 		settlement_ctl.apply_world()
 	if dungeon_ctl:
@@ -612,8 +662,6 @@ func _apply_world() -> void:
 		spaceship_ctl.apply_world()
 	_last_hp = player.hp
 	last_safe_position = pos
-	if menu_ui != null and menu_ui.is_open:
-		player.movement_locked = true   # 4W-04: a load / new game must not free the explorer while the Esc menu is still open
 	player.set_flashlight(state.flashlight_on)
 	pet.set_status(state.pet_status, true)
 	gate.set_open(state.shortcut_open)
@@ -637,6 +685,7 @@ func _apply_world() -> void:
 		rover_ctl.apply_world()
 	if drone_ctl:
 		drone_ctl.apply_world()
+	sync_pause_and_locks()
 
 
 # --- Per frame -----------------------------------------------------------
@@ -651,16 +700,8 @@ func _physics_process(delta: float) -> void:
 		_publish(delta)
 		return
 	if explicit_pause():
-		# 4W-04: an explicit pause screen (Esc menu, Star Map, lost window focus) suspends the rules layer: survival meters, the
-		# lamp, Industry, companions, timers. Input, the menu itself and the HUD keep running so the screen can be closed.
-		if guardian_ctl:
-			guardian_ctl.pause_tick()
-		_handle_input()
-		_update_interaction()
-		if menu_ui:
-			menu_ui.tick(delta)
-		_last_hp = player.hp
-		_publish(delta)
+		sync_pause_and_locks()
+		_physics_process_paused(delta)
 		return
 	state.begin_survival()   # 4W-04: needs run from the first frame of active play, never from "the first gather"
 	var ev := state.tick(delta)
@@ -770,6 +811,32 @@ func _physics_process(delta: float) -> void:
 		pod_marker.update_prompt(interact_target == pod_marker, delta)
 	_last_hp = player.hp
 	_publish(delta)
+
+
+func _physics_process_paused(delta: float) -> void:
+	if _boot_load_pending:
+		_boot_load_pending = false
+		load_game(true)
+	sync_max_hp()
+	_apply_pending_heal()
+	sync_pause_and_locks()
+	if not explicit_pause():
+		return
+	# 4W-05A: SceneTree.paused suspends all gameplay nodes (player, enemies, wildlife, companions, Guardians,
+	# physics, ActionJuice timers/tweens). PauseDriver keeps only menu/Star Map input, rematch-cancel safety,
+	# HUD/menu refresh and Web QA state publication active.
+	if guardian_ctl:
+		guardian_ctl.pause_tick()
+	_handle_input()
+	interact_target = null
+	if menu_ui:
+		menu_ui.tick(delta)
+	_last_hp = player.hp
+	_publish(delta)
+
+
+func _process_paused(delta: float) -> void:
+	_process(delta)
 
 
 func _load_build_info() -> void:
@@ -1263,15 +1330,20 @@ func _system_modifier_held() -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		focus_lost = true
-		if player != null:
-			player.clear_orders()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
 		focus_lost = false
 
 
-## Phase 4W-01B: true while the window has lost focus (set by the focus notifications; any key or mouse press clears it,
-## since input means the window has focus again).
-var focus_lost := false
+## Phase 4W-01B / 4W-05A: true while the window has lost focus (acquires/releases the &"focus_lost" pause token).
+var focus_lost := false:
+	set(v):
+		if focus_lost == v:
+			return
+		focus_lost = v
+		if v:
+			acquire_pause(&"focus_lost")
+		else:
+			release_pause(&"focus_lost")
 
 
 func _input(event: InputEvent) -> void:
@@ -1279,14 +1351,104 @@ func _input(event: InputEvent) -> void:
 		focus_lost = false
 
 
-## Phase 4W-01B: Guardian encounters freeze (attacks, hazards, Venom) while the explorer cannot act: the menu, the Star
-## Map or a modal window is open, or the window lost focus. Nothing is reset; the fight resumes where it stopped.
-## Phase 4W-04: the explicit pause screens. While one is open the rules layer does not advance (see _physics_process): the Esc
-## menu (also the Sandbox Armory), the Star Map, and a window without focus. Inventory [I], Workbench [O], dialogue, civ and Beacon
-## panels are NOT global pauses: they block movement and attacks and freeze Guardian fights (`combat_paused`), the rest of the
-## simulation keeps its time (docs/HANDOFF-4W-04.md, matrix; a node-level pause of wildlife / enemies is a 4W-05 item).
+## Phase 4W-05A: central explicit-pause ownership. One source can never release another source's pause.
+func acquire_pause(source: StringName) -> void:
+	_pause_owners[source] = true
+	sync_pause_and_locks()
+	sync_cursor_mode()
+
+
+func release_pause(source: StringName) -> void:
+	_pause_owners.erase(source)
+	sync_pause_and_locks()
+	if player != null:
+		player.require_shoot_release()
+	sync_cursor_mode()
+
+
+func has_pause_owner(source: StringName) -> bool:
+	return _pause_owners.has(source)
+
+
+func pause_owners() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for k in _pause_owners.keys():
+		out.append(StringName(k))
+	out.sort()
+	return out
+
+
+## Phase 4W-05A: central non-pausing blocking modal ownership ([I], [O], [H], dialogue, civ, Beacon).
+func acquire_modal(source: StringName) -> void:
+	_modal_owners[source] = true
+	if player != null:
+		player.ui_modal_open = true
+		player.clear_orders()
+	sync_cursor_mode()
+
+
+func release_modal(source: StringName) -> void:
+	_modal_owners.erase(source)
+	if player != null:
+		player.ui_modal_open = not _modal_owners.is_empty()
+		player.require_shoot_release()
+	sync_cursor_mode()
+
+
+func has_modal_owner(source: StringName) -> bool:
+	return _modal_owners.has(source)
+
+
+func modal_owners() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for k in _modal_owners.keys():
+		out.append(StringName(k))
+	out.sort()
+	return out
+
+
+func _gameplay_movement_locked() -> bool:
+	return (dying
+		or mining != null
+		or _pod_action != null
+		or _gate_channel > 0.0
+		or (harvest_ctl != null and harvest_ctl.is_harvesting())
+		or (ug_ctl != null and ug_ctl.is_excavating()))
+
+
+func sync_pause_and_locks() -> void:
+	var paused := explicit_pause()
+	if is_inside_tree() and get_tree() != null and get_tree().paused != paused:
+		get_tree().paused = paused
+	if player != null:
+		player.movement_locked = paused or _gameplay_movement_locked()
+		if paused:
+			player.velocity = Vector3.ZERO
+			player.clear_orders()
+
+
+func sync_cursor_mode() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var need_cursor := explicit_pause() or not _modal_owners.is_empty() or (player != null and player.ui_modal_open)
+	if need_cursor:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif hide_os_cursor:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+
+func is_gameplay_input_blocked() -> bool:
+	return (explicit_pause()
+		or not _modal_owners.is_empty()
+		or (player != null and (player.ui_modal_open or player.movement_locked))
+		or (outpost_ctl != null and outpost_ctl.search_active))
+
+
+## Phase 4W-01B / 4W-04 / 4W-05A: explicit true-pause sources (Esc menu, Star Map, lost window focus).
+## Ordinary gameplay panels ([I], [O], [H], dialogue, civ, Beacon) are NOT global pauses (4W-04 policy):
+## they acquire modal ownership, block movement/attacks and freeze Guardian fights (`combat_paused`).
 func explicit_pause() -> bool:
-	if focus_lost:
+	if not _pause_owners.is_empty() or focus_lost:
 		return true
 	if menu_ui != null and menu_ui.is_open:
 		return true
@@ -1294,11 +1456,9 @@ func explicit_pause() -> bool:
 
 
 func combat_paused() -> bool:
-	if focus_lost:
+	if explicit_pause():
 		return true
-	if menu_ui != null and menu_ui.is_open:
-		return true
-	if phase2b != null and phase2b.map_open:
+	if not _modal_owners.is_empty():
 		return true
 	return player != null and player.ui_modal_open
 
@@ -1312,6 +1472,8 @@ func _pressed(action: StringName) -> bool:
 
 
 func _move_input() -> Vector2:
+	if is_gameplay_input_blocked():
+		return Vector2.ZERO
 	if player.use_sim_input:
 		return player.sim_move
 	if _system_modifier_held():
@@ -1350,6 +1512,8 @@ func _handle_input() -> void:
 		_sim_actions.clear()
 		return
 	if phase4j_ui and phase4j_ui.handle_input(_pressed):
+		if phase4j_ui.is_open():
+			player.clear_orders()
 		_sim_actions.clear()
 		return
 	if outpost_ctl and outpost_ctl.handle_build_input(_pressed):
@@ -1519,7 +1683,7 @@ func _craft_battery() -> void:
 
 
 func _on_mine_requested(ore: Interactable) -> void:
-	if not is_instance_valid(ore) or mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or (ug_ctl and ug_ctl.is_excavating()) or dying or player.in_vehicle or player.remote_control or player.movement_locked or player.is_down or player.traverse not in ["walk", "dive"]:
+	if not is_instance_valid(ore) or explicit_pause() or player.ui_modal_open or mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or (ug_ctl and ug_ctl.is_excavating()) or dying or player.in_vehicle or player.remote_control or player.movement_locked or player.is_down or player.traverse not in ["walk", "dive"]:
 		return
 	if ore.can_use_from(player.global_position, player.aim_dir):
 		interact_target = ore

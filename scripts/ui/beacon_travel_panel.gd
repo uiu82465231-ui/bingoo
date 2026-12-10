@@ -39,6 +39,12 @@ func _style(bg: Color, border: Color) -> StyleBoxFlat:
 
 
 func _build() -> void:
+	var backdrop := ColorRect.new()
+	backdrop.name = "BeaconBackdrop"
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.01, 0.02, 0.05, 0.35)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(backdrop)
 	_frame = PanelContainer.new()
 	_frame.name = "BeaconFrame"
 	_frame.add_theme_stylebox_override("panel", _style(Color(0.06, 0.08, 0.15, 0.96), Color("37d6f5")))
@@ -92,11 +98,11 @@ func open(p_uid: String) -> void:
 	uid = p_uid
 	_msg.text = ""
 	visible = true
-	if host and host.player:
+	if host and host.has_method("acquire_modal"):
+		host.acquire_modal(&"beacon_panel")
+	elif host and host.player:
 		host.player.ui_modal_open = true
 		host.player.clear_orders()
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	refresh()
 	_layout()
 
@@ -106,11 +112,11 @@ func close() -> void:
 		return
 	visible = false
 	uid = ""
-	if host and host.player:
+	if host and host.has_method("release_modal"):
+		host.release_modal(&"beacon_panel")
+	elif host and host.player:
 		host.player.ui_modal_open = false
 		host.player._shoot_needs_release = true
-	if host and host.hide_os_cursor and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 
 func refresh() -> void:

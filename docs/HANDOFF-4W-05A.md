@@ -33,5 +33,20 @@ Minimal reproduction results on unmodified `c41f982` (`repro_a0.gd`, real `fores
 - **A2 (Interaction Reachability & Prompt Consistency):** Add bounded layer-1 line-of-sight reachability validation to `Interactable.can_use_from(...)` (excluding player and target's own collider, validating reachability before priority in both `[E]` and `[C]`), plus deterministic tie-breaking and invalid/unloaded node guards.
 - **A3 (Regression & CI):** Focused unit + scene QA (`tests/unit/test_core_integrity_4w05a.gd`, `tests/qa/test_core_integrity_4w05a_qa.gd`), affected suites, full main regression, and one CI dispatch.
 
+## A1 · True Pause, Ownership, Guardian & Input Integrity (Done)
+
+- **Central pause & modal ownership (`ForestLanding`)**: added `_pause_owners` (`&"esc_menu"`, `&"star_map"`, `&"focus_lost"`) driving `SceneTree.paused` and `_modal_owners` (`&"phase4j_ui"`, `&"dialogue_ui"`, `&"civ_ui"`, `&"beacon_panel"`) driving `player.ui_modal_open`. No competing pause manager.
+- **Process mode split**: `ForestLanding` stays `PROCESS_MODE_PAUSABLE` (all 13 culling controllers keep toggling `INHERIT`/`DISABLED` with zero conflicts), so every gameplay node (`Player`, `PrototypeEnemy`, `GuardianBoss`, `AethronBoss`, `CrystalGuardian`, `Enemy4O`, `WildlifeBody`, `WetlandEcology`, `UnderwaterZone`, `RootForestWind`, `PetController`, `EmberPet`, physics, `ActionJuice` timers/tweens) suspends automatically under `SceneTree.paused`. Only `_PauseDriver` (`WeakRef`-held inner Node), `HUD` (incl. Star Map), `MainMenuOverlay` (layer 60), and `MusicDirector4V` run with `PROCESS_MODE_ALWAYS`. Scene teardown (`_exit_tree`) always resets `SceneTree.paused = false`.
+- **Additional exploits/gaps fixed in A1**:
+  - `PlayerController.clear_orders()` no longer calls `dash.reset()` (eliminates free dash cooldown reset on Esc/menu open); calls `dash.clear_buffer()` instead.
+  - `BeaconController4U` post-damage combat lockout converted from wall-clock `Time.get_ticks_msec()` to game-time `_hurt_left_ms` (cannot bypass combat hold by pausing; backward-compatible `_hurt_at_ms` setter retained for test fixtures).
+  - `PlayerController._input` / `_unhandled_input` UI click-through guard (`_mouse_shoot_blocked_by_ui`) prevents clicking HUD buttons from firing weapons; `StarMap` and `BeaconTravelPanel` gained full-rect `MOUSE_FILTER_STOP` backdrops.
+  - `ForestLanding._move_input()`, `RoverController`, and `_on_mine_requested` now check `is_gameplay_input_blocked()` / `ui_modal_open` / `explicit_pause()`.
+  - `DefenseController` and `DungeonController` sync `Enemy4O.paused` from `host.combat_paused()`.
+- **A1 focused verification**:
+  - `test_core_integrity_4w05a` (unit): **24 passed, 0 failed**
+  - `test_core_integrity_4w05a_qa` (scene QA, A1): **52 passed, 0 failed** (zero node/orphan growth over 20 pause cycles: `3004 -> 3004`, orphans `0 -> 0`)
+  - Spot checks: `test_survival_recovery_4w04_qa` **103/0**, `test_guardian_combat_4w1b_qa` **308/0**, `test_phase2b_scene` **54/0**, `test_beacon_travel_4u` **53/0**, `test_settlement_scene` **76/0**.
+
 ## Status
-**IN PROGRESS** — A0 complete; proceeding to A1.
+**IN PROGRESS** — A0 and A1 complete; proceeding to A2.

@@ -98,6 +98,8 @@ var _climb_t := 0.0
 var in_vehicle := false
 ## After leaving the rover a held shoot button must be released first.
 var _shoot_needs_release := false
+## Phase 4W-05A: true while an LMB press was consumed by a UI control (prevents click-through firing).
+var _mouse_shoot_blocked_by_ui := false
 ## Phase 4B: flying the survey drone. The explorer stands still at the launch
 ## point (visible, physics on) and takes no input; the drone reads WASD.
 var remote_control := false
@@ -168,11 +170,19 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_sim_dash_request = false
 		_pending_click = null
+		_mouse_shoot_blocked_by_ui = false
+		velocity = Vector3.ZERO
 		dash.clear_buffer()
 		if click_orders:
 			click_orders.cancel()
 		_move_needs_release = true
 		_shoot_needs_release = true
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.is_action(&"shoot"):
+		# Block world firing if GUI handles this click; _unhandled_input clears the flag when the click reaches the world.
+		_mouse_shoot_blocked_by_ui = event.pressed
 
 
 static func _dash_modifiers_blocked() -> bool:
@@ -193,8 +203,10 @@ static func dash_event_allowed(event: InputEvent) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if build_mode_active or ui_modal_open:
+	if build_mode_active or ui_modal_open or movement_locked or is_down or remote_control or in_vehicle:
 		return
+	if event is InputEventMouseButton and event.is_action_pressed(&"shoot"):
+		_mouse_shoot_blocked_by_ui = false
 	if click_orders and event is InputEventMouseButton and event.is_action_pressed(&"click_order"):
 		_pending_click = event.position
 		get_viewport().set_input_as_handled()
@@ -266,7 +278,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			move_input = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 			want_dash = Input.is_action_just_pressed(&"dash") and not _dash_modifiers_blocked()
-			want_shoot = false if build_mode_active else Input.is_action_pressed(&"shoot")
+			want_shoot = false if (build_mode_active or _mouse_shoot_blocked_by_ui) else Input.is_action_pressed(&"shoot")
 	_sim_dash_request = false
 	if remote_control:
 		_sim_dash_request = false
@@ -282,7 +294,7 @@ func _physics_process(delta: float) -> void:
 
 	var move_basis := Basis.from_euler(Vector3(deg_to_rad(-45.0), 0.0, 0.0)) if use_sim_input else _camera_basis()
 	_wish = MovementMath.camera_relative(move_input, move_basis)
-	if click_orders and click_orders.has_move_order and not use_sim_input and not is_down and not movement_locked and not remote_control:
+	if click_orders and click_orders.has_move_order and not use_sim_input and not is_down and not movement_locked and not remote_control and not ui_modal_open:
 		if _wish != Vector3.ZERO or want_dash:
 			click_orders.clear_move()
 		else:
@@ -295,7 +307,7 @@ func _physics_process(delta: float) -> void:
 	if is_diving:
 		# Underwater diving allows waterproof energy pulse firing (LMB vs Neravoss) & sprint swim (Space).
 		var hold_sprint := false
-		if not use_sim_input and not is_down and not movement_locked and not remote_control:
+		if not use_sim_input and not is_down and not movement_locked and not remote_control and not ui_modal_open:
 			hold_sprint = Input.is_action_pressed(&"dash") and not _dash_modifiers_blocked()
 		dive_sprinting = hold_sprint and _wish.length_squared() > 0.01
 		want_dash = false
@@ -447,8 +459,22 @@ func _resolve_click_hit(screen_pos: Vector2) -> Dictionary:
 
 
 func clear_orders() -> void:
-	_drop_orders()
+	# 4W-05A: cancel pending click/move/buffered dash requests without resetting dash cooldown
+	# (opening Esc or a menu must never grant a free dash cooldown reset).
+	_pending_click = null
+	if click_orders:
+		click_orders.cancel()
+	_sim_dash_request = false
+	dash.clear_buffer()
+	_wish = Vector3.ZERO
 	_shoot_needs_release = true
+
+
+func require_shoot_release() -> void:
+	_shoot_needs_release = true
+	_pending_click = null
+	_sim_dash_request = false
+	dash.clear_buffer()
 
 
 func _update_aim() -> void:

@@ -40,7 +40,7 @@ var _save_json_box: TextEdit
 
 func setup(p_host) -> void:
 	host = p_host
-	layer = 40
+	layer = 60
 	settings = SettingsState.new()
 	settings.load_saved()
 	settings.apply_to_engine()
@@ -139,6 +139,7 @@ func _build_ui() -> void:
 	_backdrop.name = "MenuBackdrop"
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_backdrop.color = Color(0.015, 0.025, 0.055, 0.76)
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_backdrop.visible = false
 	root.add_child(_backdrop)
 
@@ -176,7 +177,9 @@ func open(p_screen := "main") -> void:
 	_status_msg = ""
 	_backdrop.visible = true
 	_card.visible = true
-	if host and host.player:
+	if host != null and host.has_method("acquire_pause"):
+		host.acquire_pause(&"esc_menu")
+	elif host and host.player:
 		host.player.movement_locked = true
 	SfxSynth.play_tone(self, &"ui_open", -10.0)
 	_render()
@@ -188,7 +191,9 @@ func close() -> void:
 	is_open = false
 	_backdrop.visible = false
 	_card.visible = false
-	if host and host.player and not host.dying:
+	if host != null and host.has_method("release_pause"):
+		host.release_pause(&"esc_menu")
+	elif host and host.player and not host.dying:
 		host.player.movement_locked = false
 
 
