@@ -85,6 +85,24 @@ var passed := 0
 var failed := 0
 var failures := PackedStringArray()
 var _suite := ""
+var _script_errors := ScriptErrorLogger.new()
+
+
+## Runtime script errors (nonexistent method, null access, ...) abort the running suite function, `await suite.run()` then
+## returns as if it had finished, and nothing was counted as failed (4W-03B-01: "PASSED 1 FAILED 0" after a crash). This
+## logger records every engine script error with the suite that was running; `_run` turns each into a failure.
+## Only script errors count: warnings and other engine messages stay non-fatal.
+class ScriptErrorLogger extends Logger:
+	var errors: Array = []
+	var current := ""
+	var _mutex := Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _backtraces: Array) -> void:
+		if error_type != ERROR_TYPE_SCRIPT:
+			return
+		_mutex.lock()
+		errors.append("%s :: script error at %s:%d: %s" % [current, file.get_file(), line, rationale if not rationale.is_empty() else code])
+		_mutex.unlock()
 
 
 func _initialize() -> void:
@@ -95,13 +113,19 @@ func _run() -> void:
 	print("STARLiT 1A tests · Godot %s · renderer %s" % [
 		Engine.get_version_info().string,
 		ProjectSettings.get_setting("rendering/renderer/rendering_method")])
+	OS.add_logger(_script_errors)
 	InputSetup.ensure_actions()
 	# Headless windows do not start at the project size; pin the reference
 	# resolution so screen-space checks (boot framing) are deterministic.
 	root.size = Vector2i(1280, 720)
 	await process_frame
 	var only := OS.get_environment("STARLIT_TEST_ONLY")
-	for path: String in SUITES:
+	var paths: Array = SUITES.duplicate()
+	var explicit := OS.get_environment("STARLIT_TEST_SUITE")   # one explicit suite path (runner negative / positive controls)
+	if not explicit.is_empty():
+		paths = [explicit]
+		only = ""
+	for path: String in paths:
 		if not only.is_empty() and not path.contains(only):
 			continue
 		var script := load(path) as GDScript
@@ -112,7 +136,11 @@ func _run() -> void:
 		var suite = script.new()
 		_suite = path.get_file().get_basename()
 		print("\n== %s" % _suite)
+		_script_errors.current = _suite
+		var before := _script_errors.errors.size()
 		await suite.run(self)
+		for i in range(before, _script_errors.errors.size()):
+			_fail("suite terminated by a script error", String(_script_errors.errors[i]))
 	print("\n----------------------------------------")
 	print("PASSED %d  FAILED %d" % [passed, failed])
 	for f in failures:

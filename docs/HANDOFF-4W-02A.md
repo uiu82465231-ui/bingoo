@@ -75,3 +75,18 @@ check while the runner still printed `FAILED 0`; it now uses `recipe_ids().has(.
 Run 48449937483 on `212d3e9` (one feature-branch dispatch): build-and-headless success, all 10 Web QA groups success,
 deploy skipped. Local: main 3584 / 0 (3551 + 33), equipment scene QA 25 / 0, audit 4V-III 40 / 0, 4G 24 / 0, 4R 22 / 0,
 4S 13 / 0, 4V 29 / 0, Weapon QA 40 / 0.
+
+## Runner integrity hotfix (false "PASSED 1 FAILED 0")
+
+- **Cause:** a runtime script error (nonexistent method, null access) aborts the suite's `run()`; `await suite.run(self)` then
+  returns like a normal finish, only failed `check()` calls were counted, and the exit code came from that counter alone. Not a CI log
+  or exit-status problem: the process really exited 0.
+- **Fix (`tests/run_tests.gd`):** a `Logger` (`OS.add_logger`) records engine errors of type `ERROR_TYPE_SCRIPT` with the running suite;
+  each one recorded during a suite becomes a failure (`suite terminated by a script error`), so exit is 1. Warnings and other engine
+  messages stay non-fatal. `STARLIT_TEST_SUITE=<res path>` runs one explicit suite (used by the controls).
+- **Controls** (`tests/support/runner_controls/`, not in `SUITES`): `ctl_pass` -> PASSED 2 FAILED 0, exit 0; `ctl_fail_assert` -> exit 1;
+  `ctl_missing_method` (before: `PASSED 1 FAILED 0`, exit 0; after: FAILED 1, exit 1); `ctl_null_call` after an await (same, before 0, after 1).
+- Full main suite unchanged: 3593 / 0, exit 0 (no latent script errors). Recipe categories 9 / 0, equipment HP 33 / 0.
+- **Limits:** only the main runner is covered; the scene QA scripts under `tests/qa/` have their own counters and the same blind spot.
+  Errors raised outside any suite window (before the loop) are not attributed. A script error in a callback during a suite counts
+  against that suite.
