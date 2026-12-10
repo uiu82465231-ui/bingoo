@@ -9,6 +9,7 @@ var t
 func run(runner) -> void:
 	t = runner
 	_bio_reactor()
+	_crystal_amplifier()
 
 
 # --- helpers -----------------------------------------------------------------------------------
@@ -111,3 +112,38 @@ func _bio_reactor() -> void:
 	(other.gs as GameState1B).ind.tick_ms(1000)
 	t.check(int(other.gs.ind.ent[other.cell].charge_j) == 60000, "4W-02B bio: Crystal Resonance Generator unaffected",
 		"got %d" % int(other.gs.ind.ent[other.cell].charge_j))
+
+
+# --- 2. Crystal Grid Amplifier: +25 % Crystal Resonance Generator output ------------------------
+
+func _crystal_amplifier() -> void:
+	# The cell charges at 60 kW at most, so the boosted 75 kW is measured with two cells.
+	var base := _rig("crystal_resonance_gen", "cavern_prism", 2)
+	var gs: GameState1B = base.gs
+	var cell2 := _put(gs, "high_cap_energy_cell", 42.0, 8.0)
+	var stored := func() -> int: return int(gs.ind.ent[base.cell].charge_j) + int(gs.ind.ent[cell2].charge_j)
+	gs.ind.tick_ms(1000)
+	t.check(stored.call() == 60000, "4W-02B crystal: without the amplifier 60 kW", "got %d" % stored.call())
+	_craft(gs, "crystal_power_upgrade")
+	gs.ind.tick_ms(1000)
+	t.check(stored.call() == 135000, "4W-02B crystal: with the amplifier the next second makes 75000 J", "got %d" % stored.call())
+	t.check(int(gs.ind.ent[base.gen].out_w) == 75000, "4W-02B crystal: generator reports 75 kW", "got %d" % int(gs.ind.ent[base.gen].out_w))
+	t.check(_balanced(gs) and _fuel_spent_j(gs, base.gen, "cavern_prism", 2) == int(gs.ind.stats.gen_j),
+		"4W-02B crystal: every generated joule came out of fuel")
+	gs.ind.tick_ms(60000)
+	t.check(int(gs.ind.stats.gen_j) == 2400000, "4W-02B crystal: 2 prisms still give exactly 2400000 J",
+		"gen %d" % int(gs.ind.stats.gen_j))
+	var g2 := _reload(_reload(gs, "crystal factory"), "crystal factory twice")
+	g2.ind.ent[base.gen].fuel.add("cavern_prism", 1)
+	g2.ind.tick_ms(1000)
+	t.check(int(g2.ind.ent[base.gen].out_w) == 75000, "4W-02B crystal: still 75 kW after two loads",
+		"got %d" % int(g2.ind.ent[base.gen].out_w))
+	# The 4M "Crystal Energy Generator" is a different building and keeps its 30 kW; so does the Bio-Fuel Generator.
+	var old := _rig("crystal_generator", "crystal_fragment", 2, "crystal_power_upgrade")
+	(old.gs as GameState1B).ind.tick_ms(1000)
+	t.check(int(old.gs.ind.ent[old.gen].out_w) == 30000, "4W-02B crystal: Crystal Energy Generator (4M) unaffected",
+		"got %d" % int(old.gs.ind.ent[old.gen].out_w))
+	var bio := _rig("biofuel_generator", "bio_fuel_cell", 1, "crystal_power_upgrade")
+	(bio.gs as GameState1B).ind.tick_ms(1000)
+	t.check(int(bio.gs.ind.ent[bio.gen].out_w) == 20000, "4W-02B crystal: Bio-Fuel Generator unaffected",
+		"got %d" % int(bio.gs.ind.ent[bio.gen].out_w))

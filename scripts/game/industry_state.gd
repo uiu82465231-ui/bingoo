@@ -514,6 +514,8 @@ func _gen_bonus_pct(mid: String) -> int:
 	match mid:
 		"biofuel_generator":
 			return g.bio_power_bonus_pct()
+		"crystal_resonance_gen":
+			return g.crystal_power_bonus_pct()
 	return 0
 
 
