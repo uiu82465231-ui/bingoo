@@ -28,9 +28,16 @@ TESTING-4W-01B, PROGRESS-4W-01B. Data: `docs/data/guardian_combat_4w1b_*.json`, 
   Arc Blaster has no Guardian niche. Needs measurements on ordinary enemies before any `base_damage` change.
 - Optional Neravoss reposition move (not added; four spires + a narrow passage make safe navigation non-trivial).
 - Companion behaviour during Guardian fights was not exercised.
-- CI 48365027739: `civilization-4o` Web QA failed once at the Ancient Defender fight (wall-clock test with a 1-hit
-  margin; passes 3 / 3 locally on the same SHA). Re-run that job before merging; consider giving that fight more
-  margin in the test (not a Guardian test, so not changed here).
+- **Integration gate closed (CI).** CI 48365027739 (`14cf9a7`): `civilization-4o` 21 / 26, failing at the Ancient Defender
+  fight. Commits after `14cf9a7` up to `ef538dd` were docs + `.uid` files only (verified by diff). No Guardian arena
+  overlaps the dungeon rooms (rooms z -5..5 at y -200; Kryolith rect z -16.5..-5.5, Vespara x < -6.4, Neravoss
+  underwater only), and the shared player / focus changes do not touch Enemy4O. Root cause is **inferred, not
+  reproduced**: the fight loop slept blindly 250-400 ms while the defender's telegraph lasts 0.8-0.9 s, so a slow runner
+  could miss the step-out (green runs already ended at 3-5 of 5 HP). Local Web runs (3/3 new, 2/2 baseline, 1 at 4x CPU
+  throttle) never failed; 6x throttle was too slow to reach the fight in 15 min.
+  Fix (test only, `a6a1be1`): `waitWatching` polls the enemy every ~60 ms and returns the moment a telegraph on the
+  explorer starts; assertions, HP and balance unchanged. Added `QAJ_CPU_THROTTLE` debugging aid.
+  Result: CI run 48434323022 on `a6a1be1`: build-and-headless success, all 10 Web QA groups success, deploy skipped.
 - Deferred by the brief and untouched: 4W0-04/05/06/08, 4W-02 items, 4W-03/04/05, 4Y, Phase 5.
 
 ## How to run
