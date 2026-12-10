@@ -186,7 +186,9 @@ func tick(_delta: float) -> void:
 	if on_forest() and host.state.location == "ship":
 		route().arrive_at_ship()
 	host.player.speed_scale *= route().speed_factor()
-	var show: bool = route().started or in_glade(host.player.global_position) or host.player.traverse != "walk"
+	# 4W-04: `started` now means "survival is running" (from the first frame), so the route line follows the route itself
+	# (a gathered point, or progress past the outbound leg); the Food / Water bars in the main HUD are always shown.
+	var show: bool = not route().gathered.is_empty() or route().progress != ForestRoute.OUTBOUND or in_glade(host.player.global_position) or host.player.traverse != "walk"
 	hud_line.visible = show and on_forest() and not host.state.uw.diving
 	if hud_line.visible:
 		var bag: Inventory = host.state.bag
