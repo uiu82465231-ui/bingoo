@@ -99,7 +99,7 @@ GUARDIAN_RECIPES = [
     {"id": "pressure_companion_gear", "name": "Abyssal Companion Suit", "family": "abyssal", "guardian": "neravoss",
      "slot": "companion", "cost": {"abyssal_shard": 1, "pressure_membrane": 1, "leviathan_scale": 1},
      "effects": {"companion_aquatic_safe": True, "companion_armor": 0.20},
-     "desc": "Permanent upgrade: the companion that is out takes 20% less damage; Lumen and Emberling can follow you underwater."},
+     "desc": "Permanent upgrade: the companion that is out takes 20% less damage and needs no other pressure gear underwater (it still has to be able to swim); Lumen and Emberling can follow you underwater."},
     {"id": "industrial_cooling_module", "name": "Cryo-Abyssal Machine Cooler", "family": "abyssal", "guardian": "neravoss",
      "slot": "industry", "cost": {"abyssal_shard": 2, "abyssal_resonance_tissue": 2},
      "effects": {"machine_speed_bonus_pct": 15},
