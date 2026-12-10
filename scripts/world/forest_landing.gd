@@ -789,12 +789,15 @@ func _track_safe_position() -> void:
 func _apply_gear_effects(in_unlit: bool) -> void:
 	var gear_speed := 1.0
 	var gear_reduce := 0.0
+	var gear_bio := 0.0
 	if state.guardian4r != null:
 		var wet: bool = player.traverse == "swim" or player.traverse == "dive"
 		gear_speed = state.guardian4r.swim_speed_mult() if wet else state.guardian4r.move_speed_mult()
 		gear_reduce = state.guardian4r.armor_damage_reduction()
+		gear_bio = state.guardian4r.armor_bio_resist()
 	player.speed_scale = (float(_db.tune("thorns.slow_factor", 0.45)) if in_unlit else 1.0) * gear_speed
 	player.damage_reduction = gear_reduce
+	player.bio_resist = gear_bio
 	_apply_pending_heal()
 
 

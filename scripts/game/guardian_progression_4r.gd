@@ -375,6 +375,11 @@ func armor_damage_reduction() -> float:
 	return clampf(arm + _mod_effect_sum("dmg_reduce"), 0.0, 0.60)
 
 
+## 4W-02D: biological resistance of the equipped armour (spore / toxin damage only).
+func armor_bio_resist() -> float:
+	return clampf(float(_recipe_by_id.get(active_armor, {}).get("effects", {}).get("bio_resist", 0.0)), 0.0, 0.60)
+
+
 func bonus_max_hp() -> int:
 	return int(_recipe_by_id.get(active_armor, {}).get("effects", {}).get("bonus_hp", 0))
 

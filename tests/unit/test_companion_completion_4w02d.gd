@@ -7,6 +7,7 @@ var t
 func run(runner) -> void:
 	t = runner
 	_stamina()
+	_bio_resist()
 
 
 func _fresh() -> GameState1B:
@@ -111,3 +112,64 @@ func _stamina() -> void:
 		t.check(int(b.comp.find(bu).stamina) <= int(a.comp.find(au).stamina), "4W-02D stamina: reload %d gives nothing extra" % i)
 	var cont := int(a.comp.find(au).stamina)
 	t.check(cont >= 29 and cont <= 30, "4W-02D stamina: 5 s continuous -> +20", "got %d" % cont)
+
+
+# --- D2: Brood Carapace Armor, 35 % biological resistance ----------------------------------------
+
+func _lost(p: PlayerController, hits: int, bio: bool) -> int:
+	p.hp = 1000
+	p._dmg_carry = 0.0
+	for i in hits:
+		p.take_hit(1, Vector3.ZERO, bio)
+	return 1000 - p.hp
+
+
+func _bio_resist() -> void:
+	var gs := _fresh()
+	t.check(gs.guardian4r.armor_bio_resist() == 0.0, "4W-02D bio: no armour, no resistance")
+	_craft(gs, "brood_carapace_armor")
+	t.check(is_equal_approx(gs.guardian4r.armor_bio_resist(), 0.35) and is_equal_approx(gs.guardian4r.armor_damage_reduction(), 0.22),
+		"4W-02D bio: Brood armour gives 35 % bio resist beside its 22 % reduction")
+	t.check(_reload(gs, "brood armour").guardian4r.armor_bio_resist() > 0.3, "4W-02D bio: survives a load")
+	gs.guardian4r.active_armor = ""
+	t.check(gs.guardian4r.armor_bio_resist() == 0.0, "4W-02D bio: gone when taken off")
+	_craft(gs, "titan_guard_armor")
+	gs.guardian4r.select_guardian_equipment("titan_guard_armor")
+	t.check(gs.guardian4r.active_armor == "titan_guard_armor" and gs.guardian4r.armor_bio_resist() == 0.0,
+		"4W-02D bio: other armour has none")
+	var p := PlayerController.new()
+	t.check(_lost(p, 100, true) == 100 and _lost(p, 100, false) == 100, "4W-02D bio: bare player takes full damage")
+	p.bio_resist = 0.35
+	t.check(_lost(p, 100, false) == 100, "4W-02D bio: ordinary damage is not resisted")
+	t.check(_lost(p, 100, true) == 65, "4W-02D bio: 100 spore points -> 65", str(_lost(p, 100, true)))
+	p.damage_reduction = 0.22
+	t.check(_lost(p, 100, false) == 78, "4W-02D bio: armour alone still 78", str(_lost(p, 100, false)))
+	var both := _lost(p, 1000, true)
+	t.check(both >= 506 and both <= 507, "4W-02D bio: with armour each applies once (1000 -> 507)", str(both))
+	t.check(_lost(p, 4, true) >= 1, "4W-02D bio: never immune")
+	p.free()
+
+	# The underground hazard says whether the point it deals is biological.
+	var spore := _hazard(gs, "spore_gas")
+	t.check(spore.size() == 2 and bool(spore.get("hazard_bio", false)), "4W-02D bio: L-2 spore gas damage is biological", str(spore))
+	for kind: String in ["volcanic_gas", "thermal_heat"]:
+		var ev := _hazard(gs, kind)
+		t.check(not ev.is_empty() and not bool(ev.get("hazard_bio", false)), "4W-02D bio: %s is not biological" % kind, str(ev))
+
+
+## One periodic hazard point taken standing in a `kind` zone: {zone layer, hazard_bio}.
+func _hazard(gs: GameState1B, kind: String) -> Dictionary:
+	for layer: String in ["underground_l1", "underground_l2", "underground_l3", "underground_l4", "underground_l5"]:
+		gs.ug.current_layer = layer
+		for hz: Dictionary in gs.ug.current_spec().get("hazard_zones", []):
+			if String(hz.kind) != kind:
+				continue
+			var c: Vector2 = (hz.rect as Rect2).get_center()
+			gs.ug.gas_exposure = 100.0
+			gs.ug.heat_exposure = 100.0 if kind == "thermal_heat" else 0.0
+			gs.ug.ug_oxygen = 100.0
+			for i in 40:
+				var ev := gs.ug.tick(0.1, Vector3(c.x, 0.0, c.y), false, false, false, false, gs.uw, false)
+				if int(ev.hazard_dmg) > 0:
+					return {"layer": layer, "hazard_bio": ev.get("hazard_bio", false)}
+	return {}

@@ -812,6 +812,10 @@ func _player_in(shape: Dictionary, player: PlayerController, p2: Vector2) -> boo
 	return GuardianAttacks4W.contains(shape, p2)
 
 
+## 4W-02D: attacks that are biological, for the armour's spore / toxin resistance. Claws are physical.
+const BIO_ATTACKS := ["spore_bloom"]
+
+
 ## One hit on the explorer from attack `aid`. A short shared grace (hit_grace_s) stops overlapping attacks / hazards from
 ## landing twice in a row. Returns true when the hit landed.
 func _hit_player(dmg: int, aid: String) -> bool:
@@ -820,7 +824,7 @@ func _hit_player(dmg: int, aid: String) -> bool:
 	var player: PlayerController = host.player
 	_grace = float(GuardianAttacks4W.data().get("hit_grace_s", 0.9))
 	last_damage_dealt = dmg
-	player.take_hit(dmg, global_position)
+	player.take_hit(dmg, global_position, aid in BIO_ATTACKS)
 	player_hits[aid] = int(player_hits.get(aid, 0)) + 1
 	if is_inside_tree():
 		ActionJuiceScript.spawn_burst(host, player.global_position + Vector3(0.0, 0.8, 0.0), Color(1.0, 0.30, 0.42, 0.95), 10, 3.0, 0.14, 0.35)

@@ -431,6 +431,8 @@ func tick(delta: float, ppos: Vector3, near_shelter: bool, near_purifier: bool, 
 		if _dmg_accum_ms >= 2500:
 			_dmg_accum_ms -= 2500
 			ev.hazard_dmg = 1
+			# 4W-02D: biological only when spore gas is the sole reason for this point (not volcanic gas, heat or air).
+			ev["hazard_bio"] = in_spore and not in_volc_gas and gas_exposure >= 100.0 and heat_exposure < 100.0 and ug_oxygen > 0.0
 			ev.warning = active_hazard if active_hazard != "" else "Environmental hazard!"
 	else:
 		_dmg_accum_ms = 0

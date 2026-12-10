@@ -26,6 +26,8 @@ signal mine_requested(target: Interactable)
 ## Share of incoming damage absorbed by Guardian armour / modules (0..0.6, set by ForestLanding each frame). HP is whole numbers,
 ## so the absorbed part is carried: over many hits the HP lost matches (1 - reduction) of the damage dealt, never below 0 for a hit.
 var damage_reduction := 0.0
+## 4W-02D: extra cut of biological damage only (spore gas, Spore Bloom), from the equipped Guardian armour.
+var bio_resist := 0.0
 var _dmg_carry := 0.0
 @export var fire_interval := 0.24
 @export var shot_range := 30.0
@@ -832,13 +834,14 @@ func apply_current(v: Vector3, duration := 0.1) -> void:
 var last_hit_from := Vector3.ZERO
 
 
-func take_hit(amount: int, _from: Vector3 = Vector3.ZERO) -> void:
+func take_hit(amount: int, _from: Vector3 = Vector3.ZERO, bio := false) -> void:
 	if is_down or amount <= 0 or in_vehicle:
 		return
 	last_hit_from = _from
 	var dealt := amount
-	if damage_reduction > 0.0:
-		_dmg_carry += float(amount) * (1.0 - damage_reduction)
+	var cut := 1.0 - (1.0 - damage_reduction) * (1.0 - (bio_resist if bio else 0.0))
+	if cut > 0.0:
+		_dmg_carry += float(amount) * (1.0 - cut)
 		dealt = int(floor(_dmg_carry + 0.0001))
 		_dmg_carry -= float(dealt)
 	hp = maxi(0, hp - dealt)

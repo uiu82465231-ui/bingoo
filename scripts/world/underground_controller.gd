@@ -853,7 +853,7 @@ func tick(delta: float) -> void:
 	var ui_paused: bool = host.phase4j_ui != null and host.phase4j_ui.is_open()
 	var sev: Dictionary = host.state.ug.tick(delta, ppos, near_shelter, near_purifier, near_o2, host.player.diving, host.state.uw, ui_paused)
 	if int(sev.hazard_dmg) > 0 and not host.player.is_down:
-		host.player.take_hit(int(sev.hazard_dmg), ppos)
+		host.player.take_hit(int(sev.hazard_dmg), ppos, bool(sev.get("hazard_bio", false)))
 		host.hud.show_toast(String(sev.warning), 2.5)
 
 
