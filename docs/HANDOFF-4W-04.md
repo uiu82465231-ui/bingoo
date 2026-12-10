@@ -166,4 +166,7 @@ Branch `claude/starlit-4w04-survival-recovery`, worktree `/home/user/wt-4w04`. T
 `godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd` (about 4 min). Nothing uncommitted after the handoff commit.
 
 ## Status
-STATUS_PLACEHOLDER
+**READY** (for owner review; no human playtest, no real-GPU check).
+CI: workflow_dispatch run `48538561567` on tested SHA `afc990d799a89925797fc7d09c1ab16a69d7c66d` (code identical to `637368f`):
+build-and-headless SUCCESS (including the 4W-03B and 4W-04 scene QA steps), all 10 Web QA groups SUCCESS, deploy SKIPPED.
+Any commit after `afc990d` only edits this status line.
