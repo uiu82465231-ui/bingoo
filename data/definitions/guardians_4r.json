@@ -423,7 +423,7 @@
         "companion_aquatic_safe": true,
         "companion_armor": 0.2
       },
-      "desc": "Permanent upgrade: the companion that is out takes 20% less damage and needs no other pressure gear underwater (it still has to be able to swim); Lumen and Emberling can follow you underwater."
+      "desc": "Permanent: your companion takes 20% less damage; swimmers need no pressure gear; Lumen and Emberling can dive."
     },
     {
       "id": "industrial_cooling_module",
