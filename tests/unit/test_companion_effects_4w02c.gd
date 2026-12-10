@@ -8,6 +8,7 @@ var t
 func run(runner) -> void:
 	t = runner
 	_harness_damage()
+	_harness_stamina()
 
 
 # --- helpers -----------------------------------------------------------------------------------
@@ -94,3 +95,52 @@ func _harness_damage() -> void:
 		again = _reload(again, "reload %d" % i)
 		total += again.comp.outgoing_damage(uid, 3)
 	t.check(total == 15, "4W-02C dmg: save-load between hits never beats +30 %", "got %d" % total)
+
+
+# --- C2: Companion Bio Harness, +25 % stamina capacity ------------------------------------------
+
+func _harness_stamina() -> void:
+	var gs := _fresh()
+	var uid := _beast(gs)
+	var worker := _beast(gs, "moss_shellback", false)
+	var c := gs.comp.find(uid)
+	var w := gs.comp.find(worker)
+	var base := gs.comp.stamina_max(c)
+	var base_w := gs.comp.stamina_max(w)
+	var speed := gs.comp.speed(c)
+	var mount := str(gs.comp.mount_of(c))
+	c.stamina = 40
+	w.stamina = base_w
+	t.check(base == 100, "4W-02C stamina: baseline capacity %d" % base)
+	_craft(gs, "companion_bio_harness")
+	t.check(gs.comp.stamina_max(c) == 125 and gs.comp.stamina_max(w) == int(round(base_w * 1.25)),
+		"4W-02C stamina: capacity %d -> %d (labour pool, every companion)" % [base, gs.comp.stamina_max(c)])
+	t.check(int(c.stamina) == 40 and int(w.stamina) == base_w, "4W-02C stamina: crafting refills nothing")
+	t.check(gs.comp.speed(c) == speed and str(gs.comp.mount_of(c)) == mount, "4W-02C stamina: speed and mount numbers unchanged")
+	# Swapping the companion out and in neither refills nor drains.
+	for i in 5:
+		gs.comp.recall(uid)
+		gs.comp.set_active(worker, false)
+		gs.comp.recall(worker)
+		gs.comp.set_active(uid, false)
+	t.check(int(c.stamina) == 40 and int(w.stamina) == base_w, "4W-02C stamina: swapping refills nothing", "%d %d" % [c.stamina, w.stamina])
+	# The existing recovery rule fills up to the new capacity and stops there.
+	c.stamina = 110
+	gs.comp.tick_ms(1000)
+	t.check(int(c.stamina) == 114, "4W-02C stamina: recovery rate unchanged (4 per second)", "got %d" % c.stamina)
+	gs.comp.tick_ms(60000)
+	t.check(int(c.stamina) == 125, "4W-02C stamina: recovery stops at 125", "got %d" % c.stamina)
+	var g2 := _reload(_reload(gs, "stamina"), "stamina twice")
+	var c2 := g2.comp.find(uid)
+	t.check(int(c2.stamina) == 125 and g2.comp.stamina_max(c2) == 125, "4W-02C stamina: 125 survives two loads, not stacked",
+		"%d/%d" % [c2.stamina, g2.comp.stamina_max(c2)])
+	# Without the unlock in the file the capacity is 100 again and the value is clamped by the next step.
+	var bad := _snap(g2)
+	bad.guardians_4r.crafted_tech.erase("companion_bio_harness")
+	var g3 := GameState1B.new(g2.db)
+	t.check(g3.load_dict(bad).is_empty(), "4W-02C stamina: file without the unlock still loads")
+	g3.comp.tick_ms(100)
+	t.check(int(g3.comp.find(uid).stamina) == 100, "4W-02C stamina: lower capacity clamps", "got %d" % g3.comp.find(uid).stamina)
+	g2.reset_new_game()
+	var fresh := _beast(g2)
+	t.check(g2.comp.stamina_max(g2.comp.find(fresh)) == 100, "4W-02C stamina: a new game starts at 100")

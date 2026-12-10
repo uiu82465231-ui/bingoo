@@ -377,7 +377,10 @@ func work_efficiency(c: Dictionary) -> float:
 
 
 func stamina_max(c: Dictionary) -> int:
-	return int(round(_grow(c, float(reg.tune("stamina_max", 100)), "stamina", "stamina")))
+	# 4W-02C: one capacity pool (labour, skills, riding); the harness enlarges it, recovery and costs stay as they are.
+	var g := _g4r()
+	var pct := g.companion_stamina_bonus_pct() if g != null else 0
+	return int(round(_grow(c, float(reg.tune("stamina_max", 100)), "stamina", "stamina") * float(100 + pct) / 100.0))
 
 
 func stats(uid: String) -> Dictionary:
