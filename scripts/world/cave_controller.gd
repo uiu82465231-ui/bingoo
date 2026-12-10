@@ -537,7 +537,7 @@ func enter_cave() -> bool:
 		host.harvest_ctl.apply_world()
 	if host.outpost_ctl:
 		host.outpost_ctl.sync_all()
-	host.player.reset_to(CaveState.CAVE_SPAWN)
+	host.player.teleport_to(CaveState.CAVE_SPAWN)
 	host.last_safe_position = CaveState.CAVE_SPAWN
 	host.camera_rig.snap_to_target()
 	SfxSynthScript.play_tone(self, &"deposit")
@@ -562,7 +562,7 @@ func exit_cave() -> bool:
 		host.harvest_ctl.apply_world()
 	if host.outpost_ctl:
 		host.outpost_ctl.sync_all()
-	host.player.reset_to(surface_pos)
+	host.player.teleport_to(surface_pos)
 	host.last_safe_position = surface_pos
 	host.camera_rig.snap_to_target()
 	SfxSynthScript.play_tone(self, &"deposit")

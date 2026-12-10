@@ -733,7 +733,7 @@ func travel_to_layer(target_layer: String, custom_pos: Variant = null) -> bool:
 			host.harvest_ctl.apply_world()
 		if host.outpost_ctl:
 			host.outpost_ctl.sync_all()
-		host.player.reset_to(sp)
+		host.player.teleport_to(sp)
 		host.last_safe_position = sp
 		host.camera_rig.snap_to_target()
 		SfxSynthScript.play_tone(self, &"deposit")
@@ -755,7 +755,7 @@ func travel_to_layer(target_layer: String, custom_pos: Variant = null) -> bool:
 	if host.outpost_ctl:
 		host.outpost_ctl.sync_all()
 	var dest: Vector3 = custom_pos if custom_pos is Vector3 else (res.spawn as Vector3)
-	host.player.reset_to(dest)
+	host.player.teleport_to(dest)
 	host.last_safe_position = dest
 	host.camera_rig.snap_to_target()
 	var ldef: Dictionary = host.state.ug.layer_def(target_layer)

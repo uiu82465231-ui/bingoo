@@ -560,6 +560,21 @@ func _populate_item_detail(dv: VBoxContainer, item_id: String, st: GameState1B, 
 			dv.add_child(_mk_label("Required Tool: Tier %d %s" % [int(rdef.get("required_tool_tier", 1)), req_t.capitalize()], 12, Color(1.0, 0.82, 0.44)))
 	if tdef.is_empty():
 		dv.add_child(_mk_label("Owned: %d in Bag · %d in Ship Locker" % [st.bag.count(item_id), st.locker.count(item_id)], 12, Color(0.55, 0.96, 0.84)))
+	var udef: Dictionary = st.s4s.usable_def(item_id) if st.s4s != null else {}
+	if not udef.is_empty():
+		dv.add_child(HSeparator.new())
+		var urow := HBoxContainer.new()
+		urow.add_theme_constant_override("separation", 8)
+		dv.add_child(urow)
+		var use_btn := _styled_button("Use", Color(0.14, 0.36, 0.30), Color(0.45, 0.98, 0.84), 13)
+		use_btn.name = "Act_use_%s" % item_id
+		use_btn.disabled = st.bag.count(item_id) + st.locker.count(item_id) < 1
+		use_btn.pressed.connect(func() -> void: use_item(item_id))
+		urow.add_child(use_btn)
+		var qb_btn := _styled_button("To Quickbar", Color(0.12, 0.20, 0.30), Color(1.0, 0.86, 0.50), 12)
+		qb_btn.name = "Act_quickbar_%s" % item_id
+		qb_btn.pressed.connect(func() -> void: _put_on_quickbar(item_id))
+		urow.add_child(qb_btn)
 
 
 # --- 2. Crafting Workbench Panel ([O]) -------------------------------------
@@ -716,19 +731,35 @@ func _render_supply_cards(list: VBoxContainer, st: GameState1B) -> int:
 		row.add_child(cbtn)
 		var qbtn := _styled_button("To Quickbar", Color(0.12, 0.20, 0.30), Color(1.0, 0.86, 0.50), 12)
 		qbtn.name = "SupplyQuickbar_%s" % sid
-		qbtn.pressed.connect(func() -> void:
-			# Already there, else the first empty slot, else slot 3.
-			var slot := st.s4s.quickbar.find(sid)
-			if slot < 0:
-				slot = st.s4s.quickbar.find("")
-			if slot < 0:
-				slot = 2
-			st.s4s.set_quickbar_slot(slot, sid)
-			host.hud.show_toast("%s is on Quickbar slot %d" % [String(sd.name), slot + 1], 2.0))
+		qbtn.pressed.connect(func() -> void: _put_on_quickbar(sid))
 		row.add_child(qbtn)
 		list.add_child(card)
 		n += 1
 	return n
+
+
+## 4W-04: the one Use path of the Inventory panel (same call as the Quickbar buttons): atomic, refused without consuming.
+func use_item(item_id: String) -> Dictionary:
+	var st: GameState1B = host.state
+	var r: Dictionary = st.s4s.use_item(item_id, st.bag, st.locker)
+	host.hud.show_toast(String(r.get("message", r.get("reason", ""))), 2.4)
+	if bool(r.ok):
+		SfxSynthScript.play_tone(self, &"craft_done")
+		host._autosave("use_item")
+	refresh()
+	return r
+
+
+## Already there, else the first empty slot, else slot 3.
+func _put_on_quickbar(item_id: String) -> void:
+	var st: GameState1B = host.state
+	var slot := st.s4s.quickbar.find(item_id)
+	if slot < 0:
+		slot = st.s4s.quickbar.find("")
+	if slot < 0:
+		slot = 2
+	st.s4s.set_quickbar_slot(slot, item_id)
+	host.hud.show_toast("%s is on Quickbar slot %d" % [String(st.s4s.usable_def(item_id).get("name", item_id)), slot + 1], 2.0)
 
 
 func _wrapped(text: String, size: int, color: Color) -> Label:

@@ -873,8 +873,25 @@ func respawn() -> void:
 	reset_to(spawn_transform.origin)
 
 
-## Restore HP, timers and position (R key / test fixtures).
+## Full restore: HP to Max HP, downed state cleared, timers and position reset. Only for a NEW game, a legitimate respawn
+## (the Clone Bay), a save restore (the scene then writes the saved HP back) and the R key / test fixtures. Scene transitions
+## (caves, layers, dungeons, Beacon travel) use `teleport_to`, which never heals (4W-04).
 func reset_to(position_: Vector3) -> void:
+	_move_to(position_)
+	hp = max_hp
+	is_down = false
+	health_changed.emit(hp, max_hp)
+
+
+## Phase 4W-04: an ordinary scene transition. Same motion / order / timer reset as `reset_to` but HP, Max HP and the downed
+## state are left exactly as they are: entering or leaving a cave, changing layer, entering a dungeon or travelling by Beacon
+## must never heal and must never revive a downed explorer.
+func teleport_to(position_: Vector3) -> void:
+	_move_to(position_)
+	health_changed.emit(hp, max_hp)
+
+
+func _move_to(position_: Vector3) -> void:
 	_pending_click = null
 	_dmg_carry = 0.0
 	current_push = Vector3.ZERO
@@ -887,14 +904,11 @@ func reset_to(position_: Vector3) -> void:
 	global_position = position_
 	velocity = Vector3.ZERO
 	traverse = "walk"
-	hp = max_hp
-	is_down = false
 	_hit_left = 0.0
 	_shoot_anim_left = 0.0
 	dash.reset()
 	fire_cooldown.reset()
 	reset_physics_interpolation()
-	health_changed.emit(hp, max_hp)
 
 
 # --- Helpers -------------------------------------------------------------

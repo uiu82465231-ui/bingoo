@@ -464,6 +464,16 @@
       "desc": "High-energy treat that heals active companion HP and strengthens Bond."
     }
   ],
+  "consumables": [
+    {
+      "id": "medpatch",
+      "name": "Medpatch",
+      "effects": {
+        "heal_hp": 2
+      },
+      "desc": "Healer's patch: restores +2 HP at once. Use it from [I] Inventory or the Quickbar. Not usable while down or at full HP."
+    }
+  ],
   "expedition_profiles": [
     {
       "id": "forest",

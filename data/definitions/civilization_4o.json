@@ -1669,7 +1669,7 @@
    "id": "medpatch",
    "name": "Medpatch",
    "max_stack": 6,
-   "desc": "Healer's patch. Not usable yet: it has no effect in this build."
+   "desc": "Healer's patch: restores +2 HP at once. Use it from [I] Inventory or the Quickbar. Not usable while down or at full HP."
   },
   {
    "id": "defense_core",

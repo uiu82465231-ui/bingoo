@@ -334,6 +334,10 @@ func save_game(reason := "", confirm := false) -> bool:
 	if save_locked:
 		hud.show_toast("Save is locked: the file on disk could not be loaded. F9 starts a new save.", 4.0)
 		return false
+	if player.is_down:
+		# 4W-04: HP 0 is not a loadable state (a save needs HP >= 1); the explorer revives at the Clone Bay in a moment.
+		hud.show_toast("Cannot save while down", 2.0)
+		return false
 	_sync_player_into_state()
 	var ok := saver.save(state, false, confirm)
 	if ok:
@@ -1054,6 +1058,8 @@ func _tick_recover(delta: float) -> void:
 # --- Death (Standard) ------------------------------------------------------
 
 func _on_player_downed() -> void:
+	state.hp = 0   # 4W-04: the rules layer sees the explorer is down at once (items are refused, nothing queued is lost)
+	state.pending_heal = 0
 	rover_ctl.force_exit()
 	drone_ctl.stow_now()
 	if outpost_ctl:

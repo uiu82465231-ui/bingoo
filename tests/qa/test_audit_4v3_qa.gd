@@ -313,8 +313,10 @@ func _h3_heal_underground_down() -> void:
 		st.s4s.consume_supply("restorative_broth", st.bag, st.locker)
 		await physics_frame
 	await _step(3)
-	check(scene.player.hp == scene.player.max_hp and st.pending_heal == 0 and st.bag.count("restorative_broth") == r0 - 10, "ten broths in ten frames: HP %d / %d, queue %d, %d used" % [scene.player.hp, scene.player.max_hp, st.pending_heal, r0 - st.bag.count("restorative_broth")])
-	# 5. downed: the broth is consumed with no effect on the downed player; the queue does not survive into the respawn
+	# 4W-04: once nothing is left to restore (HP, Food and Water full) a broth is refused instead of spent, so fewer than ten are used
+	var used_10 := r0 - st.bag.count("restorative_broth")
+	check(scene.player.hp == scene.player.max_hp and st.pending_heal == 0 and used_10 >= 2 and used_10 <= 10, "ten broths in ten frames: HP %d / %d, queue %d, %d used (4W-04: refused once nothing can apply)" % [scene.player.hp, scene.player.max_hp, st.pending_heal, used_10])
+	# 5. downed: 4W-04 refuses the broth (not consumed); nothing is queued
 	scene.player.hp = 1
 	st.hp = 1
 	scene.player.take_hit(5)
@@ -326,7 +328,7 @@ func _h3_heal_underground_down() -> void:
 	# 4W0-05 (known, P3): a broth used while down is spent with no effect. The queue is not applied while the death sequence runs
 	# (`_physics_process` returns early), so it waits for the respawn, which already restores full HP; it is then a no-op.
 	check(scene.player.hp == 0 and scene.player.is_down, "healing while downed does not revive (HP %d, queue %d)" % [scene.player.hp, st.pending_heal])
-	check(st.bag.count("restorative_broth") == d0 - 1, "4W0-05 (known): the broth is spent while downed (%d -> %d)" % [d0, st.bag.count("restorative_broth")])
+	check(st.bag.count("restorative_broth") == d0, "4W0-05 (fixed in 4W-04): the broth is NOT spent while downed (%d -> %d)" % [d0, st.bag.count("restorative_broth")])
 	for _i in 300:
 		await physics_frame
 		if not scene.dying and scene.player.hp == scene.player.max_hp:

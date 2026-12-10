@@ -954,7 +954,8 @@ func _rebuild_quickbar() -> void:
 				short_lbl = "%d:%s%s" % [i + 1, mark, String(w.name).left(8)]
 			else:
 				var cnt := bag.count(iid) + locker.count(iid)
-				short_lbl = "%d:%s(%d)" % [i + 1, iid.left(6), cnt]
+				var uname := String(s4s.usable_def(iid).get("name", iid))
+				short_lbl = "%d:%s(%d)" % [i + 1, uname.left(6), cnt]
 		var active_slot := iid != "" and iid == s4s.primary_weapon
 		var b := _styled_btn(short_lbl, Color(0.12, 0.34, 0.36) if active_slot else Color(0.08, 0.12, 0.20),
 			Color(0.55, 1.0, 0.90) if active_slot else Color(0.80, 0.90, 0.98), 10)
@@ -964,7 +965,9 @@ func _rebuild_quickbar() -> void:
 		b.pressed.connect(func() -> void:
 			var r := s4s.use_quickbar_slot(idx_cap, bag, locker)
 			if host.hud:
-				host.hud.show_toast("Quickbar %d: %s" % [idx_cap + 1, String(r.get("name", r.get("primary", r.get("reason", "OK"))))], 1.8)
+				host.hud.show_toast("Quickbar %d: %s" % [idx_cap + 1, String(r.get("message", r.get("name", r.get("primary", r.get("reason", "OK")))))], 1.8)
+			if bool(r.get("ok", false)) and r.has("applied"):
+				host._autosave("use_item")
 			_qb_rev = -1
 		)
 		_qb_row.add_child(b)

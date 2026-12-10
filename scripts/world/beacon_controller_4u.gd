@@ -328,7 +328,7 @@ func travel(to_uid: String) -> Dictionary:
 		last_result = {"ok": false, "reason": "%s: no safe ground beside it" % String(to.name), "origin": origin}
 		host.hud.show_toast(String(last_result.reason) + " · you stay here", 2.8)
 		return last_result
-	host.player.reset_to(spot)
+	host.player.teleport_to(spot)
 	host.last_safe_position = spot
 	host.camera_rig.snap_to_target()
 	if host.pet != null:
