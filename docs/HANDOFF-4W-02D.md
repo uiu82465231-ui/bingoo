@@ -59,6 +59,13 @@ Save compatibility is covered by the main runner (legacy SaveV1 / V2 fixtures, M
 nothing.
 
 
+## CI
+
+Run [48484342124](https://github.com/uiu82465231-ui/bingoo/actions/runs/48484342124), dispatched once on `0560213`
+(all code of this phase; later commits are docs only): success. `build-and-headless` and all 10 Web QA groups passed
+(alpha-4v, boot-save-frontier, cave-camera-resources, civilization-4o, commercial-4u, core-gameplay-4r,
+engineering-4p, industry-living-planet, underground-companions, world-4t). `deploy` was skipped.
+
 ## Not done here
 
 Deferred by scope: cave transition HP restoration, broth while downed, Medpatch, ship passive recovery, mounted
