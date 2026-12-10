@@ -65,6 +65,8 @@ var _hunger_acc: Dictionary = {}    # runtime only: fractional hunger per creatu
 var _g4r_ref: WeakRef = null
 var _damage_acc: Dictionary = {}    # runtime only: hundredths of outgoing damage still owed, per creature
 var _armor_acc: Dictionary = {}     # runtime only: hundredths of incoming damage not yet applied, per creature
+var ridden_uid := ""                # runtime only: the mount under the explorer, set by the scene
+var _stamina_acc: Dictionary = {}   # runtime only: thousandths of a stamina point not yet granted, per creature
 
 
 func _init(p_db: ContentDB = null, p_reg: CreatureRegistry = null) -> void:
@@ -1097,11 +1099,7 @@ func tick_ms(dt_ms: int, ctx: Dictionary = {}) -> Dictionary:
 		var whole := int(floor(acc))
 		_hunger_acc[uidk] = acc - float(whole)
 		c.hunger = clampi(int(c.hunger) - whole, 0, 100)
-		if status != STATUS_DOWNED:
-			var regen := float(t.get("stamina_regen_per_s", 4.0)) * float(dt_ms) / 1000.0
-			if int(c.hunger) == 0:
-				regen *= 0.25
-			c.stamina = mini(stamina_max(c), int(c.stamina) + int(regen))
+		_recover_stamina(c, dt_ms, float(t.get("stamina_regen_per_s", 4.0)))
 		c.morale = clampi(int(c.morale) + (1 if int(c.hunger) > 50 and minutes > 0.5 else 0) - (1 if int(c.hunger) == 0 else 0), 0, 100)
 		if status == STATUS_ACTIVE:
 			var ex: Dictionary = c.exposure_ms
@@ -1129,6 +1127,24 @@ func tick_ms(dt_ms: int, ctx: Dictionary = {}) -> Dictionary:
 					c.downed_ms = 0
 					ev.recovered.append(String(c.unique_creature_id))
 	return ev
+
+
+## Passive recovery: everything but a downed companion, a quarter as fast when starving. A physics frame is worth a
+## fraction of a point, so thousandths carry over in memory until they make a whole one; none are kept at the cap or
+## across a load. A ridden mount is excluded: riding has its own drain and rest rule in the scene.
+func _recover_stamina(c: Dictionary, dt_ms: int, per_s: float) -> void:
+	var uid := String(c.unique_creature_id)
+	if String(c.active_status) == STATUS_DOWNED or uid == ridden_uid:
+		return
+	var cap := stamina_max(c)
+	if int(c.stamina) >= cap:
+		c.stamina = cap
+		_stamina_acc.erase(uid)
+		return
+	var rate := per_s * (0.25 if int(c.hunger) == 0 else 1.0)
+	var acc := int(_stamina_acc.get(uid, 0)) + int(round(rate * float(dt_ms)))
+	_stamina_acc[uid] = acc % 1000
+	c.stamina = mini(cap, int(c.stamina) + acc / 1000)
 
 
 ## Work output lands in `into` (the ship locker); XP per finished cycle only.

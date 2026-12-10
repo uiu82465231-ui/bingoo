@@ -1025,6 +1025,7 @@ func mount() -> void:
 		return
 	riding = true
 	ride_uid = actor_uid
+	comp().ridden_uid = ride_uid
 	engaged = null
 	host.player.mount_scale = maxf(1.0, float(chk.speed) / maxf(0.1, host.player.walk_speed))
 	actor.collision_mask = 0
@@ -1038,6 +1039,7 @@ func dismount(reason: String) -> void:
 		return
 	riding = false
 	ride_uid = ""
+	comp().ridden_uid = ""
 	host.player.mount_scale = 1.0
 	if actor != null:
 		actor.collision_mask = 1
@@ -1047,6 +1049,7 @@ func dismount(reason: String) -> void:
 
 
 func _ride_tick(delta: float, c: Dictionary) -> void:
+	comp().ridden_uid = ride_uid      # a load replaces the companion rules mid-ride
 	var pp: Vector3 = host.player.global_position
 	var m := comp().mount_of(c)
 	# Conditions that end the ride: water it cannot swim, a dive it cannot make, gear, stamina.
