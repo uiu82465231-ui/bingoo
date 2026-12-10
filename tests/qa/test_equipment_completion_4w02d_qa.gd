@@ -123,6 +123,7 @@ func _run() -> void:
 	await _companion_stamina()
 	await _damage_numbers()
 	await _guardians()
+	await _tracker()
 
 	scene.saver.delete_save()
 	print("EQUIPMENT COMPLETION 4W-02D QA RESULT: %d passed, %d failed" % [passed, failed])
@@ -438,3 +439,23 @@ func _fight(gid: String, water: Array) -> void:
 	var again: Dictionary = scene.state.guardians.claim_reward(gid, scene.state.bag, scene.state.locker)
 	check(bool(first.get("ok", false)) and not bool(again.get("ok", false)), "reward claimed once, second claim refused: %s / %s" % [str(first.get("ok")), str(again.get("ok"))])
 	scene.player.click_orders.clear_target()
+
+
+# --- D5: the Guardian tracker across save / reload -------------------------------------------------
+
+func _tracker() -> void:
+	var hud: Hud1B = scene.hud
+	for n in [0, 1, 2, 3]:
+		for i in GuardianState.GUARDIAN_IDS.size():
+			var rec: Dictionary = scene.state.guardians.records[GuardianState.GUARDIAN_IDS[i]]
+			rec.discovered = i < n
+			rec.defeated = i < n
+			if i >= n:
+				rec.reward_claimed = false
+		scene.state.ug.aethron_defeated = n == 0
+		scene._sync_player_into_state()
+		check(scene.saver.save(scene.state), "save at %d/3" % n)
+		scene.load_game()
+		await process_frame
+		await process_frame
+		check(hud._guardian_title.text == "PLANET GUARDIANS %d/3" % n, "after reload the tracker reads %s" % hud._guardian_title.text)
