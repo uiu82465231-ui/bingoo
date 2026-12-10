@@ -12,6 +12,8 @@ func run(runner) -> void:
 	_crystal_amplifier()
 	_capacitor_array()
 	_cooling_module()
+	_all_four_together()
+	_operator_with_cooling()
 
 
 # --- helpers -----------------------------------------------------------------------------------
@@ -389,3 +391,145 @@ func _put_layer(gs: GameState1B, mid: String, x: float, z: float) -> String:
 	t.check(bool(r.ok), "4W-02B: place %s underground" % mid, String(r.get("reason", "")))
 	gs.ind.refresh()
 	return String(r.get("id", ""))
+
+
+# --- All four together: conservation, determinism, save safety ----------------------------------
+
+const ALL_FOUR := ["advanced_bio_reactor", "crystal_power_upgrade", "advanced_energy_storage", "industrial_cooling_module"]
+const FED_SMELT := 6
+const FED_CRUSH := 6
+
+
+## Bio + crystal generators, two kinds of battery, a cooled smelter and composite fabricator and an uncooled crusher.
+func _plant(crafted: Array) -> Dictionary:
+	var gs := _fresh()
+	for rid in crafted:
+		_craft(gs, rid)
+	var p := {
+		"gs": gs,
+		"bio": _put(gs, "biofuel_generator", 39.0, 5.0),
+		"cell": _put(gs, "small_battery_bank", 41.5, 5.0),
+		"dist": _put(gs, "power_distributor", 43.5, 8.0),
+		"smelt": _put(gs, "industrial_smelter", 46.0, 5.0),
+		"comp": _put(gs, "composite_fabricator", 49.0, 5.0),
+		"crush": _put(gs, "ore_crusher", 52.0, 5.0),
+		"crystal": _put(gs, "crystal_resonance_gen", 46.0, 11.0),
+		"bank": _put(gs, "industrial_battery_bank", 50.0, 11.0),
+	}
+	gs.ind.accept(p.bio, "bio_fuel_cell")
+	gs.ind.accept(p.crystal, "cavern_prism")
+	gs.ind.set_recipe(p.smelt, "smelt_alloy")
+	gs.ind.set_recipe(p.comp, "fuse_glass")
+	_load_inputs(gs, p.smelt, FED_SMELT / 2)
+	_load_inputs(gs, p.comp, 3)
+	gs.ind.set_recipe(p.crush, "crush_cyan")
+	_load_inputs(gs, p.crush, FED_CRUSH / 2)
+	return p
+
+
+func _factory_json(gs: GameState1B) -> String:
+	return JSON.stringify(gs.ind.to_dict())
+
+
+func _all_four_together() -> void:
+	var a := _plant(ALL_FOUR)
+	var b := _plant(ALL_FOUR)
+	var ga: GameState1B = a.gs
+	var gb: GameState1B = b.gs
+	for k in ["smelt", "comp", "crush", "crystal", "bank"]:
+		t.check(ga.ind.network_of(a[k]) == ga.ind.network_of(a.bio), "4W-02B all: %s on the same network" % k)
+	t.check(_factory_json(ga) == _factory_json(gb), "4W-02B all: identical starting plants")
+	var before_items: Dictionary = ga.ind.total_items()
+	var steps := 600
+	for i in steps:
+		ga.ind.tick_ms(100)
+	# B: the same 60 s, saved and reloaded mid-cycle at several points.
+	for i in steps:
+		if i in [37, 38, 150, 301, 455]:
+			gb = _reload(gb, "all four at step %d" % i)
+		gb.ind.tick_ms(100)
+	t.check(_factory_json(ga) == _factory_json(gb), "4W-02B all: reloaded run is identical (progress, buffers, charge, fuel, stats)")
+	var da: Dictionary = ga.ind.to_dict()
+	var db: Dictionary = gb.ind.to_dict()
+	t.check(da.stats == db.stats and da.step == db.step, "4W-02B all: same energy ledger and step count",
+		"%s | %s" % [str(da.stats), str(db.stats)])
+	# Resources: exactly the recipes' inputs left and exactly their outputs appeared.
+	var items: Dictionary = ga.ind.total_items()
+	var alloy := int(ga.ind.ent[a.smelt].outb.get("refined_alloy", 0))
+	var glass := int(ga.ind.ent[a.comp].outb.get("reinforced_glass", 0))
+	var frag := int(ga.ind.ent[a.crush].outb.get("crystal_fragment", 0))
+	t.check(alloy == 3 and glass == 3 and frag == 3, "4W-02B all: 3 alloy, 3 glass, 3 fragment batches (the hopper limit that was fed)", "%d %d %d" % [alloy, glass, frag])
+	t.check(int(before_items.get("ore_cyan", 0)) - int(items.get("ore_cyan", 0)) == 2 * alloy + 2 * frag
+		and int(before_items.get("basalt_core", 0)) - int(items.get("basalt_core", 0)) == alloy
+		and int(ga.ind.ent[a.comp].inb.get("refined_alloy", 0)) == 3 - glass
+		and (ga.ind.ent[a.smelt].inb as Dictionary).is_empty() and (ga.ind.ent[a.crush].inb as Dictionary).is_empty(),
+		"4W-02B all: input quantities match output quantities")
+	# Energy: ledger balances, batteries hold exactly charged - discharged, generators match their fuel.
+	var stored := int(ga.ind.ent[a.cell].charge_j) + int(ga.ind.ent[a.bank].charge_j)
+	t.check(_balanced(ga) and stored == int(ga.ind.stats.charged_j) - int(ga.ind.stats.discharged_j),
+		"4W-02B all: generated + discharged == used + charged, stored == charged - discharged",
+		"stored %d %s" % [stored, str(ga.ind.stats)])
+	var fuel := _fuel_spent_j(ga, a.bio, "bio_fuel_cell", 1) + _fuel_spent_j(ga, a.crystal, "cavern_prism", 1)
+	t.check(fuel == int(ga.ind.stats.gen_j) and fuel > 0, "4W-02B all: generated energy equals fuel burned",
+		"fuel %d gen %d" % [fuel, int(ga.ind.stats.gen_j)])
+	t.check(int(ga.ind.stats.used_j) == 3 * 70 * 1000 + 3 * 70 * 1200 + 3 * 60 * 600,
+		"4W-02B all: used energy is cooled smelter + cooled fabricator + uncooled crusher", "got %d" % int(ga.ind.stats.used_j))
+	# Without the upgrades the same plant makes the same items, no more and no less.
+	var c := _plant([])
+	var gc: GameState1B = c.gs
+	for i in steps:
+		gc.ind.tick_ms(100)
+	t.check(int(gc.ind.ent[c.smelt].outb.get("refined_alloy", 0)) == alloy and int(gc.ind.ent[c.comp].outb.get("reinforced_glass", 0)) == glass
+		and int(gc.ind.ent[c.crush].outb.get("crystal_fragment", 0)) == frag and _balanced(gc),
+		"4W-02B all: upgrades change time and power, never yield")
+	# Ten loads in a row: nothing accumulates.
+	var g := gb
+	for i in 10:
+		g = _reload(g, "all four soak %d" % i)
+	t.check(g.ind.battery_cap(a.cell) == 1250000 and g.ind.battery_cap(a.bank) == 6250000 and g.ind.machine_speed_pct(a.smelt) == 115
+		and g.ind.machine_speed_pct(a.crush) == 100 and _factory_json(g) == _factory_json(ga), "4W-02B all: ten loads do not stack any bonus")
+	# The unlocks are not equipment: swapping weapon / armour / modules changes nothing.
+	_craft(g, "titan_guard_armor")
+	_craft(g, "brood_carapace_armor")
+	g.guardian4r.select_guardian_equipment("titan_guard_armor")
+	g.guardian4r.select_guardian_equipment("brood_carapace_armor")
+	g.guardian4r.active_armor = ""
+	t.check(g.ind.battery_cap(a.cell) == 1250000 and g.ind.machine_speed_pct(a.comp) == 115, "4W-02B all: equipment switching keeps the factory bonuses")
+	# The factory never holds the Guardian state alive.
+	var old: WeakRef = weakref(g.guardian4r)
+	var ind := g.ind
+	g = null
+	gb = null
+	t.check(old.get_ref() == null and ind != null, "4W-02B all: IndustryState holds Guardian progression only weakly")
+
+
+## A real creature operator (habitat + role) on a smelter: the cooler scales the powered share and the operator's boost.
+func _operator_with_cooling() -> void:
+	var got: Array = []
+	for cooled in [false, true]:
+		var line := _line("industrial_smelter", cooled)
+		var gs: GameState1B = line.gs
+		for iid in ["fiber_weave", "lumina_sap", "treated_timber", "battery", "bio_filament", "basalt_core", "alien_wood", "refined_alloy", "ore_violet"]:
+			gs.locker.add(iid, 50)
+		gs.comp.roster_modules = 3
+		var hr: Dictionary = gs.outpost.place_module("creature_habitat", Vector3(44.0, 0, 10.5), 0.0, gs.bag, gs.locker, "surface")
+		var uid := gs.comp.create_instance("lantern_stalker", "captured")
+		var c := gs.comp.find(uid)
+		c.evolution_branch = "worker"
+		c.evolution_stage = 1
+		c.level = 12
+		c.active_status = CompanionState.STATUS_RESTING
+		c.stamina = gs.comp.stamina_max(c)
+		c.hunger = 100
+		gs.compx.assign_habitat(uid, String(hr.get("id", "")))
+		var why := gs.ind.labor.assign(uid, "operator", line.m)
+		gs.ind.tick_ms(100)                   # the operator's boost is worked out by the first labor step
+		var boost := gs.ind.labor.operator_boost_pm(line.m)
+		t.check(why == "" and boost > 0, "4W-02B cooling: operator assigned (%d per mille)" % boost, why)
+		var p0 := int(gs.ind.ent[line.m].progress_ms)
+		gs.ind.tick_ms(1000)
+		got.append(int(gs.ind.ent[line.m].progress_ms) - p0)
+		var rate := 115 if cooled else 100
+		t.check(got[-1] == 10 * (rate + boost * rate / 1000), "4W-02B cooling: operator + power at %d %%" % rate,
+			"got %d boost %d" % [got[-1], boost])
+	t.check(got[1] > got[0], "4W-02B cooling: an operated smelter is still faster with the cooler", str(got))
