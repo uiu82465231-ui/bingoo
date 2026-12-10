@@ -9,6 +9,8 @@ func run(runner) -> void:
 	t = runner
 	_harness_damage()
 	_harness_stamina()
+	_pressure_gear()
+	_both_and_lifecycle()
 
 
 # --- helpers -----------------------------------------------------------------------------------
@@ -144,3 +146,104 @@ func _harness_stamina() -> void:
 	g2.reset_new_game()
 	var fresh := _beast(g2)
 	t.check(g2.comp.stamina_max(g2.comp.find(fresh)) == 100, "4W-02C stamina: a new game starts at 100")
+
+
+# --- C3: Abyssal Companion Suit, +20 % protection for the active companion ----------------------
+
+## Health lost to `hits` attacks of strength `amount`, with the companion healed between hits so it never falls.
+func _taken(gs: GameState1B, uid: String, amount: int, hits: int) -> Array:
+	var c := gs.comp.find(uid)
+	var out: Array = []
+	for i in hits:
+		c.health = gs.comp.max_health(c)
+		gs.comp.damage(uid, amount)
+		out.append(gs.comp.max_health(c) - int(c.health))
+	return out
+
+
+func _pressure_gear() -> void:
+	var plain := _fresh()
+	var p := _beast(plain)
+	var half_def := plain.comp.defense(plain.comp.find(p)) / 2
+	var gs := _fresh()
+	var uid := _beast(gs)
+	_craft(gs, "pressure_companion_gear")
+	# One point after defence, repeated: four of every five land, never none for long, and the first one lands.
+	for post in [1, 2, 3]:
+		var g := _reload(gs, "suit (hit %d)" % post)
+		var a := _sum(_taken(plain, p, post + half_def, 10))
+		var seq := _taken(g, uid, post + half_def, 10)
+		t.check(a == post * 10 and _sum(seq) == post * 8 and int(seq[0]) >= 1,
+			"4W-02C suit: %d after defence x10: %d -> %d" % [post, post * 10, post * 8], str(seq))
+	var big := _reload(gs, "suit (big hit)")
+	var h := big.comp.find(uid)
+	h.level = 30        # enough health for the hit not to end at zero
+	var big_hit := 20 + big.comp.defense(h) / 2
+	t.check(_sum(_taken(big, uid, big_hit, 1)) == 16, "4W-02C suit: a 20-point hit does 16", str(big.comp.max_health(h)))
+	# Loading between hits never turns a hit into nothing.
+	var again := gs
+	for i in 5:
+		again = _reload(again, "suit reload %d" % i)
+		t.check(_sum(_taken(again, uid, 1 + half_def, 1)) == 1, "4W-02C suit: the first hit after load %d still hurts" % i)
+	# Only the companion that is out; never heals.
+	var other := _beast(gs, "moss_shellback", false)
+	var od := gs.comp.defense(gs.comp.find(other)) / 2
+	t.check(_sum(_taken(gs, other, 1 + od, 5)) == 5, "4W-02C suit: a companion that is not out gets no protection")
+	var c := gs.comp.find(uid)
+	c.health = gs.comp.max_health(c) - 1
+	var low := int(c.health)
+	for i in 3:
+		gs.comp.damage(uid, 1 + half_def)
+		t.check(int(c.health) <= low, "4W-02C suit: a hit never heals")
+		low = int(c.health)
+	# Downed, revive and Hardcore permanent death keep their rules.
+	var r := ""
+	for i in 200:
+		if String(c.active_status) == CompanionState.STATUS_DOWNED:
+			break
+		r = gs.comp.damage(uid, 1 + half_def)
+	t.check(r == "downed" and int(c.health) == 0 and gs.comp.active_uid == "", "4W-02C suit: it still goes down at 0 health", "%s hp %d %s" % [r, c.health, c.active_status])
+	t.check(gs.comp.damage(uid, 99) == "" and int(c.health) == 0, "4W-02C suit: a downed companion takes no more hits")
+	t.check(gs.comp.revive(uid) == "" and int(c.health) == maxi(1, int(gs.comp.max_health(c) * 0.4)), "4W-02C suit: revive restores the usual 40 %")
+	t.check(gs.comp.set_active(uid, false) == "", "4W-02C suit: out again after revival")
+	gs.comp.damage(uid, 999)
+	var ev := gs.comp.tick_ms(3600000, {"hardcore": true})
+	t.check(bool(c.permanent_death_status) and (ev.downed_lost as Array).has(uid),
+		"4W-02C suit: Hardcore death is unchanged", str(ev))
+
+
+# --- Both items, lifecycle ----------------------------------------------------------------------
+
+func _both_and_lifecycle() -> void:
+	var gs := _fresh()
+	_craft(gs, "companion_bio_harness")
+	_craft(gs, "pressure_companion_gear")
+	var uid := _beast(gs)
+	var c := gs.comp.find(uid)
+	t.check(_sum(_dealt(gs, uid, 3, 10)) == 39 and gs.comp.stamina_max(c) == 125, "4W-02C both: harness works with the suit")
+	var half_def := gs.comp.defense(c) / 2
+	t.check(_sum(_taken(gs, uid, 5 + half_def, 5)) == 20, "4W-02C both: suit works with the harness")
+	t.check(gs.guardian4r.companion_aquatic_safe(), "4W-02C both: the suit keeps its underwater safety flag")
+	# Evolution stats stack once on top of the unlocks.
+	var before := gs.comp.stamina_max(c)
+	var atk := gs.comp.attack(c)
+	c.evolution_branch = "worker"
+	c.evolution_stage = 1
+	c.level = 12
+	var evolved := gs.comp.stamina_max(c)
+	var grow := int(round(gs.comp._grow(c, float(gs.comp.reg.tune("stamina_max", 100)), "stamina", "stamina") * 1.25))
+	t.check(evolved == grow and evolved > before and gs.comp.attack(c) >= atk, "4W-02C both: evolution then +25 %% (%d -> %d)" % [before, evolved])
+	var n := gs.comp.attack(c)
+	t.check(_sum(_dealt(gs, uid, n, 100)) == n * 130, "4W-02C both: evolved attack %d gets +30 %% once" % n)
+	gs.comp.recall(uid)
+	t.check(_sum(_dealt(gs, uid, 3, 10)) == 30, "4W-02C both: recalled, no combat bonus")
+	gs.comp.set_active(uid, false)
+	var g := gs
+	for i in 10:
+		g = _reload(g, "both %d" % i)
+	t.check(g.comp.stamina_max(g.comp.find(uid)) == evolved and _sum(_dealt(g, uid, 10, 10)) == 130, "4W-02C both: ten loads do not stack")
+	# The companion rules never keep the Guardian state alive.
+	var old: WeakRef = weakref(g.guardian4r)
+	var comp := g.comp
+	g = null
+	t.check(old.get_ref() == null and comp != null, "4W-02C both: CompanionState holds Guardian progression only weakly")

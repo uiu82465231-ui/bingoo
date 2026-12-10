@@ -435,6 +435,10 @@ func companion_stamina_bonus_pct() -> int:
 	return _crafted_pct("companion_bio_harness", "companion_stamina_mult")
 
 
+func companion_armor_pct() -> int:
+	return clampi(_crafted_pct("pressure_companion_gear", "companion_armor"), 0, 60)
+
+
 func companion_damage_mult() -> float:
 	return 1.0 + float(companion_damage_bonus_pct()) / 100.0
 

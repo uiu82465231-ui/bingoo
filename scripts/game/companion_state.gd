@@ -64,6 +64,7 @@ var _hunger_acc: Dictionary = {}    # runtime only: fractional hunger per creatu
 ## 4W-02C: crafted Guardian companion items are read live from here (weak: no cycle); nothing about them is saved.
 var _g4r_ref: WeakRef = null
 var _damage_acc: Dictionary = {}    # runtime only: hundredths of outgoing damage still owed, per creature
+var _armor_acc: Dictionary = {}     # runtime only: hundredths of incoming damage not yet applied, per creature
 
 
 func _init(p_db: ContentDB = null, p_reg: CreatureRegistry = null) -> void:
@@ -1150,7 +1151,7 @@ func damage(uid: String, amount: int) -> String:
 	var c := find(uid)
 	if c.is_empty() or bool(c.permanent_death_status) or String(c.active_status) == STATUS_DOWNED:
 		return ""
-	var dmg := maxi(1, amount - defense(c) / 2)
+	var dmg := _after_suit(uid, maxi(1, amount - defense(c) / 2))
 	c.health = maxi(0, int(c.health) - dmg)
 	if int(c.health) == 0:
 		c.active_status = STATUS_DOWNED
@@ -1159,6 +1160,18 @@ func damage(uid: String, amount: int) -> String:
 			active_uid = ""
 		return "downed"
 	return "hit"
+
+
+## The Abyssal Companion Suit, applied once after defence, to the companion that is out. Hundredths carry over like the
+## harness, but start at 99 (round up): the first hit always lands and a load can only cost the player, never shield.
+func _after_suit(uid: String, amount: int) -> int:
+	var g := _g4r()
+	var pct := g.companion_armor_pct() if g != null else 0
+	if pct <= 0 or not _is_out(uid):
+		return amount
+	var total := amount * (100 - pct) + int(_armor_acc.get(uid, 99))
+	_armor_acc[uid] = total % 100
+	return total / 100
 
 
 ## Revive a downed companion on the spot (E beside it).
