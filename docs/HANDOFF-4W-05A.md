@@ -1,0 +1,37 @@
+# Handoff · Phase 4W-05A · Core Architecture, True Pause & Interaction Integrity
+
+- Model: Gemini 4 Neon (High)
+- Engine: Godot 4.7.2-stable (Windows local headless, `--fixed-fps 60`)
+- Base: `claude/starlit-4w04-survival-recovery` @ `c41f9822c13230aa6655c396f7e77c42b98ccc5a` (`c41f982`)
+- Previous CI-tested SHA: `afc990d799a89925797fc7d09c1ab16a69d7c66d` (confirmed direct ancestor of `c41f982`; only diff is `docs/HANDOFF-4W-04.md`)
+- Branch: `neon/starlit-4w05a-core-integrity`
+
+## A0 · Baseline Verification & Defect Reproduction (on unmodified `c41f982`)
+
+Baseline spot-checks on `c41f982`:
+- `test_interact_priority_4u`: **49 passed, 0 failed** (runtime, headless)
+- `test_survival_recovery_4w04_qa`: **103 passed, 0 failed** (runtime, headless)
+
+Minimal reproduction results on unmodified `c41f982` (`repro_a0.gd`, real `forest_landing.tscn` at 60 Hz):
+
+| ID | Finding | Status | Evidence |
+|---|---|---|---|
+| P1 | Enemy (`PrototypeEnemy`) keeps advancing during Esc pause | **Confirmed (runtime)** | `_state_time` +0.5000 s over 30 paused frames |
+| P2 | Player cooldowns (`fire_cooldown`, `dash`) keep ticking during Esc pause | **Confirmed (runtime)** | `fire_cooldown.time_left()` 2.0000 -> 1.5000 over 30 paused frames |
+| P3 | Companion nodes (`PetController`, `EmberPet`) keep ticking during Esc pause | **Confirmed (runtime)** | `PetController._t` 1.0833 -> 1.3333 (+0.2500 s) over 15 paused frames |
+| P4 | `ActionJuice` telegraph / burst tweens & timers expire during Esc pause | **Confirmed (runtime)** | `spawn_guardian_telegraph` (0.4 s) freed (`is_instance_valid=false`) during 40 paused frames |
+| P5 | Other node-driven world systems (`AethronBoss`, `CrystalGuardian`, `Enemy4O`, `WetlandEcology`, `UnderwaterZone`, `RootForestWind`, `WildlifeBody`) keep running during Esc / Star Map / focus loss | **Confirmed (static + runtime)** | All run `_physics_process`/`_process` directly; `defense_ctl`/`dungeon_ctl` only sync `Enemy4O.paused` from `ui_modal_open` inside skipped ticks |
+| P6 | Nested pause ownership clobbers `movement_locked` | **Confirmed (runtime)** | Open Star Map -> open Esc -> close Esc: `map_open=true` yet `movement_locked=false` |
+| P7 | Focus loss does not lock player or pause nodes | **Confirmed (runtime)** | `FOCUS_OUT`: `explicit_pause=true`, yet player moved `1.1250 m` and enemy `_state_time` +0.2500 s |
+| P8 | Nested ordinary modals clobber `ui_modal_open` | **Confirmed (runtime)** | Open Inventory `[I]` -> open Beacon panel -> close Beacon panel: `inv_open=true` yet `ui_modal_open=false` |
+| P9 | Click-through / held-key gaps on modals | **Confirmed (static)** | `StarMap` and `BeaconTravelPanel` lack full-rect mouse-stop backdrops; `menu_ui.close()`/`phase2b.close_map()` do not set `_shoot_needs_release`; `PlayerController._unhandled_input` checks `ui_modal_open` but not `movement_locked` |
+| I1 | E / C interact through solid walls | **Confirmed (runtime)** | Solid layer-1 `StaticBody3D` between explorer and `CargoLocker/Use`: `can_use_from=true`, `interact_target=cargo_locker` |
+| D1 | Ordinary panels (`[I]`, `[O]`, `[H]`, dialogue, civ, Beacon) are NOT global pause screens | **Intended design (4W-04)** | Confirmed by `test_survival_recovery_4w04_qa` (blocks input + freezes Guardians, survival meters continue) |
+
+### Architecture Plan
+- **A1 (True Pause & Input Integrity):** Add a single central pause & modal ownership coordinator owned by `ForestLanding` (extending `explicit_pause()` / `combat_paused()`, no competing manager). Explicit pause tokens (`esc_menu`, `star_map`, `focus_lost`) drive `SceneTree.paused = true` with `ForestLanding` remaining `PROCESS_MODE_PAUSABLE` (preserving all 13 culling controllers' `INHERIT`/`DISABLED` toggling) while UI overlays (`menu_ui`, `hud` incl. Star Map, `music`, and a lightweight `PauseDriver` node) use `PROCESS_MODE_ALWAYS`. Modal lock tokens (`esc_menu`, `star_map`, `focus_lost`, `phase4j_ui`, `dialogue_ui`, `civ_ui`, `beacon_panel`, `dying`, `mining`, etc.) prevent nested clobbering and enforce click/held-key isolation.
+- **A2 (Interaction Reachability & Prompt Consistency):** Add bounded layer-1 line-of-sight reachability validation to `Interactable.can_use_from(...)` (excluding player and target's own collider, validating reachability before priority in both `[E]` and `[C]`), plus deterministic tie-breaking and invalid/unloaded node guards.
+- **A3 (Regression & CI):** Focused unit + scene QA (`tests/unit/test_core_integrity_4w05a.gd`, `tests/qa/test_core_integrity_4w05a_qa.gd`), affected suites, full main regression, and one CI dispatch.
+
+## Status
+**IN PROGRESS** — A0 complete; proceeding to A1.
