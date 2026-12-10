@@ -25,6 +25,8 @@ const LEGACY_PROCESSORS := ["material_processor", "alloy_furnace", "bio_reactor"
 const LEGACY_STORAGE := ["field_storage", "underground_shelter", "emergency_supply_locker"]
 const LAYER_ORDER := ["surface", "underground_l1", "underground_l2", "underground_l3", "underground_l4", "underground_l5"]
 const SAVE_VERSION := 1
+## 4W-02B: the "smelters & fabricators" the Cryo-Abyssal Machine Cooler names; other machines keep their speed.
+const COOLED_MACHINES := ["industrial_smelter", "circuit_fabricator", "composite_fabricator", "ancient_tech_fabricator"]
 
 var outpost: OutpostState
 var db: ContentDB
@@ -519,6 +521,14 @@ func _gen_bonus_pct(mid: String) -> int:
 	return 0
 
 
+## Processing rate of one machine in percent (100 = rated speed).
+func machine_speed_pct(sid: String) -> int:
+	var g := _g4r()
+	if g == null or not String(outpost.structures[sid].module_id) in COOLED_MACHINES:
+		return 100
+	return 100 + g.machine_speed_bonus_pct()
+
+
 func toggle_power_switch(sid: String) -> bool:
 	_ensure_topology()
 	if not ent.has(sid) or kind_of(sid) != "power_switch":
@@ -992,9 +1002,10 @@ func _machine_step(sid: String, dt: int) -> void:
 		return
 	var sat := satisfaction(sid)
 	var boost := labor.operator_boost_pm(sid)        # creature operator: +speed, hand-crank when unpowered
-	var eff := dt * sat / 1000
+	var rate := machine_speed_pct(sid)               # same power per second, more progress per second
+	var eff := dt * sat * rate / 100000
 	if boost > 0:
-		eff += dt * boost / 1000
+		eff += dt * boost * rate / 100000
 	if eff <= 0:
 		e.status = "No Power"
 		return

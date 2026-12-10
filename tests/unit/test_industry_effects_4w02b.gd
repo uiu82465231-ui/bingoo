@@ -11,6 +11,7 @@ func run(runner) -> void:
 	_bio_reactor()
 	_crystal_amplifier()
 	_capacitor_array()
+	_cooling_module()
 
 
 # --- helpers -----------------------------------------------------------------------------------
@@ -19,11 +20,13 @@ func _fresh() -> GameState1B:
 	var gs := GameState1B.new(ContentDB.load_default())
 	for n in gs.ind.research_nodes():
 		gs.ind.research_done[String(n.id)] = true
-	gs.locker.slots = 240
+	gs.locker.slots = 600
 	for iid in ["steel_plate", "refined_alloy", "basalt_core", "mechanical_gear", "treated_timber",
 			"copper_conductor", "electronic_circuit", "precision_circuit", "motor_unit", "battery",
 			"energy_capacitor", "aerospace_alloy", "crystal_processor", "thermal_ceramic", "industrial_bearing",
-			"fuel_catalyst", "cavern_prism", "crystal_fragment", "ore_cyan", "reinforced_glass", "alien_wood"]:
+			"fuel_catalyst", "cavern_prism", "crystal_fragment", "ore_cyan", "reinforced_glass", "alien_wood",
+			"advanced_composite", "void_alloy", "transport_container", "drone_component", "ancient_tech_module",
+			"fiber_weave", "bio_polymer", "thermal_crystal", "ore_violet"]:
 		gs.locker.add(iid, 50)
 	return gs
 
@@ -225,9 +228,164 @@ func _capacitor_array() -> void:
 func _put_after_reset(gs: GameState1B, mid: String) -> String:
 	for n in gs.ind.research_nodes():
 		gs.ind.research_done[String(n.id)] = true
-	gs.locker.slots = 240
+	gs.locker.slots = 600
 	for iid in ["steel_plate", "refined_alloy", "basalt_core", "mechanical_gear", "copper_conductor", "electronic_circuit",
 			"precision_circuit", "motor_unit", "battery", "energy_capacitor", "aerospace_alloy", "crystal_processor",
 			"thermal_ceramic", "industrial_bearing", "cavern_prism", "treated_timber", "reinforced_glass"]:
 		gs.locker.add(iid, 50)
 	return _put(gs, mid, 39.0, 5.0)
+
+
+# --- 4. Cryo-Abyssal Machine Cooler: +15 % processing speed on smelters and fabricators ----------
+
+const COOLED := ["industrial_smelter", "circuit_fabricator", "composite_fabricator", "ancient_tech_fabricator"]
+const UNCOOLED := ["ore_crusher", "mechanical_assembler", "component_workbench", "bio_polymer_processor",
+	"industrial_refinery", "advanced_assembler"]
+
+
+func _load_inputs(gs: GameState1B, sid: String, cycles: int) -> void:
+	var r: Dictionary = gs.ind.recipe(String(gs.ind.ent[sid].recipe))
+	for iid in r.inputs:
+		for _i in int(r.inputs[iid]) * cycles:
+			gs.ind.accept(sid, String(iid))
+
+
+## One machine on a High-Capacity Energy Cell holding `charge` joules.
+func _line(mid: String, cooled: bool, cycles := 1, charge := 5000000) -> Dictionary:
+	var gs := _fresh()
+	if cooled:
+		_craft(gs, "industrial_cooling_module")
+	var cell := _put(gs, "high_cap_energy_cell", 39.0, 5.0)
+	var m := _put(gs, mid, 42.0, 5.0)
+	gs.ind.ent[cell].charge_j = charge
+	_load_inputs(gs, m, cycles)
+	return {"gs": gs, "m": m, "cell": cell}
+
+
+func _steps_to_finish(gs: GameState1B, m: String, limit := 2000) -> int:
+	var done := int(gs.ind.ent[m].crafted)
+	for i in limit:
+		gs.ind.tick_ms(100)
+		if int(gs.ind.ent[m].crafted) > done:
+			return i + 1
+	return -1
+
+
+func _outputs_match(gs: GameState1B, m: String, cycles: int) -> bool:
+	var r: Dictionary = gs.ind.recipe(String(gs.ind.ent[m].recipe))
+	var e: Dictionary = gs.ind.ent[m]
+	for iid in r.outputs:
+		if int(e.outb.get(iid, 0)) != int(r.outputs[iid]) * cycles:
+			return false
+	return (e.inb as Dictionary).is_empty()
+
+
+func _cooling_module() -> void:
+	for mid in COOLED + UNCOOLED:
+		var base := _line(mid, false)
+		var cool := _line(mid, true)
+		var ms := int(base.gs.ind.recipe(String(base.gs.ind.ent[base.m].recipe)).ms)
+		var rate := 115 if mid in COOLED else 100
+		var a := _steps_to_finish(base.gs, base.m)
+		var b := _steps_to_finish(cool.gs, cool.m)
+		t.check(a == ceili(ms / 100.0) and b == ceili(ms / float(rate)),
+			"4W-02B cooling: %s %d -> %d steps" % [mid, ceili(ms / 100.0), ceili(ms / float(rate))], "got %d / %d" % [a, b])
+		t.check(_outputs_match(base.gs, base.m, 1) and _outputs_match(cool.gs, cool.m, 1),
+			"4W-02B cooling: %s uses and makes exactly one recipe either way" % mid)
+		var power := int(base.gs.ind.power_w(base.m))
+		t.check(int(base.gs.ind.stats.used_j) == a * power / 10 and int(cool.gs.ind.stats.used_j) == b * power / 10
+			and _balanced(cool.gs), "4W-02B cooling: %s draws its normal power for fewer steps" % mid,
+			"used %d / %d" % [int(base.gs.ind.stats.used_j), int(cool.gs.ind.stats.used_j)])
+
+	# Two machines, many cycles: nothing extra comes out, and the faster line stops when its inputs do.
+	var two := _line("industrial_smelter", true, 3)
+	var gs: GameState1B = two.gs
+	_put(gs, "power_distributor", 43.5, 8.0)
+	var m2 := _put(gs, "industrial_smelter", 46.0, 5.0)
+	t.check(gs.ind.network_of(m2) == gs.ind.network_of(two.m) and gs.ind.network_of(m2) >= 0, "4W-02B cooling: both smelters on one network")
+	_load_inputs(gs, m2, 3)
+	gs.ind.tick_ms(40000)
+	t.check(_outputs_match(gs, two.m, 3) and _outputs_match(gs, m2, 3) and int(gs.ind.stats.crafted) == 6,
+		"4W-02B cooling: two smelters make 3 + 3 plates from exactly 3 + 3 batches", "crafted %d" % int(gs.ind.stats.crafted))
+	t.check(String(gs.ind.ent[two.m].status) == "Waiting for Input" and int(gs.ind.stats.used_j) == 2 * 3 * 70 * 1000 and _balanced(gs),
+		"4W-02B cooling: idle smelters draw nothing", "used %d" % int(gs.ind.stats.used_j))
+
+	# Crafting again is refused and the speed stays 1.15x; the unlock also applies to a cycle already running.
+	var mid_run := _line("industrial_smelter", false, 2)
+	var g: GameState1B = mid_run.gs
+	g.ind.tick_ms(4000)
+	var p0 := int(g.ind.ent[mid_run.m].progress_ms)
+	_craft(g, "industrial_cooling_module")
+	t.check(not bool(g.guardian4r.craft_guardian_item("industrial_cooling_module", g.bag, g.locker).ok),
+		"4W-02B cooling: cannot be crafted twice")
+	g.ind.tick_ms(100)
+	t.check(p0 == 4000 and int(g.ind.ent[mid_run.m].progress_ms) == 4115, "4W-02B cooling: running cycle speeds up, progress kept",
+		"%d -> %d" % [p0, int(g.ind.ent[mid_run.m].progress_ms)])
+
+	# Full output, missing inputs, zero power, no network: nothing moves and nothing is consumed.
+	var full := _line("industrial_smelter", true)
+	full.gs.ind.ent[full.m].outb["refined_alloy"] = 12
+	var inb: Dictionary = full.gs.ind.ent[full.m].inb.duplicate()
+	full.gs.ind.tick_ms(10000)
+	t.check(String(full.gs.ind.ent[full.m].status) == "Output Full" and full.gs.ind.ent[full.m].inb == inb
+		and int(full.gs.ind.stats.used_j) == 0, "4W-02B cooling: full output buffer holds the line")
+	var empty := _line("industrial_smelter", true, 0)
+	empty.gs.ind.tick_ms(10000)
+	t.check(String(empty.gs.ind.ent[empty.m].status) == "Waiting for Input" and int(empty.gs.ind.stats.used_j) == 0,
+		"4W-02B cooling: missing materials make nothing")
+	var dark := _line("industrial_smelter", true, 1, 0)
+	dark.gs.ind.tick_ms(10000)
+	t.check(String(dark.gs.ind.ent[dark.m].status) == "No Power" and int(dark.gs.ind.ent[dark.m].progress_ms) == 0
+		and dark.gs.ind.ent[dark.m].inb == inb, "4W-02B cooling: zero power consumes nothing")
+	var lone := _fresh()
+	_craft(lone, "industrial_cooling_module")
+	var ls := _put(lone, "industrial_smelter", 52.0, 5.0)
+	_load_inputs(lone, ls, 1)
+	lone.ind.tick_ms(10000)
+	t.check(lone.ind.network_of(ls) == -1 and String(lone.ind.ent[ls].status) == "No Power" and lone.ind.ent[ls].inb == inb,
+		"4W-02B cooling: a machine off the grid stays unpowered")
+
+	# Not enough power: 20 kW for three smelters is 666 per mille, and the cooler scales that share.
+	var low := _rig("biofuel_generator", "bio_fuel_cell", 5, "industrial_cooling_module")
+	var lg: GameState1B = low.gs
+	lg.ind.ent[low.cell].charge_j = 0
+	var sms: Array = []
+	_put(lg, "power_distributor", 43.5, 8.0)
+	for i in 3:
+		sms.append(_put(lg, "industrial_smelter", 45.0 + i * 3.0, 5.0))
+		t.check(lg.ind.network_of(sms[i]) == lg.ind.network_of(low.gen) and lg.ind.network_of(low.gen) >= 0,
+			"4W-02B cooling: smelter %d on the generator's network" % i)
+	for s in sms:
+		_load_inputs(lg, s, 1)
+	lg.ind.tick_ms(1000)
+	t.check(String(lg.ind.ent[sms[0]].status) == "Low Power" and int(lg.ind.ent[sms[0]].progress_ms) == 760 and _balanced(lg),
+		"4W-02B cooling: low power progresses 76 ms per step (66 x 1.15)",
+		"%s %d" % [String(lg.ind.ent[sms[0]].status), int(lg.ind.ent[sms[0]].progress_ms)])
+	# Generator stops: the line stops with it and keeps its progress.
+	lg.ind.ent[low.gen].on = false
+	var held := int(lg.ind.ent[sms[0]].progress_ms)
+	lg.ind.tick_ms(5000)
+	t.check(int(lg.ind.ent[sms[0]].progress_ms) == held and String(lg.ind.ent[sms[0]].status) == "No Power" and _balanced(lg),
+		"4W-02B cooling: a stopped generator pauses the cycle", "got %d" % int(lg.ind.ent[sms[0]].progress_ms))
+
+	# Underground, off the home planet, and long frames.
+	var deep := _fresh()
+	_craft(deep, "industrial_cooling_module")
+	var cell_u := _put_layer(deep, "high_cap_energy_cell", -4.0, -5.0)
+	var sm_u := _put_layer(deep, "industrial_smelter", -1.0, -5.0)
+	_put_layer(deep, "power_pole", 0.5, -6.5)
+	t.check(deep.ind.network_of(sm_u) == deep.ind.network_of(cell_u) and deep.ind.network_of(cell_u) >= 0,
+		"4W-02B cooling: underground smelter is powered")
+	deep.ind.ent[cell_u].charge_j = 1000000
+	_load_inputs(deep, sm_u, 1)
+	deep.ind.tick(10.0, false)
+	t.check(int(deep.ind.ent[sm_u].progress_ms) == 0, "4W-02B cooling: no progress away from the home planet")
+	t.check(_steps_to_finish(deep, sm_u) == 70 and _outputs_match(deep, sm_u, 1), "4W-02B cooling: underground smelter is cooled too")
+
+
+func _put_layer(gs: GameState1B, mid: String, x: float, z: float) -> String:
+	var p := gs.ind.snap(mid, Vector3(x, CaveGenerator.layer_y("underground_l1"), z))
+	var r := gs.outpost.place_module(mid, p, 0.0, gs.bag, gs.locker, "underground_l1", 0)
+	t.check(bool(r.ok), "4W-02B: place %s underground" % mid, String(r.get("reason", "")))
+	gs.ind.refresh()
+	return String(r.get("id", ""))
