@@ -91,3 +91,12 @@ No human playtest, no real GPU check.
 ## 4W-03B
 
 Branch from this branch's head. Run CI at the first integration checkpoint. Early Game Improvements has not started.
+
+## Status and commits
+
+**READY** for 4W-03B on local evidence; CI deferred.
+
+- E0 reproduction tests, E1-E4 gameplay, E5/E6 QA and `.uid` files.
+- Last commit that changes game data or code: `bd08cc3`. Anything after it on this branch is documentation only; take the
+  branch head as the base.
+- All commits pushed. `main` and `playtest` not touched; no merge, deploy or force-push.
