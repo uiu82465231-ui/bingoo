@@ -771,9 +771,13 @@ func _hostile_contact(c: Dictionary) -> void:
 		if (n as WildlifeBody).global_position.distance_to(actor.global_position) < 1.4:
 			_hurt_cd = 1.6
 			var dmg := int(reg.species((n as WildlifeBody).species_id).get("base_attack", 1))
+			var hp0 := int(c.health)
 			var r := comp().damage(actor_uid, dmg)
 			hits_taken += 1
-			_popup("-%d" % dmg, Color(1.0, 0.45, 0.4))
+			# 4W-02D: what it actually lost, after defence and the suit; nothing pops up when nothing was lost.
+			var lost := hp0 - int(c.health)
+			if lost > 0:
+				_popup("-%d" % lost, Color(1.0, 0.45, 0.4))
 			if r == "downed":
 				host.hud.show_toast("%s is downed! Stand beside it and press E to revive" % String(c.nickname), 3.0)
 			return

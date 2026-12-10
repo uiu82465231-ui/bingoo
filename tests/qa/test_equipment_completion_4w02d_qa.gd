@@ -121,6 +121,8 @@ func _run() -> void:
 	await _armour_screen()
 	await _biological_damage()
 	await _companion_stamina()
+	await _damage_numbers()
+	await _guardians()
 
 	scene.saver.delete_save()
 	print("EQUIPMENT COMPLETION 4W-02D QA RESULT: %d passed, %d failed" % [passed, failed])
@@ -265,3 +267,174 @@ func _companion_stamina() -> void:
 	await _step(120)
 	check(int(c.stamina) >= 57 and int(c.stamina) <= 58, "2 s on foot: +%d" % (int(c.stamina) - 50))
 	scene.player.use_sim_input = false
+
+
+# --- D4: the number over a hurt companion, and companion combat against the Guardians -------------
+
+func _out(sid: String) -> Dictionary:
+	var cs := scene.state.comp
+	if cs.active_uid != "":
+		cs.recall(cs.active_uid)
+	var uid := cs.create_instance(sid, "captured")
+	var c := cs.find(uid)
+	c.hunger = 100
+	c.health = cs.max_health(c)
+	var why := cs.set_active(uid, scene.state.legacy_following(), scene.companion_ctl._region_now())
+	check(why == "", "%s is out %s" % [sid, why])
+	return c
+
+
+## Text of damage popups created since `known`.
+func _new_popups(known: Dictionary) -> Array:
+	var out: Array = []
+	for n in scene.get_children():
+		if n is Label3D and not known.has(n.get_instance_id()):
+			known[n.get_instance_id()] = true
+			if (n as Label3D).text.begins_with("-"):
+				out.append((n as Label3D).text)
+	return out
+
+
+func _damage_numbers() -> void:
+	var cs := scene.state.comp
+	_craft("pressure_companion_gear")
+	var c := _out("moss_shellback")
+	await _step(30)
+	var ctl := scene.companion_ctl
+	ctl.mode = "passive"
+	var foe := WildlifeBody.new()
+	foe.name = "QaFoe"
+	foe.configure("cave_stalker", "Cave Stalker", 500, 0.6, 1.1, 0.55)
+	foe.position = scene.player.global_position + Vector3(2.0, 0, 0)
+	scene.add_child(foe)
+	var raw := int(cs.reg.species("cave_stalker").base_attack)
+	var known := {}
+	_new_popups(known)
+	var seen := ctl.hits_taken
+	var rows: Array = []
+	var last := int(c.health)
+	for _i in 3000:
+		foe.global_position = ctl.actor.global_position + Vector3(0.8, 0, 0)
+		await _step(1)
+		var texts := _new_popups(known)
+		if ctl.hits_taken > seen:
+			seen = ctl.hits_taken
+			rows.append([last - int(c.health), texts])
+			c.health = cs.max_health(c)
+			if rows.size() >= 6:
+				break
+		last = int(c.health)
+	var honest := rows.size() == 6
+	var differs := false
+	for row in rows:
+		var lost: int = row[0]
+		var texts: Array = row[1]
+		honest = honest and (texts == ["-%d" % lost] if lost > 0 else texts.is_empty())
+		differs = differs or lost != raw
+	check(honest and differs, "popups show HP actually lost (raw attack %d): %s" % [raw, str(rows)])
+	# A hit that takes nothing off shows no number (a weaker attacker: 1 point after defence).
+	foe.species_id = "defense_drone"
+	raw = int(cs.reg.species("defense_drone").base_attack)
+	c.health = 1
+	cs._armor_acc[String(c.unique_creature_id)] = 0
+	var before := ctl.hits_taken
+	_new_popups(known)
+	var none: Array = []
+	for _i in 600:
+		foe.global_position = ctl.actor.global_position + Vector3(0.8, 0, 0)
+		await _step(1)
+		none.append_array(_new_popups(known))
+		if ctl.hits_taken > before:
+			break
+	var post := maxi(1, raw - cs.defense(c) / 2)
+	check(post == 1 and ctl.hits_taken > before and none.is_empty() and int(c.health) == 1,
+		"a hit that loses no HP shows nothing (post-defence %d): %s" % [post, str(none)])
+	foe.queue_free()
+	await _step(4)
+
+
+func _guardians() -> void:
+	var cs := scene.state.comp
+	if not bool(_g4r().crafted_tech.get("companion_bio_harness", false)):
+		_craft("companion_bio_harness")
+	var water: Array = []
+	for sid: String in cs.reg.species_ids():
+		var probe := cs.create_instance(sid, "captured")
+		if probe != "":
+			if bool(cs.env_check(probe, "underwater").ok):
+				water.append(sid)
+			cs.roster.erase(cs.find(probe))
+	print("  NOTE: species that can follow underwater without extra gear: %s" % str(water))
+	check(not water.has("moss_shellback"), "the suit gives a land creature no swimming ability")
+	for gid: String in ["vespara", "kryolith", "neravoss"]:
+		await _fight(gid, water)
+
+
+func _fight(gid: String, water: Array) -> void:
+	var cs := scene.state.comp
+	var cfg: Dictionary = GuardianController.ARENAS[gid]
+	var under: bool = bool(cfg.underwater)
+	scene.player.diving = false
+	scene.state.uw.diving = false
+	scene.player.reset_to(cfg.home + Vector3(0, 0.3, 4.0))
+	if under:
+		if water.is_empty():
+			check(false, "no companion species can follow underwater")
+			return
+		scene.state.uw.enter_dive(cfg.home)
+		scene.state.uw.diving = true
+		scene.player.diving = true
+	var c := _out(String(water[0]) if under else "moss_shellback")
+	var boss: GuardianBoss = null
+	for k in 300:
+		await _step(1)
+		boss = scene.guardian_ctl.bosses.get(gid)
+		if boss != null:
+			break
+		if k % 10 == 0:
+			scene.guardian_ctl.apply_world()
+	check(boss != null, "%s is present" % gid)
+	if boss == null:
+		return
+	scene.player.reset_to(boss.global_position + Vector3(0, 0.3, 3.0))
+	await _step(30)
+	scene.companion_ctl.mode = "assist"
+	scene.player.click_orders.lock_target(boss)
+	var atk := cs.attack(c)
+	var raws: Array = []
+	var last := scene.companion_ctl.hits
+	for _i in 4000:
+		boss._gap = 999.0
+		c.health = cs.max_health(c)
+		c.stamina = 0
+		scene.player.hp = scene.player.max_hp
+		scene.state.uw.oxygen = 100.0
+		await _step(1)
+		if scene.companion_ctl.hits > last:
+			last = scene.companion_ctl.hits
+			raws.append(float(boss.last_hit.get("raw", 0.0)))
+			if raws.size() >= 10:
+				break
+	var total := 0.0
+	for r in raws:
+		total += float(r)
+	check(raws.size() == 10 and absf(total - atk * 13.0) <= 1.0 and boss.hp < boss.max_hp,
+		"%s takes 10 boosted companion attacks (attack %d, raw total %.0f)" % [gid, atk, total])
+	if gid != "vespara":
+		scene.player.click_orders.clear_target()
+		return
+	# The companion lands the final blow: one defeat, one reward.
+	boss.hp = 0.5
+	for _i in 600:
+		boss._gap = 999.0 if is_instance_valid(boss) else 0.0
+		c.stamina = 0
+		await _step(1)
+		if scene.state.guardians.is_defeated(gid):
+			break
+	check(scene.state.guardians.is_defeated(gid), "companion's final hit defeats %s" % gid)
+	await _step(60)
+	check(scene.guardian_ctl.pedestals.has(gid) and not scene.state.guardians.is_reward_claimed(gid), "one reward pedestal, unclaimed")
+	var first: Dictionary = scene.state.guardians.claim_reward(gid, scene.state.bag, scene.state.locker)
+	var again: Dictionary = scene.state.guardians.claim_reward(gid, scene.state.bag, scene.state.locker)
+	check(bool(first.get("ok", false)) and not bool(again.get("ok", false)), "reward claimed once, second claim refused: %s / %s" % [str(first.get("ok")), str(again.get("ok"))])
+	scene.player.click_orders.clear_target()
