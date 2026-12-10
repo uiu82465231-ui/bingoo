@@ -58,4 +58,6 @@ SaveV1 / V2 fixtures load with max 5.
 
 ## CI
 
-(see PROGRESS in the final report; one feature-branch dispatch is planned after the focused tests pass)
+Run 48449937483 on `212d3e9` (one feature-branch dispatch): build-and-headless success, all 10 Web QA groups success,
+deploy skipped. Local: main 3584 / 0 (3551 + 33), equipment scene QA 25 / 0, audit 4V-III 40 / 0, 4G 24 / 0, 4R 22 / 0,
+4S 13 / 0, 4V 29 / 0, Weapon QA 40 / 0.
