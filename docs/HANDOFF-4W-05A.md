@@ -60,5 +60,45 @@ Minimal reproduction results on unmodified `c41f982` (`repro_a0.gd`, real `fores
   - `test_core_integrity_4w05a_qa` (A1 + A2): **82 passed, 0 failed** (zero script errors, zero warnings)
   - `test_interact_priority_4u`: **49/0**; `test_progression_4w03b_qa`: **51/0**; `test_rover_scene`: **106/0**; `test_forest_camp`: **27/0**.
 
+## A3 · Full Regression, Affected Scene QA & Handoff
+
+### Regressions Caught & Fixed During A3 Sweep
+1. **Mining/harvesting movement-cancel (`ForestLanding._move_input`)**: splitting `is_ui_input_blocked()` from `is_gameplay_input_blocked()` restored WASD movement-cancel while `player.movement_locked` is held by mining/harvesting/excavating, while keeping Rover/Drone/mining cleanly blocked by UI modals and true pause.
+2. **Same-frame Esc toggle & external `SceneTree.paused` (`ForestLanding._PauseDriver`)**: added `_last_phys_frame` / `_last_proc_frame` guards so pressing real `KEY_ESCAPE` opens Esc pause without `_PauseDriver` immediately re-reading `is_action_just_pressed(&"star_map_close")` on the same physics frame; added `_tree_paused_by_host` so external `get_tree().paused = true` (e.g. `test_companion_integrity_4w02e_qa`) is respected without being cleared.
+
+### Subsystem Pause Matrix (Under True Pause: Esc / Star Map / Focus Loss)
+
+| Subsystem | True Pause (`SceneTree.paused`) | Ordinary Modal (`[I]`/`[O]`/`[H]`/Dialogue/Civ/Beacon) | Evidence |
+|---|---|---|---|
+| Player movement / attacks / dash / fire cooldown | **Frozen** | Blocked (cooldowns run per 4W-04) | Runtime (production Input + scene QA) |
+| Enemies (`PrototypeEnemy`, `Enemy4O`, `CrystalGuardian`, `AethronBoss`) | **Frozen** | Dungeon/Defense `Enemy4O` paused (`combat_paused`), field enemies run per 4W-04 | Runtime + static |
+| Wildlife & ecology (`WildlifeBody`, `WetlandEcology`, `UnderwaterZone`, `RootForestWind`) | **Frozen** | Runs (4W-04 policy) | Runtime + static |
+| Companions (`PetController`, `EmberPet`, stamina/morale) | **Frozen** | Runs (4W-04 policy) | Runtime |
+| Guardians (`GuardianBoss`: telegraph, execute, hazards, recovery, weak-point, phase, `ActionJuice` tweens) | **Frozen** | Frozen (`combat_paused`) | Runtime |
+| Survival (hunger, thirst, lamp drain, ship rest, game clock) | **Frozen** | Runs (4W-04 policy) | Runtime |
+| Industry, raids, Beacon post-damage combat hold | **Frozen** | Runs (4W-04 policy) | Runtime |
+| UI (`MainMenuOverlay`, `HUD`, `StarMap`, Save/Load) & `MusicDirector4V` | **Active (`PROCESS_MODE_ALWAYS`)** — approved: menu navigation, save/load, audio focus handling; cannot advance gameplay | Active | Runtime |
+
+### Local Verification Results (Godot 4.7.2-stable headless, `--fixed-fps 60`)
+
+| Suite | Result | Script Errors | Evidence Type |
+|---|---|---|---|
+| **Full Main Regression** (`tests/run_tests.gd`) | **4301 passed, 0 failed** (baseline 4277 + 24 new) | 0 | Runtime headless |
+| `tests/unit/test_core_integrity_4w05a.gd` (in main runner) | **24 passed, 0 failed** | 0 | Runtime headless (unit + scene) |
+| `tests/qa/test_core_integrity_4w05a_qa.gd` | **84 passed, 0 failed** (incl. real `KEY_ESCAPE`, viewport click-through, A1 + A2) | 0 | Runtime headless (production input + fixtures) |
+| `tests/qa/test_survival_recovery_4w04_qa.gd` | **103 passed, 0 failed** | 0 | Runtime headless |
+| `tests/qa/test_progression_4w03b_qa.gd` | **51 passed, 0 failed** | 0 | Runtime headless |
+| `tests/qa/test_guardian_combat_4w1b_qa.gd` | **308 passed, 0 failed** | 0 | Runtime headless |
+| `tests/qa/test_equipment_completion_4w02d_qa.gd` | **55 passed, 0 failed** | 0 | Runtime headless |
+| `tests/qa/test_companion_integrity_4w02e_qa.gd` | **11 passed, 0 failed** | 0 | Runtime headless |
+| `tests/qa/test_camera_rmb_boss_qa.gd` | **42 passed, 0 failed** | 0 | Runtime headless |
+| `tests/qa/test_audit_4v2_qa.gd` / `test_audit_4v3_qa.gd` | **26 / 0** · **40 / 0** | 0 | Runtime headless |
+| `tests/qa/test_phase4u_qa.gd` / `test_phase4k_qa.gd` / `test_weapon_4w1_qa.gd` | **27 / 0** · **235 / 0** · **40 / 0** | 0 | Runtime headless |
+
+### Remaining Limitations & Handoff to Phase 4W-05B
+- No human playtest, no real GPU visual inspection, no commercial art/audio changes.
+- Out-of-scope items preserved untouched for Phase 4W-05B+: weapon balance, Guardian HP/patterns/arenas, companion morale/stamina tuning, hunger/thirst/Medpatch/rest balance, industrial operator rounding, building refunds, Beacon dismantling, keyboard-only menu navigation, and standalone QA false-pass hardening.
+- Note: `HUD` (`Hud1B._process`) stays `PROCESS_MODE_ALWAYS` so toast timers fade cleanly while paused; it holds no gameplay state.
+
 ## Status
-**IN PROGRESS** — A0, A1, and A2 complete; proceeding to A3 regression and CI.
+**CI PENDING** — local validation green; dispatching CI workflow once on this commit.

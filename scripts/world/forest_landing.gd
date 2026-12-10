@@ -55,6 +55,9 @@ var _db: ContentDB
 var _pause_owners: Dictionary = {}
 var _modal_owners: Dictionary = {}
 var _pause_driver: Node
+var _tree_paused_by_host := false
+var _last_phys_frame := -1
+var _last_proc_frame := -1
 
 
 class _PauseDriver extends Node:
@@ -66,21 +69,22 @@ class _PauseDriver extends Node:
 
 	func _physics_process(delta: float) -> void:
 		var h := _host.get_ref() as ForestLanding
-		if h != null and h.is_inside_tree() and h.get_tree().paused:
+		if h != null and h.is_inside_tree() and h.get_tree().paused and h._tree_paused_by_host and h._last_phys_frame != Engine.get_physics_frames():
 			h._physics_process_paused(delta)
 
 	func _process(delta: float) -> void:
 		var h := _host.get_ref() as ForestLanding
-		if h != null and h.is_inside_tree() and h.get_tree().paused:
+		if h != null and h.is_inside_tree() and h.get_tree().paused and h._tree_paused_by_host and h._last_proc_frame != Engine.get_process_frames():
 			h._process_paused(delta)
 
 	func _input(event: InputEvent) -> void:
 		var h := _host.get_ref() as ForestLanding
-		if h != null and h.is_inside_tree() and h.get_tree().paused:
+		if h != null and h.is_inside_tree() and h.get_tree().paused and h._tree_paused_by_host:
 			h._input(event)
 
 	func _exit_tree() -> void:
-		if get_tree() != null and get_tree().paused:
+		var h := _host.get_ref() as ForestLanding
+		if get_tree() != null and get_tree().paused and (h == null or h._tree_paused_by_host):
 			get_tree().paused = false
 
 @onready var player: PlayerController = $Player
@@ -341,8 +345,9 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_pause_owners.clear()
 	_modal_owners.clear()
-	if get_tree() != null and get_tree().paused:
+	if _tree_paused_by_host and get_tree() != null and get_tree().paused:
 		get_tree().paused = false
+	_tree_paused_by_host = false
 
 
 # --- Save / load ---------------------------------------------------------
@@ -691,6 +696,7 @@ func _apply_world() -> void:
 # --- Per frame -----------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	_last_phys_frame = Engine.get_physics_frames()
 	if _boot_load_pending:
 		_boot_load_pending = false
 		load_game(true)
@@ -814,6 +820,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _physics_process_paused(delta: float) -> void:
+	_last_phys_frame = Engine.get_physics_frames()
 	if _boot_load_pending:
 		_boot_load_pending = false
 		load_game(true)
@@ -848,6 +855,7 @@ func _load_build_info() -> void:
 
 
 func _process(_delta: float) -> void:
+	_last_proc_frame = Engine.get_process_frames()
 	if music != null:
 		music.tick(_delta)
 	hud.set_reticle(get_viewport().get_mouse_position(), player.aim_blocked)
@@ -1418,8 +1426,15 @@ func _gameplay_movement_locked() -> bool:
 
 func sync_pause_and_locks() -> void:
 	var paused := explicit_pause()
-	if is_inside_tree() and get_tree() != null and get_tree().paused != paused:
-		get_tree().paused = paused
+	if is_inside_tree() and get_tree() != null:
+		if paused:
+			_tree_paused_by_host = true
+			if not get_tree().paused:
+				get_tree().paused = true
+		elif _tree_paused_by_host:
+			_tree_paused_by_host = false
+			if get_tree().paused:
+				get_tree().paused = false
 	if player != null:
 		player.movement_locked = paused or _gameplay_movement_locked()
 		if paused:
@@ -1437,11 +1452,15 @@ func sync_cursor_mode() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 
-func is_gameplay_input_blocked() -> bool:
+func is_ui_input_blocked() -> bool:
 	return (explicit_pause()
 		or not _modal_owners.is_empty()
-		or (player != null and (player.ui_modal_open or player.movement_locked))
+		or (player != null and player.ui_modal_open)
 		or (outpost_ctl != null and outpost_ctl.search_active))
+
+
+func is_gameplay_input_blocked() -> bool:
+	return is_ui_input_blocked() or (player != null and player.movement_locked)
 
 
 ## Phase 4W-01B / 4W-04 / 4W-05A: explicit true-pause sources (Esc menu, Star Map, lost window focus).
@@ -1472,7 +1491,7 @@ func _pressed(action: StringName) -> bool:
 
 
 func _move_input() -> Vector2:
-	if is_gameplay_input_blocked():
+	if is_ui_input_blocked():
 		return Vector2.ZERO
 	if player.use_sim_input:
 		return player.sim_move

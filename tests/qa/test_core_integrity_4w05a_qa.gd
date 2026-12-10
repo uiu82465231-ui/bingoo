@@ -341,10 +341,19 @@ func _sec_input_integrity() -> void:
 	await _step(3)
 
 	# 1. No movement or shooting through Esc menu (production Input.action_press)
+	# Also verify real KEY_ESCAPE event opens Esc cleanly and stays open (no same-frame re-close)
+	for down in [true, false]:
+		var kev := InputEventKey.new()
+		kev.keycode = KEY_ESCAPE
+		kev.physical_keycode = KEY_ESCAPE
+		kev.pressed = down
+		Input.parse_input_event(kev)
+		Input.flush_buffered_events()
+		await _step(3)
+	check(scene.menu_ui.is_open and scene.get_tree().paused, "production KEY_ESCAPE opens Esc pause cleanly and stays open")
 	var shots := [0]
 	var shot_cb := func(_dir: Vector3) -> void: shots[0] += 1
 	scene.player.shot_fired.connect(shot_cb)
-	scene.menu_ui.open("main")
 	var p0 := scene.player.global_position
 	Input.action_press(&"move_right")
 	Input.action_press(&"shoot")
@@ -353,7 +362,15 @@ func _sec_input_integrity() -> void:
 		"production WASD + LMB blocked during Esc pause (moved=%.4f, shots=%d)" % [scene.player.global_position.distance_to(p0), int(shots[0])])
 
 	# 2. Held shoot across Esc close: must NOT fire until released (no stuck/accidental shot)
-	scene.menu_ui.close()
+	for down in [true, false]:
+		var kev2 := InputEventKey.new()
+		kev2.keycode = KEY_ESCAPE
+		kev2.physical_keycode = KEY_ESCAPE
+		kev2.pressed = down
+		Input.parse_input_event(kev2)
+		Input.flush_buffered_events()
+		await _step(2)
+	check(not scene.menu_ui.is_open and not scene.get_tree().paused, "production KEY_ESCAPE closes Esc pause cleanly")
 	await _step(8)
 	check(int(shots[0]) == 0, "holding LMB while closing Esc does not fire accidentally (shots=%d)" % int(shots[0]))
 	Input.action_release(&"move_right")
