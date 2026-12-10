@@ -653,6 +653,8 @@ func _physics_process(delta: float) -> void:
 	if explicit_pause():
 		# 4W-04: an explicit pause screen (Esc menu, Star Map, lost window focus) suspends the rules layer: survival meters, the
 		# lamp, Industry, companions, timers. Input, the menu itself and the HUD keep running so the screen can be closed.
+		if guardian_ctl:
+			guardian_ctl.pause_tick()
 		_handle_input()
 		_update_interaction()
 		if menu_ui:

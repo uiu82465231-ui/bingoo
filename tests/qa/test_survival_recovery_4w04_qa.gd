@@ -6,6 +6,7 @@ extends SceneTree
 ## Labels: PRODUCTION = the function the player's input reaches; FIXTURE = state placed directly (stated in the check text).
 ## Writes only under user://test_saves/. Exit code 1 on any failure; the final line is "RESULT: n passed, m failed".
 
+const MIN_CHECKS := 100
 const SAVE_PATH := "user://test_saves/survival_recovery_4w04_qa.json"
 const A_POS := Vector3(6.0, 0.0, 17.0)
 const B_POS := Vector3(48.0, 0.0, -6.0)
@@ -85,6 +86,8 @@ func _run() -> void:
 	await _downed_items_and_save()
 	await _section_s2()
 	scene.saver.delete_save()
+	# completion guard: a section that silently stopped early must not look like a pass
+	check(passed >= MIN_CHECKS, "all sections ran to the end (%d checks passed, at least %d expected)" % [passed, MIN_CHECKS])
 	print("RESULT: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -312,6 +315,7 @@ func _section_s2() -> void:
 	await _efficiency_module()
 	await _ship_rest()
 	await _menu_policy()
+	await _save_in_places()
 
 
 func _activation_and_loading() -> void:
@@ -592,3 +596,45 @@ func _menu_policy() -> void:
 	scene.menu_ui.close()
 	await _step(2)
 	print("  MENU MATRIX (runtime): ", rows)
+
+
+func _save_in_places() -> void:
+	# SaveV3 in the three required places, isolated test file, partial HP, reload keeps place and HP exactly (never heals).
+	scene.state.location = "planet"
+	_set_hp(2)
+	scene.cave_ctl.enter_cave()
+	await _step(3)
+	scene.save_game("manual")
+	_set_hp(5)
+	scene.load_game()
+	await _step(4)
+	check(scene.state.cave.in_cave and scene.player.hp == 2, "save inside the cave at 2 HP, reload: still in the cave with 2 HP (%s)" % _hp())
+	scene.cave_ctl.exit_cave()
+	await _step(3)
+	# underwater: the Bioluminescent Wetlands pool, entered with [V]
+	scene.player.teleport_to(Vector3(50.0, 0.1, -23.0))
+	await _step(6)
+	var dived: bool = scene.toggle_dive()   # PRODUCTION: [V]
+	await _step(3)
+	check(dived and scene.state.uw.diving, "[V] dives in the Wetlands pool")
+	if dived:
+		_set_hp(3)
+		scene.save_game("manual")
+		_set_hp(5)
+		scene.load_game()
+		await _step(6)
+		check(scene.state.uw.diving and scene.player.hp == 3, "save underwater at 3 HP, reload: still diving with 3 HP (%s)" % _hp())
+		scene.toggle_dive()
+		await _step(3)
+	# on the ship, after a legitimate recovery (rest), reload keeps the recovered HP and does not add more
+	await _go_ship()
+	_set_hp(4)
+	scene.beacon_ctl._hurt_at_ms = -100000   # FIXTURE: the HP set above is not damage (the Beacon combat hold is wall-clock based)
+	await _step(2)
+	scene.sim_press(&"interact")
+	await _step(400)
+	var hp_now: int = scene.player.hp
+	scene.save_game("manual")
+	scene.load_game()
+	await _step(4)
+	check(hp_now == 5 and scene.player.hp == 5 and scene.state.location == "ship", "save on the ship after resting, reload: 5 HP, on the ship (%s)" % _hp())

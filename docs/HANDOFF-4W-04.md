@@ -47,4 +47,70 @@ Reproduced with the real scene (`forest_landing.tscn`) and production consumers;
 - Assertions changed in `test_audit_4v3_qa.gd` (both encoded the old waste): "ten broths in ten frames" no longer demands ten items
   consumed (only the cap and an empty queue); "4W0-05 (known) broth spent while downed" now asserts it is **not** spent.
 
-## S2 / S3 · not started
+## S2 · done
+
+**Hunger / thirst activation.** `GameState1B.begin_survival()` (idempotent) is called by the scene on every simulated frame, so
+`ForestRoute.started` becomes true on the first frame of active play of a new game, a loaded legacy save (`started=false`) or any
+route, with no gather, marker, craft or playstyle. It is not called while loading, dying or on a pause screen, and nothing uses
+wall-clock time (physics delta only). Capacity (100), starting values (80 / 70), rates (0.2 / 0.35 per s), difficulty modifiers
+(Explorer x0.5, Standard x1, Hardcore x1.5 via `Phase2AState.survival_drain_mult`) and the consequence of an empty meter
+(walk speed x0.8, nothing else) are unchanged. No starvation, no new penalty. The existing starting values are the only grace
+period; there is no hidden extra one. Measured (state level, `GameState1B.tick`): food / water after 10 / 60 / 300 s match
+rate x multiplier x time at 30, 60 and 120 Hz (largest deviation < 0.05 over 27 runs), and the three frame rates agree within 0.001.
+Balance is not judged from these tests (see Provisional).
+
+**Flashlight / `mod_efficiency`.** `GameState1B.lamp_drain_per_s()` = tuning rate x Enhanced Explorer Lamp (x0.5) x
+`GuardianProgression4R.lamp_drain_mult()` = `1 - energy_save` (module value 0.25, floor 0.25). Result: 10 s of light cost 10.000 charge
+without and 7.500 with the module at 30 / 60 / 120 Hz; with lamp gear 0.375. The module cannot be equipped twice, equip / unequip /
+save / load / cave round trips never change the charge, capacity (40) and cell value (25) are unchanged. HUD "LOW / EMPTY" and the
+4W-03B low-lamp warning now use real seconds left (`lamp_seconds_left`), so they match what the player actually has. Oxygen
+drain keeps its existing -25 % from the same key (applied once). Thorn damage untouched.
+
+**Ship recovery ("Rest at the Clone Bay", provisional).** No recovery facility was documented. New `ShipRest` (rules) and an
+[E] point on the existing Clone Bay prop; no new room / art / currency; data in `tuning_1b.json` `rest`
+(`seconds_per_hp` 6, `move_cancel_m` 0.75). +1 HP per 6 s of physics time through `PlayerController.heal` (never revives a downed
+explorer), stops at effective Max HP. Costs nothing but time: hunger, thirst and the lamp keep draining. Refused when: down /
+dying, full HP, in a vehicle, not on the ship (also caves, dungeons, other planet), hurt in the last 6 s, a hostile is hunting
+(`BeaconController4U.combat_reason`), a raid is active, a Guardian fight is under way. Ends when the explorer moves 0.75 m,
+takes damage or a condition appears; a pause screen freezes it. Runtime only (not saved): reload or re-boarding can neither
+repeat nor duplicate a recovery. Boarding or leaving the ship never heals.
+
+**Menu / simulation policy.** Decision: only the *explicit pause screens* suspend the rules layer: Esc menu (it also hosts
+the Sandbox Armory, Guardian Arsenal, save / load), Star Map, and a window without focus (`ForestLanding.explicit_pause`).
+While paused the scene skips `state.tick` and every controller tick (survival meters, lamp, Industry, companions, timers,
+raids, weapon energy); input, the menu and the HUD keep running. [I] / [O] / [H] / dialogue / civ / Beacon panels are **not**
+global pauses (spec: not every panel). Also fixed: a load or new game while the Esc menu was open freed the explorer under the
+open menu (`_apply_world` now keeps movement locked while the menu is open).
+
+| UI state | Move | Attack | Enemy / wildlife nodes | Guardian | Food / water | Lamp | Companion + Industry | Timers / cooldowns |
+|---|---|---|---|---|---|---|---|---|
+| Esc menu (options, Armory, Arsenal, save / load) | blocked | blocked | **keep moving (static)** | frozen | **frozen (runtime)** | **frozen (runtime)** | frozen (same tick, static) | state timers frozen; player-node dash / fire cooldowns run (nothing can use them) |
+| Star Map | blocked | blocked | keep moving | frozen | frozen (runtime) | frozen | frozen | as Esc |
+| Window focus lost | n/a | n/a | keep moving | frozen | frozen (runtime) | frozen | frozen | as Esc |
+| Inventory [I] / Workbench [O] / Companions [H] / Industry / storage tabs | blocked | blocked | dungeon + base raiders paused, wildlife keeps moving (static) | frozen | **runs (runtime)** | runs | run | run |
+| Dialogue, civ shops, Beacon panel | blocked | blocked | as [I] | frozen | runs | runs | run | run |
+| Game over (death sequence 1.2 s + revive) | locked | locked | n/a | n/a | frozen (`_tick_death` returns early) | frozen | frozen | frozen |
+
+Menu tests: open / close, 25 rapid toggles, held movement after closing, save while open, focus lost, Star Map, load while open
+(runtime, `tests/qa/test_survival_recovery_4w04_qa.gd`). Not tested: a scene transition started from inside a panel other than
+load; keyboard-only navigation (4W-05).
+
+**4W-05 dependency (do not do here).** Enemy and wildlife *nodes* are not paused by any screen (only dungeon / defense raiders
+check `ui_modal_open`). A true pause needs `process_mode` ownership across the culling controllers
+(`harvest`, `dungeon`, `defense`, `settlement`, `construction`, `outpost`, `phase2b`, `cave` all toggle `process_mode` today), i.e. a
+global architecture change. Until then an enemy can reach the explorer while the Esc menu is open.
+
+**Food / water routes (inspected, not changed).** Consumers: Trail Ration `[R]` (`ForestRoute.eat`: +35 food, +45 water,
+refused when both full, item kept), Restorative Broth / Mineral Drink / Abyssal pack via Quickbar or [I] Use
+(`SandboxState4S.use_item`, now atomic), wetland pollen and forest fruit / clean water via the route. Sources: ration recipe at the
+camp / station, broth (Lumina Sap + Bio-Filament) in [O] Survival and the Armory, expedition caches (`trail_ration`,
+`water_clean`). Verified by data / graph (CI `audit_resources_4v2.py`), and at runtime for the consumers above; real acquisition
+by walking was not played. Mineral Drink text no longer promises sprint stamina (no consumer exists; the data key remains
+and is ignored). Farming and factories are not required.
+
+## Tests (S2)
+- `tests/unit/test_survival_recovery_4w04.gd`: 78 checks in total (S1 25 + matrix 27x2 + lamp).
+- `tests/qa/test_survival_recovery_4w04_qa.gd`: scene checks for S1 and S2 (activation, load, rest, module, pause).
+- Registered in `tests/run_tests.gd`; the QA and the 4W-03B scene QA are now steps in `.github/workflows/deploy-playtest.yml`.
+
+## S3 · not started

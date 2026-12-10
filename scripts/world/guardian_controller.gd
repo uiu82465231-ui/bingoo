@@ -223,6 +223,12 @@ func _tick_confirm() -> void:
 		confirm_gid = ""
 
 
+## 4W-04: while a pause screen is open the encounter clock stands still, but opening the menu must still cancel an
+## outstanding rematch confirmation (4W-01B rule).
+func pause_tick() -> void:
+	_tick_confirm()
+
+
 func tick(delta: float) -> void:
 	_clock += delta
 	if not on_forest():

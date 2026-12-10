@@ -13,6 +13,7 @@ func run(runner) -> void:
 	_save_round_trip()
 	_survival_matrix()
 	_lamp_efficiency()
+	_save_matrix()
 
 
 func _fresh() -> GameState1B:
@@ -251,3 +252,78 @@ func _lamp_efficiency() -> void:
 	# the module does not change oxygen twice nor the thorn damage
 	t.check(absf(modded.guardian4r.oxygen_drain_mult() - 0.75) < 1e-6, "4W-04: oxygen drain keeps its existing -25 % (unchanged, applied once)")
 	t.check(int(modded.db.tune("thorns.damage", 1)) == int(base.db.tune("thorns.damage", 1)), "4W-04: thorn balance untouched")
+
+
+# --- S3: save integrity of the combined survival state (isolated in-memory snapshots, no owner saves) --------------------
+
+func _roundtrip(gs: GameState1B) -> GameState1B:
+	var snap: Dictionary = JSON.parse_string(JSON.stringify(SaveService.new("user://test_saves/survival_4w04_unit.json").snapshot(gs)))
+	var back := GameState1B.new(ContentDB.load_default())
+	back.bag.slots = gs.bag.slots
+	var errs := back.load_dict(snap)
+	t.check(errs.is_empty(), "4W-04 save: round trip loads (%s)" % ", ".join(errs))
+	return back
+
+
+func _save_matrix() -> void:
+	# 1 fresh game
+	var fresh := _fresh()
+	var b := _roundtrip(fresh)
+	t.check(b.hp == 5 and b.route.hunger == 80.0 and not b.route.started and b.flashlight_charge == 12.0, "4W-04 save 1: fresh game round-trips")
+	# 3 / 4 partial HP, low hunger and thirst, empty lamp, module, used healing item in one state
+	var g := _fresh()
+	g.begin_survival()
+	g.hp = 2
+	g.route.hunger = 7.5
+	g.route.thirst = 3.25
+	g.flashlight_charge = 0.0
+	g.guardian4r.equipped_modules.append("mod_efficiency")
+	g.bag.add("medpatch", 3)
+	g.s4s.use_item("medpatch", g.bag, g.locker)
+	b = _roundtrip(g)
+	t.check(b.hp == 4 and b.bag.count("medpatch") == 2, "4W-04 save 4/11: partial HP and the used Medpatch (HP 4, 2 left)")
+	t.check(absf(b.route.hunger - 7.5) < 0.01 and absf(b.route.thirst - 3.25) < 0.01 and b.route.started, "4W-04 save 7/8: low hunger / thirst and the activation flag")
+	t.check(b.flashlight_charge == 0.0 and b.guardian4r.equipped_modules == ["mod_efficiency"], "4W-04 save 9/10: empty lamp and the equipped Efficiency Module (equipped once)")
+	t.check(b.pending_heal == 0, "4W-04 save 12: pending healing is never saved; its HP is already inside the saved HP")
+	# 5 / 6 Max HP changes
+	var h := _fresh()
+	h.guardian4r.crafted_tech["titan_guard_armor"] = true
+	h.guardian4r.select_guardian_equipment("titan_guard_armor")
+	h.sync_max_hp()
+	h.hp = 6
+	b = _roundtrip(h)
+	t.check(b.effective_max_hp() == 10 and b.max_hp == 10 and b.hp == 6, "4W-04 save 5: raised Max HP (10), HP 6 not filled")
+	h.guardian4r.active_armor = ""
+	h.sync_max_hp()
+	t.check(h.hp == 5 and h.max_hp == 5, "4W-04 save 6: lowered Max HP clamps HP to 5")
+	b = _roundtrip(h)
+	t.check(b.hp == 5 and b.max_hp == 5, "4W-04 save 6: and round-trips")
+	# battery capacity upgrade is untouched
+	t.check(b.flashlight_capacity() == 40.0, "4W-04 save: lamp capacity unchanged (40)")
+	# 17 downed: HP 0 is not loadable; the scene refuses the save, the rules refuse the file
+	var d := _fresh()
+	d.hp = 0
+	var snap: Dictionary = JSON.parse_string(JSON.stringify(SaveService.new("user://test_saves/survival_4w04_unit.json").snapshot(d)))
+	t.check(not _fresh().load_dict(snap).is_empty(), "4W-04 save 17: an HP 0 file is rejected on load (so it is never written, see QA)")
+	# 18 malformed: rejected without touching the running state
+	var run := _fresh()
+	run.hp = 3
+	run.bag.add("medpatch", 1)
+	run.route.hunger = 33.0
+	var good: Dictionary = JSON.parse_string(JSON.stringify(SaveService.new("user://test_saves/survival_4w04_unit.json").snapshot(_fresh())))
+	var cases := {}
+	var m1: Dictionary = good.duplicate(true); m1.player.hp = -1; cases["hp -1"] = m1
+	var m2: Dictionary = good.duplicate(true); m2.player.flashlight_charge_s = 9999.0; cases["lamp over capacity"] = m2
+	var m3: Dictionary = good.duplicate(true); m3.forest_route.hunger = 250.0; cases["hunger 250"] = m3
+	var m4: Dictionary = good.duplicate(true); m4.forest_route.started = "yes"; cases["started not bool"] = m4
+	var m5: Dictionary = good.duplicate(true); m5.guardians_4r.equipped_modules = ["mod_efficiency", "mod_efficiency", "mod_damage"]; cases["three modules"] = m5
+	for k in cases:
+		var errs := run.load_dict(cases[k])
+		t.check(not errs.is_empty() and run.hp == 3 and run.bag.count("medpatch") == 1 and run.route.hunger == 33.0, "4W-04 save 18: malformed (%s) rejected, running state untouched" % k)
+	# 2 legacy saves still load (SaveV1 / V2 / V3 fixtures) and activation stays a runtime matter
+	for fx in ["save_v1_from_1b.json", "save_v2_from_2a.json", "save_v3_from_2b.json", "save_v3_from_4l.json", "save_v3_4u_start.json"]:
+		var txt := FileAccess.get_file_as_string("res://tests/fixtures/saves/" + fx)
+		var data: Variant = JSON.parse_string(txt)
+		var lg := _fresh()
+		var errs2 := lg.load_dict(data) if data is Dictionary else PackedStringArray(["not json"])
+		t.check(errs2.is_empty() and lg.hp >= 1, "4W-04 save 2: legacy fixture %s loads (HP %d)" % [fx, lg.hp])
