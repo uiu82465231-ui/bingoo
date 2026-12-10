@@ -10,6 +10,7 @@ func run(runner) -> void:
 	t = runner
 	_bio_reactor()
 	_crystal_amplifier()
+	_capacitor_array()
 
 
 # --- helpers -----------------------------------------------------------------------------------
@@ -147,3 +148,86 @@ func _crystal_amplifier() -> void:
 	(bio.gs as GameState1B).ind.tick_ms(1000)
 	t.check(int(bio.gs.ind.ent[bio.gen].out_w) == 20000, "4W-02B crystal: Bio-Fuel Generator unaffected",
 		"got %d" % int(bio.gs.ind.ent[bio.gen].out_w))
+
+
+# --- 3. Resonant Capacitor Array: +25 % capacity on every industrial battery --------------------
+
+func _capacitor_array() -> void:
+	var caps := {"industrial_battery": 2000000, "small_battery_bank": 1000000, "industrial_battery_bank": 5000000,
+		"high_cap_energy_cell": 10000000, "emergency_backup_unit": 3000000}
+	var plain := _fresh()
+	var boosted := _fresh()
+	_craft(boosted, "advanced_energy_storage")
+	var x := 39.0
+	for mid in caps:
+		var a := _put(plain, mid, x, 5.0)
+		var b := _put(boosted, mid, x, 5.0)
+		t.check(plain.ind.battery_cap(a) == int(caps[mid]) and boosted.ind.battery_cap(b) == int(caps[mid]) * 125 / 100,
+			"4W-02B battery: %s %d -> %d J" % [mid, int(caps[mid]), int(caps[mid]) * 125 / 100],
+			"got %d / %d" % [plain.ind.battery_cap(a), boosted.ind.battery_cap(b)])
+		x += 3.0
+
+	var base := _rig("biofuel_generator", "bio_fuel_cell", 4)
+	var gs: GameState1B = base.gs
+	var cell: String = base.cell
+	gs.ind.ent[cell].charge_j = 9999000
+	gs.ind.tick_ms(1000)
+	t.check(int(gs.ind.ent[cell].charge_j) == 10000000, "4W-02B battery: without the array a full cell stops at 10000000 J",
+		"got %d" % int(gs.ind.ent[cell].charge_j))
+	var gen_j := int(gs.ind.stats.gen_j)
+	_craft(gs, "advanced_energy_storage")
+	t.check(int(gs.ind.ent[cell].charge_j) == 10000000, "4W-02B battery: crafting adds room, never charge")
+	gs.ind.tick_ms(1000)
+	t.check(int(gs.ind.ent[cell].charge_j) == 10020000 and int(gs.ind.stats.gen_j) == gen_j + 20000,
+		"4W-02B battery: the extra room is filled only by generated energy", "got %d" % int(gs.ind.ent[cell].charge_j))
+	t.check(int(gs.ind.net_stats()[0].battery_cap_j) == 12500000, "4W-02B battery: network panel reports 12500 kJ",
+		"got %d" % int(gs.ind.net_stats()[0].battery_cap_j))
+	# A save holding more than the base capacity must load: the unlock is read before the factory block is validated.
+	var g2 := _reload(gs, "battery above base capacity")
+	g2 = _reload(g2, "battery above base capacity twice")
+	t.check(int(g2.ind.ent[cell].charge_j) == 10020000 and g2.ind.battery_cap(cell) == 12500000,
+		"4W-02B battery: charge kept, capacity not stacked", "got %d / %d" % [int(g2.ind.ent[cell].charge_j), g2.ind.battery_cap(cell)])
+	# Loading in place (the game's Load) keeps the bonus wired to the restored state.
+	var snap := _snap(g2)
+	t.check(g2.load_dict(snap).is_empty() and g2.ind.battery_cap(cell) == 12500000, "4W-02B battery: in-place load keeps the bonus")
+	g2.ind.ent[cell].charge_j = 12490000
+	g2.ind.tick_ms(2000)
+	t.check(int(g2.ind.ent[cell].charge_j) == 12500000, "4W-02B battery: a full boosted cell stops at 12500000 J",
+		"got %d" % int(g2.ind.ent[cell].charge_j))
+	# Without the unlock in the file the same charge is still refused, and a fresh game has the base capacity again.
+	var bad := _snap(g2)
+	bad.guardians_4r.crafted_tech.erase("advanced_energy_storage")
+	var errs := GameState1B.new(g2.db).load_dict(bad)
+	t.check(", ".join(errs).contains("charge over capacity"), "4W-02B battery: over-capacity charge without the unlock is rejected", ", ".join(errs))
+	g2.reset_new_game()
+	var fresh_cell := _put_after_reset(g2, "high_cap_energy_cell")
+	t.check(g2.ind.battery_cap(fresh_cell) == 10000000, "4W-02B battery: a new game starts at base capacity",
+		"got %d" % g2.ind.battery_cap(fresh_cell))
+	# Discharge out of the extra room, then run empty.
+	var dry := _rig("biofuel_generator", "bio_fuel_cell", 0, "advanced_energy_storage")
+	var d: GameState1B = dry.gs
+	var sm := _put(d, "industrial_smelter", 45.0, 5.0)
+	d.ind.ent[dry.cell].charge_j = 12500000
+	d.ind.accept(sm, "ore_cyan")
+	d.ind.accept(sm, "ore_cyan")
+	d.ind.accept(sm, "basalt_core")
+	d.ind.set_recipe(sm, "smelt_alloy")
+	d.ind.tick_ms(3000)
+	t.check(int(d.ind.ent[dry.cell].charge_j) == 12500000 - int(d.ind.stats.discharged_j) and int(d.ind.stats.discharged_j) > 0,
+		"4W-02B battery: discharge leaves the boosted store exactly", "got %d" % int(d.ind.ent[dry.cell].charge_j))
+	d.ind.ent[dry.cell].charge_j = 0
+	var used := int(d.ind.stats.used_j)
+	d.ind.tick_ms(1000)
+	t.check(int(d.ind.stats.used_j) == used and String(d.ind.ent[sm].status) == "No Power",
+		"4W-02B battery: empty boosted battery powers nothing", String(d.ind.ent[sm].status))
+
+
+func _put_after_reset(gs: GameState1B, mid: String) -> String:
+	for n in gs.ind.research_nodes():
+		gs.ind.research_done[String(n.id)] = true
+	gs.locker.slots = 240
+	for iid in ["steel_plate", "refined_alloy", "basalt_core", "mechanical_gear", "copper_conductor", "electronic_circuit",
+			"precision_circuit", "motor_unit", "battery", "energy_capacitor", "aerospace_alloy", "crystal_processor",
+			"thermal_ceramic", "industrial_bearing", "cavern_prism", "treated_timber", "reinforced_glass"]:
+		gs.locker.add(iid, 50)
+	return _put(gs, mid, 39.0, 5.0)

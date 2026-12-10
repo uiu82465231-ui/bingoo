@@ -1051,6 +1051,17 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	# Phase 4L-II block (optional: 4L saves have none). Needs the roster and outpost restored first.
 	if d.has("companions_4l2") and (save_version != 3 or not s.compx.restore(d.companions_4l2)):
 		errs.append("invalid companions_4l2 record")
+	# Phase 4R Guardian attunement, rematch, modules, tech & Energy Capsule block (optional; strict).
+	# 4W-02B: read before the factory block, whose validation needs the crafted battery capacity.
+	if d.has("guardians_4r"):
+		if save_version != 3:
+			errs.append("invalid guardians_4r record")
+		else:
+			var g4r_err := s.guardian4r.validate_dict(d.guardians_4r)
+			if g4r_err != "":
+				errs.append(g4r_err)
+			else:
+				s.guardian4r.load_dict(d.guardians_4r)
 	# Phase 4M block (optional: older saves have none). Needs outpost + roster + jobs restored first.
 	if d.has("industry_4m"):
 		if save_version != 3:
@@ -1106,16 +1117,6 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append(eq_err)
 			else:
 				s.exp4q.load_dict(d.experience_4q)
-	# Phase 4R Guardian attunement, rematch, modules, tech & Energy Capsule block (optional; strict).
-	if d.has("guardians_4r"):
-		if save_version != 3:
-			errs.append("invalid guardians_4r record")
-		else:
-			var g4r_err := s.guardian4r.validate_dict(d.guardians_4r)
-			if g4r_err != "":
-				errs.append(g4r_err)
-			else:
-				s.guardian4r.load_dict(d.guardians_4r)
 	if d.has("exploration_4t"):
 		if save_version != 3:
 			errs.append("exploration_4t block requires SaveV3")

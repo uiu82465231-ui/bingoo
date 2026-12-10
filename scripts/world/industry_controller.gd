@@ -483,7 +483,7 @@ func tick(delta: float) -> void:
 				(rec.out_icon as Sprite3D).texture = icon(oi) if oi != "" else null
 				(rec.out_icon as Sprite3D).modulate.a = 1.0 if full else 0.45
 		if rec.has("gauge"):
-			var cap := float(I.bdef(String(rec.mid)).get("capacity_j", 1))
+			var cap := float(maxi(1, I.battery_cap(String(sid))))
 			(rec.gauge as Node3D).scale.x = clampf(float(e.get("charge_j", 0)) / cap, 0.02, 1.0)
 		if rec.lbl != null:
 			var txt := _label_text(String(sid), e, st)
@@ -545,7 +545,7 @@ func _label_text(sid: String, e: Dictionary, st: String) -> String:
 		"generator":
 			return "%s\n%.1f kW" % [nm, float(e.out_w) / 1000.0]
 		"battery":
-			return "%s\n%d%%" % [nm, int(100.0 * float(e.charge_j) / float(I.bdef(mid).get("capacity_j", 1)))]
+			return "%s\n%d%%" % [nm, int(100.0 * float(e.charge_j) / float(maxi(1, I.battery_cap(sid))))]
 		"storage":
 			var inv: Inventory = e.inv
 			return "%s\n%d/%d" % [nm, inv.stacks.size(), inv.slots]

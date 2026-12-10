@@ -755,8 +755,11 @@ func _gen_draw(sid: String, j: int) -> void:
 	e.burn_j = maxi(0, int(e.burn_j) - j)
 
 
-func _battery_cap(sid: String) -> int:
-	return int(bdef(String(outpost.structures[sid].module_id)).get("capacity_j", 2000000))
+## Capacity in joules, including crafted Guardian upgrades (UI, save validation and the power step).
+func battery_cap(sid: String) -> int:
+	var base := int(bdef(String(outpost.structures[sid].module_id)).get("capacity_j", 2000000))
+	var g := _g4r()
+	return base * (100 + (g.battery_cap_bonus_pct() if g != null else 0)) / 100
 
 
 ## One power step for every network: allocate by priority, burn fuel for what
@@ -790,7 +793,7 @@ func _power_step(dt: int) -> void:
 			bat_out[String(bt)] = cap_out
 			bat_total += cap_out
 			if ctrl != "":
-				reserve_j += _battery_cap(String(bt)) * int(ent[ctrl].reserve_pct) / 100
+				reserve_j += battery_cap(String(bt)) * int(ent[ctrl].reserve_pct) / 100
 		var charge_sum := 0
 		for bt in net.batts:
 			charge_sum += int(ent[bt].charge_j)
@@ -841,7 +844,7 @@ func _power_step(dt: int) -> void:
 		var charged := 0
 		for bt in net.batts:
 			var bb := bdef(String(outpost.structures[bt].module_id))
-			var room := _battery_cap(String(bt)) - int(ent[bt].charge_j)
+			var room := battery_cap(String(bt)) - int(ent[bt].charge_j)
 			var rate := int(round(float(bb.get("charge_kw", 20)) * 1000.0)) * dt / 1000
 			var put := mini(mini(room, rate), gen_left)
 			if put > 0:
@@ -878,7 +881,7 @@ func _power_step(dt: int) -> void:
 		var cap := 0
 		for bt in net.batts:
 			stored += int(ent[bt].charge_j)
-			cap += _battery_cap(String(bt))
+			cap += battery_cap(String(bt))
 		_net_stats.append({"id": int(net.id), "supply_w": gen_total * 1000 / maxi(1, dt), "demand_w": demand_total * 1000 / maxi(1, dt),
 			"used_w": (used_gen - charged + used_bat) * 1000 / maxi(1, dt), "battery_j": stored, "battery_cap_j": cap,
 			"nodes": (net.nodes as Array).size(), "consumers": (net.cons as Array).size(), "generators": (net.gens as Array).size()})
@@ -1954,7 +1957,7 @@ func _validate_entity(sid: String, e: Dictionary) -> String:
 			if int(e.t_ms) > int(bdef(mid).get("swing_ms", 1200)):
 				return "swing past its end"
 		"battery":
-			if int(e.charge_j) > _battery_cap(sid):
+			if int(e.charge_j) > battery_cap(sid):
 				return "charge over capacity"
 		"lift":
 			var tl := String(e.target_layer)
