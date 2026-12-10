@@ -60,6 +60,33 @@ Not taken from the audit: new alloy recipe, cost changes, start-charge change, e
 - Medpatch: **nothing consumes it** although it is sold; Phase 4W-04.
 - `mod_efficiency` does not reduce flashlight drain; Phase 4W-04.
 
-## Resume
+## Results (local, Godot 4.7.2 headless, Windows)
 
-Work in `D:\Projects\bingoo-4w03b`. Next: B2 (utility buildings), then B3, full regression, CI once.
+| Run | Result |
+|---|---|
+| main runner on base `07f2ecf` | 4138 / 0, no SCRIPT ERROR |
+| main runner on `1dad4d3` | 4175 / 0, no SCRIPT ERROR (includes the legacy save fixtures) |
+| 4W-03B suite / scene QA | 37 / 0 · 51 / 0 |
+| 4W-02E / 02D / 02C / 02B / 02A scene QA | 11 / 55 / 30 / 23 / 25, 0 failed (run at `884c2a9`) |
+| 4H / 4J / 4M / 4P / 4Q / 4R / 4S / 4U / 4V | 29 / 25 / 314 / 23 / 12 / 22 / 13 / 27 / 30, 0 failed |
+| fresh progression / 4V-II audit / 4V-III audit / overhaul | 13 / 26 / 40 / 31, 0 failed |
+
+4Q, 4V, fresh progression and the 4W-03B QA were rerun after the last tip change. The first full run found one
+regression (a guidance tip's cooldown swallowing an event tip) and the first QA batch another (station name placed
+before the refusal reason); both fixed in code, no assertion removed or loosened for them.
+
+## CI
+
+Run 48516184585 (workflow_dispatch) tested `1dad4d3`: `build-and-headless` and all 10 Web QA groups success,
+`deploy` skipped. The scene QA `test_progression_4w03b_qa.gd` is local only (not a workflow step).
+
+## Status
+
+**READY** on automated evidence. No human playtest, no real GPU or visual check. `main` and `playtest` not touched;
+no merge or deploy. Anything after `1dad4d3` on this branch is documentation only.
+
+## Next (4W-04, not started)
+
+Medpatch consumption; `mod_efficiency` lamp drain; cave-transition and downed healing; 4W-00B items (`4W0-05` broth
+used while downed, `4W0-08` live Max HP, not rechecked here); Guardian altar double-E rematch; line of sight for [E] / [C];
+beacon dismantle control; hunger / thirst activation (owner decision).
