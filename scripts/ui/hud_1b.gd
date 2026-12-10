@@ -428,10 +428,10 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 	var power := ""
 	if state.flashlight_charge <= 0.0:
 		power = " · EMPTY"
-	elif state.flashlight_charge <= LOW_LAMP_S and cells == 0:
+	elif state.lamp_seconds_left() <= LOW_LAMP_S and cells == 0:
 		power = " · LOW"
 	_light_label.text = "Flashlight [F] %s · %ds · cells %d [Q]%s" % [
-		"ON" if state.flashlight_on else "off", int(ceil(state.flashlight_charge)), cells, power]
+		"ON" if state.flashlight_on else "off", int(ceil(state.lamp_seconds_left())), cells, power]
 	if _needs_row and state.route != null:
 		_hunger.max_value = 100.0
 		_hunger.value = state.route.hunger

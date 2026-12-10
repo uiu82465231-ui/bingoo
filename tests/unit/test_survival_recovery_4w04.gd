@@ -11,6 +11,8 @@ func run(runner) -> void:
 	_transaction_rules()
 	_player_node_contract()
 	_save_round_trip()
+	_survival_matrix()
+	_lamp_efficiency()
 
 
 func _fresh() -> GameState1B:
@@ -142,3 +144,110 @@ func _save_round_trip() -> void:
 	var down: Dictionary = snap.duplicate(true)
 	down.player.hp = 0
 	t.check(not back.load_dict(down).is_empty(), "4W-04: HP 0 is not a loadable state (why a save while down is refused by the scene)")
+
+
+# --- S2: survival meters across difficulty x frame rate x duration -------------------------------------------------
+
+func _survival_matrix() -> void:
+	var rates := {"explorer": 0.5, "standard": 1.0, "hardcore": 1.5}
+	var gs := _fresh()
+	gs.tick(60.0)
+	t.check(gs.route.hunger == 80.0 and not gs.route.started, "4W-04: state.tick alone never activates the needs (the scene calls begin_survival: loading and rules tests stay inert)")
+	gs.begin_survival()
+	t.check(gs.route.started, "4W-04: begin_survival activates")
+	var worst := 0.0
+	for diff in rates:
+		for secs in [10, 60, 300]:
+			var per_hz := {}
+			for hz in [30, 60, 120]:
+				var g := _fresh()
+				g.p2.difficulty = diff
+				g.begin_survival()
+				g.route.hunger = 100.0
+				g.route.thirst = 100.0
+				var n: int = int(secs) * int(hz)
+				for _i in n:
+					g.tick(1.0 / float(hz))
+				per_hz[hz] = Vector2(g.route.hunger, g.route.thirst)
+				var want_h := maxf(0.0, 100.0 - 0.2 * float(rates[diff]) * float(secs))
+				var want_t := maxf(0.0, 100.0 - 0.35 * float(rates[diff]) * float(secs))
+				worst = maxf(worst, absf(g.route.hunger - want_h) + absf(g.route.thirst - want_t))
+				t.check(absf(g.route.hunger - want_h) < 0.01 and absf(g.route.thirst - want_t) < 0.01,
+					"4W-04: %s %ds @%dHz: food %.3f (want %.3f) water %.3f (want %.3f)" % [diff, secs, hz, g.route.hunger, want_h, g.route.thirst, want_t])
+			t.check((per_hz[30] as Vector2).distance_to(per_hz[120]) < 0.001 and (per_hz[60] as Vector2).distance_to(per_hz[120]) < 0.001,
+				"4W-04: %s %ds: 30 / 60 / 120 Hz give the same meters" % [diff, secs])
+	t.check(worst < 0.05, "4W-04: largest deviation from rate x time over the whole matrix %.5f" % worst)
+	# either meter at zero: independent, clamped, a 20 % walk-speed penalty only, no HP loss, no starvation
+	var z := _fresh()
+	z.begin_survival()
+	z.p2.difficulty = "hardcore"
+	z.route.hunger = 50.0
+	z.route.thirst = 1.0
+	var hp0 := z.hp
+	for _i in 60 * 30:
+		z.tick(1.0 / 60.0)
+	t.check(z.route.thirst == 0.0 and z.route.hunger > 0.0 and z.route.hunger < 50.0, "4W-04: thirst at zero stays at zero while food keeps falling on its own")
+	t.check(absf(z.route.speed_factor() - 0.8) < 0.0001 and z.hp == hp0, "4W-04: an empty meter slows walking to x0.8 and costs no HP (no starvation death in this phase)")
+	z.route.hunger = 100.0
+	z.route.thirst = 100.0
+	z.hp = hp0
+	z.route.started = true
+	t.check(z.route.speed_factor() == 1.0, "4W-04: refilling both removes the slowdown")
+
+
+func _lamp_efficiency() -> void:
+	var base := _fresh()
+	var modded := _fresh()
+	modded.guardian4r.equipped_modules.append("mod_efficiency")
+	t.check(absf(base.lamp_drain_per_s() - 1.0) < 1e-6 and absf(modded.lamp_drain_per_s() - 0.75) < 1e-6,
+		"4W-04: Flux Efficiency Module: lamp drain 1.0 -> 0.75 per second (the module's own energy_save 0.25)")
+	t.check(absf(modded.lamp_seconds_left() - modded.flashlight_charge / 0.75) < 1e-6, "4W-04: seconds left follow the real drain")
+	var res := {}
+	for hz in [30, 60, 120]:
+		for who in ["base", "mod"]:
+			var g := _fresh()
+			if who == "mod":
+				g.guardian4r.equipped_modules.append("mod_efficiency")
+			g.flashlight_on = true
+			g.flashlight_charge = 40.0
+			for _i in 10 * int(hz):
+				g.tick(1.0 / float(hz))
+			res["%s_%d" % [who, hz]] = 40.0 - g.flashlight_charge
+	t.check(absf(res.base_30 - 10.0) < 0.001 and absf(res.base_60 - 10.0) < 0.001 and absf(res.base_120 - 10.0) < 0.001, "4W-04: without the module 10 s of light cost 10.000 at 30 / 60 / 120 Hz")
+	t.check(absf(res.mod_30 - 7.5) < 0.001 and absf(res.mod_60 - 7.5) < 0.001 and absf(res.mod_120 - 7.5) < 0.001, "4W-04: with the module 10 s of light cost 7.500 at 30 / 60 / 120 Hz (-25 %)")
+	# fractional accumulation: 1000 ticks of 7 ms drain exactly 7 s x 0.75
+	var f := _fresh()
+	f.guardian4r.equipped_modules.append("mod_efficiency")
+	f.flashlight_on = true
+	f.flashlight_charge = 40.0
+	for _i in 1000:
+		f.tick(0.007)
+	t.check(absf((40.0 - f.flashlight_charge) - 7.0 * 0.75) < 0.0005, "4W-04: fractional steps add up (%.5f of 5.25)" % (40.0 - f.flashlight_charge))
+	# depletion to zero, no cell: lamp off, "emptied" reported once, charge never negative
+	var e := _fresh()
+	e.guardian4r.equipped_modules.append("mod_efficiency")
+	e.flashlight_on = true
+	e.flashlight_charge = 3.0
+	var emptied := 0
+	for _i in 600:
+		var ev := e.tick(1.0 / 60.0)
+		if bool(ev.flashlight_empty):
+			emptied += 1
+	t.check(e.flashlight_charge == 0.0 and not e.flashlight_on and emptied == 1, "4W-04: depletion: 3.0 charge lasts 4 s with the module, then off, reported once")
+	# a carried cell swaps in at zero; capacity and cell value are unchanged
+	var c := _fresh()
+	c.guardian4r.equipped_modules.append("mod_efficiency")
+	c.bag.add("battery", 1)
+	c.flashlight_on = true
+	c.flashlight_charge = 0.01
+	var ev2 := c.tick(0.1)
+	t.check(bool(ev2.auto_cell) and c.flashlight_charge > 24.0 and c.flashlight_charge <= c.flashlight_capacity(), "4W-04: a cell still adds 25 charge; capacity %.0f unchanged" % c.flashlight_capacity())
+	# the Enhanced Explorer Lamp (4K gear) keeps its x0.5 and the two multiply
+	var both := _fresh()
+	both.ug.grant_gear("enhanced_explorer_lamp")
+	t.check(absf(both.lamp_drain_per_s() - 0.5) < 1e-6, "4W-04: Enhanced Explorer Lamp alone: 0.5")
+	both.guardian4r.equipped_modules.append("mod_efficiency")
+	t.check(absf(both.lamp_drain_per_s() - 0.375) < 1e-6, "4W-04: lamp gear x module: 0.5 x 0.75 = 0.375 (each applied once)")
+	# the module does not change oxygen twice nor the thorn damage
+	t.check(absf(modded.guardian4r.oxygen_drain_mult() - 0.75) < 1e-6, "4W-04: oxygen drain keeps its existing -25 % (unchanged, applied once)")
+	t.check(int(modded.db.tune("thorns.damage", 1)) == int(base.db.tune("thorns.damage", 1)), "4W-04: thorn balance untouched")

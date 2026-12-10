@@ -431,7 +431,7 @@
       },
       "max_stack": 10,
       "icon_path": "res://assets/sprites/sandbox_4s/item_mineral_drink.png",
-      "desc": "Crisp mineral infusion: +40 Water and 20s sustained sprint stamina."
+      "desc": "Crisp mineral infusion: restores +40 Water."
     },
     {
       "id": "abyssal_supply_pack",

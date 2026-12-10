@@ -43,6 +43,8 @@ func _set_hp(v: int) -> void:   # FIXTURE: sets the live HP the way damage would
 	scene.player.is_down = false
 	if scene.beacon_ctl:
 		scene.beacon_ctl._last_hp = v
+	scene._last_live_hp = v   # the fixture drop is not "damage": the hurt timers (rest, tips) must not see it
+	scene._hurt_left = 0.0
 
 
 func _wear(rid: String) -> void:   # PRODUCTION: GuardianProgression4R.select_guardian_equipment (the Arsenal "Equip" button)
@@ -265,14 +267,14 @@ func _broth_transactions() -> void:
 	st.route.hunger = 40.0
 	var r2 := _quickbar_use("restorative_broth")
 	await _step(2)
-	check(bool(r2.get("ok", false)) and st.bag.count("restorative_broth") == n0 - 1 and absf(st.route.hunger - 65.0) < 0.01 and scene.player.hp == scene.player.max_hp,
+	check(bool(r2.get("ok", false)) and st.bag.count("restorative_broth") == n0 - 1 and absf(st.route.hunger - 65.0) < 0.3 and scene.player.hp == scene.player.max_hp,
 		"Broth at full HP but hungry: still useful, +25 Food, no wasted HP (%s hunger %.1f)" % [_hp(), st.route.hunger])
 	_set_hp(2)
 	st.route.hunger = 50.0
 	st.route.thirst = 50.0
 	var r3 := _quickbar_use("restorative_broth")
 	await _step(2)
-	check(bool(r3.get("ok", false)) and scene.player.hp == 5 and absf(st.route.hunger - 75.0) < 0.01 and absf(st.route.thirst - 65.0) < 0.01,
+	check(bool(r3.get("ok", false)) and scene.player.hp == 5 and absf(st.route.hunger - 75.0) < 0.3 and absf(st.route.thirst - 65.0) < 0.3,
 		"Broth at 2/5: +3 HP (value unchanged), +25 Food, +15 Water (%s)" % _hp())
 	_set_hp(2)
 	_quickbar_use("restorative_broth")
@@ -303,7 +305,290 @@ func _downed_items_and_save() -> void:
 	scene.state.location = "planet"
 
 
-# --- S2 (filled in by the S2 checkpoint) ------------------------------------------------------------------------
+# --- S2 -----------------------------------------------------------------------------------------------------------
 
 func _section_s2() -> void:
-	pass
+	await _activation_and_loading()
+	await _efficiency_module()
+	await _ship_rest()
+	await _menu_policy()
+
+
+func _activation_and_loading() -> void:
+	# PRODUCTION: F9 "new game" path. A fresh save has not gathered anything.
+	scene.new_game(true)
+	var st: GameState1B = scene.state
+	check(not st.route.started and st.route.hunger == 80.0 and st.route.thirst == 70.0, "fresh save: needs full of the starting values, nothing gathered (%.1f / %.1f)" % [st.route.hunger, st.route.thirst])
+	await _step(3)
+	check(st.route.started, "survival is active from the first simulated frame, with no gather, marker, craft or tutorial step")
+	check(st.route.gathered.is_empty(), "nothing was gathered (the activation does not depend on a resource)")
+	var h0: float = st.route.hunger
+	var t0: float = st.route.thirst
+	await _step(300)
+	var dh: float = h0 - st.route.hunger
+	check(dh > 0.5 and t0 - st.route.thirst > dh, "300 physics frames: both meters fall on their own (food -%.2f, water -%.2f)" % [dh, t0 - st.route.thirst])
+	# loading does not deplete
+	scene.save_game("manual")
+	var saved_h: float = st.route.hunger
+	var saved_t: float = st.route.thirst
+	scene.load_game()
+	var ls: GameState1B = scene.state
+	check(absf(ls.route.hunger - saved_h) < 0.01 and absf(ls.route.thirst - saved_t) < 0.01, "load: meters equal the saved values (no depletion while loading)")
+	await _step(2)
+	check(ls.route.hunger >= saved_h - 0.05, "the first frames after loading cost one frame of time only (%.3f vs saved %.3f)" % [ls.route.hunger, saved_h])
+	# legacy-style save: started=false on disk (never gathered): activates on play, drains from the saved values
+	scene.state.route.started = false
+	scene.save_game("manual")
+	scene.load_game()
+	check(not scene.state.route.started, "FIXTURE: a legacy save with started=false loads as saved (no hidden change while loading)")
+	await _step(3)
+	check(scene.state.route.started, "...and survival activates as soon as play runs")
+
+
+func _efficiency_module() -> void:
+	var st: GameState1B = scene.state
+	var g: GuardianProgression4R = st.guardian4r
+	g.equipped_modules.clear()
+	st.flashlight_on = true
+	scene.player.set_flashlight(true)
+	st.flashlight_charge = 40.0
+	st.bag.add("battery", 0)
+	var c0: float = st.flashlight_charge
+	await _step(120)
+	var base_drain: float = c0 - st.flashlight_charge
+	g.equipped_modules.clear()
+	st.bag.add("mod_efficiency", 1)
+	var r: Dictionary = g.equip_module("mod_efficiency", st.bag, st.locker)   # PRODUCTION: the Guardian Arsenal "Equip" button
+	check(bool(r.get("ok", false)) and g.equipped_modules == ["mod_efficiency"], "Efficiency Module equipped through the Arsenal call")
+	var charge_at_equip: float = st.flashlight_charge
+	await _step(2)
+	var c1: float = st.flashlight_charge
+	await _step(120)
+	var mod_drain: float = c1 - st.flashlight_charge
+	check(base_drain > 1.0 and absf(mod_drain / base_drain - 0.75) < 0.04, "same light time: drain with the module is 75%% of the drain without (%.3f vs %.3f, ratio %.3f)" % [mod_drain, base_drain, mod_drain / base_drain])
+	var r2: Dictionary = g.equip_module("mod_efficiency", st.bag, st.locker)
+	check(not bool(r2.get("ok", true)) and g.equipped_modules.size() == 1, "the same module cannot be equipped twice (no stacking)")
+	# equip / unequip never changes the charge
+	st.flashlight_on = false
+	scene.player.set_flashlight(false)
+	st.flashlight_charge = 17.5
+	g.unequip_module("mod_efficiency", st.bag, st.locker)
+	check(st.flashlight_charge == 17.5, "unequip keeps the charge exactly (%.3f)" % st.flashlight_charge)
+	g.equip_module("mod_efficiency", st.bag, st.locker)
+	check(st.flashlight_charge == 17.5 and st.bag.count("battery") == 0, "equip keeps the charge exactly and spends no cell")
+	# save / load keeps module and charge
+	st.flashlight_charge = 9.25
+	scene.save_game("manual")
+	scene.load_game()
+	await _step(2)
+	var ls: GameState1B = scene.state
+	check(ls.guardian4r.equipped_modules == ["mod_efficiency"] and absf(ls.flashlight_charge - 9.25) < 0.05, "save and load: module still equipped once, charge %.2f" % ls.flashlight_charge)
+	# scene transition does not regenerate charge
+	var before: float = ls.flashlight_charge
+	scene.state.location = "planet"
+	scene.cave_ctl.enter_cave()
+	await _step(3)
+	scene.cave_ctl.exit_cave()
+	await _step(3)
+	check(ls.flashlight_charge <= before + 0.0001, "cave round trip does not recharge the lamp (%.3f -> %.3f)" % [before, ls.flashlight_charge])
+	# depletion to zero reports EMPTY and the lamp goes out
+	ls.flashlight_on = true
+	scene.player.set_flashlight(true)
+	ls.flashlight_charge = 1.0
+	await _step(120)
+	check(ls.flashlight_charge == 0.0 and not ls.flashlight_on, "no cell: the lamp runs dry after ~1.33 s of light and goes out (charge %.3f)" % ls.flashlight_charge)
+	scene.hud.refresh(ls, scene.player, "", "", "")
+	check(scene.hud._light_label.text.contains("EMPTY"), "HUD shows EMPTY for the real charge (%s)" % scene.hud._light_label.text)
+	ls.flashlight_charge = 2.0
+	scene.hud.refresh(ls, scene.player, "", "", "")
+	check(scene.hud._light_label.text.contains("LOW"), "HUD LOW follows the real seconds left (2.0 charge = %.2f s with the module: %s)" % [ls.lamp_seconds_left(), scene.hud._light_label.text])
+	ls.guardian4r.equipped_modules.clear()
+
+
+
+func _go_ship(pos_off := Vector3.ZERO) -> void:
+	scene.state.location = "ship"
+	scene.player.teleport_to(scene.clone_bay.global_position + pos_off)
+	await _step(6)
+
+
+func _ship_rest() -> void:
+	var st: GameState1B = scene.state
+	scene.state.guardian4r.equipped_modules.clear()
+	await _go_ship()
+	st.route.hunger = 80.0
+	st.route.thirst = 70.0
+	_set_hp(2)
+	scene._hurt_left = 0.0
+	scene.beacon_ctl._hurt_at_ms = -100000
+	await _step(30)
+	check(scene.player.hp == 2, "being on the ship does not heal (%s)" % _hp())
+	# walking off the ship and back does not heal either
+	scene.player.teleport_to(Vector3(0.0, 0.1, 30.0))
+	await _step(10)
+	await _go_ship()
+	check(scene.player.hp == 2, "leaving and boarding the ship again does not heal (%s)" % _hp())
+	scene._update_interaction()
+	check(scene.interact_target != null and scene.interact_target.kind == "ship_rest", "the Clone Bay offers [E] rest: '%s'" % scene._prompt_text())
+	var bag_total: int = st.bag.total() + st.locker.total()
+	scene.sim_press(&"interact")   # PRODUCTION: the E key
+	await _step(2)
+	check(scene.ship_rest.resting, "E at the Clone Bay starts resting")
+	scene.sim_press(&"interact")
+	await _step(2)
+	check(not scene.ship_rest.resting, "E again stops it")
+	scene.sim_press(&"interact")
+	await _step(2)
+	var h_start: float = st.route.hunger
+	await _step(300)
+	check(scene.player.hp == 2, "5 s later: still 2 HP (+1 only every 6 s of simulation time) (%s)" % _hp())
+	await _step(80)
+	check(scene.player.hp == 3 and scene.state.hp == 3, "after ~6 s of physics time: +1 HP (%s)" % _hp())
+	# a menu freezes the rest, closing it resumes (no duplicated timer)
+	scene.menu_ui.open("main")
+	await _step(600)
+	check(scene.player.hp == 3 and scene.ship_rest.resting, "menu open for 10 s: no progress and the rest is kept (%s)" % _hp())
+	scene.menu_ui.close()
+	await _step(780)
+	check(scene.player.hp == 5 and not scene.ship_rest.resting, "rest runs to effective Max HP and stops by itself (%s)" % _hp())
+	check(st.route.hunger < h_start, "hunger kept running while resting (%.2f -> %.2f): resting costs time, not items" % [h_start, st.route.hunger])
+	check(st.bag.total() + st.locker.total() == bag_total, "no item or resource was consumed by resting")
+	scene.sim_press(&"interact")
+	await _step(2)
+	check(not scene.ship_rest.resting and scene.player.hp == 5, "at full HP E refuses (%s)" % scene.ship_rest.last_refusal)
+	# Max HP is the cap, not 5: with Titan armour (Max 10) it continues past 5
+	_wear("titan_guard_armor")
+	await _step(2)
+	_set_hp(9)
+	scene.sim_press(&"interact")
+	await _step(400)
+	check(scene.player.hp == 10 and scene.player.max_hp == 10, "effective Max HP 10 is the cap (%s)" % _hp())
+	_wear("")
+	await _step(2)
+	# interruptions
+	_set_hp(2)
+	scene.sim_press(&"interact")
+	await _step(2)
+	scene.player.take_hit(1)
+	await _step(3)
+	check(not scene.ship_rest.resting and scene.player.hp == 1, "damage ends the rest (%s)" % _hp())
+	_set_hp(2)
+	scene._hurt_left = 0.0
+	scene.beacon_ctl._hurt_at_ms = -100000
+	await _step(3)
+	scene.sim_press(&"interact")
+	await _step(2)
+	check(scene.ship_rest.resting, "rest can start again once nothing is hurting")
+	scene.player.teleport_to(scene.clone_bay.global_position + Vector3(0.0, 0.0, -2.0))
+	await _step(3)
+	check(not scene.ship_rest.resting, "moving away ends the rest")
+	# refusals: combat, raid, outside, downed. FIXTURE: the danger flag is set directly; the real consumers are read.
+	await _go_ship()
+	_set_hp(2)
+	scene._hurt_left = 4.0
+	check(scene.ship_rest.refusal().contains("hurt"), "refused right after taking damage (%s)" % scene.ship_rest.refusal())
+	scene._hurt_left = 0.0
+	st.defense.raid = {"phase": "ASSAULT", "ms": 0, "wave": 1, "raiders": [], "anchor": [0.0, 0.0, 0.0], "number": 1, "result": ""}
+	check(scene.ship_rest.refusal().contains("raid"), "refused during a raid (%s) (FIXTURE: raid phase set directly)" % scene.ship_rest.refusal())
+	st.defense.raid = DefenseState._idle_raid()
+	scene.player.teleport_to(Vector3(0.0, 0.1, 30.0))
+	st.location = "planet"
+	check(scene.ship_rest.refusal().contains("aboard the ship"), "refused outside the ship (%s)" % scene.ship_rest.refusal())
+	await _go_ship()
+	scene.player.take_hit(99)
+	check(scene.ship_rest.refusal().contains("down") and not scene.ship_rest.start(), "refused while down: no revival outside the respawn")
+	await _step(150)
+	check(scene.player.hp == scene.player.max_hp, "the legitimate respawn still restores full HP (%s)" % _hp())
+	# reload: nothing repeats
+	await _go_ship()
+	_set_hp(2)
+	scene._hurt_left = 0.0
+	scene.beacon_ctl._hurt_at_ms = -100000
+	await _step(3)
+	scene.sim_press(&"interact")
+	await _step(200)
+	scene.save_game("manual")
+	var hp_saved: int = scene.player.hp
+	scene.load_game()
+	await _step(3)
+	check(not scene.ship_rest.resting and scene.player.hp == hp_saved, "reload: no rest in progress and no free recovery (%s)" % _hp())
+	await _step(500)
+	check(scene.player.hp == hp_saved, "...and nothing heals afterwards (%s)" % _hp())
+
+
+func _menu_policy() -> void:
+	var st: GameState1B = scene.state
+	st.guardian4r.equipped_modules.clear()
+	await _go_ship()
+	_set_hp(scene.player.max_hp)
+	st.route.hunger = 90.0
+	st.route.thirst = 90.0
+	st.flashlight_on = true
+	scene.player.set_flashlight(true)
+	st.flashlight_charge = 30.0
+	var t0: float = st.game_time_ms
+	var rows := {}
+	# Esc menu = explicit pause
+	scene.menu_ui.open("main")
+	await _step(90)
+	rows["esc_menu"] = {"hunger": st.route.hunger, "lamp": st.flashlight_charge, "time": st.game_time_ms}
+	check(st.route.hunger == 90.0 and st.route.thirst == 90.0 and st.flashlight_charge == 30.0 and st.game_time_ms == t0,
+		"Esc menu open 90 frames: hunger, thirst, lamp and the game clock are frozen")
+	check(scene.player.movement_locked and scene.combat_paused() and scene.explicit_pause(), "Esc menu: movement locked, Guardian fights frozen, explicit pause")
+	# nested / rapid toggling
+	for i in 25:
+		scene.menu_ui.toggle()
+		await physics_frame
+	scene.menu_ui.close()
+	await _step(3)
+	check(not scene.menu_ui.is_open and not scene.player.movement_locked, "25 rapid toggles end closed with movement free")
+	# held input while closing: no stuck movement
+	scene.player.sim_move = Vector2(0.0, 0.0)
+	var p0: Vector3 = scene.player.global_position
+	await _step(2)
+	scene.player.use_sim_input = true
+	scene.player.sim_move = Vector2(1.0, 0.0)
+	await _step(20)
+	check(scene.player.global_position.distance_to(p0) > 0.3, "after the menu is closed the explorer moves again (%.2f m)" % scene.player.global_position.distance_to(p0))
+	scene.player.sim_move = Vector2.ZERO
+	await _step(10)
+	scene.player.use_sim_input = false
+	# saving while the menu is open works and time does not advance
+	scene.menu_ui.open("main")
+	var h_before: float = st.route.hunger
+	var saved: bool = scene.save_game("manual")
+	await _step(5)
+	check(saved and st.route.hunger == h_before, "save while the menu is open: saved, meters unchanged")
+	scene.menu_ui.close()
+	await _step(2)
+	# focus lost
+	scene.focus_lost = true
+	var h_f: float = st.route.hunger
+	await _step(30)
+	check(st.route.hunger == h_f, "window focus lost: the rules layer is frozen")
+	scene.focus_lost = false
+	await _step(30)
+	check(st.route.hunger < h_f, "focus back: time runs again")
+	# Star map
+	var h_m: float = st.route.hunger
+	scene.phase2b.open_map()
+	await _step(30)
+	check(st.route.hunger == h_m and scene.explicit_pause(), "Star Map open: frozen")
+	scene.phase2b.close_map()
+	await _step(2)
+	# Inventory [I]: not a global pause (documented): drains, but blocks movement, attacks and freezes Guardian fights
+	var h_i: float = st.route.hunger
+	scene.phase4j_ui.open_panel("inventory")
+	await _step(60)
+	check(st.route.hunger < h_i and scene.player.ui_modal_open and scene.combat_paused() and not scene.explicit_pause(),
+		"Inventory [I]: time runs, input blocked, Guardian fights frozen (documented policy, not a global pause)")
+	scene.phase4j_ui.close()
+	await _step(2)
+	# load while the menu is open: the menu does not stay open over a freshly loaded world
+	scene.menu_ui.open("main")
+	scene.load_game()
+	await _step(3)
+	check(not (scene.menu_ui.is_open and not scene.player.movement_locked), "load while the menu is open: the explorer is never free while an interface is still open")
+	scene.menu_ui.close()
+	await _step(2)
+	print("  MENU MATRIX (runtime): ", rows)

@@ -441,6 +441,12 @@ func oxygen_drain_mult() -> float:
 	return clampf(m, 0.25, 1.0)
 
 
+## Phase 4W-04: flashlight drain multiplier of the equipped modules (Flux Efficiency Module `energy_save` 0.25 -> x0.75).
+## The same effect key that already lowers oxygen drain; it can only be equipped once, so it never stacks with itself.
+func lamp_drain_mult() -> float:
+	return clampf(1.0 - _mod_effect_sum("energy_save"), 0.25, 1.0)
+
+
 func pressure_immune() -> bool:
 	return bool(_recipe_by_id.get(active_armor, {}).get("effects", {}).get("pressure_immune", false))
 

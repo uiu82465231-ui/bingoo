@@ -328,7 +328,7 @@ SUPPLIES = [
         "effects": {"water": 40.0, "stamina_boost_s": 20.0},
         "max_stack": 10,
         "icon_path": "res://assets/sprites/sandbox_4s/item_mineral_drink.png",
-        "desc": "Crisp mineral infusion: +40 Water and 20s sustained sprint stamina.",
+        "desc": "Crisp mineral infusion: restores +40 Water.",
     },
     {
         "id": "abyssal_supply_pack",
@@ -378,6 +378,17 @@ EXPEDITION_PROFILES = [
 ]
 
 
+# Phase 4W-04: items found or bought (not crafted in the Armory) that the Quickbar / Inventory can use.
+CONSUMABLES = [
+    {
+        "id": "medpatch",
+        "name": "Medpatch",
+        "effects": {"heal_hp": 2},
+        "desc": "Healer's patch: restores +2 HP at once. Use it from [I] Inventory or the Quickbar. Not usable while down or at full HP.",
+    },
+]
+
+
 def main():
     out_4s = {
         "version": 1,
@@ -390,6 +401,7 @@ def main():
         "base_utilities": BASE_UTILITIES,
         "base_themes": BASE_THEMES,
         "supplies": SUPPLIES,
+        "consumables": CONSUMABLES,
         "expedition_profiles": EXPEDITION_PROFILES,
     }
     with open(os.path.join(DEFS, "sandbox_4s.json"), "w", encoding="utf-8") as f:

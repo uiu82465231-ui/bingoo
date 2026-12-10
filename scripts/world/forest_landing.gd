@@ -92,6 +92,9 @@ var dungeon_ctl: DungeonController
 var defense_ctl: DefenseController
 var construction_ctl: ConstructionController
 var spaceship_ctl: SpaceshipController
+## Phase 4W-04: explicit recovery at the Clone Bay (rules in ShipRest; the [E] point is built in _build_ship_rest_point).
+var ship_rest: ShipRest
+var _ship_rest_point: Interactable
 var dialogue_ui: DialoguePanel
 var civ_ui: CivPanel
 var build_sha := "local"
@@ -267,6 +270,8 @@ func _ready() -> void:
 	spaceship_ctl.name = "SpaceshipCtl"
 	add_child(spaceship_ctl)
 	spaceship_ctl.setup(self)
+	ship_rest = ShipRest.new(self)
+	_build_ship_rest_point()
 	planet_ctl = PlanetController.new()
 	add_child(planet_ctl)
 	planet_ctl.setup(self)
@@ -503,6 +508,38 @@ func sync_max_hp() -> void:
 	player.health_changed.emit(player.hp, player.max_hp)
 
 
+## 4W-04: the [E] point of the ship's recovery, on the existing Clone Bay (no new room or prop).
+func _build_ship_rest_point() -> void:
+	_ship_rest_point = Interactable.new()
+	_ship_rest_point.name = "ShipRestPoint"
+	_ship_rest_point.kind = "ship_rest"
+	_ship_rest_point.target_id = "clone_bay_rest"
+	_ship_rest_point.prompt = "Rest at the Clone Bay"
+	_ship_rest_point.range_m = 2.0
+	$Level/Ship.add_child(_ship_rest_point)
+	_ship_rest_point.global_position = clone_bay.global_position
+
+
+func _ship_rest_prompt() -> String:
+	if ship_rest.resting:
+		return "Resting: +1 HP every %ds · [E] or moving stops" % int(ship_rest.seconds_per_hp())
+	var why := ship_rest.refusal()
+	if why != "":
+		return "Clone Bay · %s" % why
+	return "[E] Rest at the Clone Bay (+1 HP every %ds, no cost; hunger and thirst keep running)" % int(ship_rest.seconds_per_hp())
+
+
+func _ship_rest_interact() -> void:
+	if ship_rest.resting:
+		ship_rest.cancel()
+		hud.show_toast("You stop resting", 1.6)
+		return
+	if ship_rest.start():
+		hud.show_toast("Resting at the Clone Bay: stay still, +1 HP every %ds" % int(ship_rest.seconds_per_hp()), 2.4)
+	else:
+		hud.show_toast(ship_rest.last_refusal, 2.4)
+
+
 func _sync_player_into_state() -> void:
 	sync_max_hp()
 	_apply_pending_heal()
@@ -518,6 +555,8 @@ func _sync_player_into_state() -> void:
 func _apply_world() -> void:
 	mining = null
 	mining_node = null
+	if ship_rest != null:
+		ship_rest.cancel()
 	dying = false
 	_down_left = 0.0
 	_revive_left = 0.0
@@ -573,6 +612,8 @@ func _apply_world() -> void:
 		spaceship_ctl.apply_world()
 	_last_hp = player.hp
 	last_safe_position = pos
+	if menu_ui != null and menu_ui.is_open:
+		player.movement_locked = true   # 4W-04: a load / new game must not free the explorer while the Esc menu is still open
 	player.set_flashlight(state.flashlight_on)
 	pet.set_status(state.pet_status, true)
 	gate.set_open(state.shortcut_open)
@@ -609,6 +650,17 @@ func _physics_process(delta: float) -> void:
 		_tick_death(delta)
 		_publish(delta)
 		return
+	if explicit_pause():
+		# 4W-04: an explicit pause screen (Esc menu, Star Map, lost window focus) suspends the rules layer: survival meters, the
+		# lamp, Industry, companions, timers. Input, the menu itself and the HUD keep running so the screen can be closed.
+		_handle_input()
+		_update_interaction()
+		if menu_ui:
+			menu_ui.tick(delta)
+		_last_hp = player.hp
+		_publish(delta)
+		return
+	state.begin_survival()   # 4W-04: needs run from the first frame of active play, never from "the first gather"
 	var ev := state.tick(delta)
 	if ev.produced > 0:
 		hud.show_toast("Battery station: %d cell(s) ready" % state.station.stored, 2.0)
@@ -656,6 +708,12 @@ func _physics_process(delta: float) -> void:
 	_tick_recover(delta)
 	phase2a.tick(delta, ev)
 	phase2b.tick(delta)
+	var rest_gain := ship_rest.tick(delta, combat_paused())
+	if rest_gain > 0:
+		hud.show_toast("Rested: HP %d / %d" % [player.hp, player.max_hp], 1.4)
+	if ship_rest.notice != "":
+		hud.show_toast(ship_rest.notice, 2.2)
+		ship_rest.notice = ""
 	if not underground:
 		forest_route.tick(delta)
 		survey_route.tick(delta)
@@ -851,13 +909,13 @@ func _tick_thorns(delta: float) -> void:
 
 ## 4W-03B: one low-lamp warning per drain, and what the contextual tips need from the scene.
 func _tick_early_guidance(delta: float) -> void:
-	var low := state.flashlight_on and state.flashlight_charge > 0.0 and state.flashlight_charge <= Hud1B.LOW_LAMP_S \
+	var low := state.flashlight_on and state.flashlight_charge > 0.0 and state.lamp_seconds_left() <= Hud1B.LOW_LAMP_S \
 		and state.bag.count("battery") == 0
 	if low and not _low_lamp_warned:
-		hud.show_warning("Flashlight low: %ds left and no spare cell. Head to safety or craft one [C]." % int(ceil(state.flashlight_charge)), 2.8)
+		hud.show_warning("Flashlight low: %ds left and no spare cell. Head to safety or craft one [C]." % int(ceil(state.lamp_seconds_left())), 2.8)
 	if low:
 		_low_lamp_warned = true
-	elif state.flashlight_charge > Hud1B.LOW_LAMP_S or state.bag.count("battery") > 0:
+	elif state.lamp_seconds_left() > Hud1B.LOW_LAMP_S or state.bag.count("battery") > 0:
 		_low_lamp_warned = false
 	if _last_live_hp >= 0 and player.hp < _last_live_hp:
 		_hurt_left = 6.0
@@ -1058,6 +1116,7 @@ func _tick_recover(delta: float) -> void:
 # --- Death (Standard) ------------------------------------------------------
 
 func _on_player_downed() -> void:
+	ship_rest.cancel()
 	state.hp = 0   # 4W-04: the rules layer sees the explorer is down at once (items are refused, nothing queued is lost)
 	state.pending_heal = 0
 	rover_ctl.force_exit()
@@ -1220,6 +1279,18 @@ func _input(event: InputEvent) -> void:
 
 ## Phase 4W-01B: Guardian encounters freeze (attacks, hazards, Venom) while the explorer cannot act: the menu, the Star
 ## Map or a modal window is open, or the window lost focus. Nothing is reset; the fight resumes where it stopped.
+## Phase 4W-04: the explicit pause screens. While one is open the rules layer does not advance (see _physics_process): the Esc
+## menu (also the Sandbox Armory), the Star Map, and a window without focus. Inventory [I], Workbench [O], dialogue, civ and Beacon
+## panels are NOT global pauses: they block movement and attacks and freeze Guardian fights (`combat_paused`), the rest of the
+## simulation keeps its time (docs/HANDOFF-4W-04.md, matrix; a node-level pause of wildlife / enemies is a 4W-05 item).
+func explicit_pause() -> bool:
+	if focus_lost:
+		return true
+	if menu_ui != null and menu_ui.is_open:
+		return true
+	return phase2b != null and phase2b.map_open
+
+
 func combat_paused() -> bool:
 	if focus_lost:
 		return true
@@ -1300,7 +1371,7 @@ func _handle_input() -> void:
 			hud.show_toast("Flashlight empty. Get cells at the battery station (Work) or craft one (C).", 3.0)
 	if _pressed(&"use_battery"):
 		if state.use_battery():
-			hud.show_toast("Cell inserted: flashlight %ds" % int(state.flashlight_charge), 1.5)
+			hud.show_toast("Cell inserted: flashlight %ds" % int(state.lamp_seconds_left()), 1.5)
 		else:
 			hud.show_toast("No cell to insert" if state.bag.count("battery") == 0 else "Flashlight already full", 1.5)
 	if _pressed(&"save_game"):
@@ -1525,6 +1596,8 @@ func _prompt_text() -> String:
 		return ""
 	if interact_target.kind.begins_with("camp_"):
 		return "%s camp · %s" % [state.camp.standing(), _camp_prompt(interact_target.kind)]
+	if interact_target.kind == "ship_rest":
+		return _ship_rest_prompt()
 	var p2_prompt := phase2a.prompt_for(interact_target)
 	if p2_prompt != "":
 		return p2_prompt
@@ -1677,6 +1750,9 @@ func interact() -> void:
 	var it := interact_target
 	if it.kind.begins_with("camp_"):
 		_use_camp(it.kind)
+		return
+	if it.kind == "ship_rest":
+		_ship_rest_interact()
 		return
 	if phase2a.interact(it):
 		return

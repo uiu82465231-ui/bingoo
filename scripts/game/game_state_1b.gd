@@ -260,8 +260,7 @@ func tick(delta: float) -> Dictionary:
 	var emptied := false
 	var auto_cell := false
 	if flashlight_on:
-		var drain_mult := 0.5 if (ug != null and ug.has_gear("enhanced_explorer_lamp")) else 1.0
-		flashlight_charge = maxf(0.0, flashlight_charge - delta * float(db.tune("flashlight.drain_per_s", 1.0)) * drain_mult)
+		flashlight_charge = maxf(0.0, flashlight_charge - delta * lamp_drain_per_s())
 		if flashlight_charge <= 0.0:
 			# A carried cell swaps in by itself so the light never blinks out mid-route.
 			if use_battery():
@@ -595,6 +594,29 @@ func craft(recipe_id: String) -> String:
 		res4j.discover_resource(out_id)
 	changed.emit("craft")
 	return ""
+
+
+## Phase 4W-04: charge units drained per second of light now. Base rate (tuning) x Enhanced Explorer Lamp (x0.5, 4K gear)
+## x Flux Efficiency Module (the 4R module's `energy_save`, advertised "-25% flashlight & O2 drain"; floor x0.25).
+## Capacity, cell charge and recipes are unchanged: only how fast the charge is spent.
+func lamp_drain_per_s() -> float:
+	var m := 0.5 if (ug != null and ug.has_gear("enhanced_explorer_lamp")) else 1.0
+	if guardian4r != null:
+		m *= guardian4r.lamp_drain_mult()
+	return float(db.tune("flashlight.drain_per_s", 1.0)) * m
+
+
+## Real seconds of light left at the current drain (what "LOW" and the HUD count show).
+func lamp_seconds_left() -> float:
+	var d := lamp_drain_per_s()
+	return flashlight_charge / d if d > 0.0 else INF
+
+
+## Phase 4W-04: hunger and thirst run from the first frame of active play (the scene calls this each simulated frame, never
+## while loading or paused). Before this the needs only started after the first resource gather. Idempotent.
+func begin_survival() -> void:
+	if route != null and not route.started:
+		route.started = true
 
 
 func flashlight_capacity() -> float:

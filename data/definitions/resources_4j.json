@@ -2127,7 +2127,7 @@
     {
       "item_id": "mineral_drink",
       "display_name": "Mineral Electrolyte Drink",
-      "description": "Crisp mineral infusion: +40 Water and 20s sustained sprint stamina.",
+      "description": "Crisp mineral infusion: restores +40 Water.",
       "category": "survival_supply",
       "rarity": "uncommon",
       "max_stack": 10,
