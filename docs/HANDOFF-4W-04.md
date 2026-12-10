@@ -109,8 +109,61 @@ by walking was not played. Mineral Drink text no longer promises sprint stamina 
 and is ignored). Farming and factories are not required.
 
 ## Tests (S2)
-- `tests/unit/test_survival_recovery_4w04.gd`: 78 checks in total (S1 25 + matrix 27x2 + lamp).
-- `tests/qa/test_survival_recovery_4w04_qa.gd`: scene checks for S1 and S2 (activation, load, rest, module, pause).
+- `tests/unit/test_survival_recovery_4w04.gd`: 102 checks (Medpatch rules, atomic transactions, player-node contract, survival matrix 3 difficulties x 30/60/120 Hz x 10/60/300 s, lamp efficiency, 18-case save matrix incl. malformed and legacy v1/v2/v3).
+- `tests/qa/test_survival_recovery_4w04_qa.gd`: 103 scene checks for S1 and S2 (activation, load, rest, module, pause), with a completion guard (`MIN_CHECKS := 100`).
 - Registered in `tests/run_tests.gd`; the QA and the 4W-03B scene QA are now steps in `.github/workflows/deploy-playtest.yml`.
 
-## S3 · not started
+## S3 · integration, regression, save integrity
+
+**Tested commit for the results below: `637368f`** (feature branch `claude/starlit-4w04-survival-recovery`, base `a87fccd`).
+The handoff-doc commit that follows touches only this file.
+
+| Check | Result | Evidence type |
+|---|---|---|
+| Full main regression (`--fixed-fps 60`) | **PASSED 4277 / FAILED 0**, no SCRIPT ERROR, exit 0 (baseline on `a87fccd`: 4175 / 0) | runtime, headless |
+| New unit suite | 102 / 0 | runtime, headless (some fixtures, labelled) |
+| New scene QA `test_survival_recovery_4w04_qa` | 103 / 0, exit 0 | runtime, headless scene |
+| All other standalone `tests/qa/test_*.gd` (39 scripts, run one by one) | every script exit 0, no SCRIPT ERROR, no FAIL line | runtime, headless |
+| Fail-before evidence | The S1 scene QA run against unmodified `a87fccd` (with `teleport_to` mapped to `reset_to`) failed 33 of 47 | runtime |
+
+Standalone QA notes: `test_wetland_ecology` prints `PASS`/`FAIL` lines and `quit(failed)` and has no RESULT line (pre-existing style);
+I verified every line is PASS and exit 0. Standalone QA exit codes are not all trustworthy for false-passes (4W-05 item below).
+
+**Assertions deliberately changed in existing tests** (they encoded the old defects):
+- `tests/qa/test_audit_4v3_qa.gd` "ten broths in ten frames": now asserts the cap, an empty queue and `used_10 >= 2 and <= 10`.
+- `tests/qa/test_audit_4v3_qa.gd` "4W0-05 (known): broth is spent while downed": now asserts it is NOT spent.
+- `tests/unit/test_forest_route.gd` assertion was left alone; instead `forest_route_controller.gd` route HUD `show` now follows
+  `gathered / progress / in_glade`, not `route().started`, because survival now starts on frame one.
+
+**Regressions found by the sweep and fixed in this phase:** (1) the Guardian rematch confirmation no longer cancelled when the menu opened
+(explicit pause skipped `guardian_ctl.tick`; fixed with `pause_tick()`), (2) loading / new game while the Esc menu was open freed the player
+(`_apply_world` now keeps `movement_locked` if the menu is open), (3) route HUD visibility (above).
+
+**Save integrity (SaveV3 matrix, unit suite):** fresh, partial HP, low meters, empty lamp, module equipped, Max HP raised / lowered,
+HP 0 rejected, 5 malformed files rejected without touching running state, legacy fixtures v1/v2/v3 load. Saving while down is refused
+(baseline wrote an unloadable HP 0 file). Saves in a cave, underwater (Wetlands pool) and on the ship after resting reload with the same HP.
+No save format change, no version bump.
+
+**CI.** `.github/workflows/deploy-playtest.yml` gained two headless steps (4W-03B scene QA, 4W-04 scene QA). The run id and the tested
+SHA are in the final status line at the end of this file.
+
+## Provisional balance (needs a human playtest, not done)
+Medpatch +2 HP; rest +1 HP / 6 s at the Clone Bay with no cost; survival active from frame one with the existing 80 / 70 start values;
+empty meter = walk x0.8 only (no damage); Efficiency Module = lamp drain x0.75 (data-driven via `energy_save`).
+
+## Unverified
+Real GPU rendering, Web export behaviour, human feel of rest pacing / menu freeze, real acquisition of food and water by walking,
+`tools/qa/memory_loop_4o.gd` and the python audits (the audits run in CI only), commercial readiness.
+
+## 4W-05 deferred (recorded, not touched)
+Weapon balance / missing weapon effects; Guardian arena overlap with the Phase 2A boss; E / C through walls (no line of sight in
+`Interactable.can_use_from`); beacon dismantling; building dismantle economy; underground building validation; camera obstruction;
+collision consistency; full keyboard menu navigation; companion morale relevance; global standalone QA integrity (false-pass gaps);
+true pause architecture (enemy / wildlife node pausing).
+
+## Resume
+Branch `claude/starlit-4w04-survival-recovery`, worktree `/home/user/wt-4w04`. Tests:
+`godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd` (about 4 min). Nothing uncommitted after the handoff commit.
+
+## Status
+STATUS_PLACEHOLDER
