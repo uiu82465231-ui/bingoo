@@ -186,6 +186,21 @@ func _run() -> void:
 	check(not weak.is_alive() and _cc().kills == kills + 1 and _cc().hits == h0 and st.res4j.to_dict().hash() == loot,
 		"a dead target is counted once, never hit or looted again")
 
+	var gone := _wild("cave_stalker", scene.player.global_position + Vector3(2.0, 0, -1.0), 500)
+	await _lock(gone)
+	h0 = _cc().hits
+	for _i in 900:
+		await _step(1)
+		if _cc().hits > h0:
+			break
+	var engaged := _cc().hits > h0
+	gone.get_parent().remove_child(gone)
+	gone.free()
+	h0 = _cc().hits
+	await _step(200)
+	check(engaged and _cc().hits == h0, "a target unloaded mid-fight is dropped: no further hits")
+	scene.player.click_orders.clear_target()
+
 	# --- downed companion ---
 	var target := _wild("cave_stalker", scene.player.global_position + Vector3(2.0, 0, -1.0), 500)
 	_cs().damage(uid, 9999)
