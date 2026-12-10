@@ -73,6 +73,11 @@ var _auto_tip_acc_ms := 0
 const AUTO_TIP_ORDER := ["first_damage", "first_ore", "bag_full", "guardians_intro", "first_dive", "first_egg", "first_machine", "first_npc", "planet_ready",
 	"lamp_power", "companion_optional", "guardians_goal"]
 
+## 4W-03B guidance tips are background advice: their cooldown paces each other but never swallows a tip for
+## something that just happened (build mode, tier lock, raid ...), which would not be retried.
+const GUIDANCE_TIPS := ["first_damage", "lamp_power", "companion_optional", "guardians_goal"]
+var _guidance_cooldown := false
+
 ## 4W-03B: set by the scene each frame (the live HP is on the player node). Not saved.
 var live_hurt := false
 var live_in_combat := false
@@ -212,8 +217,9 @@ func trigger_tip(tip_id: String) -> String:
 		return ""
 	if completed_tips.has(tip_id):
 		return ""
-	if _tip_cooldown_ms > 0:
+	if _tip_cooldown_ms > 0 and not (_guidance_cooldown and not tip_id in GUIDANCE_TIPS):
 		return ""
+	_guidance_cooldown = tip_id in GUIDANCE_TIPS
 	completed_tips.append(tip_id)
 	_active_tip_id = tip_id
 	_active_tip_text = String(CONTEXTUAL_TIPS[tip_id])

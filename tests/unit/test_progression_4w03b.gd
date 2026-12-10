@@ -127,6 +127,8 @@ func _tips(db: ContentDB) -> void:
 	t.check(ex.auto_tips() == "", "4W-03B: the same tip does not repeat")
 	gs.flashlight_on = true
 	t.check(ex.auto_tips().contains("Battery Cell"), "4W-03B: switching the lamp on explains its power")
+	t.check(ex.trigger_tip("build_mode") != "", "4W-03B: a guidance tip never swallows an event tip")
+	t.check(ex.trigger_tip("tier_locked") == "", "4W-03B: event tips still pace each other")
 	var copy := GameState1B.new(db)
 	var data: Dictionary = JSON.parse_string(JSON.stringify(ex.to_dict()))
 	copy.exp4q.load_dict(data)
