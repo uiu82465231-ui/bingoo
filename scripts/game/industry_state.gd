@@ -46,6 +46,8 @@ var analytics: FactoryAnalytics          # bounded 1m/5m/30m production & bottle
 ## (layer_id) -> 0..1000 light level for solar collectors. Default: tuning values or live PlanetState.
 var light_provider: Callable = Callable()
 var _planet_ref: WeakRef = null
+## 4W-02B: crafted Guardian industry upgrades are read live from here; nothing about them is saved in this block.
+var _g4r_ref: WeakRef = null
 var _acc_ms := 0
 var _topo_rev := -1
 var _cells: Dictionary = {}              # "layer|x|z" -> sid
@@ -496,6 +498,25 @@ func bind_planet(p: Object) -> void:
 	_planet_ref = weakref(p) if p != null else null
 
 
+func bind_guardian4r(g4r: GuardianProgression4R) -> void:
+	_g4r_ref = weakref(g4r) if g4r != null else null
+
+
+func _g4r() -> GuardianProgression4R:
+	return _g4r_ref.get_ref() as GuardianProgression4R if _g4r_ref != null else null
+
+
+## +% output of one generator module from crafted Guardian upgrades (0 for every other module).
+func _gen_bonus_pct(mid: String) -> int:
+	var g := _g4r()
+	if g == null:
+		return 0
+	match mid:
+		"biofuel_generator":
+			return g.bio_power_bonus_pct()
+	return 0
+
+
 func toggle_power_switch(sid: String) -> bool:
 	_ensure_topology()
 	if not ent.has(sid) or kind_of(sid) != "power_switch":
@@ -676,7 +697,8 @@ func _gen_cap_j(sid: String, dt: int) -> int:
 	if not bool(e.on):
 		return 0
 	var w := int(round(float(b.get("gen_kw", b.get("output_kw", 0.0))) * 1000.0))
-	var full := w * dt / 1000
+	# Output only: fuel still holds the same joules, so a boosted generator burns it faster.
+	var full := (w * dt / 1000) * (100 + _gen_bonus_pct(String(s.module_id))) / 100
 	var pl_active := false
 	if _planet_ref != null:
 		var pl = _planet_ref.get_ref()
