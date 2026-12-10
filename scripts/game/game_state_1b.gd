@@ -27,8 +27,12 @@ var location := "ship"                       # ship | planet
 var checkpoint_position := Vector3.ZERO
 var hp := 5
 var max_hp := 5
+## Diagnostics only (never saved): the max HP the last loaded file claimed when it differed from its equipment, else 0.
+var max_hp_normalized_from := 0
 ## Upper sanity bound for a saved max HP (base 5 + armour bonuses are far below this).
 const MAX_HP_SANITY := 64
+## Base max HP of an explorer without armour (Phase 4W-02A: the one place that number lives).
+const BASE_MAX_HP := 5
 ## Healing queued by rules code (supplies); the scene applies it to the player node and clears it. Never saved.
 var pending_heal := 0
 var tools: Array = ["mining_tool", "flashlight"]
@@ -546,7 +550,7 @@ func craft(recipe_id: String) -> String:
 		if not locker.remove(from_locker):
 			bag.load_array(trial.to_array())
 			return "craft failed"
-		max_hp = 5 + guardians.bonus_max_hp()
+		sync_max_hp()
 		hp = mini(max_hp, hp + 2)
 	elif recipe_id == "craft_cargo_expansion":
 		if outpost.cargo_level >= 1:
@@ -670,6 +674,7 @@ func die(drop_position: Vector3, pet_position: Vector3, clone_bay: Vector3, embe
 		pod_position = pet_position
 		released_pod_position = null
 		result.pod = true
+	sync_max_hp()
 	hp = max_hp
 	location = "ship"
 	checkpoint_position = clone_bay
@@ -730,7 +735,26 @@ static func array_to_vec(a) -> Variant:
 	return point if point.is_finite() else null
 
 
+## Phase 4W-02A: the one authoritative Max HP calculation. Base 5 + the 4G armour tier bonus (2 per tier) + the bonus of the
+## Guardian armour that is legally equipped (4R: crafted and an armour recipe). Pure function of equipment; nothing else
+## (a saved number, a stale player value) feeds it, so effects can never stack on reload.
+func effective_max_hp() -> int:
+	return BASE_MAX_HP + guardians.bonus_max_hp() + (guardian4r.bonus_max_hp() if guardian4r != null else 0)
+
+
+## Brings `max_hp` to the equipment value. Lowering clamps `hp` to the new maximum; raising never touches `hp` (no free
+## healing, and a downed explorer at 0 stays at 0). Returns true when the maximum changed.
+func sync_max_hp() -> bool:
+	var m := effective_max_hp()
+	if m == max_hp:
+		return false
+	max_hp = m
+	hp = mini(hp, max_hp)
+	return true
+
+
 func to_dict() -> Dictionary:
+	sync_max_hp()   # a save made in the frame of an equipment change never writes the stale maximum
 	var b = null
 	if beacon != null:
 		b = {"id": beacon.id, "planet_id": beacon.planet_id,
@@ -1132,8 +1156,14 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("two companions following")
 	if not errs.is_empty():
 		return errs
+	# Phase 4W-02A save normalisation: the file's max HP is a range-checked number (5..64), not proof. After the Guardian
+	# blocks are loaded, the maximum is re-derived from the equipment in the same file. A different saved value (older
+	# builds saved it before the armour bonus was applied, or a hand edit) is replaced; HP is only ever clamped down.
+	# Nothing is rejected or deleted by this step, and it never heals.
+	s.max_hp_normalized_from = s.max_hp if s.max_hp != s.effective_max_hp() else 0
+	s.sync_max_hp()
 	# Commit.
-	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
+	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "max_hp_normalized_from", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
 			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u"]:

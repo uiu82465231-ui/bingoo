@@ -111,6 +111,9 @@ func _modules() -> void:
 ## "inconsistent player state" and locked the file.
 func _save_with_bonus_hp() -> void:
 	var gs := _fresh()
+	# 4W-02A: a file's max HP must match its equipment, so the fixture wears the Titan armour (max 10) instead of just writing 10.
+	gs.guardian4r.crafted_tech["titan_guard_armor"] = true
+	gs.guardian4r.select_guardian_equipment("titan_guard_armor")
 	gs.max_hp = 10
 	gs.hp = 7
 	var svc := SaveService.new("user://test_saves/audit_4v3_maxhp.json")

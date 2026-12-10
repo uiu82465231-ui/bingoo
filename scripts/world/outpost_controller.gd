@@ -1295,6 +1295,8 @@ func craft_selected_at_locker() -> void:
 		return
 	var rid := String(sel.id)
 	var st: GameState1B = host.state
+	if not host.player.is_down and not host.dying:
+		st.hp = host.player.hp   # 4W-02A: the craft heal (+2) is relative to the live HP, not a stale copy
 	var err: String = st.craft(rid)
 	if err != "":
 		host.hud.show_toast(err, 2.2)
@@ -1304,7 +1306,7 @@ func craft_selected_at_locker() -> void:
 		host.hud.show_toast("Explorer Bag Expanded! Carrying capacity is now %d slots (%d -> %d)" % [host.state.bag.slots, host.state.outpost.bag_slots_for_level(0), host.state.outpost.bag_slots_for_level(1)], 3.2)
 		host._autosave("craft_cargo_expansion")
 	elif ["craft_weapon_t2", "craft_weapon_t3", "craft_armor_t1", "craft_armor_t2"].has(rid):
-		host.player.max_hp = 5 + host.state.guardians.bonus_max_hp()
+		host.sync_max_hp()   # 4W-02A: the one Max HP rule (4G tier + 4R armour); HP only ever clamps down
 		host.player.hp = mini(host.player.max_hp, host.state.hp)
 		host.hud.show_toast("Crafted & equipped %s!" % rid.replace("craft_", "").replace("_", " ").capitalize(), 2.8)
 		host._autosave("craft_guardian_gear")

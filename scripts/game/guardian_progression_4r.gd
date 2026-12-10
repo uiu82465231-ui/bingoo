@@ -679,6 +679,10 @@ func load_dict(d: Dictionary) -> void:
 			crafted_tech[String(rid)] = true
 	active_weapon = String(d.active_weapon)
 	active_armor = String(d.active_armor)
+	# 4W-02A: only legally equipped armour counts (crafted, and an armour recipe). A file naming anything else keeps its
+	# crafted items; the slot is simply empty, so no Max HP or damage bonus comes from an item the explorer never made.
+	if active_armor != "" and (not bool(crafted_tech.get(active_armor, false)) or String(_recipe_by_id.get(active_armor, {}).get("slot", "")) != "armor"):
+		active_armor = ""
 	capsule_state = String(d.capsule_state)
 	capsule_remaining_ms = int(d.capsule_remaining_ms)
 	for k in (d.capsule_spent as Dictionary):

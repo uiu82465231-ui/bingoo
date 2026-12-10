@@ -722,6 +722,8 @@ func _is_unique_crafted(st: GameState1B, rid: String, out_id: String) -> bool:
 
 
 func craft_recipe(rid: String) -> String:
+	if not host.player.is_down and not host.dying:
+		host.state.hp = host.player.hp   # 4W-02A: the craft heal (+2) is relative to the live HP, not a stale copy
 	var err: String = host.state.craft(rid)
 	if err != "":
 		host.hud.show_toast(err, 2.4)
@@ -729,7 +731,7 @@ func craft_recipe(rid: String) -> String:
 		return err
 	SfxSynthScript.play_tone(self, &"craft_done")
 	if ["craft_weapon_t2", "craft_weapon_t3", "craft_armor_t1", "craft_armor_t2"].has(rid):
-		host.player.max_hp = 5 + host.state.guardians.bonus_max_hp()
+		host.sync_max_hp()   # 4W-02A: the one Max HP rule (4G tier + 4R armour); HP only ever clamps down
 		host.player.hp = mini(host.player.max_hp, host.state.hp)
 	if host.harvest_ctl:
 		host.harvest_ctl.sync_all_nodes()

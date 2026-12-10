@@ -476,7 +476,24 @@ func _supported_checkpoint(point: Vector3, underground := false, ug_ref: Undergr
 	return ok_col and absf(hit.position.y - point.y) <= 0.15
 
 
+## Phase 4W-02A: Max HP follows the equipped armour (`GameState1B.effective_max_hp`). Called every physics frame (also while
+## downed), before a save, and by the craft paths, so equip / unequip / swap / craft / layer changes all show at once. A higher
+## maximum never raises HP; a lower one clamps it; a downed explorer (HP 0) stays down.
+func sync_max_hp() -> void:
+	if state == null or player == null:
+		return
+	var m := state.effective_max_hp()
+	if m == player.max_hp and m == state.max_hp:
+		return
+	player.max_hp = m
+	player.hp = mini(player.hp, m)
+	state.max_hp = m
+	state.hp = mini(state.hp, m)
+	player.health_changed.emit(player.hp, player.max_hp)
+
+
 func _sync_player_into_state() -> void:
+	sync_max_hp()
 	_apply_pending_heal()
 	state.hp = player.hp
 	state.checkpoint_position = player.global_position if state.location == "ship" else last_safe_position
@@ -500,8 +517,8 @@ func _apply_world() -> void:
 	if pos == Vector3.ZERO:
 		pos = spawn.global_position
 	player.reset_to(pos)
-	player.max_hp = 5 + state.guardians.bonus_max_hp() + (state.guardian4r.bonus_max_hp() if state.guardian4r != null else 0)
-	state.max_hp = player.max_hp
+	player.max_hp = state.effective_max_hp()
+	state.sync_max_hp()
 	player.hp = mini(state.hp, player.max_hp)
 	player.health_changed.emit(player.hp, player.max_hp)
 	if guardian_ctl:
@@ -574,6 +591,7 @@ func _physics_process(delta: float) -> void:
 	if _boot_load_pending:
 		_boot_load_pending = false
 		load_game(true)
+	sync_max_hp()
 	if dying:
 		_tick_death(delta)
 		_publish(delta)
