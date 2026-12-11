@@ -58,6 +58,7 @@ const SUITES := [
 	"res://tests/unit/test_weapon_combat_4w1.gd",
 	"res://tests/unit/test_guardian_attacks_4w1b.gd",
 	"res://tests/unit/test_core_integrity_4w05a.gd",
+	"res://tests/integration/test_building_world_4w05c.gd",
 	"res://tests/unit/test_equipment_hp_4w02a.gd",
 	"res://tests/unit/test_recipe_categories_4w03b.gd",
 	"res://tests/integration/test_world_4t_scene.gd",

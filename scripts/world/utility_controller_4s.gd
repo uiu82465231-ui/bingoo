@@ -195,6 +195,9 @@ func place_spot() -> Dictionary:
 	query.exclude = [p.get_rid()]
 	if not space.intersect_shape(query, 1).is_empty():
 		return {"ok": false, "reason": "No room here"}
+	var blocked: String = host.state.outpost.utility_site_block(at, _layer())
+	if blocked != "":
+		return {"ok": false, "reason": blocked}
 	var near := _crowding(at, "")
 	if near != "":
 		return {"ok": false, "reason": "Too close to %s" % near}

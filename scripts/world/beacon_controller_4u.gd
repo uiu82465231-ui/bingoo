@@ -218,12 +218,12 @@ func prompt_for(it: Interactable) -> String:
 	if b.is_empty():
 		return ""
 	if not bool(b.active):
-		return "[E] Activate %s" % String(b.name)
+		return "[E] Activate %s · [U] Dismantle" % String(b.name)
 	var n := 0
 	for d in st().destinations(it.target_id):
 		if bool(d.ok):
 			n += 1
-	return "[E] %s · Fast travel (%d destination%s)" % [String(b.name), n, "" if n == 1 else "s"]
+	return "[E] %s · Fast travel (%d destination%s) · [U] Dismantle" % [String(b.name), n, "" if n == 1 else "s"]
 
 
 func interact(it: Interactable) -> bool:
@@ -240,6 +240,36 @@ func interact(it: Interactable) -> bool:
 		host._autosave("beacon_activate")
 		return true
 	open_panel(it.target_id)
+	return true
+
+
+## 4W-05C [U]: take a player-built beacon down. One atomic step on the 4S placed-utility list (the single beacon
+## registry): the entry, its activation / custom name, world visual, prompt, map marker and fast-travel
+## destination all disappear together; the 4S refund (100% of the build cost, nothing extra) goes to the bag, with the
+## unlimited ship locker as overflow. Refused while a travel is in progress. Never moves the explorer.
+func dismantle_target(it: Interactable) -> bool:
+	if not owns(it):
+		return false
+	if busy:
+		host.hud.show_toast("Wait for the fast travel to finish", 2.2)
+		return true
+	var uid := it.target_id
+	var b := st().beacon(uid)
+	if b.is_empty():
+		return true
+	var r: Dictionary = host.state.s4s.dismantle_utility(uid, host.state.bag, host.state.locker)
+	if not bool(r.ok):
+		host.hud.show_toast(String(r.reason), 2.2)
+		return true
+	st().prune()
+	if from_uid == uid:
+		from_uid = ""
+	if panel.is_open():
+		panel.close()
+	sync_visuals()
+	SfxSynthScript.play_tone(self, &"deposit")
+	host.hud.show_toast("Dismantled %s (materials refunded)" % String(b.name), 2.4)
+	host._autosave("beacon_dismantle")
 	return true
 
 

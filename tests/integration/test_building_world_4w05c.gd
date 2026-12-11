@@ -1,0 +1,620 @@
+extends "res://tests/integration/test_forest_landing.gd"
+## Phase 4W-05C: building lifecycle, storage / repair transactions, beacon dismantling, placement integrity.
+## Runtime in the real forest_landing scene (physics + real U / E / C input via sim_press). Isolated save path.
+
+const SAVE_P := "user://test_saves/building_world_4w05c.json"
+const A_POS := Vector3(6.0, 0.0, 17.0)
+const B_POS := Vector3(48.0, 0.0, -6.0)
+
+var bs: BeaconState4U
+
+
+func run(runner) -> void:
+	t = runner
+	DirAccess.make_dir_recursive_absolute("user://test_saves")
+	await _boot()
+	scene.save_path = SAVE_P
+	scene.saver = SaveService.new(SAVE_P)
+	scene.saver.delete_save()
+	scene.autosave = false
+	scene.enemy.ai_enabled = false
+	scene.state.frontier.ensure_seed(40291)
+	bs = scene.state.beacons4u
+	await _beacons()
+	await _conservation()
+	await _supply_station()
+	await _repair_terminal()
+	await _placement()
+	await _tree_harvest()
+	await _collision()
+	_underground()
+	_machines()
+	scene.saver.delete_save()
+	scene.queue_free()
+	await t.process_frame
+
+
+func _items() -> int:
+	return state.bag.total() + state.locker.total()
+
+
+func _go_to(p: Vector3) -> void:
+	if scene.frontier_ctl:
+		scene.frontier_ctl.ensure_floor_for(p)
+	await t.physics_frames(2)
+	player.sim_move = Vector2.ZERO
+	player.reset_to(p + Vector3(0, 0.1, 0))
+	scene.camera_rig.snap_to_target()
+	await t.physics_frames(8)
+
+
+func _face(pos: Vector3) -> void:
+	player.sim_aim_point = pos + Vector3(0, 0.9, 0)
+	await t.physics_frames(3)
+	scene._update_interaction()
+
+
+func _cost_of(util_id: String) -> Dictionary:
+	return state.s4s._util_by_id[util_id].cost
+
+
+func _grant(cost: Dictionary) -> void:
+	for k in cost:
+		var left := state.bag.add(String(k), int(cost[k]))
+		if left > 0:
+			state.locker.add(String(k), left)
+
+
+func _place_u(util_id: String, pos: Vector3, layer := "surface") -> String:
+	_grant(_cost_of(util_id))
+	var r: Dictionary = state.s4s.place_utility(util_id, pos, layer, state.bag, state.locker)
+	t.check(bool(r.ok), "placed %s at %s" % [util_id, pos], str(r))
+	return String(r.get("uid", ""))
+
+
+func _stand_at(uid: String, kind: String) -> void:
+	var e: Dictionary = state.s4s.placed_utilities.filter(func(x): return String(x.uid) == uid)[0]
+	var p := Vector3(float(e.pos[0]), float(e.pos[1]), float(e.pos[2]))
+	await _go_to(p + Vector3(0, 0, 1.3))
+	await _face(p)
+	t.check(scene.interact_target != null and scene.interact_target.target_id == uid and scene.interact_target.kind == kind,
+		"production interaction targets %s" % uid, str(scene.interact_target.kind if scene.interact_target else "none"))
+
+
+func _beacons() -> void:
+	var ua := _place_u("exploration_beacon", A_POS)
+	var ub := _place_u("exploration_beacon", B_POS)
+	scene.beacon_ctl.sync_visuals()
+	await t.process_frame
+	for u in [ua, ub]:
+		await _stand_at(u, "exploration_beacon")
+		t.check(scene._prompt_text().contains("[U] Dismantle"), "beacon prompt offers [U] Dismantle", scene._prompt_text())
+		await _press(&"interact")
+	t.check(bs.is_active(ua) and bs.is_active(ub), "both beacons activated through real E")
+	scene.beacon_ctl.from_uid = ua
+	var r: Dictionary = await scene.beacon_ctl.travel(ub)
+	t.check(bool(r.ok), "travel A -> B works before dismantling", str(r))
+	# Busy (travel in progress): U is refused, nothing changes.
+	await _stand_at(ub, "exploration_beacon")
+	var before := _items()
+	scene.beacon_ctl.busy = true
+	await _press(&"dismantle")
+	scene.beacon_ctl.busy = false
+	t.check(not bs.beacon(ub).is_empty() and _items() == before, "U during an active travel is refused: beacon kept, nothing refunded")
+	# Activated beacon B, real U: removed once, cost refunded exactly once.
+	var cost := _cost_of("exploration_beacon")
+	var own := {}
+	for k in cost:
+		own[k] = state.bag.count(k) + state.locker.count(k)
+	await _press(&"dismantle")
+	t.check(bs.beacon(ub).is_empty() and not bs.is_active(ub), "U dismantles an activated beacon: record and activation removed")
+	for k in cost:
+		t.check(state.bag.count(k) + state.locker.count(k) == int(own[k]) + int(cost[k]), "refund of %s equals the build cost, once" % k)
+	scene.beacon_ctl.sync_visuals()
+	await t.process_frame
+	t.check(not scene.beacon_ctl.visuals.has(ub), "world visual of the removed beacon is gone")
+	await _press(&"dismantle")
+	await _press(&"dismantle")
+	for k in cost:
+		t.check(state.bag.count(k) + state.locker.count(k) == int(own[k]) + int(cost[k]), "repeated U cannot refund %s again" % k)
+	t.check(scene.interact_target == null or scene.interact_target.target_id != ub, "interaction target no longer points at the removed beacon")
+	var d := bs.destinations(ua)
+	t.check(d.is_empty(), "A has no destination left (B removed)", str(d))
+	t.check(bs.to_dict().activated == [ua], "saved activations list only the live beacon")
+	var chk := bs.check_travel(ua, ub, {})
+	t.check(not bool(chk.ok) and String(chk.reason).contains("no longer exists"), "travel to the removed beacon is refused")
+	# Rebuild: new stable id (never reused), activate, travel again.
+	var ub2 := _place_u("exploration_beacon", Vector3(-6.0, 0.0, 17.0))
+	t.check(ub2 != ub, "rebuilt beacon gets a fresh uid (no leftover destination record)")
+	t.check(bs.beacons().size() == 2, "exactly two beacons registered after the rebuild")
+	scene.beacon_ctl.sync_visuals()
+	await t.process_frame
+	await _stand_at(ub2, "exploration_beacon")
+	await _press(&"interact")
+	t.check(bs.is_active(ub2), "rebuilt beacon activates")
+	scene.beacon_ctl.from_uid = ua
+	r = await scene.beacon_ctl.travel(ub2)
+	t.check(bool(r.ok), "travel to the rebuilt beacon works", str(r))
+	# Inactive beacon + save/load.
+	var uc := _place_u("exploration_beacon", Vector3(10.0, 0.0, 12.0))
+	scene.beacon_ctl.sync_visuals()
+	await t.process_frame
+	await _stand_at(uc, "exploration_beacon")
+	await _press(&"dismantle")
+	t.check(bs.beacon(uc).is_empty(), "U dismantles an inactive beacon")
+	scene.saver.save(state)
+	scene.load_game()
+	await t.physics_frames(6)
+	bs = scene.state.beacons4u
+	state = scene.state
+	t.check(bs.beacon(uc).is_empty() and bs.beacon(ub).is_empty() and not bs.beacon(ub2).is_empty(), "reload does not restore removed beacons; live one kept")
+	scene.beacon_ctl.sync_visuals()
+	await t.process_frame
+	t.check(not scene.beacon_ctl.visuals.has(uc) and scene.beacon_ctl.visuals.has(ub2), "reload: only live beacon visuals exist")
+	# Open travel panel at A then the open-panel beacon removed from code path.
+	await _stand_at(ua, "exploration_beacon")
+	await _press(&"dismantle")
+	t.check(bs.beacon(ua).is_empty() and not scene.beacon_ctl.panel.is_open() and scene.beacon_ctl.from_uid == "", "dismantling the panel's beacon clears from_uid and closes the panel")
+
+
+func _sum(d: Dictionary) -> int:
+	var n := 0
+	for k in d:
+		n += int(d[k])
+	return n
+
+
+func _total_of(ids: Array) -> int:
+	var n := 0
+	for k in ids:
+		n += state.bag.count(String(k)) + state.locker.count(String(k))
+	return n
+
+
+func _conservation() -> void:
+	for util_id in ["exploration_beacon", "expedition_supply_station", "repair_terminal"]:
+		var cost := _cost_of(util_id)
+		var ids := cost.keys()
+		_grant(cost)
+		var base := _total_of(ids)
+		var bad := 0
+		for i in 20:
+			var r: Dictionary = state.s4s.place_utility(util_id, Vector3(30 + i, 0, 30), "surface", state.bag, state.locker)
+			if not bool(r.ok):
+				bad += 1
+				continue
+			var rd: Dictionary = state.s4s.dismantle_utility(String(r.uid), state.bag, state.locker)
+			if not bool(rd.ok) or _total_of(ids) != base:
+				bad += 1
+		t.check(bad == 0 and _total_of(ids) == base, "%s: 20 build/dismantle cycles conserve every material" % util_id, "bad=%d" % bad)
+	# An unaffordable build consumes nothing and creates no record.
+	state.bag.stacks.clear()
+	state.locker.stacks.clear()
+	var n0 := state.s4s.placed_utilities.size()
+	var r2: Dictionary = state.s4s.place_utility("repair_terminal", Vector3(10, 0, 30), "surface", state.bag, state.locker)
+	t.check(not bool(r2.ok) and state.s4s.placed_utilities.size() == n0 and _items() == 0, "unaffordable build: nothing consumed, no record")
+	# Construct -> save -> load -> dismantle.
+	var cost := _cost_of("repair_terminal")
+	var uid := _place_u("repair_terminal", Vector3(30, 0, 36))
+	var tot0 := _total_of(cost.keys())
+	scene.saver.save(state)
+	scene.load_game()
+	await t.physics_frames(6)
+	state = scene.state
+	var rd2: Dictionary = state.s4s.dismantle_utility(uid, state.bag, state.locker)
+	t.check(bool(rd2.ok) and _total_of(cost.keys()) == tot0 + _sum(cost), "save -> load -> dismantle refunds the cost once")
+	var again: Dictionary = state.s4s.dismantle_utility(uid, state.bag, state.locker)
+	t.check(not bool(again.ok), "a second dismantle of the same utility is refused")
+
+
+func _supply_station() -> void:
+	state.bag.stacks.clear()
+	state.locker.stacks.clear()
+	var uid := _place_u("expedition_supply_station", Vector3(30, 0, 44))
+	state.bag.stacks.clear()
+	var slots := int(state.s4s._util_by_id["expedition_supply_station"].storage_slots)
+	state.bag.add("alien_wood", 7)
+	state.bag.add("ore_violet", 3)
+	var all0 := state.bag.total()
+	var moved: int = state.s4s.store_in_utility(uid, state.bag)
+	var box: Array = state.s4s.placed_utilities.filter(func(x): return String(x.uid) == uid)[0].storage
+	var in_box := 0
+	for st in box:
+		in_box += int(st.count)
+	t.check(moved == in_box and moved + state.bag.total() == all0, "store: source loses exactly what the station gains", "moved=%d box=%d bag=%d" % [moved, in_box, state.bag.total()])
+	t.check(state.s4s.store_in_utility(uid, state.bag) == 0, "second store call moves nothing more (bag already emptied of resources)")
+	var tot := state.bag.total()
+	for st in state.s4s.placed_utilities.filter(func(x): return String(x.uid) == uid)[0].storage:
+		tot += int(st.count)
+	t.check(tot == all0, "rapid repeated store keeps the total constant", "%d vs %d" % [tot, all0])
+	# Full bag: take back moves only what fits, rest stays.
+	var small := Inventory.new(scene._db, 1)
+	small.add("alien_wood", 1)
+	var took: int = state.s4s.take_from_utility(uid, small)
+	var left_in := 0
+	for st in state.s4s.placed_utilities.filter(func(x): return String(x.uid) == uid)[0].storage:
+		left_in += int(st.count)
+	t.check(took >= 0 and took + left_in == in_box and small.total() == 1 + took, "take into a nearly full bag: moved + remainder == stored, remainder stays", "took=%d left=%d box=%d" % [took, left_in, in_box])
+	# Empty station take.
+	var empty_uid := _place_u("expedition_supply_station", Vector3(30, 0, 52))
+	t.check(state.s4s.take_from_utility(empty_uid, state.bag) == 0, "taking from an empty station moves nothing")
+	t.check(state.s4s.store_in_utility("u4s_nope", state.bag) == 0 and state.s4s.take_from_utility("u4s_nope", state.bag) == 0, "unknown station id: nothing moves")
+	# Dismantle an occupied station: contents + cost come back, nothing lost.
+	var contents := 0
+	for st in state.s4s.placed_utilities.filter(func(x): return String(x.uid) == uid)[0].storage:
+		contents += int(st.count)
+	var before_all := _items()
+	var rd: Dictionary = state.s4s.dismantle_utility(uid, state.bag, state.locker)
+	var cost_n := 0
+	for k in _cost_of("expedition_supply_station"):
+		cost_n += int(_cost_of("expedition_supply_station")[k])
+	t.check(bool(rd.ok) and _items() == before_all + contents + cost_n, "occupied station dismantle returns contents + cost exactly", "%d vs %d" % [_items(), before_all + contents + cost_n])
+	# Real-input reach: no [E] through a solid wall (4W-05A reachability still applies to utilities).
+	t.check(slots > 0, "station has local storage slots (%d)" % slots)
+
+
+func _defense_with_hp(pos: Vector3, hp_v: int) -> String:
+	var g := state
+	g.bag.slots = 0
+	for k in ["refined_alloy", "basalt_core", "treated_timber", "alien_wood", "ore_violet", "ore_cyan", "crystal_fragment"]:
+		g.locker.add(k, 60)
+	var r: Dictionary = g.outpost.place_module("defense_wall", pos, 0.0, g.bag, g.locker)
+	if not bool(r.ok):
+		return ""
+	var sid := String(r.get("sid", r.get("id", "")))
+	g.defense.sync_structures()
+	g.defense.hp[sid] = hp_v
+	return sid
+
+
+func _repair_terminal() -> void:
+	var tuid := _place_u("repair_terminal", Vector3(30, 0, 60))
+	var e: Dictionary = state.s4s.placed_utilities.filter(func(x): return String(x.uid) == tuid)[0]
+	var tpos := Vector3(float(e.pos[0]), 0.0, float(e.pos[2]))
+	var sid := _defense_with_hp(Vector3(36, 0, 60), 10)
+	t.check(sid != "", "a defense wall is placed 6 m from the terminal")
+	if sid == "":
+		return
+	var max_hp: int = state.defense.max_hp(sid)
+	state.bag.stacks.clear()
+	var kits0 := state.bag.count("repair_kit")
+	scene.utility_ctl._repair(tpos)
+	t.check(int(state.defense.hp[sid]) == 10 and state.bag.count("repair_kit") == kits0, "no Repair Kit: nothing repaired, nothing consumed")
+	state.bag.add("repair_kit", 3)
+	scene.utility_ctl._repair(tpos)
+	t.check(int(state.defense.hp[sid]) == mini(max_hp, 50) and state.bag.count("repair_kit") == 2, "one kit: +40 HP exactly once, one kit consumed", "hp=%d kits=%d" % [int(state.defense.hp[sid]), state.bag.count("repair_kit")])
+	state.defense.hp[sid] = max_hp - 5
+	scene.utility_ctl._repair(tpos)
+	t.check(int(state.defense.hp[sid]) == max_hp and state.bag.count("repair_kit") == 1, "repair is capped at max HP", "hp=%d/%d" % [int(state.defense.hp[sid]), max_hp])
+	scene.utility_ctl._repair(tpos)
+	scene.utility_ctl._repair(tpos)
+	t.check(int(state.defense.hp[sid]) == max_hp and state.bag.count("repair_kit") == 1, "rapid repeated use at full HP consumes no kit")
+	# Out of range (> 10 m): not repaired, kit kept.
+	state.defense.hp[sid] = 10
+	scene.utility_ctl._repair(tpos + Vector3(40, 0, 0))
+	t.check(int(state.defense.hp[sid]) == 10 and state.bag.count("repair_kit") == 1, "target beyond 10 m: no repair, no kit used")
+	# Weapon energy recharge is preserved and free of side effects on kits.
+	state.s4s.weapon_energy = 20.0
+	scene.utility_ctl._repair(tpos + Vector3(40, 0, 0))
+	t.check(is_equal_approx(state.s4s.weapon_energy, 100.0) and state.bag.count("repair_kit") == 1, "weapon energy recharge preserved")
+	# Save/load keeps the repaired HP.
+	scene.utility_ctl._repair(tpos)
+	var hp_now := int(state.defense.hp[sid])
+	scene.saver.save(state)
+	scene.load_game()
+	await t.physics_frames(6)
+	state = scene.state
+	t.check(int(state.defense.hp.get(sid, -1)) == hp_now, "reload keeps the repaired defense HP", "%d vs %d" % [int(state.defense.hp.get(sid, -1)), hp_now])
+
+
+func _placement() -> void:
+	# Utility sites honour the same keep-out / cavern rules as Build Mode modules.
+	var op: OutpostState = state.outpost
+	t.check(op.utility_site_block(Vector3(0, 0, 0), "surface") != "", "utility inside the ship keep-out zone is rejected", op.utility_site_block(Vector3(0, 0, 0), "surface"))
+	t.check(op.utility_site_block(Vector3(30, 0, 70), "surface") == "", "open ground stays valid (no new restriction)")
+	var spec: Dictionary = CaveGenerator.generate_layer(FrontierState.DEFAULT_SEED, "underground_l1")
+	var ent: Vector3 = spec.get("entry_pos", Vector3.ZERO)
+	t.check(op.utility_site_block(ent, "underground_l1") != "", "utility on the cavern shaft is rejected", op.utility_site_block(ent, "underground_l1"))
+	t.check(op.utility_site_block(Vector3(5000, -40, 5000), "underground_l1") != "", "utility outside the cavern floor is rejected")
+	# A refused production placement consumes nothing and leaves no record.
+	state.bag.stacks.clear()
+	state.locker.stacks.clear()
+	_grant(_cost_of("expedition_supply_station"))
+	var n0: int = state.s4s.placed_utilities.size()
+	var it0 := _items()
+	# Production placement path in front of the ship: whichever rule refuses (floor, crowding or keep-out), it
+	# consumes nothing and leaves no record.
+	for z in [5.0, 6.5, 8.0]:
+		await _go_to(Vector3(0, 0, z))
+		player.aim_dir = Vector3(0, 0, -1)
+		var sp: Dictionary = scene.utility_ctl.place_spot()
+		var hit_zone: bool = not bool(sp.ok)
+		var pr: Dictionary = scene.utility_ctl.place("expedition_supply_station")
+		if hit_zone:
+			t.check(not bool(pr.ok) and state.s4s.placed_utilities.size() == n0 and _items() == it0, "refused placement (%s): nothing consumed, no record" % String(sp.reason))
+		else:
+			# a valid spot: it must not be inside any keep-out zone
+			t.check(op.utility_site_block(sp.pos, "surface") == "", "an accepted spot is outside every keep-out zone")
+			state.s4s.dismantle_utility(String(pr.uid), state.bag, state.locker)
+			_grant(_cost_of("expedition_supply_station"))
+			it0 = _items()
+			n0 = state.s4s.placed_utilities.size()
+
+
+func _find_node(id: String) -> HarvestNode:
+	for n in scene.get_tree().get_nodes_in_group("interactables"):
+		if n is HarvestNode and (n as HarvestNode).target_id == id:
+			return n as HarvestNode
+	return null
+
+
+func _tree_harvest() -> void:
+	var hn := _find_node("hn_start_tree_a")
+	t.check(hn != null, "starter tree node exists in the scene")
+	if hn == null:
+		return
+	var res: HarvestState = state.res4j
+	var left0 := res.node_charges_left(hn.target_id, hn.max_charges)
+	var wood0 := state.bag.count(hn.item_id)
+	await _go_to(hn.global_position + Vector3(1.4, 0, 0))
+	await _face(hn.global_position)
+	t.check(scene.interact_target == hn, "real aim + proximity targets the tree", str(scene.interact_target))
+	await _press(&"interact")
+	await _press(&"interact")      # repeated input while harvesting must not start a second action
+	t.check(scene.harvest_ctl.is_harvesting(), "E starts the timed harvest (movement locked)")
+	var frames := 0
+	while scene.harvest_ctl.is_harvesting() and frames < 600:
+		await t.physics_frame
+		frames += 1
+	var gain := state.bag.count(hn.item_id) - wood0
+	t.check(not scene.harvest_ctl.is_harvesting() and gain >= 1, "harvest completes and grants wood (+%d)" % gain)
+	t.check(res.node_charges_left(hn.target_id, hn.max_charges) == left0 - 1, "exactly one charge spent per completed harvest (repeated E did not duplicate)", "%d -> %d" % [left0, res.node_charges_left(hn.target_id, hn.max_charges)])
+	# Moving away cancels a harvest without output.
+	var wood1 := state.bag.count(hn.item_id)
+	await _press(&"interact")
+	t.check(scene.harvest_ctl.is_harvesting(), "second harvest started")
+	player.sim_move = Vector2(0, 1)
+	await t.physics_frames(6)
+	player.sim_move = Vector2.ZERO
+	await t.physics_frames(4)
+	t.check(not scene.harvest_ctl.is_harvesting() and state.bag.count(hn.item_id) == wood1, "walking away cancels the harvest: no output")
+	# Out of range: E does nothing.
+	await _go_to(hn.global_position + Vector3(0, 0, 9.0))
+	scene._update_interaction()
+	var wood2 := state.bag.count(hn.item_id)
+	await _press(&"interact")
+	t.check(not scene.harvest_ctl.is_harvesting() and state.bag.count(hn.item_id) == wood2, "out of range: no harvest")
+	# Reload keeps the spent charge; streaming does not multiply nodes.
+	var left_now := res.node_charges_left(hn.target_id, hn.max_charges)
+	scene.saver.save(state)
+	scene.load_game()
+	await t.physics_frames(8)
+	state = scene.state
+	t.check(state.res4j.node_charges_left(hn.target_id, hn.max_charges) <= left_now, "reload does not refill the harvested tree early", "%d vs %d" % [state.res4j.node_charges_left(hn.target_id, hn.max_charges), left_now])
+	var count := 0
+	for n in scene.get_tree().get_nodes_in_group("interactables"):
+		if n is HarvestNode and (n as HarvestNode).target_id == "hn_start_tree_a":
+			count += 1
+	t.check(count == 1, "one tree node after reload (no multiplication)", str(count))
+
+
+# --- industrial machines (state level, standalone GameState1B: deterministic, no scene) -----------------------
+
+func _new_g() -> GameState1B:
+	var g := GameState1B.new()
+	for n in g.ind.research_nodes():
+		g.ind.research_done[String(n.id)] = true
+	for iid in ["refined_alloy", "basalt_core", "alien_wood", "treated_timber", "battery", "steel_plate", "mechanical_gear",
+			"copper_conductor", "motor_unit", "electronic_circuit", "transport_container", "fiber_weave", "bio_polymer",
+			"reinforced_glass", "ore_cyan", "ore_violet", "bio_fuel_cell"]:
+		g.locker.add(iid, 500)
+	g.bag.slots = 0
+	return g
+
+
+func _put_g(g: GameState1B, mid: String, x: float, z: float) -> String:
+	var p := g.ind.snap(mid, Vector3(x, 0, z))
+	var r := g.outpost.place_module(mid, p, 0.0, g.bag, g.locker, "surface")
+	if not bool(r.ok):
+		t.check(false, "place %s at (%.1f, %.1f)" % [mid, x, z], String(r.reason))
+		return ""
+	g.ind.refresh()
+	return String(r.id)
+
+
+func _ledger(g: GameState1B) -> Dictionary:
+	var out := {}
+	for inv in [g.bag, g.locker]:
+		for st in (inv as Inventory).stacks:
+			out[String(st.item_id)] = int(out.get(String(st.item_id), 0)) + int(st.count)
+	var inside := g.ind.total_items()
+	for k in inside:
+		out[String(k)] = int(out.get(String(k), 0)) + int(inside[k])
+	return out
+
+
+func _machines() -> void:
+	var g := _new_g()
+	var ind := g.ind
+	var sm := _put_g(g, "industrial_smelter", 40, 4)
+	var gen := _put_g(g, "biofuel_generator", 43, 4)
+	var box := _put_g(g, "industrial_storage", 40, 9)
+	for k in 2:
+		ind.accept(gen, "bio_fuel_cell")
+	g.bag.add("ore_cyan", 6)
+	g.bag.add("basalt_core", 3)
+	ind.deposit_from(sm, g.bag)
+	ind.tick_ms(8100)         # one batch done, the next one running: output + hopper + progress all present
+	var led0 := _ledger(g)
+	var cost := g.outpost.module_cost("industrial_smelter")
+	var want := led0.duplicate()
+	for k in cost:
+		want[k] = int(want.get(k, 0)) + int(cost[k])
+	var r := g.outpost.dismantle(sm, g.bag, g.locker)
+	t.check(bool(r.ok), "smelter dismantles while a batch runs and output waits", str(r))
+	var led1 := _ledger(g)
+	t.check(led1 == want, "machine dismantle: contents + cost returned, nothing created, nothing lost", "%s vs %s" % [str(led1), str(want)])
+	t.check(not ind.ent.has(sm) and not g.outpost.structures.has(sm), "machine record and structure are both gone")
+	ind.tick_ms(20000)
+	t.check(_ledger(g) == want, "the removed machine produces nothing afterwards (20 s)")
+	var again := g.outpost.dismantle(sm, g.bag, g.locker)
+	t.check(not bool(again.ok) and _ledger(g) == want, "a second dismantle is refused and refunds nothing")
+	# Storage with contents, generator with fuel: contents come back once.
+	var snd := box
+	g.bag.add("ore_violet", 5)
+	ind.deposit_from(snd, g.bag)
+	var l2 := _ledger(g)
+	var cost2 := g.outpost.module_cost("industrial_storage")
+	var want2 := l2.duplicate()
+	for k in cost2:
+		want2[k] = int(want2.get(k, 0)) + int(cost2[k])
+	var rb := g.outpost.dismantle(snd, g.bag, g.locker)
+	t.check(bool(rb.ok) and _ledger(g) == want2, "occupied industrial storage: contents + cost returned exactly", str(rb.get("reason", "")))
+	var l3 := _ledger(g)
+	var cost3 := g.outpost.module_cost("biofuel_generator")
+	var want3 := l3.duplicate()
+	for k in cost3:
+		want3[k] = int(want3.get(k, 0)) + int(cost3[k])
+	var rg := g.outpost.dismantle(gen, g.bag, g.locker)
+	t.check(bool(rg.ok) and _ledger(g) == want3, "fuelled generator dismantle: stored fuel + cost returned, none created", str(rg.get("reason", "")))
+	ind.tick_ms(5000)
+	t.check(_ledger(g) == want3, "removed generator / storage change no item counts afterwards")
+	# 20 build / fill / dismantle cycles of a machine: the ledger never drifts.
+	var bad := 0
+	for i in 20:
+		var m := _put_g(g, "industrial_smelter", 40, 4)
+		g.bag.add("ore_cyan", 2)
+		g.bag.add("basalt_core", 1)
+		var before := _ledger(g)
+		ind.deposit_from(m, g.bag)
+		ind.tick_ms(300)
+		var rd := g.outpost.dismantle(m, g.bag, g.locker)
+		if not bool(rd.ok) or _ledger(g) != _plus(before, cost):
+			bad += 1
+	t.check(bad == 0, "20 smelter place -> fill -> dismantle cycles: ledger exact each time", "bad=%d" % bad)
+
+
+func _plus(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out := a.duplicate()
+	for k in b:
+		out[k] = int(out.get(k, 0)) + int(b[k])
+	return out
+
+
+# --- collision: production movement (sim_move + the real dash action) against placed buildings ---------------
+
+func _collision() -> void:
+	var flat := _flat_spots(3)
+	t.check(flat.size() >= 3, "found 3 flat open test spots", str(flat.size()))
+	if flat.size() < 3:
+		return
+	var spots := {"exploration_beacon": flat[0], "expedition_supply_station": flat[1], "repair_terminal": flat[2]}
+	for util_id in spots:
+		var c: Vector3 = spots[util_id]
+		await _go_to(c + Vector3(0, 0, 4.0))
+		_place_u(util_id, c)
+		scene.beacon_ctl.sync_visuals()
+		scene.utility_ctl.sync_visuals()
+		await t.physics_frames(4)
+		var worst := INF
+		var fell := false
+		for dir in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 0, 1).normalized()]:
+			var start: Vector3 = c + dir * 3.0
+			await _go_to(start)
+			player.use_sim_input = true
+			var to_c := Vector2(-dir.x, -dir.z)
+			for use_dash in [false, true]:
+				await _go_to(start)
+				player.sim_move = to_c
+				if use_dash:
+					scene.sim_press(&"dash")
+				for _i in 70:
+					await t.physics_frame
+					worst = minf(worst, Vector2(player.global_position.x - c.x, player.global_position.z - c.z).length())
+					if player.global_position.y < -1.0:
+						fell = true
+				player.sim_move = Vector2.ZERO
+		t.check(worst > 0.3 and not fell, "%s is solid from 5 directions, walking and dashing (closest %.2f m)" % [util_id, worst])
+		# standing adjacent still allows interaction with its own geometry
+		var uid := String(state.s4s.placed_utilities[state.s4s.placed_utilities.size() - 1].uid)
+		await _go_to(c + Vector3(0, 0, 1.4))
+		await _face(c)
+		t.check(scene.interact_target != null and scene.interact_target.target_id == uid, "%s: interaction works while standing against its collider" % util_id, str(scene.interact_target.kind if scene.interact_target else "none"))
+		state.s4s.dismantle_utility(uid, state.bag, state.locker)
+		state.beacons4u.prune()
+		scene.beacon_ctl.sync_visuals()
+		scene.utility_ctl.sync_visuals()
+	player.use_sim_input = true
+	player.sim_move = Vector2.ZERO
+
+
+## Flat, clear ground spots (floor y ~ 0 within 3.2 m, no solid props, no interactables within 6 m), found with the real
+## physics space.
+func _flat_spots(n: int) -> Array:
+	var out: Array = []
+	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
+	for z in range(-24, 17, 3):
+		for x in range(-44, 44, 3):
+			var ok := true
+			for k in 9:
+				var a := TAU * float(k) / 8.0
+				var q := Vector3(x, 0, z) + (Vector3.ZERO if k == 8 else Vector3(cos(a), 0, sin(a)) * 2.4)
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 3.0, q + Vector3.DOWN * 3.0, 1))
+				if hit.is_empty() or absf((hit.position as Vector3).y) > 0.1:
+					ok = false
+					break
+			if ok:
+				var q2 := PhysicsShapeQueryParameters3D.new()
+				var sph := SphereShape3D.new()
+				sph.radius = 1.2
+				q2.shape = sph
+				q2.transform = Transform3D(Basis.IDENTITY, Vector3(x, 1.6, z))
+				q2.collision_mask = 1
+				ok = space.intersect_shape(q2, 1).is_empty()
+			if ok:
+				for nd in scene.get_tree().get_nodes_in_group("interactables"):
+					if (nd as Node3D).global_position.distance_to(Vector3(x, 0, z)) < 4.0:
+						ok = false
+						break
+			if ok:
+				out.append(Vector3(x, 0, z))
+				if out.size() >= n:
+					return out
+	return out
+
+
+# --- underground classification (documented in docs/HANDOFF-4W-05C.md) -------------------------------------------
+
+func _underground() -> void:
+	var op: OutpostState = state.outpost
+	for n in state.ind.research_nodes():
+		state.ind.research_done[String(n.id)] = true     # classify by layer rules only, not by research gating
+	var spec: Dictionary = CaveGenerator.generate_layer(FrontierState.DEFAULT_SEED, "underground_l1")
+	var ly: float = float(spec.layer_y)
+	var spot := Vector3.INF
+	for x in range(-60, 61, 2):
+		for z in range(-60, 61, 2):
+			var c := Vector2(float(x), float(z))
+			if CaveGenerator.point_in_walkable(spec, c) and not CaveGenerator.water_at(spec, Vector3(c.x, ly, c.y)) and op.utility_site_block(Vector3(c.x, ly, c.y), "underground_l1") == "":
+				spot = Vector3(c.x, ly, c.y)
+				break
+		if spot != Vector3.INF:
+			break
+	t.check(spot != Vector3.INF, "found an open cavern floor spot", str(spot))
+	if spot == Vector3.INF:
+		return
+	t.check(op.utility_site_block(spot, "underground_l1") == "", "utility valid on open cavern floor (supported underground)")
+	var supported := PackedStringArray()
+	var restricted := PackedStringArray()
+	for mid in op.defs.get("modules", {}).keys():
+		var v := op.validate_placement(String(mid), state.ind.snap(String(mid), spot), 0.0, "", "underground_l1")
+		if bool(v.ok):
+			supported.append(String(mid))
+		else:
+			restricted.append("%s (%s)" % [mid, v.reason])
+	print("UG-CLASS supported(", supported.size(), ")=", ",".join(supported))
+	print("UG-CLASS restricted(", restricted.size(), ")=", " | ".join(restricted))
+	t.check(supported.size() > 0 and restricted.size() > 0, "underground placement is selective: some supported, some intentionally restricted")
+	var d := op.validate_placement("defense_wall", spot, 0.0, "", "underground_l1")
+	t.check(not bool(d.ok), "defense modules are rejected underground before any material is spent", String(d.reason))
+	t.check(op.utility_site_block(state.ind.snap("x", Vector3(5000, ly, 5000)), "underground_l1") != "", "utility outside the cavern floor is rejected")

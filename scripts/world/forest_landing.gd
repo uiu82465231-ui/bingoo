@@ -1592,6 +1592,8 @@ func _handle_input() -> void:
 			outpost_ctl.cycle_machine_target(interact_target)
 	if _pressed(&"dismantle") and utility_ctl and utility_ctl.dismantle_target(interact_target):
 		pass
+	elif _pressed(&"dismantle") and interact_target and beacon_ctl and beacon_ctl.dismantle_target(interact_target):
+		pass
 	elif _pressed(&"dismantle") and interact_target and industry_ctl and industry_ctl.dismantle_target(interact_target):
 		pass
 	elif _pressed(&"dismantle") and interact_target and outpost_ctl:
