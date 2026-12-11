@@ -95,6 +95,32 @@ Reported commits `f231966` (Phase 2B: Star Map, Spore moon zone, spore-haze rule
 - Full main regression CI-style (`godot --headless --path . --script res://tests/run_tests.gd`): **PASSED 4538, FAILED 0**, exit 0, 0 SCRIPT ERROR
   (4435 + 103 new checks).
 
+## CI failure follow-up: run 48782551270 (commercial-4u cancelled) and timeout integrity
+
+- **Run 48782551270 on `49026ff`:** build-and-headless success (main regression incl. this suite), 9/10 Web QA groups success, deploy skipped,
+  `web-qa (commercial-4u)` **cancelled** after its 90-minute job timeout. Green reference: 48754101265.
+- **First failure:** step 13 ("walked into the Frontier and activated beacon B"); player stayed at 6.53, 0, 17.43 (start spot next to beacon A),
+  so 14, 15 (beacon B never active) and 16 failed downstream. Hypotheses by class: movement not delivered / suppressed (input or pause ownership),
+  obstructed, step cap, chunk, beacon, interaction. **Root cause not established**: the old log carries no state for the step.
+- **Hang (supported by code, not by a captured trace):** after step 16 the script enters step 17, which walks `walkTo(..., 320 steps)` for 3 waypoints x 2
+  attempts, plus 15 s / 30 s waits, with no wall-clock bound; with a player that does not move on a slow runner this adds up to the remaining ~hour.
+  Nothing else (browser, server) is unbounded in the 4U script; cleanup was `await browser.close()` without a deadline.
+- **Native comparison (not WebGL):** the same step-13 route (equivalent two-beacon state, camera-relative `sim_move`) produced byte-identical
+  trajectories on the `f48ab3f` baseline and on 05C production code, so no 05C production change alters this walk. The native route itself does not
+  reach beacon B in either build (probe steering is cruder than the Web walker), so this shows "no difference", not "passes". Actual WebGL
+  reproduction was not possible here (no export templates / Web build).
+- **Harness changes (`tests/web/web_playthrough_4u.mjs`, assertions unchanged, still 22 checks on a full pass):** per-walk wall-clock deadline
+  (default steps x 1.3 s, 240 s for the cave approach), 50-minute script watchdog (aborts with a diagnostic and exit 2; `QA_4U_BUDGET_MS` overrides for
+  testing), bounded `browser.close`, key release on every failure path; `WALKPATH-FAIL` now includes target, start/end position, displacement, steps,
+  stalls, elapsed time; one bounded read-only `DIAG[...]` line at the first failure (position, location, traverse, layer, prompt, toast, fps, game time,
+  input/pause ownership, menu/modal state, beacon panel + activations, cave flag, window focus). On a failed step 13 the dependent checks 14, 15 and 17-21
+  print `NOT RUN ... prerequisite failed` and count as failures; the independent step 16 still runs; the run exits non-zero.
+- **Controlled failure path (fake page, not the game):** a static page with a frozen `window.__starlit` drove the script: `WALKPATH-FAIL` +
+  `DIAG` at the first failure, `NOT RUN` for 14/15/17-21, "2/22 passed", exit 1, total ~8 min, no hang.
+- **Production change (read-only):** `ForestLanding.debug_state()` gained an `input_diag` object (movement_locked, ui_modal_open, explicit_pause,
+  focus_lost, tree_paused, blockers, owners). Nothing reads it for gameplay. Full regression afterwards: **4538 passed, 0 failed**. Production code
+  therefore differs from `49026ff` only by that diagnostic dictionary.
+
 ## Remaining genuine limitations
 
 - Route cleanup (C4B) and machine behaviour underground (C4D) are fixture-driven state tests for the logistics part; only the layer transitions,

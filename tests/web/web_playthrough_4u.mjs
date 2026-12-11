@@ -28,6 +28,52 @@ const check = (ok, name, detail = '') => {
   if (!ok) failed++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
 };
+// 4W-05C timeout integrity -----------------------------------------------------------------------------------------
+// A successful run needs ~17 min (historical green run). Nothing may stay silent until the 90 min job timeout: every
+// walk has a wall-clock deadline, a watchdog ends the whole script with a diagnostic, and browser cleanup is bounded.
+const T_START = Date.now();
+const SCRIPT_BUDGET_MS = Number(process.env.QA_4U_BUDGET_MS) || 50 * 60 * 1000;
+const bounded = (p, ms, label) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`${label} timed out after ${ms} ms`)), ms))]);
+const notRun = (name, reason) => {
+  total++;
+  failed++;
+  console.log(`NOT RUN ${name} — prerequisite failed: ${reason}`);
+};
+let pageRef = null;
+const KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyE'];
+const releaseInput = async () => {
+  if (!pageRef) return;
+  for (const k of KEYS) { try { await bounded(pageRef.keyboard.up(k), 2000, 'keyup'); } catch { /* ignore */ } }
+};
+// Read-only first-failure snapshot (one bounded evaluate, short single line). Never changes game state.
+const diag = async (label) => {
+  let line = '';
+  try {
+    if (!pageRef) throw new Error('no page');
+    const d = await bounded(pageRef.evaluate(() => {
+      const s = window.__starlit ?? {};
+      const b = s.beacons_4u ?? {};
+      return {
+        pos: s.pos, loc: s.location, trav: s.traverse, layer: s.underground_4k?.current_layer, prompt: s.prompt, toast: s.toast, anim: s.anim,
+        fps: s.fps, game_t: s.game_time_s, input: s.input_diag, menu: s.experience_4q?.menu_open, ui4j: s.phase4j_ui?.open,
+        panel: b.panel_open, busy: b.busy, act: b.activated, travels: b.travels, cave: s.cave?.in_cave, dying: s.dying, mining: s.mining,
+        frontier: s.frontier_rt ? { chunks: s.frontier_rt.loaded_chunks ?? s.frontier_rt.chunks ?? null } : null,
+        focus: document.hasFocus(), vis: document.visibilityState,
+      };
+    }), 8000, 'diag evaluate');
+    line = JSON.stringify(d).slice(0, 1400);
+  } catch (e) { line = `unavailable: ${e.message}`; }
+  console.log(`DIAG[${label}] t+${Math.round((Date.now() - T_START) / 1000)}s ${line}`);
+};
+const watchdog = setTimeout(async () => {
+  console.log(`WATCHDOG script budget ${Math.round(SCRIPT_BUDGET_MS / 1000)} s exceeded: aborting with a failure (no silent hang)`);
+  await diag('watchdog');
+  await releaseInput();
+  check(false, 'script finished inside its time budget');
+  console.log(`WEB 4U: ${total - failed}/${total} passed (ABORTED by watchdog)`);
+  process.exit(2);
+}, SCRIPT_BUDGET_MS);
+let walkInfo = {};
 const findBrowser = () => [process.env.CHROMIUM_EXECUTABLE_PATH].filter(Boolean).find((p) => existsSync(p));
 const browser = await chromium.launch({
   ...(findBrowser() ? { executablePath: findBrowser() } : {}),
@@ -50,19 +96,32 @@ const reloadAt = async (page) => {
   await page.waitForTimeout(600);
 };
 const dist2 = (s, x, z) => Math.hypot(x - s.pos[0], z - s.pos[2]);
-const walkTo = async (page, x, z, tol = 0.7, steps = 140) => {
+const walkTo = async (page, x, z, tol = 0.7, steps = 140, maxMs = steps * 1300) => {
   let last = null;
   let stall = 0;
-  for (let i = 0; i < steps; i++) {
+  const t0 = Date.now();
+  const s0 = await S(page);
+  const start = s0.pos;
+  let i = 0;
+  let stalls = 0;
+  const done = async (ok, why) => {
+    const e = await S(page);
+    walkInfo = { target: [x, z], start, end: e.pos, steps: i, ms: Date.now() - t0, stalls, why,
+      moved: Math.hypot(e.pos[0] - start[0], e.pos[2] - start[2]) };
+    return ok;
+  };
+  for (; i < steps; i++) {
+    if (Date.now() - t0 > maxMs) return done(dist2(await S(page), x, z) < tol, 'deadline');
     const s = await S(page);
     const dx = x - s.pos[0];
     const dz = z - s.pos[2];
     const d = Math.hypot(dx, dz);
-    if (d < tol) return true;
+    if (d < tol) return done(true, 'reached');
     if (last && Math.hypot(s.pos[0] - last[0], s.pos[2] - last[2]) < 0.05) stall++;
     else stall = 0;
     last = s.pos;
     if (stall >= 3) {
+      stalls++;
       const side = (i % 2 === 0) ? 1 : -1;
       await walkStep(page, -dz / d * 1.5 * side, dx / d * 1.5 * side);
       stall = 0;
@@ -72,15 +131,17 @@ const walkTo = async (page, x, z, tol = 0.7, steps = 140) => {
     await walkStep(page, dx * k, dz * k);
     await page.waitForTimeout(90);
   }
-  return dist2(await S(page), x, z) < tol;
+  return done(dist2(await S(page), x, z) < tol, 'step cap');
 };
+let walkDiagDone = false;
 const walkPath = async (page, pts, tol = 0.8) => {
   for (let i = 0; i < pts.length; i++) {
     const [x, z, t] = pts[i];
     if (!await walkTo(page, x, z, t ?? tol)) {
-      // 4W-05C: first-failure diagnostics (a walk that stops short is otherwise silent until the next check fails).
-      const s = await S(page);
-      console.log(`WALKPATH-FAIL waypoint ${i}/${pts.length} target=(${x},${z}) pos=${JSON.stringify(s.pos)} loc=${s.location ?? ''} menu=${JSON.stringify(s.menu_open ?? null)} t=${new Date().toISOString()}`);
+      // First-failure diagnostics, captured before downstream steps overwrite the state (once per run).
+      console.log(`WALKPATH-FAIL waypoint ${i}/${pts.length} target=(${x},${z}) walk=${JSON.stringify(walkInfo)} t+${Math.round((Date.now() - T_START) / 1000)}s`);
+      if (!walkDiagDone) { walkDiagDone = true; await diag(`walkpath waypoint ${i}`); }
+      await releaseInput();
       return false;
     }
   }
@@ -155,6 +216,7 @@ const travel = async (page, toUid) => {
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
+  pageRef = page;
   page.setDefaultTimeout(120000);
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -279,35 +341,47 @@ try {
   const ok13 = await walkPath(page, [[6.0, 10.5], [6.0, 7.0], [13.0, 5.0], [20.0, 5.0], [28.0, 5.0], [34.5, 5.0], [38.0, 5.0], [44.0, 4.0], [48.0, 5.0], [B[0] - 1.35, B[1], 0.5]]);
   const sawActB = await pressE(page, 'Activate');
   await waitFor(page, (u) => (window.__starlit.beacons_4u.activated ?? []).includes(u), uB, 8000);
-  check(ok13 && sawActB && Bc(await S(page)).activated.includes(uB), '13 walked into the Frontier and activated beacon B');
+  const bDone = ok13 && sawActB && Bc(await S(page)).activated.includes(uB);
+  check(bDone, '13 walked into the Frontier and activated beacon B', bDone ? '' : `walkOk=${ok13} sawActivatePrompt=${sawActB} prompt=${JSON.stringify((await S(page)).prompt)} walk=${JSON.stringify(walkInfo)}`);
+  if (!bDone) {
+    // Capture the state NOW (before steps 14+ can overwrite it) and release held input.
+    await diag('step13 first failure');
+    await releaseInput();
+  }
 
-  // 14. Travel B -> A through the panel.
-  await page.waitForTimeout(600);
-  const sawTravel = await pressE(page, 'Fast travel');
-  const panel = await waitFor(page, () => window.__starlit.beacons_4u.panel_open === true, null, 8000);
-  await shot(page, '07_beacon_panel');
-  const t0 = Bc(await S(page)).travels;
-  const clicked = await travel(page, uA);
-  const arrivedA = await waitFor(page, ([x, z]) => Math.hypot(window.__starlit.pos[0] - x, window.__starlit.pos[2] - z) < 3.2, A, 15000);
-  await page.waitForTimeout(600);
-  const s14 = await S(page);
-  check(sawTravel && panel && clicked && arrivedA && Bc(s14).travels === t0 + 1 && !Bc(s14).panel_open && Math.abs(s14.pos[1]) < 0.4,
-    '14 E at beacon B -> destination panel -> click Beacon A: arrived beside A on the ground', `pos=${s14.pos}`);
-  await shot(page, '08_arrived_a');
+  if (!bDone) {
+    notRun('14 E at beacon B -> destination panel -> click Beacon A: arrived beside A on the ground', 'step 13 (beacon B activated) failed');
+    notRun('15 return travel A -> B', 'step 13 (beacon B activated) failed');
+  } else {
+    // 14. Travel B -> A through the panel.
+    await page.waitForTimeout(600);
+    const sawTravel = await pressE(page, 'Fast travel');
+    const panel = await waitFor(page, () => window.__starlit.beacons_4u.panel_open === true, null, 8000);
+    await shot(page, '07_beacon_panel');
+    const t0 = Bc(await S(page)).travels;
+    const clicked = await travel(page, uA);
+    const arrivedA = await waitFor(page, ([x, z]) => Math.hypot(window.__starlit.pos[0] - x, window.__starlit.pos[2] - z) < 3.2, A, 15000);
+    await page.waitForTimeout(600);
+    const s14 = await S(page);
+    check(sawTravel && panel && clicked && arrivedA && Bc(s14).travels === t0 + 1 && !Bc(s14).panel_open && Math.abs(s14.pos[1]) < 0.4,
+      '14 E at beacon B -> destination panel -> click Beacon A: arrived beside A on the ground', `pos=${s14.pos}`);
+    await shot(page, '08_arrived_a');
 
-  // 15. Return A -> B (arrival is on the first free spot around B).
-  await walkTo(page, A[0], A[1] + 1.3, 0.6);
-  await page.waitForTimeout(800);
-  const sawT2 = await pressE(page, 'Fast travel', 10000);
-  const panel2 = await waitFor(page, () => window.__starlit.beacons_4u.panel_open === true, null, 8000);
-  const s15a = await S(page);
-  await shot(page, '07b_beacon_panel_second');
-  const clicked2 = await travel(page, uB);
-  await page.waitForTimeout(1500);
-  const s15b = await S(page);
-  const arrivedB = await waitFor(page, ([x, z]) => Math.hypot(window.__starlit.pos[0] - x, window.__starlit.pos[2] - z) < 3.2, B, 15000);
-  const s15 = await S(page);
-  check(arrivedB && Bc(s15).travels === t0 + 2, '15 return travel A -> B', `pos=${s15.pos} sawPrompt=${sawT2} panel=${panel2} clicked=${clicked2} prompt=${s15a.prompt} buttons=${JSON.stringify(Bc(s15a).buttons)} last=${JSON.stringify(Bc(s15a).last)} go=${Bc(s15b).go_calls} last_go=${JSON.stringify(Bc(s15b).last_go)} busy=${Bc(s15b).busy} open=${Bc(s15b).panel_open}`);
+    // 15. Return A -> B (arrival is on the first free spot around B).
+    await walkTo(page, A[0], A[1] + 1.3, 0.6);
+    await page.waitForTimeout(800);
+    const sawT2 = await pressE(page, 'Fast travel', 10000);
+    const panel2 = await waitFor(page, () => window.__starlit.beacons_4u.panel_open === true, null, 8000);
+    const s15a = await S(page);
+    await shot(page, '07b_beacon_panel_second');
+    const clicked2 = await travel(page, uB);
+    await page.waitForTimeout(1500);
+    const s15b = await S(page);
+    const arrivedB = await waitFor(page, ([x, z]) => Math.hypot(window.__starlit.pos[0] - x, window.__starlit.pos[2] - z) < 3.2, B, 15000);
+    const s15 = await S(page);
+    check(arrivedB && Bc(s15).travels === t0 + 2, '15 return travel A -> B', `pos=${s15.pos} sawPrompt=${sawT2} panel=${panel2} clicked=${clicked2} prompt=${s15a.prompt} buttons=${JSON.stringify(Bc(s15a).buttons)} last=${JSON.stringify(Bc(s15a).last)} go=${Bc(s15b).go_calls} last_go=${JSON.stringify(Bc(s15b).last_go)} busy=${Bc(s15b).busy} open=${Bc(s15b).panel_open}`);
+
+  }
 
   // 16. Companion ability (Sandbox menu, real clicks).
   await page.keyboard.press('Escape');
@@ -324,58 +398,64 @@ try {
   await closeMenus(page);
   check(!!bAb && ab, '16 companion ability by real clicks', JSON.stringify(ex(await S(page)).last_ability));
 
-  // 17. Cave + Mistfall Grotto.
-  // Under software rendering in CI each step is slow: walk the mouth approach with a larger step budget, wait
-  // for the real cave prompt, and retry once before giving up (never walk cave coordinates on the surface).
-  let inCave = false;
-  for (let attempt = 0; attempt < 2 && !inCave; attempt++) {
-    for (const [x, z, tol] of [[50.0, 4.0, 0.8], [46.5, 1.6, 0.8], [46.0, 1.0, 0.5]]) await walkTo(page, x, z, tol, 320);
-    if (await pressE(page, 'Enter Luminous Cavern', 15000)) {
-      inCave = await waitFor(page, () => !!window.__starlit.cave?.in_cave, null, 30000);
+  if (!bDone) {
+    for (const n of ['17 real WASD from the cave hall into the Mistfall Grotto (waterfall chamber)', '18 [E] claims the Mistfall Grotto Spring', '19 [K] saves', '20 page reload boots the saved game', '21 persistence: both beacons active, travel count, grotto claim, cave position and graphics preset kept']) notRun(n, 'step 13 (beacon B activated) failed; the cave route and persistence checks assume the Frontier trip');
+  } else {
+    // 17. Cave + Mistfall Grotto.
+    // Under software rendering in CI each step is slow: walk the mouth approach with a larger step budget, wait
+    // for the real cave prompt, and retry once before giving up (never walk cave coordinates on the surface).
+    let inCave = false;
+    for (let attempt = 0; attempt < 2 && !inCave; attempt++) {
+      for (const [x, z, tol] of [[50.0, 4.0, 0.8], [46.5, 1.6, 0.8], [46.0, 1.0, 0.5]]) await walkTo(page, x, z, tol, 320, 240000);
+      if (await pressE(page, 'Enter Luminous Cavern', 15000)) {
+        inCave = await waitFor(page, () => !!window.__starlit.cave?.in_cave, null, 30000);
+      }
     }
-  }
-  await page.waitForTimeout(1500);
-  if (!inCave) {
-    check(false, '17 real WASD from the cave hall into the Mistfall Grotto (waterfall chamber)', `never entered the cave: pos=${(await S(page)).pos} prompt=${(await S(page)).prompt}`);
-    throw new Error('cave not entered');
-  }
-  const gr = P(await S(page)).grotto ?? {};
-  const gz = gr.exit ? gr.exit[1] : -4.0;
-  const okG = await walkPath(page, [[10.0, -4.0], [16.0, -4.0], [22.0, gz], [30.0, gz], [34.0, gz], [40.0, gz + 2.0]], 0.9);
-  const s17 = await S(page);
-  const room = gr.room ?? [36, -12, 16, 16];
-  const inRoom = s17.pos[0] > room[0] && s17.pos[0] < room[0] + room[2] && s17.pos[2] > room[1] && s17.pos[2] < room[1] + room[3];
-  check(inCave && gr.wall_open && okG && inRoom, '17 real WASD from the cave hall into the Mistfall Grotto (waterfall chamber)', `pos=${s17.pos} room=${room}`);
-  await shot(page, '09_mistfall_grotto');
+    await page.waitForTimeout(1500);
+    if (!inCave) {
+      check(false, '17 real WASD from the cave hall into the Mistfall Grotto (waterfall chamber)', `never entered the cave: pos=${(await S(page)).pos} prompt=${(await S(page)).prompt}`);
+      throw new Error('cave not entered');
+    }
+    const gr = P(await S(page)).grotto ?? {};
+    const gz = gr.exit ? gr.exit[1] : -4.0;
+    const okG = await walkPath(page, [[10.0, -4.0], [16.0, -4.0], [22.0, gz], [30.0, gz], [34.0, gz], [40.0, gz + 2.0]], 0.9);
+    const s17 = await S(page);
+    const room = gr.room ?? [36, -12, 16, 16];
+    const inRoom = s17.pos[0] > room[0] && s17.pos[0] < room[0] + room[2] && s17.pos[2] > room[1] && s17.pos[2] < room[1] + room[3];
+    check(inCave && gr.wall_open && okG && inRoom, '17 real WASD from the cave hall into the Mistfall Grotto (waterfall chamber)', `pos=${s17.pos} room=${room}`);
+    await shot(page, '09_mistfall_grotto');
 
-  // 18. Grotto discovery reward.
-  const wf = ex(await S(page)).points?.cdsc_wf;
-  if (wf) await walkTo(page, wf[0], wf[2] + 1.0, 0.5);
-  const sawWf = await pressE(page, 'Mistfall');
-  await waitFor(page, () => (window.__starlit.exploration_4t.claimed ?? []).includes('cdsc_wf') || Object.keys(window.__starlit.exploration_4t.pending ?? {}).includes('cdsc_wf'), null, 8000);
-  const s18 = await S(page);
-  const wfDone = (ex(s18).claimed ?? []).includes('cdsc_wf') || Object.keys(ex(s18).pending ?? {}).includes('cdsc_wf');
-  check(!!wf && sawWf && wfDone, '18 [E] claims the Mistfall Grotto Spring', `prompt=${s18.prompt} bag=${JSON.stringify(s18.bag)}`);
+    // 18. Grotto discovery reward.
+    const wf = ex(await S(page)).points?.cdsc_wf;
+    if (wf) await walkTo(page, wf[0], wf[2] + 1.0, 0.5);
+    const sawWf = await pressE(page, 'Mistfall');
+    await waitFor(page, () => (window.__starlit.exploration_4t.claimed ?? []).includes('cdsc_wf') || Object.keys(window.__starlit.exploration_4t.pending ?? {}).includes('cdsc_wf'), null, 8000);
+    const s18 = await S(page);
+    const wfDone = (ex(s18).claimed ?? []).includes('cdsc_wf') || Object.keys(ex(s18).pending ?? {}).includes('cdsc_wf');
+    check(!!wf && sawWf && wfDone, '18 [E] claims the Mistfall Grotto Spring', `prompt=${s18.prompt} bag=${JSON.stringify(s18.bag)}`);
 
-  // 19-21. Save, reload, persistence.
-  const saved = await saveK(page);
-  check(saved, '19 [K] saves');
-  const before = await S(page);
-  await reloadAt(page);
-  const s21 = await S(page);
-  check(true, '20 page reload boots the saved game');
-  check(Bc(s21).activated.includes(uA) && Bc(s21).activated.includes(uB) && Bc(s21).travels === Bc(before).travels
-    && ((ex(s21).claimed ?? []).includes('cdsc_wf') || Object.keys(ex(s21).pending ?? {}).includes('cdsc_wf'))
-    && s21.cave?.in_cave === true && dist2(s21, before.pos[0], before.pos[2]) < 1.6 && P(s21).graphics_preset === P(before).graphics_preset,
-  '21 persistence: both beacons active, travel count, grotto claim, cave position and graphics preset kept',
-  JSON.stringify({ act: Bc(s21).activated, tr: Bc(s21).travels, pos: s21.pos, gfx: P(s21).graphics_preset }));
-  await shot(page, '10_after_reload');
+    // 19-21. Save, reload, persistence.
+    const saved = await saveK(page);
+    check(saved, '19 [K] saves');
+    const before = await S(page);
+    await reloadAt(page);
+    const s21 = await S(page);
+    check(true, '20 page reload boots the saved game');
+    check(Bc(s21).activated.includes(uA) && Bc(s21).activated.includes(uB) && Bc(s21).travels === Bc(before).travels
+      && ((ex(s21).claimed ?? []).includes('cdsc_wf') || Object.keys(ex(s21).pending ?? {}).includes('cdsc_wf'))
+      && s21.cave?.in_cave === true && dist2(s21, before.pos[0], before.pos[2]) < 1.6 && P(s21).graphics_preset === P(before).graphics_preset,
+    '21 persistence: both beacons active, travel count, grotto claim, cave position and graphics preset kept',
+    JSON.stringify({ act: Bc(s21).activated, tr: Bc(s21).travels, pos: s21.pos, gfx: P(s21).graphics_preset }));
+    await shot(page, '10_after_reload');
+  }
   check(errors.length === 0, 'zero console/page errors', errors.slice(0, 5).join(' | '));
   await context.close();
 } catch (e) {
   check(false, 'playthrough ran to the end', String(e?.stack ?? e));
 } finally {
-  await browser.close();
+  await releaseInput();
+  try { await bounded(browser.close(), 30000, 'browser.close'); } catch (e) { console.log(`browser cleanup: ${e.message}`); }
+  clearTimeout(watchdog);
 }
 console.log(`WEB 4U: ${total - failed}/${total} passed`);
 process.exit(failed === 0 ? 0 : 1);

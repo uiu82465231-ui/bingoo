@@ -2401,6 +2401,13 @@ func debug_state() -> Dictionary:
 		"released_pod": released_pod_visual != null and is_instance_valid(released_pod_visual),
 		"objective": _objective_text(),
 		"prompt": _prompt_text(),
+		# 4W-05C: read-only input / pause ownership snapshot for Web QA first-failure diagnostics (never mutated by tests).
+		"input_diag": {
+			"movement_locked": player.movement_locked, "ui_modal_open": player.ui_modal_open, "explicit_pause": explicit_pause(),
+			"focus_lost": focus_lost, "tree_paused": get_tree().paused, "ui_blocked": is_ui_input_blocked(),
+			"gameplay_blocked": is_gameplay_input_blocked(), "pause_owners": _pause_owners.keys().map(func(k): return String(k)),
+			"modal_owners": _modal_owners.keys().map(func(k): return String(k)), "click_move_order": player.click_orders != null and player.click_orders.has_move_order,
+		},
 		"toast": hud.toast_text(),
 		"anim": String(player.visual.current),
 		"dying": dying,
