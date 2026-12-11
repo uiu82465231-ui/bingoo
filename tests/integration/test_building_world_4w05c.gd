@@ -29,6 +29,7 @@ func run(runner) -> void:
 	await _collision()
 	_underground()
 	_machines()
+	await _c4a_collision()
 	scene.saver.delete_save()
 	scene.queue_free()
 	await t.process_frame
@@ -618,3 +619,103 @@ func _underground() -> void:
 	var d := op.validate_placement("defense_wall", spot, 0.0, "", "underground_l1")
 	t.check(not bool(d.ok), "defense modules are rejected underground before any material is spent", String(d.reason))
 	t.check(op.utility_site_block(state.ind.snap("x", Vector3(5000, ly, 5000)), "underground_l1") != "", "utility outside the cavern floor is rejected")
+
+
+# --- C4A: natural obstacles and representative building colliders (production walk + real dash) --------------
+
+## Walks (and dashes) toward `c` from 4 sides at `r` metres. Returns {worst, fell, stuck}: closest flat approach, any fall,
+## and whether the explorer could still move away afterwards (no permanent trap).
+func _probe_solid(c: Vector3, r := 3.0) -> Dictionary:
+	var worst := INF
+	var fell := false
+	var stuck := false
+	player.use_sim_input = true
+	for dir in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		for use_dash in [false, true]:
+			await _go_to(c + dir * r)
+			var y0 := player.global_position.y
+			player.sim_move = Vector2(-dir.x, -dir.z)
+			if use_dash:
+				scene.sim_press(&"dash")
+			for _i in 70:
+				await t.physics_frame
+				worst = minf(worst, Vector2(player.global_position.x - c.x, player.global_position.z - c.z).length())
+				if player.global_position.y < y0 - 1.0:
+					fell = true
+			# walk straight back: the explorer must not be trapped against the obstacle
+			var at := player.global_position
+			player.sim_move = Vector2(dir.x, dir.z)
+			await t.physics_frames(40)
+			if Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() < 0.8:
+				stuck = true
+			player.sim_move = Vector2.ZERO
+	return {"worst": worst, "fell": fell, "stuck": stuck}
+
+
+func _c4a_collision() -> void:
+	# Natural crystal / cavern obstacles: enter the real cave through the production transition.
+	t.check(scene.cave_ctl.enter_cave(), "entered the Luminous Cavern (production transition)")
+	await t.physics_frames(10)
+	var ly: float = state.ug.layer_y()
+	var pillar := scene.find_child("CavernPillar", true, false) as Node3D
+	t.check(pillar != null, "the cavern crystal pillar exists in the scene")
+	if pillar != null:
+		var pshape := pillar.get_node_or_null("CollisionShape3D") as Node3D
+		if pshape == null:
+			pshape = pillar.find_children("*", "CollisionShape3D", false, false)[0] as Node3D
+		var pc := Vector3(pshape.global_position.x, ly, pshape.global_position.z)
+		var r: Dictionary = await _probe_solid(pc, 3.2)
+		# centre-to-centre: half width 1.1 (x) / 0.9 (z) + capsule radius 0.32
+		t.check(float(r.worst) > 0.8 and not bool(r.fell) and not bool(r.stuck), "cavern crystal pillar is solid walking and dashing (closest %.2f m)" % float(r.worst))
+	for vid in ["hn_cave_prism_a", "hn_cave_prism_b"]:
+		var v := _find_node(vid)
+		if v == null:
+			continue
+		var r2: Dictionary = await _probe_solid(Vector3(v.global_position.x, ly, v.global_position.z), 2.8)
+		t.check(float(r2.worst) > 0.25 and not bool(r2.fell) and not bool(r2.stuck), "%s crystal vein is solid walking and dashing (closest %.2f m)" % [vid, float(r2.worst)])
+	# Go round the pillar: a valid path exists (not walled in).
+	if pillar != null:
+		var pc2 := pillar.find_children("*", "CollisionShape3D", false, false)[0] as Node3D
+		var pc := Vector3(pc2.global_position.x, ly, pc2.global_position.z)
+		await _go_to(Vector3(pc.x - 3.0, ly, pc.z))
+		player.sim_move = Vector2(0, -1)
+		await t.physics_frames(30)
+		player.sim_move = Vector2(1, 0)
+		await t.physics_frames(90)
+		player.sim_move = Vector2.ZERO
+		t.check(player.global_position.x > pc.x + 0.5, "the explorer can walk around the cavern pillar", str(player.global_position))
+	scene.cave_ctl.exit_cave()
+	await t.physics_frames(10)
+	# Surface: dungeon gate pillars (0.6 m wide: the thinnest solids, the dash tunnelling test).
+	var gp := scene.find_child("PillarW", true, false) as Node3D
+	if gp != null:
+		var g := Vector3(gp.global_position.x, 0.0, gp.global_position.z)
+		scene.frontier_ctl.ensure_floor_for(g)
+		var r3: Dictionary = await _probe_solid(g, 3.0)
+		t.check(float(r3.worst) > 0.3 and not bool(r3.fell) and not bool(r3.stuck), "dungeon gate pillar (0.6 m) is solid walking and dashing (closest %.2f m)" % float(r3.worst))
+	# Representative building colliders: industry, defense, construction, outpost (four implementations).
+	for n in state.ind.research_nodes():
+		state.ind.research_done[String(n.id)] = true
+	for k in ["refined_alloy", "basalt_core", "alien_wood", "treated_timber", "battery", "steel_plate", "mechanical_gear", "copper_conductor", "ore_cyan", "ore_violet", "crystal_fragment", "fiber_weave"]:
+		state.locker.add(k, 200)
+	var mods := {"industrial_smelter": Vector3(44, 0, 4), "defense_wall": Vector3(44, 0, 9), "const_pillar": Vector3(50, 0, 4), "field_storage": Vector3(50, 0, 9)}
+	for mid in mods:
+		scene.frontier_ctl.ensure_floor_for(mods[mid])
+		var sp: Vector3 = state.ind.snap(mid, mods[mid])
+		var pr: Dictionary = state.outpost.place_module(mid, sp, 0.0, state.bag, state.locker, "surface")
+		t.check(bool(pr.ok), "placed %s for the collider probe" % mid, str(pr.get("reason", "")))
+		if not bool(pr.ok):
+			continue
+		state.ind.refresh()
+		state.defense.sync_structures()
+		for c in [scene.outpost_ctl, scene.industry_ctl, scene.defense_ctl, scene.construction_ctl]:
+			if c != null:
+				c.sync_all()
+		await t.physics_frames(4)
+		var r4: Dictionary = await _probe_solid(sp, 3.2)
+		t.check(float(r4.worst) > 0.3 and not bool(r4.fell) and not bool(r4.stuck), "%s collider is solid walking and dashing (closest %.2f m)" % [mid, float(r4.worst)])
+		state.outpost.dismantle(String(pr.id), state.bag, state.locker)
+		for c in [scene.outpost_ctl, scene.industry_ctl, scene.defense_ctl, scene.construction_ctl]:
+			if c != null:
+				c.sync_all()
+	player.sim_move = Vector2.ZERO
