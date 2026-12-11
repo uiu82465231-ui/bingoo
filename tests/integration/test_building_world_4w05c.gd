@@ -31,6 +31,7 @@ func run(runner) -> void:
 	_machines()
 	await _c4a_collision()
 	_c4b_logistics()
+	await _c4cd_cave()
 	scene.saver.delete_save()
 	scene.queue_free()
 	await t.process_frame
@@ -895,3 +896,174 @@ func _c4b_drones() -> void:
 	# Rebuild the destination: the route can be set again legitimately.
 	var plat2 := _put_g(g, "logistics_landing_platform", 53, 12)
 	t.check(plat2 != "" and ind.air.set_route(id, st, plat2, "") == "", "a rebuilt platform accepts the route again")
+
+
+# --- C4C / C4D: cave-layer streaming and an underground production line (scene; fixture provisioning labelled) ----
+
+const UG1 := "underground_l1"
+
+
+func _scene_ledger() -> Dictionary:
+	return _ledger(state)
+
+
+func _interactables_of(uid: String) -> int:
+	var n := 0
+	for nd in scene.get_tree().get_nodes_in_group("interactables"):
+		var it := nd as Interactable
+		if it != null and it.target_id == uid and it.is_inside_tree() and it.can_process() and not it.is_queued_for_deletion():
+			n += 1
+	return n
+
+
+func _c4cd_cave() -> void:
+	# FIXTURE: unlimited bag, full research, generous materials (labelled provisioning; no completed products are injected).
+	state.bag.slots = 0
+	for n in state.ind.research_nodes():
+		state.ind.research_done[String(n.id)] = true
+	for k in ["refined_alloy", "basalt_core", "alien_wood", "treated_timber", "battery", "steel_plate", "mechanical_gear", "copper_conductor",
+			"motor_unit", "electronic_circuit", "fiber_weave", "bio_fuel_cell", "ore_cyan", "ore_violet", "reinforced_glass", "bio_polymer"]:
+		state.bag.add(k, 100)
+	t.check(scene.cave_ctl.enter_cave(), "C4C: entered the cavern L-1 (production transition)")
+	await t.physics_frames(10)
+	var ly: float = state.ug.layer_y()
+	# Supported utility underground (4S supply station) + underground-module storage + a machine.
+	var su := Vector3(-7.0, ly, 2.0)
+	t.check(state.outpost.utility_site_block(su, UG1) == "", "C4C: supply-station site is legal underground")
+	var ur: Dictionary = state.s4s.place_utility("expedition_supply_station", su, UG1, state.bag, state.locker)
+	t.check(bool(ur.ok), "C4C: supply station placed underground", str(ur))
+	var uuid := String(ur.get("uid", ""))
+	scene.utility_ctl.sync_visuals()
+	var lock_pos: Vector3 = state.ind.snap("emergency_supply_locker", Vector3(-3.0, ly, 2.0))
+	var lr: Dictionary = state.outpost.place_module("emergency_supply_locker", lock_pos, 0.0, state.bag, state.locker, UG1)
+	t.check(bool(lr.ok), "C4C: emergency locker (outpost storage) placed underground", str(lr.get("reason", "")))
+	var lsid := String(lr.get("id", ""))
+	var cp: Vector3 = state.ind.snap("ore_crusher", Vector3(4.0, ly, 2.0))
+	var cr_: Dictionary = state.outpost.place_module("ore_crusher", cp, 0.0, state.bag, state.locker, UG1)
+	t.check(bool(cr_.ok), "C4C: ore crusher placed underground", str(cr_.get("reason", "")))
+	var csid := String(cr_.get("id", ""))
+	state.ind.refresh()
+	for c in [scene.outpost_ctl, scene.industry_ctl]:
+		c.sync_all()
+	await t.physics_frames(6)
+	# Real E at the station stores bag resources (inventory persistence is checked after the layer trips).
+	await _go_to(Vector3(su.x, ly, su.z + 1.4))
+	await _face(su)
+	t.check(scene.interact_target != null and scene.interact_target.target_id == uuid, "C4C: production interaction targets the underground supply station", str(scene.interact_target.kind if scene.interact_target else "none"))
+	await _press(&"interact")
+	var stored := 0
+	for st in state.s4s.placed_utilities.filter(func(x): return String(x.uid) == uuid)[0].storage:
+		stored += int(st.count)
+	t.check(stored > 0, "C4C: real E stored %d materials in the underground station" % stored)
+	var hp0: Dictionary = state.defense.hp.duplicate()
+	var ids0 := state.outpost.structures.keys().duplicate()
+	var pos0: Vector3 = state.outpost.structures[csid].position
+	# Leave: L-2, back to L-1, surface, re-enter L-1.
+	for hop in [["underground_l2", false], [UG1, true], ["surface", false], [UG1, true]]:
+		var target: String = hop[0]
+		var ok: bool = scene.ug_ctl.travel_to_layer(target) if target != UG1 or not bool(hop[1]) else scene.ug_ctl.travel_to_layer(UG1)
+		await t.physics_frames(10)
+		scene.utility_ctl.sync_visuals()
+		t.check(ok and String(state.ug.current_layer) == target, "C4C: layer transition to %s" % target)
+		var here_l1 := target == UG1
+		t.check((_interactables_of(uuid) == 1) == here_l1 and _interactables_of(uuid) <= 1, "C4C: supply station interaction exists only on its own layer (%s: %d)" % [target, _interactables_of(uuid)])
+		t.check((_interactables_of(csid) >= 1) == here_l1 and _interactables_of(csid) <= 2, "C4C: crusher interaction exists only on its own layer (%s: %d)" % [target, _interactables_of(csid)])
+		t.check((_interactables_of(lsid) >= 1) == here_l1 and _interactables_of(lsid) <= 2, "C4C: locker interaction exists only on its own layer (%s: %d)" % [target, _interactables_of(lsid)])
+		t.check(state.outpost.structures.keys() == ids0 and (state.outpost.structures[csid].position as Vector3) == pos0, "C4C: stable building IDs and no relocation after %s" % target)
+		t.check(String(state.outpost.structures[csid].layer_id) == UG1 and String(state.outpost.structures[lsid].layer_id) == UG1, "C4C: structures stay owned by the cavern layer")
+	t.check(state.defense.hp == hp0, "C4C: authoritative HP unchanged by the transitions")
+	# Save / reload inside the cave, check again, then dismantle.
+	scene.saver.save(state)
+	scene.load_game()
+	await t.physics_frames(10)
+	state = scene.state
+	player = scene.player
+	scene.utility_ctl.sync_visuals()
+	t.check(state.outpost.structures.has(csid) and state.outpost.structures.has(lsid) and String(state.ug.current_layer) == UG1, "C4C: reload keeps ids and the cave layer")
+	var stored2 := 0
+	for st in state.s4s.placed_utilities.filter(func(x): return String(x.uid) == uuid)[0].storage:
+		stored2 += int(st.count)
+	t.check(stored2 == stored, "C4C: station contents persist through layers and reload (%d)" % stored2)
+	t.check(_interactables_of(uuid) == 1, "C4C: exactly one station interaction after reload (no duplicate nodes)", str(_interactables_of(uuid)))
+	var led_b := _scene_ledger()
+	var cost_su: Dictionary = state.s4s._util_by_id["expedition_supply_station"].cost
+	await _go_to(Vector3(su.x, ly, su.z + 1.4))
+	await _face(su)
+	await _press(&"dismantle")
+	t.check(state.s4s.placed_utilities.filter(func(x): return String(x.uid) == uuid).is_empty(), "C4C: real U dismantles the underground station")
+	var led_a2 := _scene_ledger()
+	var d_total := 0
+	for k in led_a2:
+		d_total += int(led_a2[k]) - int(led_b.get(k, 0))
+	t.check(d_total == stored + _sum(cost_su), "C4C: dismantle returned contents + cost exactly (%d)" % d_total)
+	await _c4d_line(ly)
+
+
+func _c4d_line(ly: float) -> void:
+	# A small powered line inside the cavern: storage -> inserter -> belts -> crusher -> belts -> storage, with generator + pole.
+	var o := Vector3(1.5, ly, -12.0)        # surface line (39, 5) shifted east of the pool / pillar
+	var parts := [["industrial_storage", 0.0, 0.0, "a"], ["inserter_basic", 1.5, 0.5, "ins"], ["conveyor_basic", 2.5, 0.5, "b1"],
+		["conveyor_basic", 3.5, 0.5, "b2"], ["conveyor_basic", 4.5, 0.5, "b3"], ["ore_crusher", 6.0, 0.0, "cr"],
+		["conveyor_basic", 7.5, 0.5, "b4"], ["conveyor_basic", 8.5, 0.5, "b5"], ["industrial_storage", 10.0, 0.0, "st"],
+		["power_pole", 5.5, 2.5, "pole"], ["biofuel_generator", 6.0, 4.0, "gen"]]
+	# the earlier single crusher stands in the way: dismantle it first (legitimate dismantle)
+	for sid in state.outpost.structures.keys().duplicate():
+		var sm := String(state.outpost.structures[sid].module_id)
+		if sm == "ore_crusher" or sm == "emergency_supply_locker":
+			state.outpost.dismantle(String(sid), state.bag, state.locker)
+	var ids := {}
+	var placed_ok := true
+	for p in parts:
+		var pos: Vector3 = state.ind.snap(String(p[0]), o + Vector3(float(p[1]), 0, float(p[2])))
+		var r: Dictionary = state.outpost.place_module(String(p[0]), pos, 0.0, state.bag, state.locker, UG1)
+		if not bool(r.ok):
+			placed_ok = false
+			t.check(false, "C4D: %s placed underground" % p[0], str(r.get("reason", "")))
+			continue
+		ids[String(p[3])] = String(r.id)
+	t.check(placed_ok, "C4D: the whole line is legal underground (placement rules)")
+	if not placed_ok:
+		return
+	state.ind.refresh()
+	scene.industry_ctl.sync_all()
+	var ind := state.ind
+	for k in 5:
+		ind.accept(ids.gen, "bio_fuel_cell")
+	(ind.ent[ids.a].inv as Inventory).add("ore_cyan", 8)
+	ind.tick_ms(100)
+	t.check(ind.network_of(ids.cr) >= 0 and ind.network_of(ids.cr) == ind.network_of(ids.ins), "C4D: power network links generator, inserter and crusher underground")
+	var led0 := _scene_ledger()
+	var eq0 := int(led0.get("ore_cyan", 0)) + 2 * int(led0.get("crystal_fragment", 0)) + (2 if int(ind.ent[ids.cr].progress_ms) > 0 else 0)
+	# Leave the layer: the factory keeps simulating wherever the player is (documented 4M policy), so output advances on the surface.
+	var out0: int = (ind.ent[ids.st].inv as Inventory).count("crystal_fragment")
+	var a_ore0: int = (ind.ent[ids.a].inv as Inventory).count("ore_cyan")
+	var snap0 := JSON.stringify(ind.to_dict())
+	scene.ug_ctl.travel_to_layer("surface")
+	await t.physics_frames(10)
+	t.check(_interactables_of(ids.cr) == 0, "C4D: wrong-layer interaction rejected: no crusher interaction on the surface")
+	for i in 600:
+		await t.physics_frame
+	var mid_out: int = (ind.ent[ids.st].inv as Inventory).count("crystal_fragment")
+	t.check(JSON.stringify(ind.to_dict()) != snap0 and (ind.ent[ids.a].inv as Inventory).count("ore_cyan") < a_ore0, "C4D policy (documented 4M): an unloaded layer keeps simulating while the explorer is on the home planet (storage ore %d -> %d)" % [a_ore0, (ind.ent[ids.a].inv as Inventory).count("ore_cyan")])
+	print("C4D policy: fragments in storage after 10 s on the surface = ", mid_out - out0)
+	# Return, finish, then conserve.
+	scene.ug_ctl.travel_to_layer(UG1)
+	await t.physics_frames(10)
+	ind.tick_ms(90000)
+	var out1: int = (ind.ent[ids.st].inv as Inventory).count("crystal_fragment")
+	var led1 := _scene_ledger()
+	var eq1 := int(led1.get("ore_cyan", 0)) + 2 * int(led1.get("crystal_fragment", 0))
+	t.check(out1 >= 4 and eq1 == eq0, "C4D: production advanced to %d fragments, ore/fragment ledger exact (%d == %d)" % [out1, eq1, eq0])
+	# Leaving and returning does not duplicate completed output; save/load preserves it.
+	scene.ug_ctl.travel_to_layer("surface")
+	await t.physics_frames(6)
+	scene.ug_ctl.travel_to_layer(UG1)
+	await t.physics_frames(10)
+	t.check((ind.ent[ids.st].inv as Inventory).count("crystal_fragment") == out1, "C4D: leaving and returning does not duplicate completed output")
+	scene.saver.save(state)
+	scene.load_game()
+	await t.physics_frames(10)
+	state = scene.state
+	t.check((state.ind.ent[ids.st].inv as Inventory).count("crystal_fragment") == out1 and String(state.ug.current_layer) == UG1, "C4D: save/load preserves the output and the layer")
+	var led2 := _ledger(state)
+	t.check(int(led2.get("ore_cyan", 0)) + 2 * int(led2.get("crystal_fragment", 0)) == eq0, "C4D: ledger exact after reload")
