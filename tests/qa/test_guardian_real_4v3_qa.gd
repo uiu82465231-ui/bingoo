@@ -133,6 +133,12 @@ func _run() -> void:
 	scene.state.frontier.ensure_seed(40291)
 	var st: GameState1B = scene.state
 	st.p2.difficulty = difficulty
+	if gid == "vespara":
+		# FIXTURE (4W-05B arena ownership): the Phase 2A Brood Mother was cleared earlier on this trip. Its nest is inside
+		# Vespara's arena; while it lives, walking in is the Brood Mother's fight and Vespara keeps sleeping.
+		# Recorded through the real Phase2AState.boss_defeated (its drop stays on the ground, so the nest does not regrow on trip start).
+		st.p2.boss_defeated((scene.phase2a.nest.get_node("DropPoint") as Node3D).global_position)
+		scene.phase2a.apply_world()
 	scene.guardian_ctl.apply_world()   # Guardians read the difficulty when they are set up
 	m = {"guardian": gid, "difficulty": difficulty, "mode": "no_dodge (stands and shoots)" if no_dodge else "reads telegraphs, strafes + dashes", "fixture": "explorer placed outside the arena; starter loadout (weapon tier %d, armour tier %d, modules %d)" % [st.guardians.weapon_tier, st.guardians.armor_tier, st.guardian4r.equipped_modules.size()]}
 	if fight_weapon != "pulse_rifle":

@@ -368,6 +368,7 @@ func _spawn_ug_creature(cspec: Dictionary) -> void:
 	body.stable_loot_id = "loot_ug_" + cid
 	body.position = cspec.home as Vector3
 	body.configure(sp, dname, hp_v, 0.78, 1.45, 0.72, Color(0.55, 0.96, 1.0, 0.92))
+	body.combat_hostile = int(cdef.get("damage", 1)) > 0   # the same rule the creature AI uses before it chases and bites
 	layer_root.add_child(body)
 
 	var spr := Sprite3D.new()

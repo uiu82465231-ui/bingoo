@@ -748,11 +748,15 @@ func _venom_rate(wid: String) -> float:
 	return float(WeaponCombat4W.guardian_weapon_effects(par.state.guardian4r, wid).get("dot_dps", 0.0))
 
 
-## 4W-05B: a secondary target of an Arc hop or a Blade sweep. Passive wildlife (a plain WildlifeBody) is only hit when the
-## explorer locked it on purpose; hostile creatures, Guardians and AETHRON are always eligible.
+## 4W-05B: a secondary target of an Arc hop or a Blade sweep. Passive wildlife (a plain WildlifeBody) and a sleeping Guardian
+## are only hit when the explorer locked them on purpose; hostile creatures, engaged Guardians and AETHRON are always eligible.
 func _secondary_eligible(node: Object) -> bool:
-	if node is WildlifeBody and not (node is Enemy4O):
-		return click_orders != null and click_orders.has_locked_target() and click_orders.target == node
+	var locked: bool = click_orders != null and click_orders.has_locked_target() and click_orders.target == node
+	if node is WildlifeBody and not CreatureVenom.is_hostile_creature(node):
+		return locked
+	# a hop or a sweep never starts a Guardian encounter: a sleeping Guardian is only hit on purpose (locked)
+	if node is GuardianBoss and not (node as GuardianBoss).is_engaged():
+		return locked
 	return true
 
 

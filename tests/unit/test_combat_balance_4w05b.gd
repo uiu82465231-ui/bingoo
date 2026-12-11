@@ -15,6 +15,8 @@ func run(runner) -> void:
 	_data_rules()
 	_band_rules()
 	_crystal_weak_point_once()
+	_bio_call_sites()
+	_difficulty_consumers()
 	await _venom_creature_rules()
 
 
@@ -97,6 +99,37 @@ func _crystal_weak_point_once() -> void:
 	t.near(float(r.damage), 48.0 * 30.0 / 24.0 * 1.75 * 1.25, 0.01, "4W-05B C7: Lance weak-point hit = 48 x 30/24 x 1.75 x 1.25 once (%.2f)" % float(r.damage))
 
 
+## Brood Carapace bio_resist reaches only the approved biological sources (static guard; the HP effect is measured in the scene QA).
+func _bio_call_sites() -> void:
+	t.check(GuardianBoss.BIO_ATTACKS == ["spore_bloom"], "4W-05B K4: only Guardian spore_bloom is biological (claws stay physical)")
+	var ug := FileAccess.get_file_as_string("res://scripts/game/underground_state.gd")
+	t.check(ug.contains('ev["hazard_bio"] = in_spore and not in_volc_gas') and ug.contains("heat_exposure < 100.0 and ug_oxygen > 0.0"),
+		"4W-05B K5: underground hazard is biological only for spores (not volcanic gas, heat or oxygen loss)")
+	var fl := FileAccess.get_file_as_string("res://scripts/world/forest_landing.gd")
+	t.check(fl.contains("player.take_hit(int(ev.oxygen_dmg), player.global_position)") and fl.contains("player.take_hit(int(ev.pressure_dmg), player.global_position)")
+		and fl.contains('player.take_hit(int(_db.tune("thorns.damage", 1)), player.global_position)'),
+		"4W-05B K6: oxygen, pressure and thorn damage pass no bio flag")
+	var gs := _fresh()
+	gs.guardian4r.crafted_tech["brood_carapace_armor"] = true
+	gs.guardian4r.select_guardian_equipment("brood_carapace_armor")
+	t.check(is_equal_approx(gs.guardian4r.armor_bio_resist(), 0.35) and is_equal_approx(gs.guardian4r.armor_damage_reduction(), 0.22),
+		"4W-05B K7: Brood Carapace keeps bio_resist 0.35 and 22%% reduction")
+
+
+## Every Explorer / Standard / Hardcore parameter has a runtime consumer and the profiles order the challenge.
+func _difficulty_consumers() -> void:
+	var src := FileAccess.get_file_as_string("res://scripts/game/guardian_attacks_4w.gd") + FileAccess.get_file_as_string("res://scripts/world/guardian_boss.gd")
+	var missing := []
+	for k in ["telegraph_mult", "recover_mult", "gap_mult", "turn_rate_mult", "hazard_count_delta", "hazard_duration_mult", "damage_cap", "heavy_damage_add"]:
+		if src.count('"%s"' % k) < 1:
+			missing.append(k)
+	t.check(missing.is_empty(), "4W-05B Y1: all eight difficulty parameters are read by GuardianAttacks4W / GuardianBoss", str(missing))
+	var ex := GuardianAttacks4W.profile("explorer")
+	var hc := GuardianAttacks4W.profile("hardcore")
+	t.check(float(ex.telegraph_mult) > 1.0 and float(hc.telegraph_mult) < 1.0 and int(hc.hazard_count_delta) > 0 and int(ex.damage_cap) == 1
+		and int(hc.heavy_damage_add) > 0, "4W-05B Y2: Explorer is gentler, Hardcore harder (telegraph, hazards, damage)")
+
+
 func _spawn_bug(root: Node) -> PrototypeEnemy:
 	var en := ENEMY_SCENE.instantiate() as PrototypeEnemy
 	en.ai_enabled = false
@@ -148,6 +181,15 @@ func _venom_creature_rules() -> void:
 	var wb := WildlifeBody.new()   # not added to a scene: eligibility is a class rule
 	t.check(not CreatureVenom.is_eligible(wb) and CreatureVenom.apply_to(wb, 8.0, 24.0, 1.0) == null,
 		"4W-05B V10: passive wildlife (plain WildlifeBody) never takes a Venom burn")
+	var hw := WildlifeBody.new()
+	hw.combat_hostile = true
+	t.check(CreatureVenom.is_eligible(hw) and CreatureVenom.is_hostile_creature(hw), "4W-05B V10b: wildlife flagged combat_hostile (cave hunters, lantern stalker, Crystal Guardian, AETHRON drones) is eligible")
+	hw.free()
+	var srcs := ""
+	for f in ["res://scripts/world/underground_controller.gd", "res://scripts/world/underwater_zone.gd", "res://scripts/world/crystal_guardian.gd", "res://scripts/world/aethron_boss.gd"]:
+		srcs += FileAccess.get_file_as_string(f)
+	t.check(srcs.count(".combat_hostile = ") == 4 and srcs.contains('combat_hostile = int(cdef.get("damage", 1)) > 0'),
+		"4W-05B V10c: combat_hostile is set at exactly the four attacking-creature spawn sites (frontier / cave / wetland wildlife stay passive)")
 	var e4o := Enemy4O.new()
 	t.check(CreatureVenom.is_eligible(e4o), "4W-05B V11: Phase 4O hostiles are eligible")
 	e4o.free()

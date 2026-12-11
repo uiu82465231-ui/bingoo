@@ -345,6 +345,7 @@ func _spawn_defense_drones() -> void:
 		dr.name = "AethronDrone_%d_%d" % [int(_t * 10), _drones.size()]
 		dr.stable_loot_id = "loot_aethron_drone_%d" % _drones.size()
 		dr.configure("defense_drone", "Defense Drone", 2, 0.62, 1.15, 0.75, Color(1.0, 0.42, 0.52, 0.9))
+		dr.combat_hostile = true   # 4W-05B: part of the boss encounter
 		dr.position = position + Vector3(side, 0.4, 1.6)
 		var spr := Sprite3D.new()
 		spr.texture = tex_d

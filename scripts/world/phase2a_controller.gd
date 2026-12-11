@@ -23,6 +23,9 @@ var incubator: Node3D
 var hud_line: Label
 var critical_label: Label
 var boss_ai := true
+var brood_withdrawn := false   # 4W-05B arena ownership (transient, never saved)
+var _brood_layer := 4
+var _withdrawn_ref: PrototypeEnemy = null
 
 var _boss_lunge_hit_pet := false
 var _boss_down_left := 0.0
@@ -207,7 +210,44 @@ func _sync_ember_pod() -> void:
 
 # --- Per frame -------------------------------------------------------------------
 
+## 4W-05B arena ownership: true while the Brood Mother is alive and present in the nest (not withdrawn).
+func brood_holds_nest() -> bool:
+	return boss != null and is_instance_valid(boss) and p2().nest.boss_alive and boss.hp > 0 and not brood_withdrawn
+
+
+## 4W-05B: while Vespara's encounter runs in the nest clearing, the Brood Mother withdraws into the nest (hidden, no collision,
+## not processed: it cannot attack, be targeted or be hit). It returns unchanged (same HP, nothing granted) the moment the
+## Vespara encounter ends (reset, explorer leaves or dies, defeat). Nothing is saved: a reload starts with the Brood Mother in place.
+func _sync_brood_ownership() -> void:
+	if boss == null or not is_instance_valid(boss):
+		brood_withdrawn = false
+		_withdrawn_ref = null
+		return
+	if brood_withdrawn and _withdrawn_ref != boss:
+		brood_withdrawn = false   # a new Brood Mother node (world rebuilt / trip respawn) starts in place
+	var gc = host.guardian_ctl if "guardian_ctl" in host else null
+	var vesp: GuardianBoss = null
+	if gc != null and gc.bosses.has("vespara") and is_instance_valid(gc.bosses["vespara"]):
+		vesp = gc.bosses["vespara"]
+	var want: bool = vesp != null and (vesp.is_engaged() or vesp.boss_state == GuardianBoss.BossState.RESETTING) and p2().nest.boss_alive
+	if want == brood_withdrawn:
+		return
+	brood_withdrawn = want
+	_withdrawn_ref = boss if want else null
+	if want:
+		_brood_layer = boss.collision_layer
+		boss.collision_layer = 0
+		boss.visible = false
+		boss.process_mode = Node.PROCESS_MODE_DISABLED
+	else:
+		boss.process_mode = Node.PROCESS_MODE_INHERIT
+		boss.visible = true
+		if boss.hp > 0:
+			boss.collision_layer = _brood_layer if _brood_layer != 0 else 4
+
+
 func tick(delta: float, events: Dictionary) -> void:
+	_sync_brood_ownership()
 	if events.get("hatch_ready", false):
 		host.hud.show_toast("Incubator: the egg hatched! Claim it (E)", 3.0)
 		_autosave("hatch_ready")

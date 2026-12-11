@@ -109,5 +109,57 @@ wildlife, hp 997), B2 (Blade hit unlocked wildlife, hp 988); all 16 pass after. 
 `test_phase4r_guardians` (UI bonus 2 / 1), `test_weapon_combat_4w1` (shotgun 15, Venom 26, Tidal 25), `test_weapon_4w1_qa` (S1, S4, E1, E7),
 `test_phase4r_qa` (Venom shot 26). Focused runs: weapon 4W-01A QA 40/0, Guardian 4W-01B QA 308/0, 4R QA 22/0, unit suites green.
 
+## B2 · Guardians, arena ownership, difficulty, bio resistance, AETHRON
+
+### Vespara / Brood Mother arena conflict (reproduced, fixed)
+Brood Mother spawn (-11.5, -9.6) and nest drop (-11.1, -8.1) lie inside Vespara's arena rect. Runtime reproduction on the old code
+(Brood AI on, explorer at the 2A route end (-10.6, -8.0)): Vespara engaged 900 / 900 frames while the Brood Mother was active and
+lunged (9 hits); after the fix 0 frames. Fix = mutually exclusive ownership, no geometry or save-ID change:
+- `GuardianBoss.nest_holds_arena()`: while the Brood Mother is alive in its nest, arena entry does not wake Vespara (one hint toast);
+  after such a visit Vespara waits for a fresh entry, so the Brood Mother's fall never chains straight into Vespara while the egg is picked up.
+- A deliberate hit on Vespara still starts its fight; `Phase2AController._sync_brood_ownership` then withdraws the Brood Mother
+  (hidden, no collision, not processed) and returns it unchanged when the encounter ends (leave, death, reset, defeat). Transient, never saved.
+- `PlayerController._secondary_eligible`: an Arc hop / Blade sweep never wakes a sleeping Guardian (only a locked one).
+Scenario QA (`test_combat_balance_4w05b_qa.gd -- arena`, 18 checks): walk-in = Brood fight, Arc hop does not wake Vespara, Vespara
+first (deliberate hit, Brood withdrawn, untargetable), leave (Brood back, same HP, nothing granted), re-enter, death + respawn,
+save / reload mid-encounter, Brood first (real shots, 1 clear, 1 drop, then Vespara wakes on entry), Vespara defeat + one claim
+(Brood clears unchanged), rematch with a regrown nest. Fail-before on the old code: 12 of 18 fail. The 4V-III real-fight fixture
+and the 4W-01B Guardian QA `_boss` fixture now record the Brood Mother as cleared through `Phase2AState.boss_defeated` (the 4V-III run
+had been passing with the Brood Mother's AI off).
+
+### Guardian real-input fights (production input; fixed 60 Hz, deterministic, so a repeat gives the same time; rematch = second sample)
+| Guardian | starter Pulse (Standard) | rematch | no-dodge | improved weapon | Explorer | Hardcore | target |
+|---|---|---|---|---|---|---|---|
+| Vespara | 37.2 s, 2 hits | 37.2 s | died at 16.9 s | Shotgun 29.0 s, 0 hits | 37.7 s, 0 hits | 37.2 s, 1 hit (rematch 3) | 45-90 |
+| Kryolith | 66.8 s, 1 hit | 73.2 s | died at 27.1 s | Venom 46.1 s | 65.6 s, 1 hit | 75.2 s, 2 hits | 60-120 |
+| Neravoss | 97.2 s, 1 hit | 94.6 s | died at 11.4 s | Venom 69.4 s, 0 hits | - | - | 90-150 |
+Kryolith and Neravoss equal the earlier references (66.8 / 97.2 s): the starter weapon is unchanged. Vespara 37.2 s vs 41.3 s before:
+the earlier run fought with the Brood Mother standing in the arena; 7.8 s under the 45 s experience target with an agent that reacts in
+one frame, so Guardian HP is unchanged (no serious problem shown; human playtest decides). Standing still loses to all three. Attack
+identities, telegraphs, hazards and rematch rules unchanged (4W-01B QA green). Kryolith + Venom: fight won and claim made, but
+after the K/L reload the agent was at (2.8, 14.4) and the altar step failed: harness navigation, same class as the 4W-01A note.
+
+### Difficulty
+All eight profile parameters (telegraph, recover, gap, turn rate, hazard count / duration, damage cap, heavy damage) have runtime
+consumers in `GuardianAttacks4W` / `GuardianBoss` (unit Y1); 4W-01B QA measures them on Kryolith. No defect found, no change.
+
+### Brood Carapace bio_resist 0.35
+Real `GuardianBoss._hit_player` deliveries, 10 x 3: no armour 30 / 30; Carapace claw_rush 23 (x0.78), spore_bloom 15 (x0.78 x 0.65, once).
+Only `spore_bloom` and underground spores (not volcanic gas, heat, oxygen) carry the bio flag; thorns, oxygen, pressure do not (unit K4-K7).
+
+### Hostile wildlife flag
+Some wildlife attacks the explorer but was a plain `WildlifeBody`. `WildlifeBody.combat_hostile` (set at four spawn sites: underground
+fauna with damage > 0, Abyss lantern stalker, Crystal Guardian, AETHRON drones) makes them Venom / Arc / Blade targets; frontier, cave
+and wetland wildlife stay passive (hit only when locked).
+
+### AETHRON (optional; production input, `tools/qa/aethron_fight_4w05b.gd`)
+Fixture: travel_to_layer(underground_l5), placed at the arena edge, air filter. No HP refill, no debug kill. Crystal Lance: won in 4.2 s;
+starter Pulse Rifle: won in 4.8 s (one telegraph, 0 damage). Claim once, second claim refused, save / reload keeps one Core, planetary
+tracker stays 0/3. NEEDS HUMAN REVIEW: 780 HP (from Phase 4K) is trivial next to the Guardians' 4W-01B HP; not changed here (owner decision).
+True pause stops AETHRON (tree pause); ordinary modals do not (GuardianBoss checks combat_paused, AethronBoss does not): recorded for 05D.
+
+Focused QA after B2: combat QA 38/0 (V, A/B, R, K, N), unit 34/0, 4W-01B Guardian QA 308/0, 4W-01A weapon QA 40/0, camera/RMB 42/0,
+4W-05A core 108/0, 4W-02D 55/0, 4W-02E 11/0 (+ unit 79/0), 4W-04 103/0, 4K (AETHRON) 235/0, 4R 22/0, Phase 2A scene 51/0, 2A rules 70/0.
+
 ## Status
-B1 complete (focused QA green). B2 next.
+B2 complete (focused QA green). B3 next.

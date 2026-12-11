@@ -1,6 +1,6 @@
 class_name CreatureVenom
 extends Node
-## Phase 4W-05B: the Venom burn on an ordinary hostile creature (PrototypeEnemy, Enemy4O). Same rule as GuardianBoss.apply_dot:
+## Phase 4W-05B: the Venom burn on an ordinary hostile creature (PrototypeEnemy, Enemy4O, WildlifeBody.combat_hostile). Same rule as GuardianBoss.apply_dot:
 ## the burn rate comes from the crafted Venom equipment (dot_dps, weapon units per second), lasts DOT_DURATION_S, ticks every
 ## DOT_TICK_S, a new hit refreshes the duration and keeps the stronger rate, and it never stacks (one child node per creature).
 ## Each tick goes through the creature's own apply_shot in integer creature units with the shared damage carry, so the creature's
@@ -21,7 +21,14 @@ var ticks := 0
 
 
 static func is_eligible(node: Object) -> bool:
-	return node is PrototypeEnemy or node is Enemy4O
+	return is_hostile_creature(node)
+
+
+## An ordinary hostile creature: a 1B bug / Brood Mother, a Phase 4O enemy, or wildlife flagged combat_hostile at its spawn.
+static func is_hostile_creature(node: Object) -> bool:
+	if node is PrototypeEnemy or node is Enemy4O:
+		return true
+	return node is WildlifeBody and (node as WildlifeBody).combat_hostile
 
 
 static func find_on(node: Node) -> CreatureVenom:

@@ -83,6 +83,7 @@ var _glows := {}
 
 
 var is_rematch := false
+var _nest_hint_shown := false
 var _dot_left := 0.0
 var _dot_dps := 0.0
 var _dot_acc := 0.0
@@ -222,6 +223,14 @@ func state_name() -> String:
 func phase_title() -> String:
 	var names: Array = def.get("phase_names", ["Phase 1", "Phase 2", "Phase 3"])
 	return String(names[clampi(phase - 1, 0, names.size() - 1)])
+
+
+## 4W-05B arena ownership: Vespara's arena is the Phase 2A nest clearing. While the Brood Mother is alive there, entering the
+## arena belongs to the Brood Mother encounter (Vespara does not wake on arena entry). Only Vespara is affected.
+func nest_holds_arena() -> bool:
+	if guardian_id != "vespara" or host == null or not ("phase2a" in host) or host.phase2a == null:
+		return false
+	return host.phase2a.brood_holds_nest()
 
 
 func is_engaged() -> bool:
@@ -522,9 +531,19 @@ func _physics_process(delta: float) -> void:
 		BossState.DORMANT:
 			_set_pose("idle_01" if int(floor(_t * 2.0)) % 2 == 0 else "idle_02")
 			_warn_label.visible = false
-			if in_arena:
+			if in_arena and nest_holds_arena():
+				# 4W-05B: walking into the nest clearing is the Brood Mother's fight; Vespara keeps sleeping (a deliberate hit on
+				# Vespara still starts its encounter, and the Brood Mother then withdraws: see Phase2AController).
+				if not _nest_hint_shown:
+					_nest_hint_shown = true
+					host.hud.show_toast("%s slumbers while the Brood Mother guards the nest. Strike %s to challenge it." % [display_name, display_name], 3.0)
+			elif in_arena and not _nest_hint_shown:
+				# (after a nest-held visit Vespara waits for a fresh entry: the Brood Mother's fall never chains straight into a
+				# second boss fight while the explorer picks up the nest drop)
 				_enter_state(BossState.AWAKENING)
 				host.hud.show_toast("Guardian Awakened: %s!" % display_name, 3.0)
+			elif not in_arena:
+				_nest_hint_shown = false
 		BossState.AWAKENING:
 			_set_pose("enraged")
 			_warn_label.text = display_name.to_upper()

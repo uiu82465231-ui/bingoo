@@ -108,6 +108,11 @@ func _boss(gid: String, ppos: Vector2) -> GuardianBoss:
 				st.craft(rid)
 		scene.state.uw.enter_dive(_v3(ppos))
 		scene.player.diving = true
+	if gid == "vespara" and scene.state.p2.nest.boss_alive:
+		# FIXTURE (4W-05B arena ownership): the Phase 2A Brood Mother is recorded as cleared through Phase2AState.boss_defeated;
+		# while it lives in the nest inside Vespara's arena, walking in is the Brood Mother's fight and Vespara keeps sleeping.
+		scene.state.p2.boss_defeated((scene.phase2a.nest.get_node("DropPoint") as Node3D).global_position)
+		scene.phase2a.apply_world()
 	scene.player.reset_to(_v3(ppos))
 	var b: GuardianBoss = null
 	for _k in 90:

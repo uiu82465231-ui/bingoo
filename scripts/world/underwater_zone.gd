@@ -112,6 +112,7 @@ func _spawn_shellback(pos: Vector3) -> void:
 func _spawn_stalker(pos: Vector3) -> void:
 	var n := WildlifeBody.new()
 	n.configure("lantern_stalker", "Lantern Stalker", 5, 0.86, 1.70, 0.85, Color(1.0, 0.45, 0.55, 0.92))
+	n.combat_hostile = true   # 4W-05B: chases and bites the diver
 	n.hit_taken.connect(func(_amt: int, rem: int) -> void:
 		if rem > 0 and not stalker.is_empty() and int(stalker.state) in [StalkerState.PATROL, StalkerState.INVESTIGATE]:
 			stalker.state = StalkerState.WARN

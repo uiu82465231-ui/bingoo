@@ -54,6 +54,7 @@ func _cfg(key: String, fallback: float) -> float:
 func _spawn_guardian() -> void:
 	var body := WildlifeBody.new()
 	body.configure("crystal_guardian", "Crystal Guardian", 5, 0.88, 1.75, 0.88, Color(0.65, 0.72, 1.0, 0.92))
+	body.combat_hostile = true   # 4W-05B: territorial, charges the explorer
 	body.stable_loot_id = "loot_crystal_guardian_hl"
 	body.hit_taken.connect(func(_amt: int, rem: int) -> void:
 		if rem > 0 and state == StalkerMode.CALM:
