@@ -64,5 +64,50 @@ Confirmed at runtime:
 - Arc chaining works (2 hops, decay 25 %); Plasma Blade's 120-degree arc already hits every target in front (multi 389 %).
 - Underwater sustained fire is bounded by oxygen: a 30 s window drowned the explorer, which then respawned at the Clone Bay.
 
+## B1 · weapon balance and effects (production-input runtime + unit rules)
+
+Data (smallest change; generators `make_sandbox_4s.py` / `make_guardians_4r.py` regenerate the shipped JSON byte-equal):
+- Plasma Shotgun base 13 -> 15 per pellet; `status_effect` knockback -> none; description says "no knockback".
+- Venom Pulse base 38 -> 26 (the 8/s burn now also reaches hostile creatures); Guardian recipe UI bonus 16 -> 2.
+- Tidal Pulse base 42 -> 25 (+35 % underwater unchanged); Guardian recipe UI bonus 20 -> 1. Recipe `damage_bonus` is UI only and now
+  equals the real base difference over the Pulse Rifle (24).
+- Pulse, Crystal, Arc, Blade unchanged. No Guardian HP change, no global rescale.
+
+Code:
+- `scripts/game/creature_venom_4w05b.gd` (`CreatureVenom`): Venom burn on `PrototypeEnemy` / `Enemy4O`, the Guardian rule
+  (8/s, 3 s, 0.5 s ticks, refresh, stronger rate kept, never stacks), ticks through the creature's own `apply_shot` with the shared
+  unit carry (defences apply once, no armour twice). Freed on death / expiry; pauses with the tree; not saved.
+- `PlayerController._deliver_hits` attaches it for the weapon that fired; `_secondary_eligible`: a plain `WildlifeBody` (passive wildlife)
+  is a Blade-sweep or Arc-hop secondary only when locked on purpose.
+
+After B1, ordinary bug, units/s, % of Pulse (tool run + scene QA R section; both production input):
+
+| Weapon | before | after | band | status |
+|---|---|---|---|---|
+| Shotgun 2 m | 112 % | 130 % (6 m: 20 %) | 115-145 | in band |
+| Crystal | 106 % | 106 % | 90-115 | in band |
+| Venom incl. burn | 174 % | 127 % | 110-135 | in band |
+| Arc single | 77 % | 77 % (3 targets 178 %) | 70-95 | in band |
+| Blade 2 m | 130 % | 130 % | 115-145 | in band |
+| Tidal land | 202 % | 119-120 % | 95-125 | in band |
+| Tidal underwater | 344 % | 169 % per landed hit | 135-170 | in band (top) |
+
+Vespara neutral HP/s after: Pulse 125, Shotgun 146, Crystal 132, Venom 158, Arc 96, Blade 162, Tidal 150; armoured 0.65: Venom 114, Tidal 111.
+Tidal underwater note: the 8 s Neravoss fixture shows 205 % on raw HP/s because the first weapon window (Pulse) lands only 28 of 34 shots;
+per landed hit (`landed_dps`, tool output) Pulse 106.3 vs Tidal 179.7 HP/s = 169 %, and the unit rule C2 computes 162 % on an unarmoured target.
+
+Field classes (A works / B via another field / C descriptive / D missing feature / E reserved):
+knockback D (claim removed: Enemy4O / WildlifeBody are StaticBody3D, no safe push) · cleave_120deg B (`melee_arc`, dot >= 0.5, line check)
+· chain_lightning B (`chain_hops` 2, decay 0.25, 6.5 m, line check) · chain_hops A · armor_pierce B (`armor_penetration`) · armor_penetration A
+(Guardian armour only) · hydro_surge B (`underwater_35pct`) · environment bonus `underwater_35pct` A, other environment strings C
+· projectile_speed E (all hitscan) · sandbox_4s `weak_point_multiplier` C (production passes weak_point=false; the Guardian 1.75 x (1 + 0.25)
+applies once in `take_hit`).
+
+Tests: `tests/unit/test_combat_balance_4w05b.gd` (26 checks, registered in `run_tests.gd`), `tests/qa/test_combat_balance_4w05b_qa.gd` (16).
+Fail-before: the scene QA against the pre-B1 `player_controller.gd` fails V1, V3, V4 (no burn on creatures), A2 (Arc hop into unlocked
+wildlife, hp 997), B2 (Blade hit unlocked wildlife, hp 988); all 16 pass after. Updated stale data assertions (new values, same strictness):
+`test_phase4r_guardians` (UI bonus 2 / 1), `test_weapon_combat_4w1` (shotgun 15, Venom 26, Tidal 25), `test_weapon_4w1_qa` (S1, S4, E1, E7),
+`test_phase4r_qa` (Venom shot 26). Focused runs: weapon 4W-01A QA 40/0, Guardian 4W-01B QA 308/0, 4R QA 22/0, unit suites green.
+
 ## Status
-B0R complete (runtime baseline recorded). B1 next.
+B1 complete (focused QA green). B2 next.

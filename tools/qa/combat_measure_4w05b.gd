@@ -292,13 +292,14 @@ func _underwater() -> void:
 		p.teleport_to(nb.global_position + Vector3(2.5 if rng < 6.0 else 5.0, 0.1, 0.0))
 		await _step(6)
 		p.click_orders.lock_target(nb)
+		await _hold(10)   # warm-up: aim settles before the window opens
 		shots = 0
 		var hp0 := nb.hp
 		await _hold(UW_WINDOW)
 		if not is_instance_valid(nb):
 			print("  Neravoss freed during ", wid, " diving=", p.diving, " uw=", st.uw.diving, " pos=", p.global_position)
 			break
-		out[wid]["neravoss_underwater"] = {"dps": (hp0 - nb.hp) / (float(UW_WINDOW) / 60.0), "shots": shots, "diving": p.diving, "dot_total": nb.dot_damage_total, "raw_uw_4m": st.s4s.effective_damage(wid, 4.0, false, true), "raw_land_4m": st.s4s.effective_damage(wid, 4.0, false, false)}
+		out[wid]["neravoss_underwater"] = {"dps": (hp0 - nb.hp) / (float(UW_WINDOW) / 60.0), "shots": shots, "diving": p.diving, "dot_total": nb.dot_damage_total, "raw_uw_4m": st.s4s.effective_damage(wid, 4.0, false, true), "raw_land_4m": st.s4s.effective_damage(wid, 4.0, false, false), "per_hit": nb.last_damage_taken, "hits_est": (hp0 - nb.hp - nb.dot_damage_total) / maxf(0.001, nb.last_damage_taken), "landed_dps": nb.last_damage_taken / float(out[wid]["interval_s"])}
 		print("  ", wid, " ", JSON.stringify(out[wid]["neravoss_underwater"]))
 	st.uw.surface()
 	p.diving = false

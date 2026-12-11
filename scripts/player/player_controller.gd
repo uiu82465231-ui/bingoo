@@ -607,7 +607,7 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 		fwd = fwd.normalized()
 		ActionJuice.spawn_burst(fx_parent, global_position + fwd * 1.4 + Vector3.UP * 0.8, wcol, 10, 3.0, 0.12, 0.24)
 		for node in get_tree().get_nodes_in_group("enemy"):
-			if node is Node3D and node.has_method("apply_shot") and ClickOrders.is_target_alive(node):
+			if node is Node3D and node.has_method("apply_shot") and ClickOrders.is_target_alive(node) and _secondary_eligible(node):
 				var delta_v := (node as Node3D).global_position - global_position
 				if absf(delta_v.y) > MELEE_MAX_DY:
 					continue
@@ -651,7 +651,7 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 						var best_d := 6.5
 						var cands: Array = []
 						for en in get_tree().get_nodes_in_group("enemy"):
-							if en is Node3D and not hit_nodes.has(en) and en.has_method("apply_shot"):
+							if en is Node3D and not hit_nodes.has(en) and en.has_method("apply_shot") and _secondary_eligible(en):
 								var d_en := (en as Node3D).global_position.distance_to(prev_pos)
 								if d_en < best_d:
 									cands.append([d_en, en])
@@ -733,7 +733,27 @@ func _deliver_hits(hits: Dictionary, wid: String, s4s: SandboxState4S, fx_parent
 			# below one unit: the hit counts (carried) but takes no HP yet; show a small graze so the hit still reads
 			ActionJuice.spawn_burst(fx_parent, (node as Node3D).global_position + Vector3.UP * 0.8, Color(1.0, 0.9, 0.6, 0.7), 3, 1.2, 0.06, 0.18)
 		out.append({"target": node, "raw": raw, "pellets": int(e.pellets), "units": dealt})
+		# 4W-05B: the Venom burn reaches hostile creatures too (same rate / duration / refresh rule as on Guardians).
+		var rate := _venom_rate(wid)
+		if rate > 0.0 and node is Node3D:
+			CreatureVenom.apply_to(node as Node3D, rate, ref, float(shot_damage))
 	return out
+
+
+## 4W-05B: dot_dps of the crafted Guardian equipment of the weapon that fired (0 for every other weapon).
+func _venom_rate(wid: String) -> float:
+	var par := get_parent()
+	if par == null or not ("state" in par) or par.state == null or par.state.guardian4r == null:
+		return 0.0
+	return float(WeaponCombat4W.guardian_weapon_effects(par.state.guardian4r, wid).get("dot_dps", 0.0))
+
+
+## 4W-05B: a secondary target of an Arc hop or a Blade sweep. Passive wildlife (a plain WildlifeBody) is only hit when the
+## explorer locked it on purpose; hostile creatures, Guardians and AETHRON are always eligible.
+func _secondary_eligible(node: Object) -> bool:
+	if node is WildlifeBody and not (node is Enemy4O):
+		return click_orders != null and click_orders.has_locked_target() and click_orders.target == node
+	return true
 
 
 ## Clear world line from the explorer's body to `node` (melee).

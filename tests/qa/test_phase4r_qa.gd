@@ -92,10 +92,10 @@ func _run() -> void:
 	if vesp_rem != null:
 		vesp_rem.ai_enabled = true
 		var hp_before := vesp_rem.hp
-		# 4W-01A: Guardian weapon effects follow the weapon that fires; one Venom Pulse shot = 38 raw (sandbox_4s base_damage).
-		vesp_rem.take_hit(38.0, vesp_rem.global_position, "venom_pulse_weapon")
+		# 4W-01A: Guardian weapon effects follow the weapon that fires; one Venom Pulse shot = 26 raw (4W-05B) (sandbox_4s base_damage).
+		vesp_rem.take_hit(26.0, vesp_rem.global_position, "venom_pulse_weapon")
 		var dmg := hp_before - vesp_rem.hp
-		_check(dmg >= 35.0 and vesp_rem._dot_left > 0.0,
+		_check(dmg >= 32.0 and vesp_rem._dot_left > 0.0,
 			"4R QA: Venom Pulse Rifle boosts live boss damage (%.1f) and applies Venom DoT" % dmg)
 		# Tick DoT for ~0.8s (48 physics frames at 60Hz)
 		for _i in 48:

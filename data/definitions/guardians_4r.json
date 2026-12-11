@@ -220,11 +220,11 @@
         "venom_gland": 2
       },
       "effects": {
-        "damage_bonus": 16,
+        "damage_bonus": 2,
         "dot_dps": 8,
         "fire_rate_mult": 1.1
       },
-      "desc": "Bio-plasma rifle: +16 shot damage, +8/s corrosive venom burn, +10% fire rate."
+      "desc": "Bio-plasma rifle: +2 shot damage over the Pulse Rifle, +8/s corrosive venom burn on hostile creatures and Guardians, +10% fire rate."
     },
     {
       "id": "bio_harvester_upgrade",
@@ -387,11 +387,11 @@
         "abyssal_resonance_tissue": 1
       },
       "effects": {
-        "damage_bonus": 20,
+        "damage_bonus": 1,
         "underwater_bonus": 0.35,
         "fire_rate_mult": 1.15
       },
-      "desc": "Hydrodynamic pulse weapon: +20 shot damage (+35% underwater), +15% fire rate."
+      "desc": "Hydrodynamic pulse weapon: +1 shot damage over the Pulse Rifle, +35% while diving, +15% fire rate."
     },
     {
       "id": "abyssal_rebreather",

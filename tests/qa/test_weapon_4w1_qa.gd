@@ -244,7 +244,7 @@ func _shotgun_and_melee() -> void:
 	var p := scene.player
 	var b := _boss()
 	_equip("plasma_shotgun")
-	# large Guardian at 3 m: five pellets, one delivery, 5 x 13 x 30/24 = 81.25
+	# large Guardian at 3 m: five pellets, one delivery, 5 x 15 x 30/24 = 93.75 (4W-05B base 15)
 	b.hp = b.max_hp
 	b.weak_point_open = false
 	p.reset_to(b.global_position + Vector3(3.0, 0.1, 0.0))
@@ -254,7 +254,7 @@ func _shotgun_and_melee() -> void:
 	var lh: Dictionary = b.last_hit
 	results["shotgun_guardian_3m"] = {"pellets": r.get("pellets_hit"), "deliveries": r.get("deliveries"), "damage": b.last_damage_taken}
 	check(int(r.get("pellets_hit", 0)) == 5 and int(r.get("deliveries", 0)) == 1 and int(lh.get("pellets", 0)) == 5
-		and absf(b.last_damage_taken - 81.25) < 0.01,
+		and absf(b.last_damage_taken - 93.75) < 0.01,
 		"S4: Guardian at 3 m: all 5 pellets count, summed in one delivery: %.2f (was 150 per trigger)" % b.last_damage_taken)
 	# move the boss out of the way for ordinary-enemy cases
 	b.collision_layer = 0
@@ -285,8 +285,8 @@ func _shotgun_and_melee() -> void:
 				total = -9999
 		dist_rows[str(dist)] = {"units_6_triggers": total, "pellets_6_triggers": pel}
 	results["shotgun_ordinary"] = dist_rows
-	check(int(dist_rows["1.5"].units_6_triggers) >= 15 and int(dist_rows["1.5"].units_6_triggers) <= 17,
-		"S1: point blank: 6 triggers = 16 units (6 x 65 / 24 = 16.25, carried) %s" % str(dist_rows["1.5"]))
+	check(int(dist_rows["1.5"].units_6_triggers) >= 18 and int(dist_rows["1.5"].units_6_triggers) <= 19,
+		"S1: point blank: 6 triggers = 18-19 units (6 x 75 / 24 = 18.75, carried) %s" % str(dist_rows["1.5"]))
 	check(int(dist_rows["4.0"].units_6_triggers) > 0 and int(dist_rows["6.0"].units_6_triggers) < int(dist_rows["1.5"].units_6_triggers),
 		"S2: medium range deals less than point blank (spread + falloff) %s / %s" % [str(dist_rows["4.0"]), str(dist_rows["6.0"])])
 	check(int(dist_rows["7.4"].pellets_6_triggers) >= 1 and int(dist_rows["9.0"].pellets_6_triggers) == 0,
@@ -406,7 +406,7 @@ func _effects() -> void:
 	b.clear_dot()
 	b.dot_damage_total = 0.0
 	await _trigger_once(b.aim_center())
-	check(b.dot_active() and is_equal_approx(b.last_damage_taken, 38.0 * 1.25), "E1: Venom hit %.1f (38 x 30/24) and Venom applied" % b.last_damage_taken)
+	check(b.dot_active() and is_equal_approx(b.last_damage_taken, 26.0 * 1.25), "E1: Venom hit %.1f (26 x 30/24) and Venom applied" % b.last_damage_taken)
 	await _step(200)
 	check(is_equal_approx(b.dot_damage_total, 24.0) and not b.dot_active(), "E2: one application = 6 ticks x 4 = 24 over 3 s, then ends (%.1f)" % b.dot_damage_total)
 	# refresh, no stacking: hits at t=0 and t=1 s -> runs until 4 s -> 8 ticks = 32
@@ -476,13 +476,13 @@ func _effects() -> void:
 	_equip("tidal_pulse_weapon")
 	await _trigger_once(nb.aim_center())
 	var wet := nb.last_damage_taken
-	var want_wet := 42.0 * 1.35 * 1.25 * (0.85 + 0.15 * 0.25)
+	var want_wet := snappedf(25.0 * 1.35, 0.1) * 1.25 * (0.85 + 0.15 * 0.25)
 	_equip("pulse_rifle")
 	await _trigger_once(nb.aim_center())
 	var rifle_wet := nb.last_damage_taken
 	results["tidal"] = {"underwater": wet, "rifle_underwater": rifle_wet}
 	check(absf(wet - want_wet) < 0.05 and absf(rifle_wet - 30.0 * 0.85) < 0.01,
-		"E7: Tidal underwater on Neravoss %.2f (42 x 1.35 once x 30/24 x armour 0.85 with 25%% pen); rifle %.2f" % [wet, rifle_wet])
+		"E7: Tidal underwater on Neravoss %.2f (25 x 1.35 once x 30/24 x armour 0.85 with 25%% pen); rifle %.2f" % [wet, rifle_wet])
 	# leaving the water: Neravoss takes nothing (existing rule); Tidal on land has no bonus (unit test covers the number)
 	st.uw.surface()
 	p.diving = false

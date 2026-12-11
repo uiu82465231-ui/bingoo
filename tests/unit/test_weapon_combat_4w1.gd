@@ -64,7 +64,7 @@ func _intervals() -> void:
 		"4W1 A3: missing / zero / negative values fall back; floor 0.1 s")
 	# the UI comparison uses the same effective interval
 	var cmp := s4s.compare_weapons("pulse_rifle", "venom_pulse_weapon")
-	t.check(is_equal_approx(float(cmp.dps_current), 100.0) and absf(float(cmp.dps_selected) - 38.0 * 1.10 / 0.24) < 0.1,
+	t.check(is_equal_approx(float(cmp.dps_current), 100.0) and absf(float(cmp.dps_selected) - 26.0 * 1.10 / 0.24) < 0.1,
 		"4W1 A3: compare_weapons DPS uses the effective interval (%s vs %s)" % [str(cmp.dps_current), str(cmp.dps_selected)])
 
 
@@ -215,7 +215,7 @@ func _underwater_once() -> void:
 	var s4s: SandboxState4S = gs.s4s
 	var dry := s4s.effective_damage("tidal_pulse_weapon", 6.0, false, false)
 	var wet := s4s.effective_damage("tidal_pulse_weapon", 6.0, false, true)
-	t.check(is_equal_approx(dry, 42.0) and is_equal_approx(wet, 56.7), "4W1 A5: Tidal +35%% underwater applied once (%.1f -> %.1f)" % [dry, wet])
+	t.check(is_equal_approx(dry, 25.0) and absf(wet - 33.75) <= 0.051, "4W1 A5: Tidal +35%% underwater applied once (%.1f -> %.1f)" % [dry, wet])
 	var rifle_wet := s4s.effective_damage("pulse_rifle", 6.0, false, true)
 	t.check(is_equal_approx(rifle_wet, 24.0), "4W1 A5: no underwater bonus for other weapons")
 
@@ -224,10 +224,10 @@ func _shotgun_semantics() -> void:
 	var gs := _fresh_with_all_weapons()
 	var s4s: SandboxState4S = gs.s4s
 	var w := s4s.weapon_def("plasma_shotgun")
-	t.check(int(w.pellets) == 5 and is_equal_approx(float(w.base_damage), 13.0), "4W1 A4: shotgun data: 5 pellets, base_damage 13 PER PELLET")
-	t.check(is_equal_approx(s4s.effective_damage("plasma_shotgun", 2.0), 13.0) and is_equal_approx(s4s.effective_damage("plasma_shotgun", 4.2), 13.0),
+	t.check(int(w.pellets) == 5 and is_equal_approx(float(w.base_damage), 15.0), "4W1 A4: shotgun data: 5 pellets, base_damage 15 PER PELLET (4W-05B)")
+	t.check(is_equal_approx(s4s.effective_damage("plasma_shotgun", 2.0), 15.0) and is_equal_approx(s4s.effective_damage("plasma_shotgun", 4.2), 15.0),
 		"4W1 A4: full pellet damage up to the 4.2 m falloff start")
 	var far_d := s4s.effective_damage("plasma_shotgun", 7.5)
-	t.check(absf(far_d - 5.85) <= 0.051, "4W1 A4: 45 percent at the 7.5 m maximum range (13 x 0.45 = 5.85, snapped to 0.1: %.1f)" % far_d)
-	t.check(absf(s4s.weapon_paper_dps("plasma_shotgun") - 65.0 / 0.58) < 0.01 and absf(s4s.weapon_paper_dps("pulse_rifle") - 100.0) < 0.01,
+	t.check(absf(far_d - 6.75) <= 0.051, "4W1 A4: 45 percent at the 7.5 m maximum range (15 x 0.45 = 6.75, snapped to 0.1: %.1f)" % far_d)
+	t.check(absf(s4s.weapon_paper_dps("plasma_shotgun") - 75.0 / 0.58) < 0.01 and absf(s4s.weapon_paper_dps("pulse_rifle") - 100.0) < 0.01,
 		"4W1 A4: paper DPS shotgun %.1f vs rifle %.1f (close-range premium)" % [s4s.weapon_paper_dps("plasma_shotgun"), s4s.weapon_paper_dps("pulse_rifle")])

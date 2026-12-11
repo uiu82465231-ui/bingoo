@@ -92,7 +92,7 @@ func run(t) -> void:
 			gs.locker.add(base_id, 40)
 
 	var cmp := g4r.equipment_comparison("venom_pulse_weapon")
-	t.check(float(cmp.new_weapon_bonus) == 16.0 and float(cmp.current_weapon_bonus) == 0.0,
+	t.check(float(cmp.new_weapon_bonus) == 2.0 and float(cmp.current_weapon_bonus) == 0.0,
 		"equipment_comparison shows clear before/after weapon bonus")
 
 	var forged_all := 0
@@ -105,11 +105,11 @@ func run(t) -> void:
 
 	# Verify distinct live stat effects when swapping crafted Guardian equipment
 	t.check(g4r.select_guardian_equipment("venom_pulse_weapon"), "select Venom Pulse Rifle")
-	t.check(g4r.weapon_damage_bonus() == 16.0 and g4r.weapon_dot_dps() == 8.0, "Venom Pulse Rifle adds +16 dmg & +8/s DoT")
+	t.check(g4r.weapon_damage_bonus() == 2.0 and g4r.weapon_dot_dps() == 8.0, "Venom Pulse Rifle shows +2 dmg over the Pulse Rifle & +8/s DoT (4W-05B)")
 	t.check(g4r.select_guardian_equipment("crystal_resonance_weapon"), "select Crystal Resonance Lance")
 	t.check(g4r.weapon_damage_bonus() == 24.0 and g4r.weak_point_bonus() == 0.25, "Crystal Resonance Lance adds +24 dmg & +25% weak-point")
 	t.check(g4r.select_guardian_equipment("tidal_pulse_weapon"), "select Tidal Pulse Cannon")
-	t.check(g4r.weapon_damage_bonus() == 20.0 and g4r.underwater_damage_bonus() == 0.35, "Tidal Pulse Cannon adds +35% underwater bonus")
+	t.check(g4r.weapon_damage_bonus() == 1.0 and g4r.underwater_damage_bonus() == 0.35, "Tidal Pulse Cannon shows +1 dmg & adds +35% underwater bonus (4W-05B)")
 
 	t.check(g4r.select_guardian_equipment("brood_carapace_armor"), "select Brood Carapace Armor")
 	t.near(g4r.armor_damage_reduction(), 0.22, 0.001, "Brood Carapace Armor gives 22% DR")

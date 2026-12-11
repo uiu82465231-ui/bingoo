@@ -38,7 +38,7 @@
       "weapon_id": "plasma_shotgun",
       "weapon_family": "plasma_shotgun",
       "name": "Plasma Shotgun",
-      "base_damage": 13,
+      "base_damage": 15,
       "attack_interval_ms": 580,
       "range": 7.5,
       "projectile_speed": 28.0,
@@ -51,7 +51,7 @@
       "weak_point_multiplier": 1.15,
       "armor_penetration": 0.1,
       "environment_bonus": "close_quarters",
-      "status_effect": "knockback",
+      "status_effect": "none",
       "starter": false,
       "guardian_req": "",
       "craft_cost": {
@@ -65,7 +65,7 @@
         0.25
       ],
       "icon_path": "res://assets/sprites/sandbox_4s/item_plasma_shotgun.png",
-      "desc": "5-pellet close-quarters plasma spread: huge burst up close with distance falloff."
+      "desc": "5-pellet close-quarters plasma spread: strongest up close, falls off fast with distance (no knockback)."
     },
     {
       "weapon_id": "crystal_resonance_weapon",
@@ -103,7 +103,7 @@
       "weapon_id": "venom_pulse_weapon",
       "weapon_family": "venom_rifle",
       "name": "Venom Pulse Rifle",
-      "base_damage": 38,
+      "base_damage": 26,
       "attack_interval_ms": 240,
       "range": 14.5,
       "projectile_speed": 38.0,
@@ -129,7 +129,7 @@
         0.38
       ],
       "icon_path": "res://assets/sprites/sandbox_4s/item_venom_pulse_weapon.png",
-      "desc": "Rapid bio-plasma rifle applying corrosive 8/s Venom DoT for 3s (refreshes cleanly)."
+      "desc": "Rapid bio-plasma rifle: hits on hostile creatures and Guardians apply a corrosive 8/s Venom burn for 3 s (refreshes, never stacks)."
     },
     {
       "weapon_id": "arc_blaster",
@@ -201,7 +201,7 @@
       "weapon_id": "tidal_pulse_weapon",
       "weapon_family": "tidal_cannon",
       "name": "Tidal Pulse Cannon",
-      "base_damage": 42,
+      "base_damage": 25,
       "attack_interval_ms": 240,
       "range": 15.0,
       "projectile_speed": 40.0,
@@ -228,7 +228,7 @@
         1.0
       ],
       "icon_path": "res://assets/sprites/sandbox_4s/item_tidal_pulse_weapon.png",
-      "desc": "Hydrodynamic Guardian pulse cannon with +35% underwater damage bonus and rapid cadence."
+      "desc": "Hydrodynamic Guardian pulse cannon: rapid cadence on land, +35% damage while diving."
     }
   ],
   "creature_utilities": {

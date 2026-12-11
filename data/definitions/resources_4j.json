@@ -2218,7 +2218,7 @@
     {
       "item_id": "plasma_shotgun",
       "display_name": "Plasma Shotgun",
-      "description": "5-pellet close-quarters plasma spread: huge burst up close with distance falloff.",
+      "description": "5-pellet close-quarters plasma spread: strongest up close, falls off fast with distance (no knockback).",
       "category": "weapon",
       "rarity": "rare",
       "max_stack": 1,
@@ -2262,7 +2262,7 @@
     {
       "item_id": "venom_pulse_weapon",
       "display_name": "Venom Pulse Rifle",
-      "description": "Rapid bio-plasma rifle applying corrosive 8/s Venom DoT for 3s (refreshes cleanly).",
+      "description": "Rapid bio-plasma rifle: hits on hostile creatures and Guardians apply a corrosive 8/s Venom burn for 3 s (refreshes, never stacks).",
       "category": "weapon",
       "rarity": "epic",
       "max_stack": 1,
@@ -2328,7 +2328,7 @@
     {
       "item_id": "tidal_pulse_weapon",
       "display_name": "Tidal Pulse Cannon",
-      "description": "Hydrodynamic Guardian pulse cannon with +35% underwater damage bonus and rapid cadence.",
+      "description": "Hydrodynamic Guardian pulse cannon: rapid cadence on land, +35% damage while diving.",
       "category": "weapon",
       "rarity": "epic",
       "max_stack": 1,
