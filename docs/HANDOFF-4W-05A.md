@@ -137,7 +137,16 @@ and is excluded, prompt, exact transfer, crusher, drone, no duplication), Esc pa
 
 **Not verified locally:** the Web build itself (no export templates here); the Web 4M playthrough is validated only by CI.
 
-CI_STATUS_PLACEHOLDER
+**CI after the fixture fix:** run `48686697404`, tested SHA `47abe9bee855a285b73c794aa6b0a668c6a16362` (production code identical to `3dcfe91`).
+build-and-headless SUCCESS (4W-05A scene QA, 108 checks, included); deploy SKIPPED; Web QA 8 of 10 groups SUCCESS, including
+`industry-living-planet`: `WEB PHASE 4M QA FAILED 0 of 16` (E loads the ore, crafted=2, drone Waiting/Flying/Loading/Unloading).
+**Two other Web groups failed, both of which passed on `ad2105e` with identical production code. Not yet explained:**
+- `commercial-4u` (`web_playthrough_4u.mjs`): FAIL 17 (`pos=19.15,0,8.52`, a surface position, expected cave `-40` y), FAIL 18 (`[E] claims the Mistfall Grotto Spring`, prompt empty), FAIL 21 (follows).
+- `alpha-4v` (`web_playthrough_4v.mjs`): FAIL 8 `RMB lock + [E] mines cyan ore into the bag` (all later steps passed).
+Native check of the two E targets involved (cyan ore `cyan_landing_b` around the walk target, and the Luminous Cavern entrance around the walk target): 0 of 45 and 0 of 48
+in-range sample positions have their line of sight blocked, so line of sight is not shown to be the cause. No flaky label is claimed: there is no evidence either way yet.
+These Web steps cannot be run locally (no Web export templates), and the CI artifacts could not be downloaded from this environment.
+Status: **PARTIAL / BLOCKED on CI** until these two groups are explained or pass on a new run.
 ## Status
 **CI PENDING (READY LOCAL ONLY)** — all local headless tests green (Full Main Regression 4301/0, 4W-05A unit 24/0, 4W-05A scene QA 84/0, 11 other affected scene QA suites 100% green, 0 SCRIPT ERRORs).
 - Production code SHA ready for CI: `3dcfe918146cbc4a8df91dd08c6ecf7a94e5ca98` (any commit after `3dcfe91` only updates this status block).
