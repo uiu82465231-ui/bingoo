@@ -161,5 +161,11 @@ True pause stops AETHRON (tree pause); ordinary modals do not (GuardianBoss chec
 Focused QA after B2: combat QA 38/0 (V, A/B, R, K, N), unit 34/0, 4W-01B Guardian QA 308/0, 4W-01A weapon QA 40/0, camera/RMB 42/0,
 4W-05A core 108/0, 4W-02D 55/0, 4W-02E 11/0 (+ unit 79/0), 4W-04 103/0, 4K (AETHRON) 235/0, 4R 22/0, Phase 2A scene 51/0, 2A rules 70/0.
 
+## B3 · regression and CI
+- Workflow: new step "Phase 4W-05B combat balance scene QA" runs `tests/qa/test_combat_balance_4w05b_qa.gd` (`--fixed-fps 60`) in build-and-headless.
+- Full main regression (local, `--fixed-fps 60`): PASSED 4335 FAILED 0 (reference 4301 + 34 new unit checks).
+- Remaining for owner: AETHRON HP (trivial fight), Vespara 37 s vs 45-90 s target, provisional bands need a human playtest,
+  AethronBoss ignores ordinary modals (05D).
+
 ## Status
-B2 complete (focused QA green). B3 next.
+B3: local gate green; CI run on the final SHA pending.
