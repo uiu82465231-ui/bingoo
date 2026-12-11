@@ -146,7 +146,14 @@ build-and-headless SUCCESS (4W-05A scene QA, 108 checks, included); deploy SKIPP
 Native check of the two E targets involved (cyan ore `cyan_landing_b` around the walk target, and the Luminous Cavern entrance around the walk target): 0 of 45 and 0 of 48
 in-range sample positions have their line of sight blocked, so line of sight is not shown to be the cause. No flaky label is claimed: there is no evidence either way yet.
 These Web steps cannot be run locally (no Web export templates), and the CI artifacts could not be downloaded from this environment.
-Status: **PARTIAL / BLOCKED on CI** until these two groups are explained or pass on a new run.
+**Diagnostic rerun (owner-authorised, failed jobs only):** run `48686697404`, attempt 2, same tested SHA `47abe9b` (production code identical to `3dcfe91`; `e8cf3f8` differs only in this file).
+Only `commercial-4u` and `alpha-4v` reran. Results: `commercial-4u` WEB 4U 22/22 passed, `alpha-4v` WEB 4V 22/22 passed. Final state of the run: completed / success; build-and-headless
+and all 10 Web QA groups success, deploy skipped.
+First failures in attempt 1 (not reproduced in attempt 2): 4U step 17 ended on the surface (`pos=19.15,0,8.52`) after the cave-entry wait had reported `in_cave`; step 18 / 21 followed from it.
+4V step 8 (`RMB lock + [E] mines cyan ore`) failed once. Static reading and native line-of-sight sampling (45 positions around the ore, 48 around the cave mouth, 0 blocked) show no deterministic
+rejection; the logs do not say which sub-condition failed, and CI artifacts are not downloadable from the agent environment. No shared root cause was found.
+Both scripts press E/RMB at wall-clock times on a ~2 fps software renderer; this is a timing-sensitive pattern, but a passing rerun does not prove the cause or that it is fixed.
+**Status: READY WITH CI RELIABILITY LIMITATIONS.** No production, test or fixture change was made for these two groups. If they fail again, capture the Web test's own state dump at the first failing step.
 ## Status
 **CI PENDING (READY LOCAL ONLY)** — all local headless tests green (Full Main Regression 4301/0, 4W-05A unit 24/0, 4W-05A scene QA 84/0, 11 other affected scene QA suites 100% green, 0 SCRIPT ERRORs).
 - Production code SHA ready for CI: `3dcfe918146cbc4a8df91dd08c6ecf7a94e5ca98` (any commit after `3dcfe91` only updates this status block).
