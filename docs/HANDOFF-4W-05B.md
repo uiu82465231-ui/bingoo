@@ -174,5 +174,14 @@ Focused QA after B2: combat QA 38/0 (V, A/B, R, K, N), unit 34/0, 4W-01B Guardia
   `tests/web/web_playthrough_4v.mjs` now records the first-failure state (each RMB attempt, prompt, lock, position, location,
   layer, chunks, menu / focus, bag before / after E) in the check detail. Diagnostics only, committed after the run; no rerun dispatched.
 
+## Diagnostic CI gate (acf4b87)
+- Verified: branch head = remote = `acf4b87`, clean tree, descends from `2aed543`; production code (scripts / data / scenes / workflow) identical to the 2aed543 run; the commit changes only the handoff and `tests/web/web_playthrough_4v.mjs` (read-only state reads, assertion `locked && mined` unchanged, `node --check` ok). Deploy is gated on `refs/heads/playtest`.
+- Diagnostics distinguish A (lock failed: `lockTries`), B/C/D (E delivered / mining flag / toast / prompt in before_e, after_e), E (cyan count before / after), F (position, location, layer, chunks, menu, focus). Not exposed: raw key delivery below the page.
+- CI run 48754101265, attempt 1, head acf4b87 (one authorized dispatch): build-and-headless SUCCESS (main 4335/0, combat QA 38/0), all 10 Web QA groups SUCCESS including alpha-4v step 8, deploy SKIPPED.
+- Not a proven fix: alpha-4v step 8 failed on 48686697404 and 48735821424 and passed here with identical gameplay code, so the root cause is still unknown; the diagnostics stay in place for the next failure.
+
+## Open balance items (not changed here)
+AETHRON dies in 4.2-4.8 s (780 HP); Vespara starter fight 37.2 s vs the provisional 45-90 s (human playtest); Tidal underwater 169% is per landed hit, not sustained DPS; Kryolith + Venom post-reload altar walk unverified (agent navigation); AethronBoss ignores ordinary modals; Arc / Blade hostile-target change (`combat_hostile`) covered for bugs, Phase 4O enemies and four flagged creature types, companion combat suites green, wildlife-targeting by a human not exercised.
+
 ## Status
-B3: local gate green; CI 9/10 Web groups (alpha-4v recurring step-8 failure, owner decision on the next run).
+READY FOR 4W-05C WITH CI RELIABILITY LIMITATIONS.
