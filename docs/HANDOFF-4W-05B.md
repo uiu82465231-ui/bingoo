@@ -167,5 +167,12 @@ Focused QA after B2: combat QA 38/0 (V, A/B, R, K, N), unit 34/0, 4W-01B Guardia
 - Remaining for owner: AETHRON HP (trivial fight), Vespara 37 s vs 45-90 s target, provisional bands need a human playtest,
   AethronBoss ignores ordinary modals (05D).
 
+- CI run 48735821424 on 2aed543 (workflow_dispatch, one run): build-and-headless SUCCESS (main 4335/0 on CI, combat QA 38/0,
+  4V-III Vespara fight green), 9 of 10 Web QA groups SUCCESS, deploy SKIPPED. alpha-4v FAILED at step 8 only ("RMB lock + [E] mines
+  cyan ore", 21/22): the same step and count failed on the 4W-05A run 48686697404 (pre-4W-05B code) and passed on that run's
+  rerun. No 4W-05B change touches mining, ore lock or RMB. As section 28 asks for a recurrence, step 8 of
+  `tests/web/web_playthrough_4v.mjs` now records the first-failure state (each RMB attempt, prompt, lock, position, location,
+  layer, chunks, menu / focus, bag before / after E) in the check detail. Diagnostics only, committed after the run; no rerun dispatched.
+
 ## Status
-B3: local gate green; CI run on the final SHA pending.
+B3: local gate green; CI 9/10 Web groups (alpha-4v recurring step-8 failure, owner decision on the next run).
