@@ -56,16 +56,50 @@ directly; **static** = code reading only (never counted as proof).
 
 See the final report for numbers. Focused suite: `STARLIT_TEST_SUITE=res://tests/integration/test_building_world_4w05c.gd godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd`.
 
-## Not done / limitations
+## Closure checkpoints C4A-C4E (all in `tests/integration/test_building_world_4w05c.gd`)
 
-- No new 4W-05C scene QA workflow step in CI (suite runs in the main regression).
-- Crystal pillars (natural world props) were not walked into individually; placed buildings, trees (solid trunk) were.
-- Conveyor/inserter/drone route cleanup relies on the existing `on_dismantle` release; missing-source / missing-destination route behaviour was not
-  re-tested beyond the existing 4M/4P suites.
-- Layer streaming (unload/reload of a cave layer with buildings) beyond save/load was not re-tested.
+Evidence labels: PI = production input (sim_press / sim_move / real dash through ForestLanding); FX = fixture (state objects or provisioned materials).
+
+- **C4A collision (PI):** cavern crystal pillar (closest 1.25 m, walk-around path exists), cave prism veins (0.75 m), dungeon gate pillar 0.6 m (0.65 m),
+  and four distinct building collider implementations: industrial smelter (1.14 m), defense wall (0.60 m), construction pillar (0.60 m), field
+  storage (0.66 m). Walking and dashing from 4 sides: never inside, no fall, never trapped (walk-back test). **No defect.**
+  "Natural crystal pillar" in this codebase = `CavernPillar` (cave wall body whose shape is offset from the body origin) and the prism vein solids.
+- **C4B logistics cleanup (FX, standalone `GameState1B`):** empty destination removed, occupied source removed, machine with pending input + completed
+  output removed, generator removed (machine stays "No Power", no invisible energy), save/reload after removals (identical evolution; removed ids not
+  restored), rebuild + reconnect through surviving belts/inserter (fragments arrive). Drone: source removal while its drone flies is refused and
+  changes nothing; destination removal mid-flight: ledger exact, drone ends `No Route` with empty cargo (safe settle, no deletion/duplication);
+  reload identical; a rebuilt platform accepts the route again.
+- **New confirmed defect (fixed):** dismantling an industrial machine mid-cycle silently lost the cycle's consumed inputs (inputs leave the hopper
+  when a cycle starts; products only appear when it ends). `IndustryState.on_dismantle` now returns the running cycle's recipe inputs (never the
+  unfinished product). Fail-before: the smelter ledger test fails without the change (2 ore + 1 basalt lost); passes after.
+- **C4C cave-layer streaming (PI transitions + FX provisioning):** supply station (4S utility), emergency locker (outpost storage) and ore crusher
+  (industrial) placed in L-1; real E stores items in the station; trips L-2 -> L-1 -> surface -> L-1 via `UndergroundController.travel_to_layer`;
+  stable ids and positions, structures keep `layer_id`, interactions exist only on their own layer (no wrong-layer interaction, no duplicate nodes),
+  HP unchanged, reload in the cave keeps everything and contents, real U dismantles the station returning contents + cost exactly.
+- **C4D underground line (FX placement/fuel/ore, simulation PI):** storage -> inserter -> 3 belts -> crusher -> 2 belts -> storage with pole +
+  biofuel generator is legal and powered in L-1; ore became fragments with the exact ore/fragment ledger (2 ore = 1 fragment), leaving/returning
+  did not duplicate output, save/load preserved it, no crusher interaction exists from the surface.
+- **Underground simulation policy (preserved, asserted):** `IndustryState.tick` runs whenever the explorer is on the home planet, regardless of the
+  current layer; unloaded layers keep simulating (storage ore 7 -> 1 over 10 s on the surface). No offline production was added.
+- **C4E CI:** the workflow step "Run Main Headless Suite" executes `tests/run_tests.gd`, which includes this suite; no duplicate step was added. Evidence
+  in the CI log: `== test_building_world_4w05c` followed by its `ok` lines and the final `PASSED n FAILED 0`.
+
+## Historical Phase 2B (separate task, not touched here)
+
+Reported commits `f231966` (Phase 2B: Star Map, Spore moon zone, spore-haze rule, rebreather, SaveV3) and `929b454` (2A results) exist after `git fetch`
+(2A base is an ancestor of `f231966`) but there is no remote branch `claude/starlit-phase-2b`; the bundle `STARLiT-Phase-2B.bundle` was not created.
+
+## Local gate (before the CI dispatch)
+
+- 05C suite alone, CI-style (no `--fixed-fps`) and with `--fixed-fps 60`: **203 passed, 0 failed**.
+- Full main regression CI-style (`godot --headless --path . --script res://tests/run_tests.gd`): **PASSED 4538, FAILED 0**, exit 0, 0 SCRIPT ERROR
+  (4435 + 103 new checks).
+
+## Remaining genuine limitations
+
+- Route cleanup (C4B) and machine behaviour underground (C4D) are fixture-driven state tests for the logistics part; only the layer transitions,
+  interaction and dismantle use production input.
+- Only one supported module per implementation family was exercised underground (generator, pole, inserter, belts, storage, crusher); the other
+  ~70 supported modules share those code paths but were not each run.
+- Machine models other than the crusher/smelter were not walked into individually.
 - No human playtest, no GPU verification.
-
-## Local regression result
-
-Full main regression (`tests/run_tests.gd`, headless, `--fixed-fps 60`): **PASSED 4435, FAILED 0**, exit 0, no SCRIPT ERROR lines
-(baseline 4335 + 100 new). CI not yet dispatched for this SHA: status READY LOCAL ONLY until the single CI run is done.
