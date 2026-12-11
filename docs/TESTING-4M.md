@@ -38,10 +38,14 @@ job reached the end of Web 4L-II after about 45 min, so the 4M Web step and the 
 
 On a slow CI runner SwiftShader drops to about 2 fps. `walkStep` (`tests/web/wasd_step.mjs`) holds a key for a wall-clock
 time that shrinks with distance (down to 80 ms), so near a target a press can start and end inside one frame and the
-explorer stops about 1 m short. The input storage also stands behind the low SouthEdge fence (z 18.5–19), so the walk had to go round
-the fence's east end. The 4M fixture now spawns the explorer 2.0 m north of the storage's centre, on the landing
-side of the fence and inside its 2.4 m range, so the first `E` needs no walk. The floor behind the fence is not static
-ground, and a checkpoint there is sent back to the ship on load. Locally the playthrough now takes about 195 s instead of about 13 min.
+explorer stops about 1 m short. The input storage stands south of the landing's low SouthEdge fence (z 18.5-19), on Seeded Frontier ground. Up to 4W-04 the
+fixture spawned the explorer 2.0 m north of the storage, on the landing side of the fence, and [E] reached the storage through
+the fence. Phase 4W-05A made [E] / [C] respect solid walls (`Interactable.has_line_of_sight_from`), so that spawn no longer works.
+The 4M fixture now marks the Frontier chunks under the factory as discovered (world seed 40291, chunks -2,1 / -1,1 / -2,0), so the
+real Frontier floor loads, and spawns the explorer 1.6 m west of the storage on that floor: inside the 2.4 m range with a clear
+line of sight, so the first `E` needs no walk. (A checkpoint on undiscovered Frontier ground is sent back to the ship on load.)
+`tests/qa/test_core_integrity_4w05a_qa.gd` covers both the wall (old spawn: no prompt, no transfer) and the repaired fixture.
+Locally the playthrough takes about 195 s instead of about 13 min.
 If the spawn ever moves, `web_playthrough_4m.mjs` approaches the input storage with presses of at least
 300 ms until the storage's own prompt shows (inside its 2.4 m range). It also waits for conditions rather than fixed
 sleeps (category, search, Esc, the save toast) and gives the game-time loops more room (crafting 240 s, drone 120 s).

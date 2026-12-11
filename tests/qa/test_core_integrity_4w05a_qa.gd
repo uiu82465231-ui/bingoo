@@ -3,7 +3,8 @@ extends SceneTree
 ## Run: godot --headless --path . --fixed-fps 60 --script res://tests/qa/test_core_integrity_4w05a_qa.gd
 
 const SAVE_PATH := "user://test_saves/core_integrity_4w05a_qa.json"
-const MIN_CHECKS := 75
+const MIN_CHECKS := 90
+const FIXTURE_4M := "res://tests/fixtures/saves/save_v3_4m_web.json"
 
 var passed := 0
 var failed := 0
@@ -59,6 +60,7 @@ func _run() -> void:
 	await _sec_input_integrity()
 	await _sec_save_load_and_transitions()
 	await _sec_interaction_reachability_and_prompts()
+	await _sec_industry_fixture_4m()
 
 	check(passed >= MIN_CHECKS, "all A1+A2 sections ran to completion (%d checks passed, at least %d expected)" % [passed, MIN_CHECKS])
 	if scene != null and is_instance_valid(scene):
@@ -767,3 +769,143 @@ func _sec_interaction_reachability_and_prompts() -> void:
 	tie_b.queue_free()
 	scene.player.use_sim_aim = false
 	await _step(2)
+
+
+# ---- 4W-05A hotfix: the Phase 4M Web fixture, industrial interaction vs the wall -------------------------------------
+
+func _load_4m_fixture(behind_fence: bool) -> void:
+	if scene != null and is_instance_valid(scene):
+		scene.queue_free()
+		await _step(3)
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE_4M))
+	if behind_fence:
+		# The pre-hotfix fixture: the explorer stands north of the landing's SouthEdge fence (z 18.5..19), the factory behind it.
+		d["checkpoint_position"] = [7.0, 0.0, 18.0]
+		d["frontier"] = {"discovered": [], "generator_version": 1, "node_deltas": {}, "world_seed": 0}
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://test_saves"))
+	var fh := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	fh.store_string(JSON.stringify(d))
+	fh.close()
+	scene = preload("res://scenes/world/forest_landing.tscn").instantiate()
+	scene.save_path = SAVE_PATH
+	scene.load_save_on_start = true
+	scene.autosave = false
+	scene.enemy_ai_enabled = false
+	root.add_child(scene)
+	await _step(40)
+
+
+func _tap_key(code: Key, frames := 4) -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = code
+		ev.physical_keycode = code
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		Input.flush_buffered_events()
+		await _step(frames)
+
+
+func _bag_count(item: String) -> int:
+	return scene.state.bag.count(item)
+
+
+func _storage_count(sid: String, item: String) -> int:
+	return (scene.state.ind.ent[sid].inv as Inventory).count(item)
+
+
+func _cyan_on_map() -> int:
+	var total := _bag_count("ore_cyan")
+	var I = scene.state.ind
+	for sid in I.ent:
+		var e: Dictionary = I.ent[sid]
+		if e.get("inv", null) is Inventory:
+			total += (e.inv as Inventory).count("ore_cyan")
+		for k in ["inb", "outb"]:
+			if e.get(k, null) is Dictionary:
+				total += int((e[k] as Dictionary).get("ore_cyan", 0))
+	return total
+
+
+func _industry_it(sid: String) -> Interactable:
+	for n in get_nodes_in_group("interactables"):
+		var it := n as Interactable
+		if it != null and it.kind == "industry" and it.target_id == sid:
+			return it
+	return null
+
+
+func _sec_industry_fixture_4m() -> void:
+	print("-- A2 hotfix: industrial storage on the Web 4M fixture (reachable, behind the fence, own collider, production, drone, pause, save)")
+	var src := "outpost_1"
+	# --- B. the factory behind a solid fence: E must not reach it (this is what the old fixture relied on) ---
+	await _load_4m_fixture(true)
+	var ppos: Vector3 = scene.player.global_position
+	check(absf(ppos.x - 7.0) < 0.3 and absf(ppos.z - 18.0) < 0.3, "behind-fence fixture: explorer north of the SouthEdge fence", str(ppos))
+	var it0 := _industry_it(src)
+	check(it0 != null and it0.distance_from(ppos) < it0.range_m, "behind-fence: the storage is inside its range (2.0 m < 2.4 m)")
+	check(it0 != null and not it0.has_line_of_sight_from(ppos), "behind-fence: line of sight to the storage is blocked")
+	check(not scene._prompt_text().begins_with("Industrial Storage") and scene.interact_target == null, "behind-fence: no Industrial Storage prompt", scene._prompt_text())
+	var bag_before := _bag_count("ore_cyan")
+	await _tap_key(KEY_E, 4)
+	await _step(10)
+	check(_bag_count("ore_cyan") == bag_before and _storage_count(src, "ore_cyan") == 0, "behind-fence: real [E] moves no ore through the wall (bag=%d store=%d)" % [_bag_count("ore_cyan"), _storage_count(src, "ore_cyan")])
+	# F. a reachable neighbour beside the obstructed storage is still selected
+	var near_pt := _make_point("station", "hotfix_near", "Near Point", ppos + Vector3(-1.0, 0.0, 0.0), 2.0)
+	await _step(3)
+	check(scene.interact_target == near_pt, "behind-fence: a reachable neighbour is selected, the obstructed storage does not steal E",
+		"got=%s" % [scene.interact_target.target_id if scene.interact_target else "null"])
+	near_pt.queue_free()
+
+	# --- A. the shipped fixture: the explorer stands on the real Frontier floor beside the storage ---
+	await _load_4m_fixture(false)
+	ppos = scene.player.global_position
+	check(absf(ppos.x - 5.4) < 0.3 and absf(ppos.z - 20.0) < 0.3, "shipped fixture: explorer stands on the factory side (not sent back to the ship)", str(ppos))
+	var it := _industry_it(src)
+	check(it != null and it.enabled and it.distance_from(ppos) <= it.range_m, "shipped fixture: storage in range and enabled")
+	check(it != null and it.has_line_of_sight_from(ppos), "shipped fixture: line of sight to the storage is clear")
+	# C. the target's own collider is in the way of a bare ray, but never blocks its own interaction
+	var sp := scene.get_world_3d().direct_space_state
+	var from := Vector3(ppos.x, ppos.y + 0.65, ppos.z)
+	var to := Vector3(it.global_position.x, from.y, it.global_position.z)
+	var bare := sp.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, ShotResolver.LAYER_WORLD, []))
+	check(not bare.is_empty() and String((bare.collider as Node).get_path()).contains("Ind_" + src), "the storage's own collider is what a bare ray hits", str(bare.get("collider")))
+	check(sp.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, ShotResolver.LAYER_WORLD, it._los_exclude_rids())).is_empty(),
+		"own collider is excluded for its own interaction")
+	check(scene._prompt_text().begins_with("Industrial Storage") and scene.interact_target == it, "shipped fixture: prompt shows Industrial Storage", scene._prompt_text())
+	# D. real [E]: exactly the bag's Cyan Ore moves into the storage
+	var bag_ore := _bag_count("ore_cyan")
+	check(bag_ore == 12, "bag holds 12 Cyan Ore before [E]", str(bag_ore))
+	await _tap_key(KEY_E, 4)
+	await _step(10)
+	check(_bag_count("ore_cyan") == 0 and _storage_count(src, "ore_cyan") >= 10 and _cyan_on_map() <= 12,
+		"real [E] moves the bag's 12 Cyan Ore into the factory (bag=%d store=%d on map=%d; the inserter and crusher may already hold or have used some)" % [_bag_count("ore_cyan"), _storage_count(src, "ore_cyan"), _cyan_on_map()])
+	# Production through the real consumer: the crusher crafts, the drone works, nothing is duplicated.
+	var I = scene.state.ind
+	var states := {}
+	for _i in 30:
+		await _step(60)
+		for dr in I.air.drones.values():
+			states[String(dr.get("state", ""))] = true
+		if int(I.stats.crafted) >= 2 and (states.has("Loading") or states.has("Flying") or states.has("Unloading")):
+			break
+	check(int(I.stats.crafted) >= 2, "crusher line crafts at least 2 (crafted=%d)" % int(I.stats.crafted))
+	check(states.has("Loading") or states.has("Flying") or states.has("Unloading"), "cargo drone works its route (%s)" % ", ".join(states.keys()))
+	var cyan_total := _cyan_on_map()
+	check(cyan_total <= 12, "Cyan Ore is never duplicated (total on the map = %d, started 12)" % cyan_total)
+	# H. pause and resume: no crafting while the Esc menu is open, work resumes afterwards
+	await _tap_key(KEY_ESCAPE, 3)
+	check(scene.menu_ui.is_open and scene.get_tree().paused, "Esc pauses the factory scene")
+	var crafted_p := int(I.stats.crafted)
+	await _step(240)
+	check(int(I.stats.crafted) == crafted_p, "no crafting while paused (crafted stays %d)" % crafted_p)
+	await _tap_key(KEY_ESCAPE, 3)
+	check(not scene.menu_ui.is_open and not scene.get_tree().paused, "Esc again resumes")
+	# I. save and load keep the factory, the drone and a legitimate spawn
+	check(scene.save_game("hotfix", true), "manual save on the factory side succeeds")
+	var snap_crafted := int(I.stats.crafted)
+	scene.load_game()
+	await _step(30)
+	check(scene.state.outpost.structures.size() >= 13 and scene.state.ind.air.drones.size() == 1, "save -> load keeps 13+ buildings and the drone")
+	check(scene.player.global_position.distance_to(Vector3(5.4, 0.0, 20.0)) < 8.0 or scene.state.location == "planet", "save -> load keeps the explorer on the planet near the factory")
+	check(int(scene.state.ind.stats.crafted) >= snap_crafted - 0, "save -> load keeps the crafted counter")

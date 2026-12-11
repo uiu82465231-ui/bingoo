@@ -100,6 +100,44 @@ Minimal reproduction results on unmodified `c41f982` (`repro_a0.gd`, real `fores
 - Out-of-scope items preserved untouched for Phase 4W-05B+: weapon balance, Guardian HP/patterns/arenas, companion morale/stamina tuning, hunger/thirst/Medpatch/rest balance, industrial operator rounding, building refunds, Beacon dismantling, keyboard-only menu navigation, and standalone QA false-pass hardening.
 - Note: `HUD` (`Hud1B._process`) stays `PROCESS_MODE_ALWAYS` so toast timers fade cleanly while paused; it holds no gameplay state.
 
+## CI hotfix: Web 4M fixture relied on [E] through the fence
+
+**Original failing run:** `48569213342` on `ad2105e` (build-and-headless and 4W-05A scene QA passed, 9/10 Web QA groups passed, deploy skipped).
+`industry-living-planet` / `web_playthrough_4m.mjs` failed 3 of 16: (1) `Real [E] loads Cyan Ore ... prompt= bag=12 store={}`,
+(2) `the crusher line crafts on Web - crafted=0`, (3) `the cargo drone works its route on Web - Waiting`. The previous green run `48538561567` had passed this group.
+
+**Confirmed root cause: a test fixture defect, not a production regression.** The Web 4M save spawned the explorer at (7, 0, 18), north of the
+landing's `SouthEdge` fence (a 17 x 0.5 m solid layer-1 blocker at z 18.5-19); the input storage stands at (7, 0, 20) behind it, 2.0 m away.
+Since commit `bd9aa44` the fixture deliberately relied on [E] reaching the storage over the fence. 4W-05A made [E] / [C] respect solid walls, so
+the line-of-sight check (`Interactable.has_line_of_sight_from`) now correctly rejects it. Failures 2 and 3 are downstream: with no ore loaded the
+crusher never crafted and the drone had nothing to carry.
+
+**Evidence (native, same save, Godot headless):**
+- Baseline `c41f982`, old fixture: prompt `Industrial Storage` at the spawn (through the fence).
+- `ad2105e`, old fixture: prompt empty; `can_use_from=false`, range ok (2.0 < 2.4), height ok, enabled, can_process true; the layer-1 ray from the explorer
+  (y+0.65) to the storage hits `Level/Blockers/SouthEdge` at z=18.5 first. The storage's own collider is excluded as designed (an unexcluded ray hits it).
+- Old fixture on the new QA: 8 failures, including bag=12 store=0, crafted=0, drone `Waiting` (the same three CI symptoms reproduced natively).
+- A checkpoint on the factory side of the fence is rejected on load (sent to the ship) unless the Frontier chunk is discovered, so the old fixture could not
+  simply move the spawn.
+
+**Fix (test data only; no production code changed):** `tests/fixtures/saves/save_v3_4m_web.json` marks Frontier chunks (-2,1), (-1,1), (-2,0) as discovered
+(world seed 40291) and spawns the explorer at (5.4, 0, 20), 1.6 m west of the storage on the real Frontier floor. Generator `tools/qa/make_save_fixture_4m.gd`
+updated to match; `docs/TESTING-4M.md` and a comment in `web_playthrough_4m.mjs` updated. The Web script's assertions are unchanged.
+LOS was not loosened: the wall still blocks, the target's own collider still does not block its own interaction.
+
+**Before / after:** old fixture -> no prompt, E moves nothing, crafted 0, drone Waiting. New fixture -> prompt `Industrial Storage`; real [E] moves the bag's
+12 Cyan Ore (bag 12 -> 0, storage 11 after the inserter took one); crafted >= 2 within 20 s of game time; drone Loading / Unloading.
+
+**Regression coverage:** `tests/qa/test_core_integrity_4w05a_qa.gd` gained section `_sec_industry_fixture_4m` (84 -> 108 checks, `MIN_CHECKS` 90): behind-fence
+(range ok, LOS blocked, no prompt, real [E] moves no ore, a reachable neighbour wins), repaired fixture (spawn legit, LOS clear, own collider is what a bare ray hits
+and is excluded, prompt, exact transfer, crusher, drone, no duplication), Esc pause / resume (no crafting while paused), save -> load.
+
+**Local results on the fixed tree:** main regression 4301 / 0 (no SCRIPT ERROR); 4W-05A scene QA 108 / 0; Phase 4M 314 / 0; 4P 23 / 0; 4U 27 / 0; 4O 130 / 0;
+4W-04 103 / 0; 4W-03B 51 / 0; 4W-02E 11 / 0; 4W-01B 308 / 0.
+
+**Not verified locally:** the Web build itself (no export templates here); the Web 4M playthrough is validated only by CI.
+
+CI_STATUS_PLACEHOLDER
 ## Status
 **CI PENDING (READY LOCAL ONLY)** — all local headless tests green (Full Main Regression 4301/0, 4W-05A unit 24/0, 4W-05A scene QA 84/0, 11 other affected scene QA suites 100% green, 0 SCRIPT ERRORs).
 - Production code SHA ready for CI: `3dcfe918146cbc4a8df91dd08c6ecf7a94e5ca98` (any commit after `3dcfe91` only updates this status block).

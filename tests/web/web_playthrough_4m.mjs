@@ -130,7 +130,7 @@ try {
   // 3. Real E at the input storage.
   const stores = byMid(i1, 'industrial_storage').sort((a, b) => a.pos[0] - b.pos[0]);
   const src = stores[0];
-  // The fixture spawns the explorer inside the storage's range; otherwise approach until its prompt shows. Presses last at least 300 ms: at ~2 fps (slow CI runner,
+  // The fixture spawns the explorer on the Frontier floor 1.6 m west of the storage (clear line of sight, inside its range); otherwise approach until its prompt shows. Presses last at least 300 ms: at ~2 fps (slow CI runner,
   // SwiftShader) a shorter press starts and ends inside one frame and the explorer never moves.
   // Within 0.6 m of a point 1.6 m west of the centre is inside the 2.4 m interact range.
   for (let i = 0; i < 60; i++) {
