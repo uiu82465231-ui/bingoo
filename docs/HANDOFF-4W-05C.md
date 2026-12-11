@@ -129,3 +129,26 @@ Reported commits `f231966` (Phase 2B: Star Map, Spore moon zone, spore-haze rule
   ~70 supported modules share those code paths but were not each run.
 - Machine models other than the crusher/smelter were not walked into individually.
 - No human playtest, no GPU verification.
+
+## Final diagnostic CI result: run 48812247171 (SHA `56e7eb26339279550b2db45d3a3be99a22c2daa5`) — BLOCKED
+
+Single authorized dispatch on the tested SHA. Overall conclusion: **failure**. Deploy skipped (not `playtest`).
+
+| Job | Result |
+|---|---|
+| build-and-headless | success |
+| web-qa commercial-4u | **success, 22/22** (steps 13-15 passed; no hang) |
+| web-qa underground-companions, boot-save-frontier, engineering-4p, core-gameplay-4r, world-4t, industry-living-planet, civilization-4o, cave-camera-resources | success |
+| web-qa alpha-4v | **failure, 21/22** — only step 8 failed |
+
+First-failure evidence (alpha-4v step 8, "RMB lock + [E] mines cyan ore into the bag"): player at (6.26, 0, 11.01), three RMB lock attempts all
+returned `prompt:""`, `locked_target:"cyan_landing_b"`, `mined:false`, cyan 0 -> 0, bag_used 0, not in cave. Steps 9-22 (incl. the Frontier walk,
+beacon B activation, travel, cave entry, save/reload) all passed.
+
+Assessment (honest): this step is a known pre-existing sensitive area (RMB lock aiming at a pixel under SwiftShader) and passed in the two previous
+runs (48754101265 baseline, 48782551270 on `49026ff`). 05C does not touch mining, aiming or the Cyan ore node; the only production difference from
+`49026ff` is the read-only `input_diag` field. No native reproduction; cause is **not proven** to be flake or regression. Not classified as flaky,
+not claimed fixed. No second dispatch was made. The commercial-4u failure from run 48782551270 did not recur (cause of that single failure also
+not proven; the harness is now bounded and fail-fast).
+
+Status: **BLOCKED** (CI gate not fully green: alpha-4v step 8). Local gate green: 4538/0 main suite, 05C suite 203/0.
