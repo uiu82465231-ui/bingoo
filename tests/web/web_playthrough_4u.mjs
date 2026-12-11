@@ -75,8 +75,14 @@ const walkTo = async (page, x, z, tol = 0.7, steps = 140) => {
   return dist2(await S(page), x, z) < tol;
 };
 const walkPath = async (page, pts, tol = 0.8) => {
-  for (const [x, z, t] of pts) {
-    if (!await walkTo(page, x, z, t ?? tol)) return false;
+  for (let i = 0; i < pts.length; i++) {
+    const [x, z, t] = pts[i];
+    if (!await walkTo(page, x, z, t ?? tol)) {
+      // 4W-05C: first-failure diagnostics (a walk that stops short is otherwise silent until the next check fails).
+      const s = await S(page);
+      console.log(`WALKPATH-FAIL waypoint ${i}/${pts.length} target=(${x},${z}) pos=${JSON.stringify(s.pos)} loc=${s.location ?? ''} menu=${JSON.stringify(s.menu_open ?? null)} t=${new Date().toISOString()}`);
+      return false;
+    }
   }
   return true;
 };
