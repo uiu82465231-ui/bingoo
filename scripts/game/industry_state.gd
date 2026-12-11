@@ -1723,6 +1723,13 @@ func contents_of(sid: String) -> Dictionary:
 ## OutpostState calls this before removing a structure: everything inside goes back to the player.
 func on_dismantle(sid: String) -> Dictionary:
 	var c := contents_of(sid)
+	# 4W-05C: a cycle that is already running has taken its inputs out of the hopper (they come back as outputs only
+	# when it finishes). Cancelling the building returns those inputs, never the unfinished products.
+	var e0: Dictionary = ent.get(sid, {})
+	if int(e0.get("progress_ms", 0)) > 0 and String(e0.get("recipe", "")) != "":
+		var r0 := recipe(String(e0.recipe))
+		for iid: String in r0.get("inputs", {}):
+			_dict_add(c, iid, int(r0.inputs[iid]))
 	labor.release_site(sid)
 	air.release_site(sid)
 	ent.erase(sid)

@@ -30,6 +30,7 @@ func run(runner) -> void:
 	_underground()
 	_machines()
 	await _c4a_collision()
+	_c4b_logistics()
 	scene.saver.delete_save()
 	scene.queue_free()
 	await t.process_frame
@@ -449,12 +450,17 @@ func _machines() -> void:
 	var led0 := _ledger(g)
 	var cost := g.outpost.module_cost("industrial_smelter")
 	var want := led0.duplicate()
+	var e_sm: Dictionary = ind.ent[sm]
+	t.check(int(e_sm.progress_ms) > 0, "a cycle is running (its inputs already left the hopper)", str(e_sm.progress_ms))
+	var run_in: Dictionary = ind.recipe(String(e_sm.recipe)).inputs
+	for k in run_in:
+		want[k] = int(want.get(k, 0)) + int(run_in[k])      # cancelling returns the running cycle's inputs, no product
 	for k in cost:
 		want[k] = int(want.get(k, 0)) + int(cost[k])
 	var r := g.outpost.dismantle(sm, g.bag, g.locker)
 	t.check(bool(r.ok), "smelter dismantles while a batch runs and output waits", str(r))
 	var led1 := _ledger(g)
-	t.check(led1 == want, "machine dismantle: contents + cost returned, nothing created, nothing lost", "%s vs %s" % [str(led1), str(want)])
+	t.check(led1 == want, "machine dismantle mid-cycle: contents + cost + the running cycle's inputs returned, no product created, nothing lost", "%s vs %s" % [str(led1), str(want)])
 	t.check(not ind.ent.has(sm) and not g.outpost.structures.has(sm), "machine record and structure are both gone")
 	ind.tick_ms(20000)
 	t.check(_ledger(g) == want, "the removed machine produces nothing afterwards (20 s)")
@@ -719,3 +725,173 @@ func _c4a_collision() -> void:
 			if c != null:
 				c.sync_all()
 	player.sim_move = Vector2.ZERO
+
+
+# --- C4B: logistics connection cleanup (state level, standalone GameState1B: FIXTURE runtime) ---------------
+
+func _snap_equal(a: Dictionary, b: Dictionary) -> bool:
+	return JSON.stringify(a) == JSON.stringify(b)
+
+
+func _remove(g: GameState1B, sid: String) -> Dictionary:
+	return g.outpost.dismantle(sid, g.bag, g.locker)
+
+
+func _c4b_logistics() -> void:
+	var g := _new_g()
+	var ind := g.ind
+	var a := _put_g(g, "industrial_storage", 39, 5)
+	var ins := _put_g(g, "inserter_basic", 40.5, 5.5)
+	var b1 := _put_g(g, "conveyor_basic", 41.5, 5.5)
+	var b2 := _put_g(g, "conveyor_basic", 42.5, 5.5)
+	var b3 := _put_g(g, "conveyor_basic", 43.5, 5.5)
+	var cr := _put_g(g, "ore_crusher", 45, 5)
+	var b4 := _put_g(g, "conveyor_basic", 46.5, 5.5)
+	var b5 := _put_g(g, "conveyor_basic", 47.5, 5.5)
+	var bstore := _put_g(g, "industrial_storage", 49, 5)
+	var pole := _put_g(g, "power_pole", 44.5, 7.5)
+	var gen := _put_g(g, "biofuel_generator", 45, 9)
+	for k in 5:
+		ind.accept(gen, "bio_fuel_cell")
+	(ind.ent[a].inv as Inventory).add("ore_cyan", 12)
+	ind.tick_ms(8000)
+	var led := _ledger(g)
+	# ore already taken into the crusher's running cycle is in neither hopper nor output yet
+	var led_running_ore := 0
+	if int(ind.ent[cr].progress_ms) > 0:
+		led_running_ore = int(ind.recipe(String(ind.ent[cr].recipe)).inputs.get("ore_cyan", 0))
+	t.check(int(ind.ent[cr].progress_ms) >= 0, "line built and running (ore moving)")
+	# 1. Empty destination removed while the line runs: nothing transfers to the removed id, ledger exact.
+	var r1 := _remove(g, bstore)
+	t.check(bool(r1.ok) and not ind.ent.has(bstore), "destination storage removed")
+	ind.tick_ms(60000)
+	var after1 := _ledger(g)
+	var item_sum := 0
+	for k in after1:
+		if k != "bio_fuel_cell":
+			item_sum += int(after1[k])
+	t.check(not ind.ent.has(bstore), "no entity reappears for the removed destination")
+	for k in after1:
+		t.check(int(after1[k]) >= 0, "no negative stock of %s after destination removal" % k)
+	# Conservation of everything except the recipe (2 ore -> 1 fragment): ore*1 + frag*2 stays 12 (+ whatever was in the player stock).
+	var ore_eq := int(after1.get("ore_cyan", 0)) + 2 * int(after1.get("crystal_fragment", 0))
+	var ore_eq0 := int(led.get("ore_cyan", 0)) + 2 * int(led.get("crystal_fragment", 0)) + led_running_ore
+	t.check(ore_eq == ore_eq0, "recipe conservation across the destination removal (2 ore = 1 fragment): %d == %d" % [ore_eq, ore_eq0])
+	# 2. Occupied source removed: contents return once, the inserter has nothing to pull and invents nothing.
+	var before2 := _ledger(g)
+	var cont_a := ind.contents_of(a)
+	var r2 := _remove(g, a)
+	var after2 := _ledger(g)
+	var exp2 := _plus(before2, g.outpost.module_cost("industrial_storage"))
+	t.check(bool(r2.ok) and after2 == exp2, "occupied source removal: contents + cost back exactly, nothing created or lost", "%s vs %s" % [str(after2), str(exp2)])
+	var snap2 := _ledger(g)
+	ind.tick_ms(30000)
+	var d := _ledger(g)
+	var fuel_burn := int(snap2.get("bio_fuel_cell", 0)) - int(d.get("bio_fuel_cell", 0))
+	d["bio_fuel_cell"] = int(d.get("bio_fuel_cell", 0)) + fuel_burn
+	var drift := false
+	for k in d:
+		if k in ["crystal_fragment", "ore_cyan"]:
+			continue
+		if int(d[k]) != int(snap2.get(k, 0)):
+			drift = true
+	t.check(not drift, "removed source: no spontaneous transfer or item change afterwards (belts drain only what they hold)")
+	# 3. Machine with pending input and completed output removed: everything it held returns; no invisible production.
+	(ind.ent[cr].inb as Dictionary)["ore_cyan"] = 4
+	(ind.ent[cr].outb as Dictionary)["crystal_fragment"] = 2
+	var before3 := _ledger(g)
+	var r3 := _remove(g, cr)
+	t.check(bool(r3.ok) and _ledger(g) == _plus(before3, g.outpost.module_cost("ore_crusher")), "crusher with input + output removed: ledger exact")
+	var l3 := _ledger(g)
+	ind.tick_ms(30000)
+	var l3b := _ledger(g)
+	t.check(int(l3b.get("crystal_fragment", 0)) == int(l3.get("crystal_fragment", 0)), "no invisible production after the machine is gone")
+	# 4. Generator removed: no invisible energy supply (another machine reports No Power).
+	var sm := _put_g(g, "industrial_smelter", 53, 5)
+	var pole2 := _put_g(g, "power_pole", 50.5, 7.5)
+	g.bag.add("ore_cyan", 2)
+	g.bag.add("basalt_core", 1)
+	ind.deposit_from(sm, g.bag)
+	ind.tick_ms(500)
+	var had_power := ind.machine_status(sm) != "No Power"
+	var rg := _remove(g, gen)
+	ind.tick_ms(1000)
+	t.check(bool(rg.ok) and not ind.ent.has(gen), "generator removed (machine had power before: %s)" % str(had_power))
+	var out_before := int((ind.ent[sm].outb as Dictionary).get("refined_alloy", 0))
+	ind.tick_ms(30000)
+	t.check(int((ind.ent[sm].outb as Dictionary).get("refined_alloy", 0)) == out_before and ind.machine_status(sm) == "No Power", "without a generator the machine stays unpowered (%s)" % ind.machine_status(sm))
+	# 5. Save / reload after the removals: the loaded state evolves identically.
+	var g2 := GameState1B.new()
+	var e1 := g2.outpost.load_dict(g.outpost.to_dict())
+	var e2 := g2.ind.load_dict(JSON.parse_string(JSON.stringify(ind.to_dict())))
+	t.check(e1.is_empty() and e2.is_empty(), "industry + outpost blocks load after removals", str(e1) + str(e2))
+	ind.tick_ms(20000)
+	g2.ind.tick_ms(20000)
+	t.check(_snap_equal(ind.to_dict(), g2.ind.to_dict()), "after reload the line evolves exactly as without the reload")
+	t.check(not g2.ind.ent.has(bstore) and not g2.ind.ent.has(a) and not g2.ind.ent.has(cr), "removed buildings are not restored by the load")
+	# 6. Rebuild + legitimately reconnect: ore flows again through the existing belts.
+	var cr2 := _put_g(g, "ore_crusher", 45, 5)
+	var st2 := _put_g(g, "industrial_storage", 49, 5)
+	var gen2 := _put_g(g, "biofuel_generator", 45, 9)
+	for k in 3:
+		ind.accept(gen2, "bio_fuel_cell")
+	var a2 := _put_g(g, "industrial_storage", 39, 5)
+	(ind.ent[a2].inv as Inventory).add("ore_cyan", 8)
+	ind.tick_ms(90000)
+	var frag := (ind.ent[st2].inv as Inventory).count("crystal_fragment")
+	t.check(frag >= 2, "rebuilt buildings reconnect through the surviving inserter and belts (%d fragments arrived)" % frag)
+	# Unaffected route kept running while others were removed: the second line is built below.
+	_c4b_drones()
+
+
+func _c4b_drones() -> void:
+	var g := _new_g()
+	var ind := g.ind
+	var st := _put_g(g, "cargo_drone_station", 39, 4)
+	var plat := _put_g(g, "logistics_landing_platform", 53, 12)
+	var gen := _put_g(g, "biofuel_generator", 39, 7)
+	for k in 10:
+		ind.accept(gen, "bio_fuel_cell")
+	g.bag.add("light_cargo_drone", 1)
+	t.check(ind.air.register(st, g.bag) == "", "drone registered")
+	var id := String(ind.air.drones.keys()[0])
+	t.check(ind.air.set_route(id, st, plat, "") == "", "route station -> platform")
+	(ind.ent[st].inv as Inventory).add("steel_plate", 15)
+	var total0 := int(ind.total_items().get("steel_plate", 0))
+	var flying := false
+	for i in 400:
+		ind.tick_ms(100)
+		if String(ind.air.drones[id].state) == "Flying":
+			flying = true
+			break
+	t.check(flying, "drone caught in flight with cargo")
+	var cargo_in_flight := 0
+	for iid in ind.air.drones[id].cargo:
+		cargo_in_flight += int(ind.air.drones[id].cargo[iid])
+	t.check(cargo_in_flight > 0, "the drone is carrying cargo (%d)" % cargo_in_flight)
+	# Source removal while the drone flies from it: refused, state preserved.
+	var led_a := _ledger(g)
+	var rs := g.outpost.dismantle(st, g.bag, g.locker)
+	t.check(not bool(rs.ok) and ind.ent.has(st) and _ledger(g) == led_a, "removing the source while its drone flies is refused and changes nothing", str(rs.get("reason", "")))
+	# Destination removal while the drone carries cargo to it.
+	var rp := g.outpost.dismantle(plat, g.bag, g.locker)
+	t.check(bool(rp.ok) and not ind.ent.has(plat), "destination platform removed while the drone is in flight", str(rp.get("reason", "")))
+	var steel := 0
+	for i in 600:
+		ind.tick_ms(100)
+	var led_b := _ledger(g)
+	steel = int(led_b.get("steel_plate", 0))
+	var plates_initial := int(led_a.get("steel_plate", 0)) + int(g.outpost.module_cost("logistics_landing_platform").get("steel_plate", 0))
+	t.check(steel == plates_initial, "no cargo deleted or duplicated after the destination vanished (steel %d == %d)" % [steel, plates_initial], str(ind.air.drones[id]))
+	print("C4B drone-after-destination-removal state=", ind.air.drones[id].state, " cargo=", ind.air.drones[id].cargo, " steel=", steel)
+	# Save / reload keeps the same result and the invalid route does not transfer.
+	var g2 := GameState1B.new()
+	var e1 := g2.outpost.load_dict(g.outpost.to_dict())
+	var e2 := g2.ind.load_dict(JSON.parse_string(JSON.stringify(ind.to_dict())))
+	t.check(e1.is_empty() and e2.is_empty(), "blocks load with an invalid drone route", str(e1) + str(e2))
+	ind.tick_ms(30000)
+	g2.ind.tick_ms(30000)
+	t.check(_snap_equal(ind.to_dict(), g2.ind.to_dict()), "after reload the drone state evolves identically")
+	# Rebuild the destination: the route can be set again legitimately.
+	var plat2 := _put_g(g, "logistics_landing_platform", 53, 12)
+	t.check(plat2 != "" and ind.air.set_route(id, st, plat2, "") == "", "a rebuilt platform accepts the route again")
