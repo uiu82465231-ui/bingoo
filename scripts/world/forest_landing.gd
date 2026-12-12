@@ -34,6 +34,7 @@ var menu_ui: MainMenuOverlay           # Phase 4Q Main Menu, Settings, Story & T
 var music: MusicDirector4V             # Phase 4V music contexts + biome ambience (Music / Ambient buses)
 var _pod_target: Interactable
 var last_safe_position := Vector3.ZERO
+var pods_repaired := 0                 # 4X-fix P1-A: saved pods moved off a thorn patch on load (counter for tests)
 var dying := false
 
 var _down_left := 0.0
@@ -690,6 +691,8 @@ func _apply_world() -> void:
 		rover_ctl.apply_world()
 	if drone_ctl:
 		drone_ctl.apply_world()
+	_repair_unsafe_pod()   # after phase2a/2b synced the thorn patches (burned ones are harmless)
+	_sync_field_markers()
 	sync_pause_and_locks()
 
 
@@ -1254,7 +1257,7 @@ func _finish_death() -> void:
 		pet.global_position = gate_drop
 		if frontier_ctl:
 			frontier_ctl.ensure_floor_for(gate_drop)
-	var pet_ground := _ground_point(pet.global_position)
+	var pet_ground := safe_pod_ground(_ground_point(pet.global_position))
 	var result := state.die(last_safe_position, pet_ground, clone_bay.global_position, phase2a.ember_ground())
 	player.reset_to(clone_bay.global_position)
 	_last_hp = player.hp
@@ -1277,6 +1280,58 @@ func _finish_death() -> void:
 	msg += phase2a.after_player_death(result)
 	hud.show_toast(msg, 6.0)
 	_autosave("death")
+
+
+## 4X-fix P1-A: live thorn patches (burned ones left the group; hidden / disabled zones are not processing) as pod hazards.
+func pod_hazards() -> Array:
+	var out: Array = []
+	for t in get_tree().get_nodes_in_group("thorns"):
+		if t is ThornPatch and (t as Node).can_process():
+			out.append(PodPlacement.hazard((t as Node3D).global_transform, (t as ThornPatch).size))
+	return out
+
+
+## A supported, reachable spot for a stasis pod near `p` on the explorer's layer (surface of the home planet): never on a live
+## thorn patch (keeps PodPlacement.CLEARANCE_M so the pod can be opened from outside), solid ground at the fall height, no wall or
+## gap between it and the last supported spot. Underground / other planets / dungeons keep their own rules (die() overrides there).
+func safe_pod_ground(p: Vector3, margin := PodPlacement.CLEARANCE_M) -> Vector3:
+	if state.planet_id != Phase2BState.HOME or (state.cave != null and state.cave.in_cave) \
+			or (state.ug != null and state.ug.is_underground()) or (state.in_dungeon() and dungeon_ctl != null):
+		return p
+	var from := last_safe_position
+	var resolve := func(q: Vector3) -> Variant: return _pod_spot(q, from)
+	var r := PodPlacement.choose(p, from, pod_hazards(), resolve, margin)
+	return r.position
+
+
+func _pod_spot(q: Vector3, from: Vector3) -> Variant:
+	var space := get_world_3d().direct_space_state
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 0.5, q + Vector3.DOWN * 6.0, ShotResolver.LAYER_WORLD))
+	if hit.is_empty() or hit.normal.y < 0.7 or absf(hit.position.y - from.y) > 0.6:
+		return null
+	var g: Vector3 = hit.position
+	if not _supported_checkpoint(g) or forest_route.unsafe_checkpoint(g):
+		return null
+	var lane := PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.5, g + Vector3.UP * 0.5, ShotResolver.LAYER_WORLD)
+	if not space.intersect_ray(lane).is_empty():
+		return null
+	return g
+
+
+## Saves made before this fix can hold a pod inside a thorn patch: move it (only it; items and pet state untouched) to the nearest
+## clear spot. One pod stays one pod.
+func _repair_unsafe_pod() -> void:
+	if state.pod_position == null or state.planet_id != Phase2BState.HOME or state.cave.in_cave or state.ug.is_underground():
+		return
+	var pod: Vector3 = state.pod_position
+	if not PodPlacement.in_hazard(pod, pod_hazards(), PodPlacement.REPAIR_MARGIN_M):
+		return
+	var from := pod
+	var resolve := func(q: Vector3) -> Variant: return _pod_spot(q, from)
+	var r := PodPlacement.choose(pod, last_safe_position, pod_hazards(), resolve)
+	if r.found and not (r.position as Vector3).is_equal_approx(pod):
+		state.pod_position = r.position
+		pods_repaired += 1
 
 
 func _ground_point(p: Vector3) -> Vector3:

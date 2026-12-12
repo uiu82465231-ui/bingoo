@@ -499,7 +499,7 @@ func _on_boss_downed() -> void:
 
 ## Called by ForestLanding right before GameState1B.die().
 func ember_ground() -> Vector3:
-	return host._ground_point(ember.global_position)
+	return host.safe_pod_ground(host._ground_point(ember.global_position))
 
 
 func after_player_death(result: Dictionary) -> String:

@@ -1,0 +1,1 @@
+REPRO pod=(13.63163, 0.0, -7.360188) thorns_north_center=(13.2, 0.0, -7.5) size=(2.4, 1.0, 4.0) local=(0.43, 0.14) INSIDE_THORNS=true
