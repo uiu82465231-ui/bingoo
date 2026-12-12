@@ -74,7 +74,7 @@ Fix commits: P1-A `1e9561b`, P1-B `e72d179`, P2 (see `git log`); CI-tested SHA `
 - **CI-tested SHA:** `d08027703d7b314e109680f39256520cd870125a`, run `48984108303` (workflow_dispatch on the fix branch, one dispatch, deploy skipped):
   - `build-and-headless` **success** (full headless suite incl. the new suites, every guarded QA step incl. the three new 4X-fix ones, Web export),
   - `windows-export` **success**, `web-qa` **8 of 10 groups success** (industry-living-planet, boot-save-frontier, civilization-4o, alpha-4v,
-    core-gameplay-4r, engineering-4p, world-4t, cave-camera-resources); **2 failed**, see 4.3.
+    core-gameplay-4r, engineering-4p, world-4t, cave-camera-resources); **2 failed in attempt 1**, see 4.3 (both passed on the approved re-run, attempt 2).
 - **4.1 Local headless regression on the same code:** `RUNNER COMPLETE suites=84`, `PASSED 4625 FAILED 0` (4W-06 was 83 suites / 4609; +1 unit suite, +16 checks).
   One run before the final shadow-test change failed `test_forest_landing` "past ramp silhouette restores opaque roof" (alpha 0.18): the walk stopped at
   z ~ 10.35 where the north wall already hides two of three body points; the test now stops at z 9.6 (clear), the expectation is unchanged in spirit and also checks walls.
@@ -89,7 +89,7 @@ Fix commits: P1-A `1e9561b`, P1-B `e72d179`, P2 (see `git log`); CI-tested SHA `
     (pod placement, ship wall fade, objective text). **Not established:** why the explorer ended on the ship in the 4U walk (a death or a recovery at fps 1 is a hypothesis, the log has no HP / deaths field).
   - **Local re-execution of the exact scripts on a Web export of this code** (Chromium + SwiftShader, local machine): `web_playthrough_4l_advanced.mjs` 13/13 (incl. the failed step, `sap_left=0`),
     `web_playthrough_4u.mjs` 22/22. This shows they are not deterministic regressions of the fix; it does not prove the CI failure was the runner.
-  - No re-run of the failed jobs was requested or made (it needs the owner's approval per job run). Until then the candidate is **not** "all 10 Web groups green on this SHA".
+  - **Re-run (owner-approved, once, failed jobs only, no code change):** run `48984108303` attempt 2 = **success**; `underground-companions` and `commercial-4u` passed, so all 10 Web groups, `build-and-headless` and `windows-export` are green on `d080277` (deploy skipped). `commercial-4u` did not fail again, so no Clone Bay respawn recurred. Green needed a re-run: count it as green only if you accept that (same flaky-on-slow-runner pattern as 4W-06).
 - **4.4 Package (not executed on Windows):** run artifact `starlit-windows-playtest-d08027703d7b314e109680f39256520cd870125a` (id 16622535973, 14 days) holds `STARLiT-d080277-windows-x64.zip`
   (53,191,222 bytes, sha256 `aba0640d6cc07b330d552750193a5b4a6ffad8110dabb7957a162520a36f969c`; `STARLiT.exe` sha256 `0126090641a9a20ccbf511c9c968131f40af3cf13ba5b56eeda483d86000ed33`);
   `build-info.json` inside names `d080277…` and branch `claude/starlit-4x-playtest-fixes`. The Web artifact is `web-build-d08027703d7b…` (id 16622047458).
