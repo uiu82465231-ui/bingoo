@@ -28,7 +28,7 @@ static func first_focusable(root: Node, from_end := false) -> Control:
 
 
 static func _can_focus(c: Control) -> bool:
-	if c.focus_mode == Control.FOCUS_NONE or not c.is_visible_in_tree():
+	if c.focus_mode != Control.FOCUS_ALL or not c.is_visible_in_tree():   # FOCUS_ACCESSIBILITY controls warn on grab_focus() unless a screen reader runs
 		return false
 	if c is BaseButton and (c as BaseButton).disabled:
 		return false

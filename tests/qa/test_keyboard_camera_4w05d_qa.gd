@@ -108,6 +108,7 @@ func _sec_menu() -> void:
 	check(scene.menu_ui.is_open and get_root_paused(), "Esc opens the menu and pauses")
 	var modal: Node = scene.menu_ui.focus_root()
 	check(_inside(modal), "initial focus lands inside the menu", str(_focus()))
+	check(_focus() != null and _focus().focus_mode == Control.FOCUS_ALL, "initial focus is a FOCUS_ALL control (FOCUS_ACCESSIBILITY warns on Web grab_focus)")
 	for i in range(12):
 		await _key(KEY_TAB)
 		if not check(_inside(modal), "Tab %d stays inside the menu" % (i + 1), str(_focus())):
