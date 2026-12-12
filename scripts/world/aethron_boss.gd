@@ -194,6 +194,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if host.state.ug.current_layer != "underground_l5":
 		return
+	# 4W-05D: the same shared policy as GuardianBoss / Enemy4O. Esc, Star Map, lost focus (true pause) and ordinary modals
+	# ([I] [O] [H], dialogue, civ, Beacon) freeze the encounter: timers, cooldown, telegraph, attack and movement.
+	if host.has_method("combat_paused") and host.combat_paused():
+		return
 	_t += delta
 	_state_t += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
