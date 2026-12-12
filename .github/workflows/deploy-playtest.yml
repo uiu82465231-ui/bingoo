@@ -73,68 +73,74 @@ jobs:
       - name: Import project resources
         run: ~/.cache/godot-ci/godot --headless --path . --editor --import --quit-after 30
 
+      - name: QA guard self-test (controlled failures must exit nonzero)
+        run: |
+          export GODOT=~/.cache/godot-ci/godot
+          tools/qa/qa_guard_selftest.sh
+          tools/qa/runner_controls_selftest.sh
+
       - name: Run Main Headless Suite
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/run_tests.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/run_tests.gd
 
       - name: Run Phase 4I Seeded Frontier QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4i_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4i_qa.gd
 
       - name: Run Floor Seam & Scrolling Minimap QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_frontier_floor_minimap_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_frontier_floor_minimap_qa.gd
 
       - name: Run Frontier Wildlife & Playable Cave QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_frontier_wildlife_cave_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_frontier_wildlife_cave_qa.gd
 
       - name: Run Camera 3/4, RMB Walk/Swim & 3-Boss Combat QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_camera_rmb_boss_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_camera_rmb_boss_qa.gd
 
       - name: Run Explorer Field QA (WASD, RMB Target-Lock, Trees & Wildlife)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_explorer_field.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_explorer_field.gd
 
       - name: Run Phase 4J Resource Expansion, Harvesting, Crafting & Machines QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4j_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4j_qa.gd
 
       - name: Run Phase 4K Underground World, Procedural Caves & Vertical Exploration QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4k_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4k_qa.gd
 
       - name: Run Phase 4L-II Advanced Companions QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4l_advanced_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4l_advanced_qa.gd
 
       - name: Run Phase 4M Industrial Automation QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4m_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4m_qa.gd
 
       - name: Run Phase 4E Living Ecosystem QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4e_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4e_qa.gd
 
       - name: Run Phase 4N Living Planet QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4n_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4n_qa.gd
 
       - name: Run Phase 4O QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4o_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4o_qa.gd
 
       - name: Run Phase 4O reload soak (100 loads, P1 hotfix)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_reload_soak_4o.gd -- 100
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_reload_soak_4o.gd -- 100
 
       - name: Run Phase 4O memory loop (10 loops)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tools/qa/memory_loop_4o.gd -- 10
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tools/qa/memory_loop_4o.gd -- 10
 
       - name: Run Phase 4P Advanced Engineering & Spaceship QA (incl. 100-load soak)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4p_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4p_qa.gd
 
       - name: Run Phase 4Q First Planet Completion QA (incl. 100-load soak)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4q_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4q_qa.gd
 
       - name: Run Phase 4R Core Survival Sandbox, Guardian Rematch & Energy Capsule QA (incl. 100-load soak)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4r_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4r_qa.gd
 
       - name: Run Phase 4S Player Freedom, 7 Weapons, Loadouts, Companions & Batch Craft QA (incl. 100-load soak)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4s_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4s_qa.gd
 
       - name: Run Phase 4T QA (world exploration)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4t_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4t_qa.gd
 
       - name: Run Phase 4U QA (presentation, beacons, grotto, saves)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4u_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4u_qa.gd
 
       - name: Phase 4U asset audit (QA-A)
         run: |
@@ -142,34 +148,34 @@ jobs:
           python3 tools/art/asset_audit_4u.py --check
 
       - name: Run Phase 4V QA (art slots, audio, UX, saves, 100-load soak)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4v_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4v_qa.gd
 
       - name: Phase 4V-II audit QA (real-input dash / wall / seam / focus, HUD bag row)
         run: |
-          ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_audit_4v2_qa.gd
-          ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_overhaul_qa.gd
-          ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_audit_4v3_qa.gd
+          tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_audit_4v2_qa.gd
+          tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_overhaul_qa.gd
+          tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_audit_4v3_qa.gd
 
       - name: Phase 4W-01A weapon QA (intervals, cooldown bypass, shotgun pellets, Guardian weapon effects, save)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_weapon_4w1_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_weapon_4w1_qa.gd
 
       - name: Phase 4W-01B Guardian combat QA (nine attacks, geometry = damage, cleanup, pause, reload, rematch confirm, rewards)
-        run: ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_guardian_combat_4w1b_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_guardian_combat_4w1b_qa.gd
 
       - name: Phase 4W-01B real-input Guardian fight (Vespara, starter loadout, claim, save/load, confirmed rematch)
-        run: ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_guardian_real_4v3_qa.gd -- vespara
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_guardian_real_4v3_qa.gd -- vespara
 
       - name: Phase 4W-03B early progression scene QA (costs, [C] station choice, utility buildings, lamp warnings, tips, UI fit)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_progression_4w03b_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_progression_4w03b_qa.gd
 
       - name: Phase 4W-04 survival and recovery scene QA (HP across transitions, Medpatch / Broth, activation, rest, Efficiency Module, pause rules)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_survival_recovery_4w04_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_survival_recovery_4w04_qa.gd
 
       - name: Phase 4W-05A core integrity scene QA (true pause, ownership, Guardian pause, input isolation, E/C wall reachability)
-        run: ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_core_integrity_4w05a_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_core_integrity_4w05a_qa.gd
 
       - name: Phase 4W-05B combat balance scene QA (Venom on creatures, Arc / Blade secondaries, bands, bio resistance, Vespara / Brood Mother ownership)
-        run: ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_combat_balance_4w05b_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_combat_balance_4w05b_qa.gd
 
       - name: Phase 4V-II resource graph audit (every recipe input has a source, no cycles)
         run: |

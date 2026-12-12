@@ -94,6 +94,7 @@ var passed := 0
 var failed := 0
 var failures := PackedStringArray()
 var _suite := ""
+var _loop_reached := false
 var _script_errors := ScriptErrorLogger.new()
 
 
@@ -115,14 +116,37 @@ class ScriptErrorLogger extends Logger:
 
 
 func _initialize() -> void:
+	# 4W-05E E1: log from the very first frame so script errors before the suite loop (preload, init, the first frame) and
+	# between / after suites are attributed too, not only those raised inside a suite window.
+	_script_errors.current = "<before suites>"
+	OS.add_logger(_script_errors)
 	_run.call_deferred()
+	_watchdog.call_deferred()
+
+
+## A script error before the suite loop aborts `_run` and leaves the SceneTree idle forever (no quit, no exit code).
+## If the loop has not been reached within 20 s, report the logged errors and exit 1.
+func _watchdog() -> void:
+	var t0 := Time.get_ticks_msec()
+	while not _loop_reached and Time.get_ticks_msec() - t0 < 20000:
+		await process_frame
+	if _loop_reached:
+		return
+	print("\n----------------------------------------")
+	print("PASSED 0  FAILED 1")
+	print("  FAIL runner never reached the suite loop (script error before the loop?)")
+	for e in _script_errors.errors:
+		print("  FAIL " + String(e))
+	quit(1)
 
 
 func _run() -> void:
 	print("STARLiT 1A tests · Godot %s · renderer %s" % [
 		Engine.get_version_info().string,
 		ProjectSettings.get_setting("rendering/renderer/rendering_method")])
-	OS.add_logger(_script_errors)
+	if OS.get_environment("STARLIT_RUNNER_CONTROL") == "preloop_error":   # negative control only (tests/support/runner_controls)
+		var control_null = null
+		control_null.control_preloop_call()
 	InputSetup.ensure_actions()
 	# Headless windows do not start at the project size; pin the reference
 	# resolution so screen-space checks (boot framing) are deterministic.
@@ -134,9 +158,13 @@ func _run() -> void:
 	if not explicit.is_empty():
 		paths = [explicit]
 		only = ""
+	_loop_reached = true
+	var accounted := 0   # script errors already reported; anything older than the next suite window is unattributed
+	var suites_run := 0
 	for path: String in paths:
 		if not only.is_empty() and not path.contains(only):
 			continue
+		accounted = _report_unattributed(accounted)
 		var script := load(path) as GDScript
 		if script == null or not script.can_instantiate():
 			_suite = path.get_file().get_basename()
@@ -147,14 +175,32 @@ func _run() -> void:
 		print("\n== %s" % _suite)
 		_script_errors.current = _suite
 		var before := _script_errors.errors.size()
+		var checks_before := passed + failed
 		await suite.run(self)
+		suites_run += 1
 		for i in range(before, _script_errors.errors.size()):
 			_fail("suite terminated by a script error", String(_script_errors.errors[i]))
+		accounted = _script_errors.errors.size()
+		if passed + failed == checks_before:
+			_fail("suite ran zero checks", "no check() call was made (early return or crash before the first assertion)")
+	_script_errors.current = "<after suites>"
+	await process_frame   # let deferred/queued callbacks of the last suite run inside the logger window
+	accounted = _report_unattributed(accounted)
+	if suites_run == 0:
+		_fail("no suite ran", "STARLIT_TEST_ONLY filtered everything out or SUITES is empty")
+	print("RUNNER COMPLETE suites=%d" % suites_run)
 	print("\n----------------------------------------")
 	print("PASSED %d  FAILED %d" % [passed, failed])
 	for f in failures:
 		print("  FAIL " + f)
 	quit(1 if failed > 0 else 0)
+
+
+## Reports script errors logged outside any suite window (before the loop, between suites, after the last one).
+func _report_unattributed(from: int) -> int:
+	for i in range(from, _script_errors.errors.size()):
+		_fail("script error outside a suite window", String(_script_errors.errors[i]))
+	return _script_errors.errors.size()
 
 
 func check(condition: bool, name: String, detail := "") -> bool:
