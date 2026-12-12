@@ -240,10 +240,12 @@ func _test_roof() -> void:
 	await t.physics_frames(2)
 	t.check(scene.interior.roof.visible and scene.interior.roof_alpha < 0.35,
 		"load on ramp restores translucent roof immediately", "alpha=%.2f" % scene.interior.roof_alpha)
-	await _walk([Vector3(0, 0, 10.0)], 250)
+	# 4X-fix P1-B: the walk used to stop at z ~10.35, the old apron edge. There the north wall already hides two of the explorer's three
+	# body points (middle and head), so the walls now fade too; 9.6 is clear of the ship's camera shadow (one point at most).
+	await _walk([Vector3(0, 0, 9.6)], 250)
 	await t.physics_frames(20)
-	t.check(scene.interior.roof.visible and scene.interior.roof_alpha >= 0.99,
-		"past ramp silhouette restores opaque roof", "alpha=%.2f" % scene.interior.roof_alpha)
+	t.check(scene.interior.roof.visible and scene.interior.roof_alpha >= 0.99 and scene.interior.wall_alpha >= 0.99,
+		"past ramp silhouette restores opaque roof and walls", "alpha=%.2f walls=%.2f" % [scene.interior.roof_alpha, scene.interior.wall_alpha])
 	# Rapid reversal mid-ramp returns cleanly inside without leaving roof stuck.
 	await _walk([Vector3(0, 0, 12.4)], 250)
 	await t.physics_frames(4)

@@ -17,6 +17,7 @@ const RAMP_FADE_DURATION := 0.18
 const RAMP_TRANSLUCENT_ALPHA := 0.18
 const WALL_TRANSLUCENT_ALPHA := 0.22
 const HIDDEN_POINT_HEIGHTS := [0.15, 0.8, 1.5]   # feet / middle / head of the explorer sprite
+const NEAR_M := 9.0
 const HIDDEN_POINTS_NEEDED := 2                  # the hull hides most of the explorer when 2 of the 3 points are behind it
 const WALL_NAMES := ["NorthLeft", "NorthRight", "West", "East"]
 
@@ -30,7 +31,8 @@ var _labels: Array[Label3D] = []
 var _station_visuals: Array[Node3D] = []
 var _roof_entries: Array[Dictionary] = []
 var _wall_entries: Array[Dictionary] = []
-var _occluders: Array[AABB] = []      # world-space boxes of the walls and the roof canopy (the hull's camera shadow)
+var _occluders: Array[Dictionary] = []  # {inv: world->mesh transform, tm: TriangleMesh} of the walls, pods and roof (the hull's camera shadow)
+var _near := AABB()                    # ship bounds grown by NEAR_M: outside it nothing is tested
 var _wall_tween: Tween
 var _target_wall_alpha := -1.0
 var _shape: BoxShape3D
@@ -90,26 +92,28 @@ func _cache_wall_materials() -> void:
 			for node in holder.find_children("*", "MeshInstance3D", true, false):
 				var mi := node as MeshInstance3D
 				if _add_fade_entry(_wall_entries, mi):
-					_occluders.append(mi.global_transform * mi.get_aabb())
+					_add_occluder(mi)
 	# The side armour pods and vents stand 0.0-0.6 m outside the east / west walls (visual only): same camera shadow.
 	var ext := get_parent().get_node_or_null("ExteriorVisualRoot") if get_parent() else null
 	if ext != null:
 		for node in ext.find_children("*", "MeshInstance3D", true, false):
 			var em := node as MeshInstance3D
 			if (em.name.begins_with("SideArmorPod") or em.name.begins_with("SideVent")) and _add_fade_entry(_wall_entries, em):
-				_occluders.append(em.global_transform * em.get_aabb())
+				_add_occluder(em)
 	if roof != null:
-		var roof_box := AABB()
-		var first := true
 		for node in roof.find_children("*", "MeshInstance3D", true, false):
-			var rm := node as MeshInstance3D
-			if rm.mesh == null:
-				continue
-			var b: AABB = rm.global_transform * rm.get_aabb()
-			roof_box = b if first else roof_box.merge(b)
-			first = false
-		if not first:
-			_occluders.append(roof_box)
+			_add_occluder(node as MeshInstance3D)
+
+
+func _add_occluder(mi: MeshInstance3D) -> void:
+	if mi == null or mi.mesh == null:
+		return
+	var tm := mi.mesh.generate_triangle_mesh()
+	if tm == null:
+		return
+	_occluders.append({"inv": mi.global_transform.affine_inverse(), "tm": tm})
+	var b: AABB = mi.global_transform * mi.get_aabb()
+	_near = b if _near.size == Vector3.ZERO else _near.merge(b)
 
 
 func _add_fade_entry(store: Array[Dictionary], mi: MeshInstance3D) -> bool:
@@ -160,18 +164,19 @@ func is_ramp_occluded(pos: Vector3) -> bool:
 
 
 ## How many of the explorer's feet / middle / head points lie behind the ship's walls or canopy as the camera sees them.
-## Orthographic camera: every ray runs along the camera's forward vector, so one box test per point is exact for the box.
+## Orthographic camera: every ray runs along the camera's forward vector; the test is against the meshes' triangles (a box would
+## over-reach across the canopy's empty corners and the doorway).
 func hull_hidden_points(pos: Vector3) -> int:
-	if _occluders.is_empty():
+	if _occluders.is_empty() or not _near.grow(NEAR_M).has_point(pos):
 		return 0
 	var fwd := _camera_forward()
 	var n := 0
 	for h in HIDDEN_POINT_HEIGHTS:
-		var p: Vector3 = pos + Vector3(0.0, h, 0.0)
-		var from := p - fwd * 80.0
-		for box in _occluders:
-			var hit: Variant = box.intersects_ray(from, fwd)
-			if hit != null and (hit as Vector3).distance_to(from) < 79.9:
+		var from: Vector3 = pos + Vector3(0.0, h, 0.0) - fwd * 80.0
+		for o in _occluders:
+			var inv: Transform3D = o.inv
+			var hit: Dictionary = (o.tm as TriangleMesh).intersect_ray(inv * from, (inv.basis * fwd).normalized())
+			if not hit.is_empty() and (inv.affine_inverse() * (hit.position as Vector3)).distance_to(from) < 79.9:
 				n += 1
 				break
 	return n
