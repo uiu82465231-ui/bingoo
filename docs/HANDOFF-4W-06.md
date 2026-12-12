@@ -32,10 +32,36 @@ Legend: **[M]** measured in the running game / process · **[F]** fixture-provis
 - Full headless regression on the candidate: `RUNNER COMPLETE suites=83`, **PASSED 4609 FAILED 0**, exit 0, `QA_GUARD OK` (4549 earlier + 60 new).
 
 ## 4. CI on the candidate
-FILLED AFTER THE RUN (see bottom).
+Run **48958082875**, attempt 1, on **CI_TESTED_SHA `0599791188b1f34dbef4c4f7829de3e0638f31c3`** (no earlier run existed on this branch; dispatched once after the local validation above). Deploy skipped, as required.
+
+| Job | Result |
+|---|---|
+| build-and-headless (full suite incl. the new suite, all guarded standalone QA, Web export) | success |
+| windows-export (new job: export + PE verification + package + upload) | success |
+| Web QA: alpha-4v, cave-camera-resources, core-gameplay-4r, engineering-4p, industry-living-planet, underground-companions, world-4t | success (7) |
+| Web QA **commercial-4u** | **failure** |
+| Web QA **boot-save-frontier** | **failure** |
+| Web QA **civilization-4o** | **failure** |
+| deploy | skipped |
+
+**CI is NOT green on the candidate: 7 of 10 Web QA groups passed.** First failures (captured by the 4W-05E diagnostics), with what is established and what is hypothesis:
+- `boot-save-frontier` (`save_qa_1b`): `step="Lumen pad prompt shows in tab B"` exceeded its 240 s wait at t+327 s. DIAG: both tabs `"fps":1`; tab B stood on the pad (2.25, 15.58) but its prompt read `[E] Deposit ore in cargo ...`, not `Set Lumen`. **Established:** the page ran at 1 fps; the guard reported exit 1 with the labelled step and snapshot (it did not hang). **Hypothesis:** at 1 fps the hover that selects the Lumen pad is not processed in time; nothing in the candidate touches that path.
+- `commercial-4u` step 13: walk deadline (184 s, 79 steps, moved 0.74 m, 15 stalls), page `"fps":2`; steps 14, 15, 17, 18 reported `NOT RUN` (prerequisite), step 16 failed. **Established:** fps 2 at failure, nothing blocking input at the moment of the walk (`modal_owners` empty in the walk DIAG). **Hypothesis:** CPU starvation of the SwiftShader page.
+- `civilization-4o`: first failure is the Ancient Defender fight (`explorer died`, `locked:false`, `hits:0`), then the dungeon steps cascaded and the new 55 min per-suite wall clock ended the script (exit 124). The same suite took about 27 min in the previous green runs. **Established:** wall-clock kill at 3300 s; runner health line `load=5.31 5.00 4.94` on 4 cores. **Hypothesis:** the same slow runner made the real-time fight unwinnable for the input agent. No fps value was in this suite's diagnostic.
+- These two groups (`boot-save-frontier`, `commercial-4u`) also failed on the first attempt of the 05D run (fps 1) and passed on re-run and in 05E; `civilization-4o` passed in both 05E runs on game code identical to the candidate's. Game code did not change between 05E and the candidate (only CI tooling, tests, docs); that is the evidence for "runner, not game", it is **not a proof**. A re-run of the three failed jobs on this SHA was attempted and refused by the permission classifier; it needs the owner's go-ahead. I did not change code or dispatch a second run to chase green.
 
 ## 5. Owner playtest build
-FILLED AFTER THE RUN (see bottom).
+**Package (built by the `windows-export` job from the same commit, NOT hand-built):**
+- Source SHA `0599791188b1f34dbef4c4f7829de3e0638f31c3` (`build-info.json` inside carries it; `branch` now reads the real ref instead of the hard-coded `playtest`).
+- Artifact **`starlit-windows-playtest-0599791188b1f34dbef4c4f7829de3e0638f31c3`** (artifact id 16610877218, 14 days retention) of run 48958082875: Actions -> that run -> Artifacts. Contains `STARLiT-0599791-windows-x64.zip` (53,185,500 bytes, sha256 `693a9f2175a200a21cc7aa404d169f5cc0ca93089c049e7d80137586b0dd1572`) + `SHA256SUMS.txt`. The zip holds `STARLiT.exe`, `README.txt` (launch instructions), `build-info.json` and `OWNER-PLAYTEST-CHECKLIST-4X.md`. The exe is 126,099,928 bytes, a single file with the data pack embedded.
+- Web build of the same commit: artifact `web-build-0599791188b1f34dbef4c4f7829de3e0638f31c3` (the one the Web QA groups ran on; not deployed).
+- Launch: unzip, double-click `STARLiT.exe` (SmartScreen: More info -> Run anyway, the exe is unsigned). Saves in `%APPDATA%\Godot\app_userdata\STARLiT\`; Esc -> Diagnostics gives the reviewed feedback block.
+- Checks performed **[M]**: `package_playtest.sh` verified the PE header (`MZ`), size > 50 MB and that `build_info.json` carries the SHA; a local export of the previous commit showed `PE32+ executable (GUI) x86-64`, no export warnings, and the same data pack (`--export-pack`) booted headless on Linux with no errors. The artifact itself could **not** be downloaded in this session (the sandbox proxy blocks the artifact storage host), so its content was checked only through the CI log lines above.
+- **Pending [P]:** the exe has never been started on Windows or a real GPU (no Windows host, no wine here); the checklist item 10 asks the owner to do that first. Other platforms were not exported. The playtest checklist used is `docs/OWNER-PLAYTEST-CHECKLIST-4X.md`, copied from commit 7412e8d and changed only at the lines marked **(4W-06)** (mod_mining ore speed, keyboard focus behaviour, AETHRON under modals, the Windows start check, status / build header).
+
+## Blockers / decisions for the owner
+1. CI shows 3 failed Web groups on the candidate SHA (above): allow a re-run of the failed jobs (or ask for a fresh dispatch) before treating the candidate as CI-green.
+2. Release path (130-commit fast-forward of `playtest`, which also deploys the Web build) is not decided and was not touched.
 
 ## Not in this phase
 Gameplay tuning, commercial art, Tripo. Pending owner: balance, real-GPU / Windows execution, the playtest itself, how and when to release the candidate.
