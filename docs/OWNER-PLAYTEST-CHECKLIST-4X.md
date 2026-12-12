@@ -1,8 +1,8 @@
 # STARLiT — Owner Manual Playtest Checklist (Post-Phase 4W-06)
 
-> **Status (4W-06 candidate):** READY FOR THE OWNER. CI is green on the candidate commit (see `docs/HANDOFF-4W-06.md` for the exact SHA, run ID, download location and what was / was not verified). No human playtest has occurred to date. This copy of the 4X checklist (originally prepared in commit 7412e8d) was updated only where the candidate behaves differently; changed lines are marked **(4W-06)**.
+> **Status (4W-06 candidate):** READY FOR OWNER PLAYTEST WITH CI RELIABILITY LIMITATIONS. [CI run 48958082875](https://github.com/uiu82465231-ui/bingoo/actions/runs/48958082875) finished green on attempt 2 after three Web QA groups failed on attempt 1 and passed on a failed-jobs-only rerun. Headless and Windows export passed, Web QA finished 10/10, and deploy was skipped. Windows launch and human playtesting are pending. See `docs/HANDOFF-4W-06.md` for evidence and limitations. This checklist was adapted from commit 7412e8d.
 >
-> **Build:** run `STARLiT.exe` from the package named in the handoff (README.txt inside), or the Web build of the same commit. `build-info.json` names the commit; mention it in every report. The Windows exe has never been started on Windows / a real GPU by the team: if it does not start, that is finding #1 (Windows version, GPU, message).
+> **Build:** [Download the Windows artifact](https://github.com/uiu82465231-ui/bingoo/actions/runs/48958082875/artifacts/16610877218), then extract `STARLiT-0599791-windows-x64.zip` and open `STARLiT.exe`. Confirm `build-info.json` and Esc → Diagnostics show candidate `0599791188b1f34dbef4c4f7829de3e0638f31c3`. Back up existing saves before testing. The same-SHA Web build is available as a CI artifact and has not been deployed.
 
 ---
 
@@ -54,6 +54,7 @@ Tag every observation using one of these five categories so triage stays clean:
 - [ ] `[BALANCE]` / `[FUN]` Rate telegraph readability, attack variety, fight duration, and fairness for all 4 bosses.
 
 ## 7. Ship Energy Capsule & Progression Closure
+- [ ] `[PASS/FAIL]` From a fresh save, use resources earned by defeating all three planetary Guardians in that same save to assemble and activate the Capsule. Save and reload, then verify activation and both bonuses persist (`+120 kW` / `+500 kJ`). Earlier QA used fixture-provisioned Capsule materials.
 - [ ] `[PASS/FAIL]` Assemble all 3 chambers of the Ship **Guardian Energy Capsule** (`+120 kW` / `+500 kJ`); test cancel refund and mid-build save/reload.
 - [ ] `[PASS/FAIL]` Activate Capsule; verify First Planet completion summary triggers while world, rematches, and sandbox remain open.
 
