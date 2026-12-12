@@ -283,6 +283,8 @@ func _title_refresh() -> void:
 func refresh() -> void:
 	if not visible:
 		return
+	if host != null and host.has_method("sync_ui_focus"):
+		host.call_deferred("sync_ui_focus")   # 4W-05D D3: rebuilt buttons freed the focused one
 	_clear(_left)
 	_clear(_right)
 	buttons.clear()

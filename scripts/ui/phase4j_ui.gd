@@ -307,6 +307,8 @@ func _card_style(bg := Color(0.055, 0.082, 0.145, 0.92), border := Color(0.28, 0
 func refresh() -> void:
 	if not is_open() or host == null or host.state == null:
 		return
+	if host != null and host.has_method("sync_ui_focus"):
+		host.call_deferred("sync_ui_focus")   # 4W-05D D3: rebuilt buttons freed the focused one
 	for tid: String in _tab_buttons:
 		var b: Button = _tab_buttons[tid]
 		var active := tid == active_tab

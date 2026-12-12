@@ -63,6 +63,7 @@ func _build_ui() -> void:
 	# Compact top-right Menu button (always reachable with mouse)
 	_menu_btn = _styled_btn("Menu [Esc]", Color(0.08, 0.14, 0.24, 0.90), Color(0.55, 0.96, 0.88), 12)
 	_menu_btn.name = "Btn_menu_open"
+	_menu_btn.focus_mode = Control.FOCUS_NONE   # 4W-05D: a mouse-only HUD button never owns the keyboard focus (Space = dash, Enter)
 	_menu_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_menu_btn.offset_left = -114
 	_menu_btn.offset_right = -12
@@ -95,6 +96,7 @@ func _build_ui() -> void:
 	bv.add_child(_banner_body)
 	_banner_skip = _styled_btn("Skip", Color(0.14, 0.18, 0.28), Color(0.85, 0.92, 1.0), 11)
 	_banner_skip.name = "Btn_opening_skip"
+	_banner_skip.focus_mode = Control.FOCUS_NONE
 	_banner_skip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_banner_skip.pressed.connect(func() -> void:
 		if host and host.state and host.state.exp4q:
@@ -163,6 +165,11 @@ func _build_ui() -> void:
 	sc.add_child(_content)
 
 
+## 4W-05D D3: the control tree whose focusables belong to the open menu (ForestLanding.focus_active_modal).
+func focus_root() -> Control:
+	return _card
+
+
 func toggle() -> void:
 	if is_open:
 		close()
@@ -228,6 +235,8 @@ func _clear() -> void:
 
 func _render() -> void:
 	_clear()
+	if host != null and host.has_method("sync_ui_focus"):
+		host.call_deferred("sync_ui_focus")   # 4W-05D D3: rebuilt buttons freed the focused one
 	_content.add_child(_mk_label("STARLiT · VERDANT MOON", 20, Color(0.55, 1.0, 0.90)))
 	var g4r_tag := ""
 	if host and host.state and host.state.guardian4r:
@@ -965,6 +974,7 @@ func _rebuild_quickbar() -> void:
 		var b := _styled_btn(short_lbl, Color(0.12, 0.34, 0.36) if active_slot else Color(0.08, 0.12, 0.20),
 			Color(0.55, 1.0, 0.90) if active_slot else Color(0.80, 0.90, 0.98), 10)
 		b.name = "QuickbarSlot_%d" % i
+		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var idx_cap := i
 		b.pressed.connect(func() -> void:
@@ -978,6 +988,7 @@ func _rebuild_quickbar() -> void:
 		_qb_row.add_child(b)
 	var bswap := _styled_btn("Swap", Color(0.16, 0.22, 0.34), Color(1.0, 0.86, 0.50), 10)
 	bswap.name = "QuickbarSwap"
+	bswap.focus_mode = Control.FOCUS_NONE
 	bswap.pressed.connect(func() -> void:
 		var r := s4s.swap_weapons()
 		if host.hud:

@@ -212,6 +212,8 @@ func _header(text: String) -> void:
 func refresh() -> void:
 	if npc_id == "":
 		return
+	if host != null and host.has_method("sync_ui_focus"):
+		host.call_deferred("sync_ui_focus")   # 4W-05D D3: rebuilt buttons freed the focused one
 	for c in _body.get_children():
 		_body.remove_child(c)
 		c.queue_free()

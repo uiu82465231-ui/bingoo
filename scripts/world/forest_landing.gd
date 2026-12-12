@@ -1357,6 +1357,13 @@ var focus_lost := false:
 func _input(event: InputEvent) -> void:
 	if focus_lost and (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
 		focus_lost = false
+	# 4W-05D D3: keyboard-only navigation. With no control focused Godot's Tab / arrows do nothing; the first one lands on the open modal.
+	if event is InputEventKey and event.is_pressed() and not (event as InputEventKey).echo and _modal_or_pause_ui_open() and is_inside_tree():
+		var k := event as InputEventKey
+		if get_viewport().gui_get_focus_owner() == null and k.keycode in [KEY_TAB, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+			var backwards: bool = (k.keycode == KEY_TAB and k.shift_pressed) or k.keycode in [KEY_UP, KEY_LEFT]
+			if focus_active_modal(backwards):
+				get_viewport().set_input_as_handled()
 
 
 ## Phase 4W-05A: central explicit-pause ownership. One source can never release another source's pause.
@@ -1364,6 +1371,7 @@ func acquire_pause(source: StringName) -> void:
 	_pause_owners[source] = true
 	sync_pause_and_locks()
 	sync_cursor_mode()
+	call_deferred("sync_ui_focus")
 
 
 func release_pause(source: StringName) -> void:
@@ -1372,6 +1380,53 @@ func release_pause(source: StringName) -> void:
 	if player != null:
 		player.require_shoot_release()
 	sync_cursor_mode()
+	call_deferred("sync_ui_focus")
+
+
+## 4W-05D D3: the control tree of the modal that currently owns the keyboard (the Esc menu above any ordinary panel, then the
+## ordinary panels). Null when no modal with focusable controls is open (Star Map and lost focus are driven by their own keys).
+func _active_modal_root() -> Node:
+	if menu_ui != null and menu_ui.is_open:
+		return menu_ui.focus_root()
+	if phase2b != null and phase2b.map_open:
+		return null
+	if dialogue_ui != null and dialogue_ui.is_open():
+		return dialogue_ui
+	if beacon_ctl != null and beacon_ctl.panel != null and beacon_ctl.panel.is_open():
+		return beacon_ctl.panel
+	if civ_ui != null and civ_ui.is_open():
+		return civ_ui
+	if phase4j_ui != null and phase4j_ui.is_open():
+		return phase4j_ui
+	return null
+
+
+func _modal_or_pause_ui_open() -> bool:
+	return _active_modal_root() != null
+
+
+## Focus the first (or last) focusable control of the open modal. False when there is none.
+func focus_active_modal(from_end := false) -> bool:
+	var root: Node = _active_modal_root()
+	return root != null and UiFocus.focus_first(root, from_end)
+
+
+## Called one frame after any pause / modal owner changed: an open modal gets its first focus; with none open the focus is released
+## so a HUD button or a hidden panel control can never swallow Space (dash) / Enter in gameplay.
+func sync_ui_focus() -> void:
+	if not is_inside_tree():
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var root: Node = _active_modal_root()
+	var owner := vp.gui_get_focus_owner()
+	if root == null:
+		if owner != null:
+			vp.gui_release_focus()
+		return
+	if owner == null or not root.is_ancestor_of(owner) or not owner.is_visible_in_tree():
+		UiFocus.focus_first(root)
 
 
 func has_pause_owner(source: StringName) -> bool:
@@ -1393,6 +1448,7 @@ func acquire_modal(source: StringName) -> void:
 		player.ui_modal_open = true
 		player.clear_orders()
 	sync_cursor_mode()
+	call_deferred("sync_ui_focus")
 
 
 func release_modal(source: StringName) -> void:
@@ -1401,6 +1457,7 @@ func release_modal(source: StringName) -> void:
 		player.ui_modal_open = not _modal_owners.is_empty()
 		player.require_shoot_release()
 	sync_cursor_mode()
+	call_deferred("sync_ui_focus")
 
 
 func has_modal_owner(source: StringName) -> bool:
