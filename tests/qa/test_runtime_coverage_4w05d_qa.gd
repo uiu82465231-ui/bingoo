@@ -228,10 +228,10 @@ func _sec_mining_module() -> void:
 		var rb := float(flora2.base_ms) / float(flora2.total_ms)
 		check(absf(rb - 1.35) < 0.02, "Bio Harvester: %s swings %.0f ms instead of %.0f ms (x%.3f, rule 1.35)" % [String(flora2.node), float(flora2.total_ms), float(flora2.base_ms), rb])
 	_g().crafted_tech.erase("bio_harvester_upgrade")
-	# FINDING: the OreNode swing (host.start_mining) is a fixed 250 / 510 ms and does not read mining_speed_mult.
+	# 4W-05D finding, closed in 4W-05E: the OreNode swing now reads mining_speed_mult (measured end-to-end by test_ore_mining_4w05e_qa).
 	var tune_total := float(scene._db.tune("mining.total_ms", 510))
-	findings["ore_node_swing"] = {"total_ms": tune_total, "reads_mining_speed_mult": false}
-	check(tune_total == 510.0, "recorded (pending owner): the OreNode swing is a fixed %.0f ms and ignores mod_mining" % tune_total)
+	findings["ore_node_swing"] = {"base_total_ms": tune_total, "reads_mining_speed_mult": true, "covered_by": "test_ore_mining_4w05e_qa"}
+	check(tune_total == 510.0, "OreNode base swing is still the tuned %.0f ms (the module scales it, see 4W-05E)" % tune_total)
 
 
 # --- 3. mod_env: underwater oxygen --------------------------------------------------------------------------------------

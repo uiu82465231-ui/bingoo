@@ -633,6 +633,8 @@ func _actor_tick(delta: float) -> void:
 func _valid_enemy(n) -> bool:
 	if n == null or not is_instance_valid(n) or not (n is Node3D):
 		return false
+	if not (n as Node3D).is_inside_tree():   # 4W-05E: a target whose chunk / zone was unloaded is detached but not freed yet
+		return false
 	if n is WildlifeBody:
 		return (n as WildlifeBody).is_alive()
 	if n.has_method("apply_shot") and n.has_method("is_engaged"):
