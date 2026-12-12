@@ -39,7 +39,7 @@ jobs:
           {
             "sha": "${GITHUB_SHA}",
             "short_sha": "${SHORT_SHA}",
-            "branch": "playtest",
+            "branch": "${GITHUB_REF_NAME}",
             "built_at": "${BUILT_AT}"
           }
           EOF
@@ -189,6 +189,9 @@ jobs:
       - name: 4W-05E Guardian aftermath integrity QA
         run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_guardian_aftermath_4w05e_qa.gd
 
+      - name: 4W-06 companion target unload QA
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_companion_unload_4w06_qa.gd
+
       - name: Phase 4V-II resource graph audit (every recipe input has a source, no cycles)
         run: |
           python3 tools/qa/audit_resources_4v2.py
@@ -316,6 +319,75 @@ jobs:
           path: /tmp/web_qa_out
           if-no-files-found: ignore
           retention-days: 7
+
+  # 4W-06: owner playtest package. Built from the SAME commit as the Web artifact; uploaded as a workflow artifact only
+  # (never published, never needed by deploy). Windows execution and GPU checks stay with the owner.
+  windows-export:
+    needs: build-and-headless
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Stamp source commit SHA into data/build_info.json
+        run: |
+          cat <<EOF > data/build_info.json
+          {
+            "sha": "${GITHUB_SHA}",
+            "short_sha": "${GITHUB_SHA:0:7}",
+            "branch": "${GITHUB_REF_NAME}",
+            "built_at": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          }
+          EOF
+          cat data/build_info.json
+
+      - name: Cache Godot 4.7.2 & Export Templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/godot-ci
+            ~/.local/share/godot/export_templates/4.7.2.stable
+          key: godot-${{ env.GODOT_TAG }}-linux-x86_64-v1
+
+      - name: Install Godot 4.7.2-stable & matching export templates
+        run: |
+          mkdir -p ~/.cache/godot-ci ~/.local/share/godot/export_templates/4.7.2.stable
+          if [ ! -x ~/.cache/godot-ci/godot ]; then
+            curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip" -o /tmp/godot.zip
+            unzip -q /tmp/godot.zip -d /tmp/godot_bin
+            mv /tmp/godot_bin/Godot_v${GODOT_TAG}_linux.x86_64 ~/.cache/godot-ci/godot
+            chmod +x ~/.cache/godot-ci/godot
+          fi
+          if [ ! -f ~/.local/share/godot/export_templates/4.7.2.stable/windows_release_x86_64.exe ]; then
+            curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz" -o /tmp/templates.tpz
+            unzip -q /tmp/templates.tpz -d /tmp/tpl_unpack
+            mv /tmp/tpl_unpack/templates/* ~/.local/share/godot/export_templates/4.7.2.stable/
+          fi
+          ~/.cache/godot-ci/godot --version
+
+      - name: Import project resources
+        run: ~/.cache/godot-ci/godot --headless --path . --editor --import --quit-after 30
+
+      - name: Export Windows Desktop (single exe, pack embedded)
+        run: |
+          mkdir -p build/windows
+          touch build/.gdignore
+          ~/.cache/godot-ci/godot --headless --path . --export-release "Windows Desktop" build/windows/STARLiT-1B.exe 2>&1 | tail -5
+          ls -l build/windows
+
+      - name: Package, verify (PE header, size, checksum) and upload
+        run: tools/qa/package_playtest.sh build/windows/STARLiT-1B.exe "${GITHUB_SHA}" build/playtest
+
+      - name: Upload the owner playtest package
+        uses: actions/upload-artifact@v4
+        with:
+          name: starlit-windows-playtest-${{ github.sha }}
+          path: build/playtest
+          if-no-files-found: error
+          retention-days: 14
 
   # 3. Deploy the exact artifact that passed every check.
   # Only playtest publishes; a workflow_dispatch on a feature branch runs the
