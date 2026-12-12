@@ -2,7 +2,7 @@
 
 Base candidate: `0599791188b1f34dbef4c4f7829de3e0638f31c3` (4W-06 CI-tested SHA; its handoff commit `009563b` is docs-only).
 Branch: `claude/starlit-4x-playtest-fixes` (isolated; `main`, `playtest`, the original build and the owner's saves are untouched).
-Fix commits: P1-A `1e9561b`, P1-B `e72d179`, P2 (see `git log`); CI-tested SHA and final handoff SHA are recorded in section 6.
+Fix commits: P1-A `1e9561b`, P1-B `e72d179`, P2 (see `git log`); CI-tested SHA `d080277` (run 48984108303); the handoff SHA is the branch head (docs and generated `.uid` files only after `d080277`).
 
 ## 0. Inputs that were NOT available (gap record)
 - The 4X owner report and the evidence bundle were **not accessible** in this session (no file, link or artifact in the repository,
@@ -93,7 +93,7 @@ Fix commits: P1-A `1e9561b`, P1-B `e72d179`, P2 (see `git log`); CI-tested SHA a
 - **4.4 Package (not executed on Windows):** run artifact `starlit-windows-playtest-d08027703d7b314e109680f39256520cd870125a` (id 16622535973, 14 days) holds `STARLiT-d080277-windows-x64.zip`
   (53,191,222 bytes, sha256 `aba0640d6cc07b330d552750193a5b4a6ffad8110dabb7957a162520a36f969c`; `STARLiT.exe` sha256 `0126090641a9a20ccbf511c9c968131f40af3cf13ba5b56eeda483d86000ed33`);
   `build-info.json` inside names `d080277…` and branch `claude/starlit-4x-playtest-fixes`. The Web artifact is `web-build-d08027703d7b…` (id 16622047458).
-  The README and checklist inside that zip are the 4W-06 texts (built before this handoff); the 4X-fix retest lines are in `docs/OWNER-PLAYTEST-CHECKLIST-4X.md` at the handoff SHA (docs-only diff from the tested SHA).
+  The README and checklist inside that zip are the 4W-06 texts (built before this handoff); the 4X-fix retest lines are in `docs/OWNER-PLAYTEST-CHECKLIST-4X.md` at the handoff SHA (the diff from the tested SHA is documentation plus four generated `.uid` files, no code).
   The artifact could not be downloaded in this session (storage host not reachable through the proxy, as in 4W-06), so the zip was checked through the CI log (sizes, hashes, PE check in `package_playtest.sh`).
 - **4.5 Preserved:** the previous candidate build/artifacts (4W-06 run `48958082875`, `0599791`) are untouched; no save file outside `user://test_saves` was read or written; `main`, `playtest`, balance tuning, art and Tripo are untouched.
 
