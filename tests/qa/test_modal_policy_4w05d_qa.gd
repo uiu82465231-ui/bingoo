@@ -238,6 +238,8 @@ func _sec_optional_and_tracker() -> void:
 	boss.take_hit(500.0, "pulse_rifle")
 	await _step(10)
 	check(st.ug.aethron_defeated and boss._state == AethronBoss.State.DEFEATED, "AETHRON defeated")
+	var mus = scene.get("music")
+	check(mus == null or mus.victory_left > 0.0, "music director accepted AETHRON's defeated(boss) signal (victory hold started)")
 	check(_tracker() == tracker0, "planetary Guardian tracker unchanged by AETHRON (%d -> %d)" % [tracker0, _tracker()])
 	check(scene.save_game("manual", true), "save after defeat")
 	scene.load_game()

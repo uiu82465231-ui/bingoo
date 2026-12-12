@@ -179,7 +179,7 @@ func _watch(boss: Node) -> void:
 		_watched.append(weakref(boss))
 
 
-func on_victory(_gid := "") -> void:
+func on_victory(_who: Variant = "") -> void:
 	victory_left = VICTORY_S
 
 
