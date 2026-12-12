@@ -32,6 +32,7 @@ func run(runner) -> void:
 	await _c4a_collision()
 	_c4b_logistics()
 	await _c4cd_cave()
+	await _mining_reach()
 	scene.saver.delete_save()
 	scene.queue_free()
 	await t.process_frame
@@ -1067,3 +1068,80 @@ func _c4d_line(ly: float) -> void:
 	t.check((state.ind.ent[ids.st].inv as Inventory).count("crystal_fragment") == out1 and String(state.ug.current_layer) == UG1, "C4D: save/load preserves the output and the layer")
 	var led2 := _ledger(state)
 	t.check(int(led2.get("ore_cyan", 0)) + 2 * int(led2.get("crystal_fragment", 0)) == eq0, "C4D: ledger exact after reload")
+
+
+# --- alpha-4v step 8 closure: RMB lock vs E eligibility on cyan_landing_b ---------------
+func _mining_reach() -> void:
+	var ore := scene.get_node("Level/Ores/cyan_landing_b") as Interactable
+	var op := ore.global_position
+	var rng := ore.range_m
+	t.check(is_equal_approx(rng, 1.8) and ore.needs_facing, "cyan_landing_b: range 1.8 m, needs facing")
+	# Reported CI position (6.26, 0, 11.01): 1.815 m from the node = 1.5 cm outside E range.
+	var ci_pos := Vector3(6.26, 0.0, 11.01)
+	t.check(absf(Vector2(op.x - ci_pos.x, op.z - ci_pos.z).length() - 1.8154) < 0.002, "CI-reported position is 1.815 m from the ore")
+	var bag0 := scene.state.bag.count("ore_cyan") + scene.state.locker.count("ore_cyan")
+	# A) Locked but just outside range: no prompt, E does nothing, lock kept, nothing mined.
+	await _place(ci_pos, op)
+	player.click_orders.lock_target(ore)
+	await t.physics_frames(6)
+	var dg: Dictionary = scene.debug_state().interact_diag
+	t.check(player.click_orders.has_locked_target() and scene.interact_target == null and scene._prompt_text() == "", "outside range: locked, prompt empty", str(dg))
+	t.check(dg.first_failed_rule == "range" and dg.locked == "cyan_landing_b", "diagnostic names the failed rule: range", str(dg))
+	await _press(&"interact")
+	await t.physics_frames(60)
+	t.check(scene.mining == null and scene.state.bag.count("ore_cyan") + scene.state.locker.count("ore_cyan") == bag0, "E out of range: no mining, no ore (lock grants no remote harvest)")
+	# B) Just inside range (1.75 m), facing: prompt appears.
+	await _place(op + Vector3(0, 0, 1.75), op)
+	player.click_orders.lock_target(ore)
+	await t.physics_frames(6)
+	dg = scene.debug_state().interact_diag
+	t.check(scene.interact_target == ore and scene._prompt_text() != "" and dg.first_failed_rule == "ok", "1.75 m + facing: prompt shown", str(dg))
+	# C) Facing away inside range: rejected as facing.
+	await _place(op + Vector3(0, 0, 1.2), op + Vector3(0, 0, 8))
+	player.click_orders.lock_target(ore)
+	await t.physics_frames(6)
+	dg = scene.debug_state().interact_diag
+	t.check(scene.interact_target == null and dg.first_failed_rule == "facing", "facing away: no prompt, rule=facing", str(dg))
+	# D) Wall between player and ore: line_of_sight (spawned temporary blocker, layer 1).
+	var wall := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(3, 3, 0.3)
+	cs.shape = bx
+	wall.add_child(cs)
+	wall.collision_layer = 1
+	scene.add_child(wall)
+	wall.global_position = op + Vector3(0, 1.0, 0.8)
+	await _place(op + Vector3(0, 0, 1.5), op)
+	player.click_orders.lock_target(ore)
+	await t.physics_frames(6)
+	dg = scene.debug_state().interact_diag
+	t.check(scene.interact_target == null and dg.first_failed_rule == "line_of_sight", "wall between: rule=line_of_sight", str(dg))
+	wall.queue_free()
+	await t.physics_frames(4)
+	# E #1 before readiness (wall present moment above) did nothing; now ready: E mines exactly one ore, repeated E ignored.
+	await _place(op + Vector3(0, 0, 1.3), op)
+	player.click_orders.lock_target(ore)
+	await t.physics_frames(6)
+	var before := scene.state.bag.count("ore_cyan") + scene.state.locker.count("ore_cyan")
+	await _press(&"interact")
+	await _press(&"interact")
+	await t.physics_frames(60)
+	t.check(scene.state.bag.count("ore_cyan") + scene.state.locker.count("ore_cyan") == before + 1, "ready: one E (+ repeated E) = exactly one ore")
+	# E then movement before the strike cancels the harvest.
+	await _place(op + Vector3(0, 0, 1.3), op)
+	player.click_orders.lock_target(ore)
+	await t.physics_frames(6)
+	before = scene.state.bag.count("ore_cyan") + scene.state.locker.count("ore_cyan")
+	await _press(&"interact")
+	await t.physics_frames(3)
+	player.sim_move = Vector2(0, 1)
+	await t.physics_frames(30)
+	player.sim_move = Vector2.ZERO
+	t.check(scene.state.bag.count("ore_cyan") + scene.state.locker.count("ore_cyan") == before, "moving away before the strike cancels: no ore")
+	# Save / reload after legitimate mining keeps the charge count.
+	var charges := int(scene.state.ore_charges.cyan_landing_b)
+	scene.save_game("alpha4v_reach")
+	t.check(int(scene.state.ore_charges.cyan_landing_b) == charges, "ore charge stable across save")
+	player.reset_to(Vector3(6.0, 0.0, 17.0))
+	await t.physics_frames(4)

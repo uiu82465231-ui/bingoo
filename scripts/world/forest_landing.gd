@@ -1799,6 +1799,38 @@ func _is_field_resource(it: Interactable) -> bool:
 	return it is HarvestNode or it is DestructibleWall or it is OreNode or it.kind in FIELD_RESOURCE_KINDS
 
 
+## 4W-05C: read-only snapshot explaining why a locked Interactable does or does not offer E.
+## Reports the FIRST failing eligibility rule of Interactable.can_use_from (same order). Changes nothing.
+func _interact_diag() -> Dictionary:
+	var d := {"selected": interact_target.target_id if (interact_target != null and is_instance_valid(interact_target)) else "", "mining": mining != null}
+	var tgt: Variant = player.click_orders.target if (player and player.click_orders and player.click_orders.has_locked_target()) else null
+	if not (tgt is Interactable) or not is_instance_valid(tgt):
+		d["locked"] = ""
+		return d
+	var it := tgt as Interactable
+	var delta := it.global_position - player.global_position
+	var flat := Vector2(delta.x, delta.z)
+	var face := 1.0
+	if flat.length() > 0.35:
+		face = Vector2(player.aim_dir.x, player.aim_dir.z).normalized().dot(flat.normalized())
+	var first := "ok"
+	if not it.enabled or not it.is_inside_tree() or not it.can_process():
+		first = "disabled"
+	elif absf(delta.y) > it.max_height_diff:
+		first = "height"
+	elif flat.length() > it.range_m:
+		first = "range"
+	elif it.needs_facing and flat.length() > 0.35 and face < it.facing_dot:
+		first = "facing"
+	elif not it.has_line_of_sight_from(player.global_position):
+		first = "line_of_sight"
+	d.merge({"locked": it.target_id, "target_pos": [snappedf(it.global_position.x, 0.01), snappedf(it.global_position.y, 0.01), snappedf(it.global_position.z, 0.01)], "flat_dist": snappedf(flat.length(), 0.001), "range_m": it.range_m,
+		"dy": snappedf(delta.y, 0.001), "max_dy": it.max_height_diff, "facing_dot": snappedf(face, 0.001), "needs_facing": it.needs_facing,
+		"enabled": it.enabled, "first_failed_rule": first, "blocked_gameplay": is_gameplay_input_blocked(), "traverse": player.traverse})
+	return d
+
+
+
 func _prompt_text() -> String:
 	if rover_ctl.driving:
 		return rover_ctl.drive_prompt()
@@ -2402,6 +2434,7 @@ func debug_state() -> Dictionary:
 		"objective": _objective_text(),
 		"prompt": _prompt_text(),
 		# 4W-05C: read-only input / pause ownership snapshot for Web QA first-failure diagnostics (never mutated by tests).
+		"interact_diag": _interact_diag(),
 		"input_diag": {
 			"movement_locked": player.movement_locked, "ui_modal_open": player.ui_modal_open, "explicit_pause": explicit_pause(),
 			"focus_lost": focus_lost, "tree_paused": get_tree().paused, "ui_blocked": is_ui_input_blocked(),

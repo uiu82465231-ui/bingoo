@@ -152,3 +152,33 @@ not claimed fixed. No second dispatch was made. The commercial-4u failure from r
 not proven; the harness is now bounded and fail-fast).
 
 Status: **BLOCKED** (CI gate not fully green: alpha-4v step 8). Local gate green: 4538/0 main suite, 05C suite 203/0.
+
+## Alpha-4V step 8 root cause (Final Reliability Closure)
+
+**Proven rejecting rule: `Interactable.can_use_from` range (`range_m = 1.8`, ground-plane distance from the node origin).**
+
+- `cyan_landing_b` is at (6.4, 0, 9.2), `needs_facing = true`, `range_m = 1.8`, `max_height_diff = 1.0`.
+- CI-reported player position (6.26, 0, 11.01) is **1.8154 m** from the node: 1.5 cm outside E range. `_update_interaction` therefore sets
+  no `interact_target`, `_prompt_text()` returns `""`, E does nothing.
+- RMB lock was valid and intentional: `ClickOrders.lock_target` is only a lock; `_update_interaction` honours a locked Interactable only if
+  `can_use_from` passes. A lock grants **no** remote harvest (preserved; regression-tested).
+- Why the test stood there: `walkTo(page, 6.4, 10.5, 0.6)` returns as soon as the player is within 0.6 m of (6.4, 10.5), i.e. up to ~1.9 m from the
+  ore; walking overshoot/stop jitter on slow SwiftShader frames put it at 11.01. The step's `locked` flag is the *prompt* (`/Mine|Cyan/`),
+  not `locked_target`, so a lock with no prompt reads as failure. Mining never started; E was pressed once, found no target, and was ignored
+  (not cancelled, not consumed by the mining consumer).
+- Classification: **CASE A** (test positioning tolerance), not a production eligibility/input defect. No production gameplay change.
+
+Native reproduction: the same position at 1.815 m gives locked + empty prompt + `first_failed_rule = range`; 1.75 m facing gives the prompt;
+facing away gives `facing`; a layer-1 wall gives `line_of_sight`; ready E = exactly one ore (repeated E ignored); moving before the strike
+cancels; charge count stable across save. These are `_mining_reach` checks in `test_building_world_4w05c.gd` (11 new, suite 214/0).
+Not tested natively: slow-frame browser input timing and WebGL (native emulation is not equivalent).
+
+Changes:
+- QA: `web_playthrough_4v.mjs` step 8 approaches to ~1.0 m from the node (tolerance 0.3, bounded re-approach until within 1.5 m) before
+  RMB; the `locked && mined` assertion, real RMB and real E are unchanged; no teleport, no inventory injection.
+- Diagnostics (read-only): `debug_state().interact_diag` = selected target, locked target, target pos, flat distance, range, dy, facing dot,
+  enabled, **first failed rule** (disabled/height/range/facing/line_of_sight/ok), gameplay-blocked, traverse. Included in step-8 failure output.
+- Production gameplay: unchanged.
+
+Local gate: 05C suite 214/0; full main regression **4549 passed, 0 failed**, 0 SCRIPT ERROR. Targeted Web execution of alpha-4v alone is not
+possible (workflow has no group selector; Web export templates not available locally).

@@ -211,7 +211,12 @@ try {
   check(fired, '7 LMB fires the Pulse Rifle (Combat bus sound requested)');
 
   // 8. Mining.
-  await walkTo(page, 6.4, 10.5, 0.6);
+  // 4W-05C closure: E range on cyan_landing_b is 1.8 m from the node (6.4, 9.2) and needs facing. The old
+  // approach point (6.4, 10.5, tol 0.6) accepted stopping up to ~1.9 m away (CI stopped at 1.815 m -> empty prompt).
+  // Approach to ~1.0 m with a tight tolerance, then wait (bounded) for the real readiness signal: E range from the node.
+  const ORE_B = [6.4, 9.2];
+  const oreDist = async () => { const s = await S(page); return Math.hypot(s.pos[0] - ORE_B[0], s.pos[2] - ORE_B[1]); };
+  for (let a = 0; a < 3 && (await oreDist()) > 1.5; a++) await walkTo(page, 6.4, 10.2, 0.3);
   let locked = false;
   const lockTries = [];   // 4W-05B diagnostics: what each RMB attempt saw (recurring first-attempt failure in 4W-05A / 4W-05B CI)
   for (let i = 0; i < 3 && !locked; i++) {
@@ -219,7 +224,7 @@ try {
     if (sp) await page.mouse.click(sp[0], sp[1], { button: 'right' });
     locked = await waitFor(page, () => /Mine|Cyan/i.test(window.__starlit.prompt ?? ''), null, 3000);
     const sl = await S(page);
-    lockTries.push({ point: sp, prompt: sl.prompt, locked_target: sl.locked_target, pos: sl.pos });
+    lockTries.push({ point: sp, prompt: sl.prompt, locked_target: sl.locked_target, pos: sl.pos, interact: sl.interact_diag });
   }
   const sPre = await S(page);
   const c0 = bagCount(sPre, 'ore_cyan');
@@ -229,8 +234,8 @@ try {
   await page.mouse.click(640, 200, { button: 'right' });
   // First-failure state (diagnostics only; no behaviour depends on it): position / layer / readiness / target / lock / input / pause / focus / bag.
   const diag8 = locked && mined ? '' : JSON.stringify({ locked, mined, lockTries,
-    before_e: { pos: sPre.pos, location: sPre.location, prompt: sPre.prompt, locked_target: sPre.locked_target, mining: sPre.mining, dying: sPre.dying },
-    after_e: { pos: s8.pos, location: s8.location, prompt: s8.prompt, locked_target: s8.locked_target, mining: s8.mining, toast: s8.toast,
+    before_e: { interact: sPre.interact_diag, pos: sPre.pos, location: sPre.location, prompt: sPre.prompt, locked_target: sPre.locked_target, mining: sPre.mining, dying: sPre.dying },
+    after_e: { interact: s8.interact_diag, ore_dist: Math.hypot(s8.pos[0] - 6.4, s8.pos[2] - 9.2), pos: s8.pos, location: s8.location, prompt: s8.prompt, locked_target: s8.locked_target, mining: s8.mining, toast: s8.toast,
       cyan: bagCount(s8, 'ore_cyan'), cyan_before: c0, bag_used: (s8.bag ?? []).length, cave: s8.cave?.in_cave, layer: s8.underground_4k?.current_layer,
       chunks: s8.frontier_rt?.resident ?? s8.frontier_rt?.loaded, menu_open: s8.experience_4q?.menu_open, focus_paused: s8.presentation_4v?.focus_paused ?? s8.presentation_4u?.focus_paused,
       point: s8.points_screen?.cyan_landing_b, anim: s8.anim, traverse: s8.traverse } });
