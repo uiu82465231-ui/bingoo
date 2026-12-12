@@ -1,0 +1,7 @@
+[Follow trip done, Work now selected (the case: objective asks for Work)] pet_status=working role=work trip_active=false trips=1 location=ship
+      objective     : Head north for violet ore (Lumen: Work)
+      state.objective: Head north for violet ore (Lumen: Work)
+--
+[same, after save + reload] pet_status=working role=work trip_active=false trips=1 location=ship
+      objective     : Head north for violet ore (Lumen: Work)
+      state.objective: Head north for violet ore (Lumen: Work)

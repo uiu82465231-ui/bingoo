@@ -1,0 +1,7 @@
+[Follow trip done, Work now selected (the case: objective asks for Work)] pet_status=working role=work trip_active=false trips=1 location=ship
+      objective     : Trip 1 done with Follow. Now try Work at the pet pad
+      state.objective: Trip 1 done with Follow. Now try Work at the pet pad
+--
+[same, after save + reload] pet_status=working role=work trip_active=false trips=1 location=ship
+      objective     : Trip 1 done with Follow. Now try Work at the pet pad
+      state.objective: Trip 1 done with Follow. Now try Work at the pet pad

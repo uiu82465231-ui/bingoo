@@ -120,6 +120,11 @@ func _roles_and_trips(t) -> void:
 	t.check(s.locker.count("ore_violet") == 1 and s.bag.count("ore_violet") == 0, "violet moved bag -> locker")
 	t.check(s.objective().contains("try Work"), "objective asks for the other role", s.objective())
 	t.check(not s.deposit().trip_completed, "depositing again completes nothing")
+	# 4X P2: selecting the asked-for role answers the step; the pad instruction must not stay up.
+	s.assign_role("work", true)
+	t.check(s.objective().contains("Head north") and not s.objective().contains("try Work"), "after selecting Work the objective points at the trip", s.objective())
+	s.assign_role("follow", true)
+	t.check(s.objective().contains("try Work"), "back on Follow the objective asks for Work again", s.objective())
 	# Trip 2 (work) via detour.
 	s.assign_role("work", true)
 	s.set_location("planet")

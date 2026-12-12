@@ -493,6 +493,10 @@ func objective() -> String:
 		return "Head north for violet ore (Lumen: %s)" % pet_role().capitalize()
 	var tried: String = trips[-1].role
 	var other := "work" if tried == "follow" else "follow"
+	# 4X-fix P2: the "try the other role" step is answered by selecting it (it is the trip that then counts). While that role is
+	# already set, point at the trip instead of repeating the pad instruction (it stayed on screen after the selection and a reload).
+	if ROLES.has(pet_role()) and not roles_tried().has(pet_role()):
+		return "Head north for violet ore (Lumen: %s)" % pet_role().capitalize()
 	return "Trip %d done with %s. Now try %s at the pet pad" % [trips.size(), tried.capitalize(), other.capitalize()]
 
 
