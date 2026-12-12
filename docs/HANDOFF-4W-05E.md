@@ -34,7 +34,23 @@ Strict-guard side effect **[M]**: the `ERROR:` rule immediately flagged a pre-ex
 - Design note kept **[P]**: a 1 HP explorer next to a territorial CrystalGuardian can still be killed right after the fight.
 
 ## E4 Final QA (code at CI_TESTED_SHA)
-See the gate section below.
+Local **[M]** (Godot 4.7.2, all through `tools/qa/qa_guard.sh`; Godot code unchanged since the last full run):
+- Import: 0 SCRIPT ERROR. Full `tests/run_tests.gd` (run on the final code): `RUNNER COMPLETE suites=82`, **PASSED 4549 FAILED 0**, exit 0, `QA_GUARD OK` (so no suite ran zero checks, no out-of-window script error). The same result was obtained once before the companion fix.
+- Focused scene QA, completion marker + exit 0 + no engine error: runtime coverage 105, modal policy 83, keyboard 63, ore mining 20, Guardian aftermath 21, core integrity 4W-05A 108, phase 4K 235, camera/RMB/boss 42.
+- Soak **[M]**: `test_reload_soak_4o` 100 loads: 0 old states alive, 0 orphans, nodes/objects/resources/static memory flat from load 10 to 100 (20/0). `memory_loop_4o` 10 loops: growth nodes/orphans/objects/resources +0, static +0.0 MB, `MEMORY LOOP PASS`. `memory_audit_4v` **300 loads** (4U fixture): old_states_alive 0, orphans 0, nodes 2939 flat, static RAM +0.04 MB per 100 loads, audio players 8 flat; objects +100 per 100 loads is the audit's own one WeakRef per load. Measured on the 05E code before the companion `_valid_enemy` fix (unrelated to state / save paths).
+- Controls: `qa_guard_selftest.sh`, `runner_controls_selftest.sh`, `web_guard_selftest.sh` all OK (listed under E1 / E2).
+
+CI (dispatch on the feature branch, deploy skipped in every run):
+| Run | Tested SHA | Result |
+|---|---|---|
+| 48943739274 | 420db71d067540a88ce41761e53b96f0f8dc2771 | headless OK; Web 8/10. **First failure:** `core-gameplay-4r` and `engineering-4p` failed my new `web_suite_check.sh` ("no passing check was printed") although both suites reported PASSED 11/0 and PASSED 18/0: they print their `ok` lines indented and the check anchored on column 0. Defect of the new 05E CI tooling, not of the game. Fixed (indent tolerant, 2 selftest cases; re-verified against the logs of both failed jobs and of all ten jobs of run 48929859106: 0 FAIL lines). |
+| **48949084940** | **d8ee41aad6a2f21b42b91f41bcef979f669c6eb1** | **attempt 1: success. build-and-headless + all 10 Web QA groups green, deploy skipped.** |
+
+The second dispatch was on a changed SHA (a fix to the new tooling), not an unchanged rerun for a green result.
+
+**CI_TESTED_SHA = d8ee41aad6a2f21b42b91f41bcef979f669c6eb1** (run 48949084940, attempt 1). `HANDOFF_SHA` = the commit that adds this block; it differs from the tested SHA by this file only (`git diff --name-only d8ee41a..HEAD` = `docs/HANDOFF-4W-05E.md`). Code at CI_TESTED_SHA equals the code of the local full run, plus only CI tooling (`tools/qa`, workflow) after the companion fix.
+
+Limitations: the edited `save_qa_1b.mjs` ran for real only in CI (green); the 05D soak numbers were taken on the code before the last two commits (companion guard, CI tooling), none of which touches saves; Web scripts other than `save_qa_1b` / 4u / 4v still have no script-level labelled diagnostic (the CI timeout and verdict cover them).
 
 ## Pending owner / human **[P]**
 Balance (HP, morale effects, Crystal Warden / industry rounding, altar repeat-E timing, AETHRON retune, underwater Tidal vs Pulse 169-174 %), real-GPU visual review of camera occlusion, owner playtest (`docs/parallel/OWNER-PLAYTEST-CHECKLIST-4X.md`), field enemies / wildlife running under ordinary modals (Issue M), Esc closing the whole menu instead of one sub-screen.
