@@ -70,8 +70,32 @@ Fix commits: P1-A `1e9561b`, P1-B `e72d179`, P2 (see `git log`); CI-tested SHA a
   bag_full, guardians_intro, first_dive, first_egg, first_machine, first_npc, planet_ready, then the paced guidance tips lamp_power,
   companion_optional, guardians_goal. Retest the first 5 minutes with Work chosen first.
 
-## 4. Verification
-Section 6 (filled in after the final run).
+## 4. Verification (platform: Linux x86-64, Godot 4.7.2-stable; Xvfb + llvmpipe for captures; Chromium + SwiftShader for Web)
+- **CI-tested SHA:** `d08027703d7b314e109680f39256520cd870125a`, run `48984108303` (workflow_dispatch on the fix branch, one dispatch, deploy skipped):
+  - `build-and-headless` **success** (full headless suite incl. the new suites, every guarded QA step incl. the three new 4X-fix ones, Web export),
+  - `windows-export` **success**, `web-qa` **8 of 10 groups success** (industry-living-planet, boot-save-frontier, civilization-4o, alpha-4v,
+    core-gameplay-4r, engineering-4p, world-4t, cave-camera-resources); **2 failed**, see 4.3.
+- **4.1 Local headless regression on the same code:** `RUNNER COMPLETE suites=84`, `PASSED 4625 FAILED 0` (4W-06 was 83 suites / 4609; +1 unit suite, +16 checks).
+  One run before the final shadow-test change failed `test_forest_landing` "past ramp silhouette restores opaque roof" (alpha 0.18): the walk stopped at
+  z ~ 10.35 where the north wall already hides two of three body points; the test now stops at z 9.6 (clear), the expectation is unchanged in spirit and also checks walls.
+- **4.2 Focused standalone QA (all through `tools/qa/qa_guard.sh`, exit 0, no engine error):** pod placement 45, ship occlusion 24, work objective 17,
+  companion unload 7, survival/recovery 103, camera/RMB/boss 42, core integrity 108, modal policy 83, keyboard camera 63, Guardian aftermath 21, fresh progression 13.
+- **4.3 The two Web QA failures on `d080277` (first failures, from the CI logs):**
+  - `underground-companions` / `web_playthrough_4l_advanced.mjs`: `FAIL Real [E] at the Feeding Station stocks Lumina sap from the bag — prompt=Feeding Station (10 food) · [E] Stock creature food from bag … sap_left=4`
+    (the step reads the bag 800 ms of wall clock after the key press; runner load 4.8 on 4 cores). Prompt was correct, the other 12 checks passed.
+  - `commercial-4u` / `web_playthrough_4u.mjs`: `WALKPATH-FAIL waypoint 4/6 … why=deadline, ms=189780, stalls=4`, DIAG `fps: 1`, `game_t 150.7` after 1432 s; the explorer was on the
+    ship at the Clone Bay (2.85, 0.45, 14.42) instead of in the cave; steps 17, 18, 21 failed (step 19/20 not run). Same group failed the same way on slow runners in 4W-06 attempt 1 and 4W-05D attempt 1.
+  - **Established:** both failures are in timing-bound real-key Web steps on a runner at fps 1 and load > 4; neither touches code changed here by name
+    (pod placement, ship wall fade, objective text). **Not established:** why the explorer ended on the ship in the 4U walk (a death or a recovery at fps 1 is a hypothesis, the log has no HP / deaths field).
+  - **Local re-execution of the exact scripts on a Web export of this code** (Chromium + SwiftShader, local machine): `web_playthrough_4l_advanced.mjs` 13/13 (incl. the failed step, `sap_left=0`),
+    `web_playthrough_4u.mjs` 22/22. This shows they are not deterministic regressions of the fix; it does not prove the CI failure was the runner.
+  - No re-run of the failed jobs was requested or made (it needs the owner's approval per job run). Until then the candidate is **not** "all 10 Web groups green on this SHA".
+- **4.4 Package (not executed on Windows):** run artifact `starlit-windows-playtest-d08027703d7b314e109680f39256520cd870125a` (id 16622535973, 14 days) holds `STARLiT-d080277-windows-x64.zip`
+  (53,191,222 bytes, sha256 `aba0640d6cc07b330d552750193a5b4a6ffad8110dabb7957a162520a36f969c`; `STARLiT.exe` sha256 `0126090641a9a20ccbf511c9c968131f40af3cf13ba5b56eeda483d86000ed33`);
+  `build-info.json` inside names `d080277…` and branch `claude/starlit-4x-playtest-fixes`. The Web artifact is `web-build-d08027703d7b…` (id 16622047458).
+  The README and checklist inside that zip are the 4W-06 texts (built before this handoff); the 4X-fix retest lines are in `docs/OWNER-PLAYTEST-CHECKLIST-4X.md` at the handoff SHA (docs-only diff from the tested SHA).
+  The artifact could not be downloaded in this session (storage host not reachable through the proxy, as in 4W-06), so the zip was checked through the CI log (sizes, hashes, PE check in `package_playtest.sh`).
+- **4.5 Preserved:** the previous candidate build/artifacts (4W-06 run `48958082875`, `0599791`) are untouched; no save file outside `user://test_saves` was read or written; `main`, `playtest`, balance tuning, art and Tripo are untouched.
 
 ## 5. Open findings
 - The 4X report/bundle and the owner's saves were unavailable (section 0); P1-B angles are stand-ins.
