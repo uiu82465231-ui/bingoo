@@ -106,6 +106,51 @@ func _walk_planned(goal: Vector3) -> Dictionary:
 	return await RealWalk.walk_route(self, scene.player, pts, 300, 0.6)
 
 
+## 4W-05D: hostile nodes within r metres of the explorer (name, class, distance, state): the attribution for an unexplained hit.
+func _near_hostiles(r: float) -> Array:
+	var out: Array = []
+	for n in get_nodes_in_group("enemy"):
+		if n is Node3D and is_instance_valid(n):
+			var d := (n as Node3D).global_position.distance_to(scene.player.global_position)
+			if d <= r:
+				out.append({"name": String(n.name), "class": String(n.get_class()), "script": String((n.get_script() as Script).resource_path) if n.get_script() != null else "", "dist": snappedf(d, 0.1)})
+	for g in ["wildlife", "creature", "hostile"]:
+		for n in get_nodes_in_group(g):
+			if n is Node3D and is_instance_valid(n):
+				var d2 := (n as Node3D).global_position.distance_to(scene.player.global_position)
+				if d2 <= r:
+					out.append({"name": String(n.name), "group": g, "dist": snappedf(d2, 0.1)})
+	return out
+
+
+## 4W-05D D2: the legitimate way from the ship to Kryolith's altar with WASD only (never a teleport). A straight line from the Gate
+## is stopped by a crystal at (50.2, -3.6); the last approach is planned around it.
+func _walk_ship_to_kryolith_altar() -> Dictionary:
+	var legs: Array = []
+	var ok := true
+	for goal in [Vector3(0.0, 0.0, 12.6), Vector3(-0.2, 0.0, 9.4), Vector3(8.0, 0.0, 6.0), Vector3(34.5, 0.0, 5.0), Vector3(41.0, 0.0, 4.5), Vector3(44.5, 0.0, 0.0)]:
+		var r: Dictionary = await RealWalk.walk_to(self, scene.player, goal, 900, 0.8)
+		legs.append({"goal": str(goal), "reached": r.reached})
+		if not bool(r.reached):
+			ok = false
+			break
+	if ok:
+		# the straight line toward the arena: a person tries it first and is stopped by the crystal near (50.2, -3.6)
+		var straight: Dictionary = await RealWalk.walk_to(self, scene.player, Vector3(50.0, 0.0, -8.0), 600, 0.8)
+		legs.append({"goal": "straight toward the arena (50, -8)", "reached": straight.reached, "stopped_at": str(straight.end)})
+		await _step(30)
+		var goal2 := Vector3(53.0, 0.0, -9.0)
+		var pts: Array = RealWalk.plan(scene.player.get_world_3d().direct_space_state, scene.player.global_position, goal2, 14.0, 0.5, 0.55)
+		if pts.size() > 1:
+			pts.remove_at(0)
+		pts.append(goal2)
+		var rp: Dictionary = await RealWalk.walk_route(self, scene.player, pts, 300, 0.8)
+		legs.append({"goal": "planned approach to the altar", "points": pts.size(), "reached": rp.reached})
+		ok = bool(rp.reached)
+	await _step(60)
+	return {"reached": ok, "legs": legs}
+
+
 func _steer(dir: Vector3) -> void:
 	_hold("move_right", dir.x > 0.3)
 	_hold("move_left", dir.x < -0.3)
@@ -470,8 +515,21 @@ func _after(_boss) -> void:
 	m["repeat_e"] = {"rematch_started": g4r0.rematch_active.has(gid), "confirm_asked": asked, "items_delta": st.bag.total() + st.locker.total() - items_claimed}
 	check(not g4r0.rematch_active.has(gid) and asked and st.bag.total() + st.locker.total() == items_claimed, "four repeated E presses after the claim start no fight and change no items (confirmation asked: %s)" % str(asked))
 	# cancel: walk away from the altar
-	await RealWalk.walk_to(self, scene.player, scene.player.global_position + Vector3(0.0, 0.0, 5.0), 200, 0.8)
+	var away_from := scene.player.global_position
+	var away_log: Array = []
+	var away_hp := [scene.player.hp]
+	m["walk_away_pre"] = {"hp": scene.player.hp, "max_hp": scene.player.max_hp, "hunger": snappedf(st.route.hunger, 0.1), "thirst": snappedf(st.route.thirst, 0.1), "lamp": st.flashlight_on, "lamp_charge": snappedf(st.flashlight_charge, 0.1),
+		"unlit_hazard": scene.get("_in_unlit"), "game_time_s": snappedf(st.game_time_ms / 1000.0, 0.1)}
+	var on_away := func() -> void:
+		if scene.player.hp != away_hp[0] or scene.dying:
+			if away_log.size() < 4:
+				away_log.append({"hp": scene.player.hp, "dying": scene.dying, "pos": str(scene.player.global_position), "frame": Engine.get_physics_frames(), "hurt_left": scene._hurt_left,
+					"near": _near_hostiles(6.0)})
+			away_hp[0] = scene.player.hp
+	var away: Dictionary = await RealWalk.walk_to(self, scene.player, scene.player.global_position + Vector3(0.0, 0.0, 5.0), 200, 0.8, -1, on_away)
 	await _step(10)
+	m["walk_away"] = {"from": str(away_from), "to": str(scene.player.global_position), "reached": away.get("reached"), "min_y": away.get("min_y"), "last_safe": str(scene.last_safe_position), "hp_events": away_log, "hp_now": scene.player.hp,
+		"hazards": scene.guardian_ctl.bosses.keys()}
 	check(scene.guardian_ctl.confirm_gid == "" and not g4r0.rematch_active.has(gid), "walking away cancels the rematch confirmation")
 	var dup := st.guardians.claim_reward(gid, st.bag, st.locker)
 	check(not bool(dup.ok) and st.guardians.cores.count(core_id) == 1, "a second claim is refused (%s) and the Core count stays %d" % [String(dup.get("reason", "")), st.guardians.cores.count(core_id)])
@@ -491,6 +549,9 @@ func _after(_boss) -> void:
 		m["exit"] = {"diving": scene.player.diving, "pos": str(pp), "oxygen": snappedf(st.uw.oxygen, 0.1), "max_oxygen": st.uw.max_oxygen()}
 		check(not scene.player.diving and pp.y > -0.5 and st.uw.oxygen >= st.uw.max_oxygen() - 1.0, "V surfaces safely after the victory (pos %s, oxygen %.0f / %.0f)" % [str(pp), st.uw.oxygen, st.uw.max_oxygen()])
 	# real K save, then L load
+	# 4W-05D: record where the explorer stands when K is pressed and whether that checkpoint is a supported floor (the load puts
+	# the explorer back there, or at the ship when it is not: "Save loaded: unsafe checkpoint, returned to ship").
+	m["save_point"] = {"player": str(scene.player.global_position), "last_safe": str(scene.last_safe_position), "supported": scene._supported_checkpoint(scene.last_safe_position)}
 	await _press_once("save_game", 3)
 	await _step(10)
 	var items_after_save := st.bag.total() + st.locker.total()
@@ -498,6 +559,7 @@ func _after(_boss) -> void:
 	await _step(30)
 	var st2: GameState1B = scene.state
 	var reloaded_ok := st2.guardians.is_defeated(gid) and st2.guardians.is_reward_claimed(gid) and st2.guardians.cores.count(core_id) == 1 and st2.bag.total() + st2.locker.total() == items_after_save
+	m["after_load_pos"] = str(scene.player.global_position)
 	m["reload"] = {"defeated": st2.guardians.is_defeated(gid), "claimed": st2.guardians.is_reward_claimed(gid), "core_count": st2.guardians.cores.count(core_id), "items": st2.bag.total() + st2.locker.total()}
 	check(reloaded_ok, "K then L: defeat, claim and exactly one Core persist, item total unchanged (%d)" % items_after_save)
 
@@ -515,6 +577,15 @@ func _rematch() -> void:
 		check(bool(rs.reached), "rematch: swam back to the arena (%s)" % str(rs.end))
 	await _step(120)
 	var altar: Interactable = scene.guardian_ctl.altars.get(gid)
+	if altar == null and gid == "kryolith" and scene.player.global_position.distance_to(GuardianController.ARENAS[gid].home) > 12.0:
+		# 4W-05D D2: after K / L the explorer can stand at the ship (here the agent died at 1 HP right after the claim and the clone
+		# bay is the checkpoint). A real player walks back: ship ramp -> Frontier Gate -> the seam -> a planned approach around the
+		# crystal at (50.2, -3.6). WASD only (RealWalk), no teleport. The altar must then exist and answer E.
+		var start_pos := scene.player.global_position
+		var nav: Dictionary = await _walk_ship_to_kryolith_altar()
+		altar = scene.guardian_ctl.altars.get(gid)
+		m["post_reload_navigation"] = {"from": str(start_pos), "to": str(scene.player.global_position), "legs": nav.legs, "reached": nav.reached,
+			"chunk_loaded": scene.guardian_ctl._chunk_loaded(String(GuardianController.ARENAS[gid].chunk)), "altar_present": altar != null and is_instance_valid(altar)}
 	if altar == null:
 		print("    [altar debug] defeated=%s claimed=%s rematch_on=%s bosses=%s altars=%s chunk_loaded=%s pos=%s" % [str(st.guardians.is_defeated(gid)), str(st.guardians.is_reward_claimed(gid)), str(g4r.rematch_active.has(gid)), str(scene.guardian_ctl.bosses.keys()), str(scene.guardian_ctl.altars.keys()), str(scene.guardian_ctl._chunk_loaded(String(GuardianController.ARENAS[gid].chunk))), str(scene.player.global_position)])
 	check(altar != null and is_instance_valid(altar), "the Resonance Altar stands in the arena after the first clear")
