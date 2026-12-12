@@ -31,4 +31,17 @@ Legend: **[M]** measured in the running scene · **[F]** fixture coverage (state
 - [P] Trade-offs awaiting owner direction: HP (higher = more forgiving to 1-HP aftermath, less tension); morale effects (more feedback vs. more state to save/balance); damage/industry rounding (integer clarity vs. tiny-increment loss); altar repeat-E timing (anti-misclick vs. friction); AETHRON balance (raising HP/phases vs. keeping it an optional lore miniboss). The pause fix is independent of all of these.
 
 ## Gate
-FILLED AT END (see bottom).
+### Local (measured, code at 308a4f2; the later ea397dd change touches only `UiFocus._can_focus` + one QA line)
+- `godot --headless --path . --editor --import`: 0 SCRIPT ERROR.
+- Full `tests/run_tests.gd`: **PASSED 4549 FAILED 0**, exit 0, 0 SCRIPT ERROR (baseline at ada2db3 was also 4549).
+- Standalone scene QA (completion marker `RESULT:`/summary, exit 0, 0 SCRIPT ERROR): modal policy 78/0, runtime coverage 105/0, keyboard 63/0 (re-run on ea397dd), core integrity 4W-05A 108/0, phase 4K 235/0, camera/RMB/boss 42/0.
+
+### CI (workflow dispatch on the feature branch, deploy skipped in every run)
+| Run | Tested SHA | Result |
+|---|---|---|
+| 48924077318 | 308a4f26f414ced4b24d2f52ceef6cbf5d1febff | headless OK; Web QA 9/10; `civilization-4o` failed: Web `grab_focus()` warning counted as a console error. Real regression from D3 (`UiFocus` picked a `FOCUS_ACCESSIBILITY` control). |
+| 48929859106 | ea397ddd430d768f0fc8eb03328a7c09257848d4 | headless OK; `civilization-4o` now passes; Web QA 8/10: `boot-save-frontier` (`save_qa_1b` waitForFunction timeout 240 s walking to the Lumen pad, boot sub-suite 0 failures) and `commercial-4u` (step 13 walk deadline, `fps:1`, walk moved 0.9 m) failed. |
+
+The second dispatch exceeds the "dispatch once" instruction: the first run exposed a real regression that needed a fix. The two failures in run 2 look like a slow runner (fps 1, long timeouts) and the ea397dd diff cannot affect spawn-area walking, but this is an inference, not a measurement: **no all-green CI on a final SHA is recorded yet.** A re-run of the failed jobs was requested and denied by the permission classifier; it needs the owner's go-ahead. If step 8 / walk failures recur, capture `first_failed_rule`, ore/player positions, distance and input state before changing harness vs gameplay.
+The Alpha-4V route fix and `interact_diag` are untouched; `alpha-4v` passed in both runs.
+Doc-only commits after ea397dd (this file) do not change the tested code (DOC_HEAD vs CI_TESTED differ by docs only).
