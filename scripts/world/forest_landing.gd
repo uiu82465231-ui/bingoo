@@ -2492,6 +2492,7 @@ func debug_state() -> Dictionary:
 		"location": state.location,
 		"roof_visible": interior.roof.visible if interior.roof else null,
 		"roof_alpha": snappedf(interior.roof_alpha, 0.01),
+		"wall_alpha": snappedf(interior.wall_alpha, 0.01),
 		"pet": state.pet_status,
 		"pet_pos": _vec(pet.global_position),
 		"pet_anim": String(pet.current_animation()),

@@ -195,6 +195,9 @@ jobs:
       - name: 4X-fix Lumen pod placement QA (thorn patch, repeated deaths, save/reload)
         run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_pod_placement_4x_qa.gd
 
+      - name: 4X-fix ship occlusion QA (hull walls fade with the roof where the ship hides the explorer)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_ship_occlusion_4x_qa.gd
+
       - name: Phase 4V-II resource graph audit (every recipe input has a source, no cycles)
         run: |
           python3 tools/qa/audit_resources_4v2.py
