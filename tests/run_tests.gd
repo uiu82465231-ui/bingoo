@@ -115,6 +115,12 @@ class ScriptErrorLogger extends Logger:
 		_mutex.unlock()
 
 
+func _init() -> void:
+	if OS.get_environment("STARLIT_RUNNER_CONTROL") == "preinstall_error":   # negative control: error before any logger exists
+		var early_null = null
+		early_null.control_preinstall_call()
+
+
 func _initialize() -> void:
 	# 4W-05E E1: log from the very first frame so script errors before the suite loop (preload, init, the first frame) and
 	# between / after suites are attributed too, not only those raised inside a suite window.

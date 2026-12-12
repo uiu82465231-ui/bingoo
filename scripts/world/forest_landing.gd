@@ -1036,7 +1036,13 @@ func start_mining(ore: OreNode) -> void:
 	if state.bag.space_for(ore.item_id) < 1:
 		hud.show_toast("Bag full: deposit ore at the ship cargo locker [E]", 3.0)
 		return
-	mining = MiningAction.new(ore.target_id, float(_db.tune("mining.hit_ms", 250)), float(_db.tune("mining.total_ms", 510)))
+	# 4W-05E: the advertised mod_mining / Resonance Mining Module bonus applies to ore swings too (same rule as HarvestNode rock/vein).
+	var spd := 1.0
+	if state.guardian4r != null:
+		spd = maxf(1.0, float(state.guardian4r.mining_speed_mult()))
+	var hit_ms := maxf(100.0, float(_db.tune("mining.hit_ms", 250)) / spd)
+	var total_ms := maxf(hit_ms + 60.0, float(_db.tune("mining.total_ms", 510)) / spd)
+	mining = MiningAction.new(ore.target_id, hit_ms, total_ms)
 	mining_node = ore
 	player.movement_locked = true
 	player.velocity = Vector3.ZERO

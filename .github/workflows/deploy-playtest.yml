@@ -177,6 +177,18 @@ jobs:
       - name: Phase 4W-05B combat balance scene QA (Venom on creatures, Arc / Blade secondaries, bands, bio resistance, Vespara / Brood Mother ownership)
         run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_combat_balance_4w05b_qa.gd
 
+      - name: 4W-05D modal policy x AETHRON QA
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_modal_policy_4w05d_qa.gd
+
+      - name: 4W-05D keyboard-only modal navigation QA
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_keyboard_camera_4w05d_qa.gd
+
+      - name: 4W-05E OreNode mining x mod_mining QA
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_ore_mining_4w05e_qa.gd
+
+      - name: 4W-05E Guardian aftermath integrity QA
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_guardian_aftermath_4w05e_qa.gd
+
       - name: Phase 4V-II resource graph audit (every recipe input has a source, no cycles)
         run: |
           python3 tools/qa/audit_resources_4v2.py
@@ -284,18 +296,11 @@ jobs:
             log="/tmp/qa_${suite%.mjs}.log"
             # 4W-05E E2: hard per-suite wall clock (a hung browser can no longer idle until the 90 min job timeout) and a
             # completion check: exit 0 alone is not enough, the suite must have printed passing checks and no failing one.
-            reason=""
+            set +e   # the bash -e shell would exit on the failing pipeline before the verdict / diagnostic below runs
             timeout --kill-after=30 3300 node "tests/web/${suite}" "http://127.0.0.1:${port}/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee "${log}"
             code=${PIPESTATUS[0]}
-            if [ "${code}" -ne 0 ]; then reason="exit code ${code}"
-            elif ! grep -q '^ok ' "${log}"; then reason="no passing check was printed (script ended early?)"
-            elif grep -qE '^(FAIL|NOT RUN) ' "${log}"; then reason="a FAIL / NOT RUN line is present"
-            fi
-            if [ -n "${reason}" ]; then
-              slow=""
-              if grep -qE '"fps":[0-4][,}]' "${log}"; then slow=" [slow-runner suspected: page fps < 5 in the diagnostic]"; fi
-              echo "::warning::runner health at failure: nproc=$(nproc) load=$(cut -d' ' -f1-3 /proc/loadavg) mem_free_mb=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)"
-              echo "::error::${suite} failed (${reason})${slow}: $(grep -m1 -E '^(FAIL|NOT RUN|WALKPATH-FAIL)' "${log}" | cut -c1-300) | tail: $(tail -n 8 "${log}" | tr '\n' ' ' | cut -c1-900)"
+            set -e
+            if ! tools/qa/web_suite_check.sh "${suite}" "${log}" "${code}"; then
               kill $SRV_PID 2>/dev/null || true
               exit 1
             fi

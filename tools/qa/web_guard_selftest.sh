@@ -19,4 +19,20 @@ t pass 0
 t stuck-wait 1 'step="ready flag"\|step="a flag that never comes"'
 t stuck-script 1 'step="control: unbounded await".*watchdog'
 t assert 1 'step="control: assertion"'
+# CI verdict (tools/qa/web_suite_check.sh): nonzero node exit codes - 1, 2 (crash), 124 (timeout) - and silent / failing
+# logs must all fail the job; only exit 0 with passing lines passes.
+d="$(mktemp -d)"
+printf 'ok   a check\nok   another\n' > "$d/good.log"; printf 'WEB X: 0/0\n' > "$d/empty.log"; printf 'ok   a\nFAIL b\n' > "$d/fail.log"
+v() { # name log code want
+  tools/qa/web_suite_check.sh "$1" "$2" "$3" >/dev/null 2>&1; local c=$?
+  if { [ "$4" = pass ] && [ "$c" -eq 0 ]; } || { [ "$4" = fail ] && [ "$c" -eq 1 ]; }; then echo "ok   verdict $1 (node exit $3) -> $4"; else echo "FAIL verdict $1 -> $c"; fails=$((fails+1)); fi
+}
+v good "$d/good.log" 0 pass
+v exit1 "$d/good.log" 1 fail
+v exit2 "$d/good.log" 2 fail
+v timeout "$d/good.log" 124 fail
+v killed "$d/good.log" 137 fail
+v silent "$d/empty.log" 0 fail
+v failline "$d/fail.log" 0 fail
+rm -rf "$d"
 [ "$fails" -eq 0 ] && echo "WEB GUARD SELFTEST OK" || { echo "WEB GUARD SELFTEST FAILED ($fails)"; exit 1; }

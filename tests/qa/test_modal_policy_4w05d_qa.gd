@@ -105,6 +105,7 @@ func _run() -> void:
 	await _sec_midattack_resume()
 	await _sec_nested()
 	await _sec_item_use()
+	await _sec_drones()
 	await _sec_optional_and_tracker()
 	check(passed >= MIN_CHECKS, "all D1 sections ran (%d passed, at least %d expected)" % [passed, MIN_CHECKS])
 	if scene != null and is_instance_valid(scene):
@@ -253,3 +254,26 @@ func _tracker() -> int:
 		if scene.state.guardians.is_defeated(gid):
 			n += 1
 	return n
+
+
+## 4W-05E E3: an AETHRON-owned summon must not hurt the explorer while an ordinary modal locks input and pauses the encounter.
+func _sec_drones() -> void:
+	print("-- D1.6 AETHRON defense drones under an ordinary modal (4W-05E)")
+	boss._cooldown = 30.0   # FIXTURE: no boss attack inside the window; only the summons are under test
+	boss._spawn_defense_drones()   # FIXTURE: the encounter's own summon routine
+	await _step(5)
+	check(boss._drones.size() >= 1, "AETHRON summoned defense drones (%d)" % boss._drones.size())
+	var dr: WildlifeBody = boss._drones[0]
+	scene.player.teleport_to(dr.global_position + Vector3(0.6, 0.0, 0.0))   # FIXTURE: touching range
+	await _step(5)
+	var hp0: int = scene.player.hp
+	var p0: Vector3 = dr.global_position
+	scene.phase4j_ui.open_panel("inventory")
+	await _step(2)
+	check(scene.combat_paused() and scene.player.ui_modal_open, "[I] open: encounter paused and player input locked")
+	await _step(240)
+	check(scene.player.hp == hp0, "no damage from the summons during 4 s of an open modal (%d -> %d)" % [hp0, scene.player.hp])
+	check(is_instance_valid(dr) and dr.global_position.distance_to(p0) < 0.001, "summon did not move while the modal was open")
+	scene.phase4j_ui.close()
+	await _step(120)
+	check(scene.player.hp == hp0, "summons do not damage the explorer after the modal either (passive WildlifeBody: no chase or bite code)")
