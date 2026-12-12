@@ -182,3 +182,10 @@ Changes:
 
 Local gate: 05C suite 214/0; full main regression **4549 passed, 0 failed**, 0 SCRIPT ERROR. Targeted Web execution of alpha-4v alone is not
 possible (workflow has no group selector; Web export templates not available locally).
+
+### Final integration CI: run 48910811815 on `5772a52e2e6ea663079351c97b5f8161abf4b47b` — SUCCESS
+
+build-and-headless success; all 10 Web QA groups success (incl. alpha-4v and commercial-4u); deploy skipped (not `playtest`).
+Caveat (honest): alpha-4v step 8 is a 1-in-N historical failure; one green run does not by itself prove the fix. The proof is the measured
+root cause (1.815 m vs 1.8 m E range), the native boundary regression, and the tightened approach; a future recurrence will now print
+`interact_diag.first_failed_rule`. This docs commit changes only this file after the tested SHA.
