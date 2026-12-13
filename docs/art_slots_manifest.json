@@ -1,0 +1,3665 @@
+{
+ "version": 1,
+ "generated_by": "tools/art/make_art_manifest_4y.py",
+ "source": "data/definitions/asset_slots_4v.json",
+ "total": 131,
+ "waves": {
+  "1": 24,
+  "2": 55,
+  "3": 52
+ },
+ "delivered": 0,
+ "slots": [
+  {
+   "slot_id": "player.explorer",
+   "wave": 1,
+   "category": "player",
+   "asset_path": "res://assets/sprites/animations_4v/explorer_sheet.png",
+   "glow_path": "res://assets/sprites/animations_4v/explorer_sheet_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual (AssetLibrary4V.sheet_frames, rows by state name)",
+   "consumer_wired": true,
+   "target_px": "576x1344",
+   "frame_px": "96x96",
+   "grid": "6x14",
+   "pivot_or_anchor": "[48, 92] px in the 96x96 frame (foot / grip point)",
+   "pixel_size_m": 0.0149,
+   "animated": {
+    "animated": true,
+    "frames": 65,
+    "states": {
+     "idle": 4,
+     "walk": 6,
+     "dash": 4,
+     "shoot": 4,
+     "melee": 6,
+     "mine": 6,
+     "cut": 6,
+     "harvest": 6,
+     "swim": 6,
+     "climb": 6,
+     "mount": 4,
+     "hit": 2,
+     "down": 2,
+     "revive": 3
+    }
+   },
+   "batch": "A",
+   "priority": "A",
+   "fallback": "res://assets/sprites/animations_4d/explorer/{state}_{n:02d}.png",
+   "notes": [
+    "sheet 6x14 frames of 96x96 px, rows in the listed state order; unused cells fully transparent",
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/animations_4d/explorer/{state}_{n:02d}.png"
+   ]
+  },
+  {
+   "slot_id": "player.explorer_back",
+   "wave": 1,
+   "category": "player",
+   "asset_path": "res://assets/sprites/animations_4v/explorer_back_sheet.png",
+   "glow_path": "res://assets/sprites/animations_4v/explorer_back_sheet_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd (slot declared; no code reads it yet: needs an up-screen sheet branch)",
+   "consumer_wired": false,
+   "target_px": "576x192",
+   "frame_px": "96x96",
+   "grid": "6x2",
+   "pivot_or_anchor": "[48, 92] px in the 96x96 frame (foot / grip point)",
+   "pixel_size_m": 0.0149,
+   "animated": {
+    "animated": true,
+    "frames": 10,
+    "states": {
+     "idle": 4,
+     "walk": 6
+    }
+   },
+   "batch": "A",
+   "priority": "A",
+   "fallback": null,
+   "notes": [
+    "sheet 6x2 frames of 96x96 px, rows in the listed state order; unused cells fully transparent",
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "optional view: side view stays the fallback"
+   ]
+  },
+  {
+   "slot_id": "companion.lumen",
+   "wave": 1,
+   "category": "companion",
+   "asset_path": "res://assets/sprites/animations_4v/lumen_sheet.png",
+   "glow_path": "res://assets/sprites/animations_4v/lumen_sheet_glow.png",
+   "scene_or_script_consumer": "scripts/forest/pet_controller.gd :: PetController._load_anim4d (AssetLibrary4V.sheet_frames)",
+   "consumer_wired": true,
+   "target_px": "384x1152",
+   "frame_px": "96x96",
+   "grid": "4x12",
+   "pivot_or_anchor": "[48, 70] px in the 96x96 frame (foot / grip point)",
+   "pixel_size_m": 0.0084,
+   "animated": {
+    "animated": true,
+    "frames": 43,
+    "states": {
+     "idle": 4,
+     "follow": 4,
+     "curious": 4,
+     "discovery": 4,
+     "happy": 4,
+     "alert": 4,
+     "work": 4,
+     "skill": 4,
+     "rest": 4,
+     "hit": 2,
+     "critical": 2,
+     "recovery": 3
+    }
+   },
+   "batch": "A",
+   "priority": "A",
+   "fallback": "res://assets/sprites/animations_4d/lumen/{state}_{n:02d}.png",
+   "notes": [
+    "sheet 4x12 frames of 96x96 px, rows in the listed state order; unused cells fully transparent",
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/animations_4d/lumen/{state}_{n:02d}.png"
+   ]
+  },
+  {
+   "slot_id": "weapon.pulse_rifle",
+   "wave": 1,
+   "category": "weapon",
+   "asset_path": "res://assets/sprites/weapons_4v/pulse_rifle.png",
+   "glow_path": "res://assets/sprites/weapons_4v/pulse_rifle_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_weapon (AssetLibrary4V.texture + glow_for)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/weapons_4u/pulse_rifle.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/weapons_4u/pulse_rifle.png"
+   ]
+  },
+  {
+   "slot_id": "weapon.plasma_shotgun",
+   "wave": 2,
+   "category": "weapon",
+   "asset_path": "res://assets/sprites/weapons_4v/plasma_shotgun.png",
+   "glow_path": "res://assets/sprites/weapons_4v/plasma_shotgun_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_weapon (AssetLibrary4V.texture + glow_for)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/weapons_4u/plasma_shotgun.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/weapons_4u/plasma_shotgun.png"
+   ]
+  },
+  {
+   "slot_id": "weapon.crystal_resonance_weapon",
+   "wave": 2,
+   "category": "weapon",
+   "asset_path": "res://assets/sprites/weapons_4v/crystal_resonance_weapon.png",
+   "glow_path": "res://assets/sprites/weapons_4v/crystal_resonance_weapon_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_weapon (AssetLibrary4V.texture + glow_for)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/weapons_4u/crystal_resonance_weapon.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/weapons_4u/crystal_resonance_weapon.png"
+   ]
+  },
+  {
+   "slot_id": "weapon.venom_pulse_weapon",
+   "wave": 2,
+   "category": "weapon",
+   "asset_path": "res://assets/sprites/weapons_4v/venom_pulse_weapon.png",
+   "glow_path": "res://assets/sprites/weapons_4v/venom_pulse_weapon_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_weapon (AssetLibrary4V.texture + glow_for)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/weapons_4u/venom_pulse_weapon.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/weapons_4u/venom_pulse_weapon.png"
+   ]
+  },
+  {
+   "slot_id": "weapon.arc_blaster",
+   "wave": 2,
+   "category": "weapon",
+   "asset_path": "res://assets/sprites/weapons_4v/arc_blaster.png",
+   "glow_path": "res://assets/sprites/weapons_4v/arc_blaster_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_weapon (AssetLibrary4V.texture + glow_for)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/weapons_4u/arc_blaster.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/weapons_4u/arc_blaster.png"
+   ]
+  },
+  {
+   "slot_id": "weapon.plasma_blade",
+   "wave": 2,
+   "category": "weapon",
+   "asset_path": "res://assets/sprites/weapons_4v/plasma_blade.png",
+   "glow_path": "res://assets/sprites/weapons_4v/plasma_blade_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_weapon (AssetLibrary4V.texture + glow_for)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/weapons_4u/plasma_blade.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/weapons_4u/plasma_blade.png"
+   ]
+  },
+  {
+   "slot_id": "weapon.tidal_pulse_weapon",
+   "wave": 2,
+   "category": "weapon",
+   "asset_path": "res://assets/sprites/weapons_4v/tidal_pulse_weapon.png",
+   "glow_path": "res://assets/sprites/weapons_4v/tidal_pulse_weapon_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_weapon (AssetLibrary4V.texture + glow_for)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/weapons_4u/tidal_pulse_weapon.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/weapons_4u/tidal_pulse_weapon.png"
+   ]
+  },
+  {
+   "slot_id": "tool.mining_tool",
+   "wave": 1,
+   "category": "tool",
+   "asset_path": "res://assets/sprites/tools_4v/mining_tool.png",
+   "glow_path": "res://assets/sprites/tools_4v/mining_tool_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_tool (AssetLibrary4V.texture)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/tools_4u/mining_tool.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/tools_4u/mining_tool.png"
+   ]
+  },
+  {
+   "slot_id": "tool.reinforced_mining_tool",
+   "wave": 2,
+   "category": "tool",
+   "asset_path": "res://assets/sprites/tools_4v/reinforced_mining_tool.png",
+   "glow_path": "res://assets/sprites/tools_4v/reinforced_mining_tool_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_tool (AssetLibrary4V.texture)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/tools_4u/reinforced_mining_tool.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/tools_4u/reinforced_mining_tool.png"
+   ]
+  },
+  {
+   "slot_id": "tool.plasma_extractor",
+   "wave": 2,
+   "category": "tool",
+   "asset_path": "res://assets/sprites/tools_4v/plasma_extractor.png",
+   "glow_path": "res://assets/sprites/tools_4v/plasma_extractor_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_tool (AssetLibrary4V.texture)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/tools_4u/plasma_extractor.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/tools_4u/plasma_extractor.png"
+   ]
+  },
+  {
+   "slot_id": "tool.cutting_tool",
+   "wave": 1,
+   "category": "tool",
+   "asset_path": "res://assets/sprites/tools_4v/cutting_tool.png",
+   "glow_path": "res://assets/sprites/tools_4v/cutting_tool_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_tool (AssetLibrary4V.texture)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/tools_4u/cutting_tool.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/tools_4u/cutting_tool.png"
+   ]
+  },
+  {
+   "slot_id": "tool.energy_cutter",
+   "wave": 2,
+   "category": "tool",
+   "asset_path": "res://assets/sprites/tools_4v/energy_cutter.png",
+   "glow_path": "res://assets/sprites/tools_4v/energy_cutter_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_tool (AssetLibrary4V.texture)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/tools_4u/energy_cutter.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/tools_4u/energy_cutter.png"
+   ]
+  },
+  {
+   "slot_id": "tool.basic_harvester",
+   "wave": 1,
+   "category": "tool",
+   "asset_path": "res://assets/sprites/tools_4v/basic_harvester.png",
+   "glow_path": "res://assets/sprites/tools_4v/basic_harvester_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_tool (AssetLibrary4V.texture)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/tools_4u/basic_harvester.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/tools_4u/basic_harvester.png"
+   ]
+  },
+  {
+   "slot_id": "tool.advanced_bio_harvester",
+   "wave": 2,
+   "category": "tool",
+   "asset_path": "res://assets/sprites/tools_4v/advanced_bio_harvester.png",
+   "glow_path": "res://assets/sprites/tools_4v/advanced_bio_harvester_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_tool (AssetLibrary4V.texture)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/tools_4u/advanced_bio_harvester.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/tools_4u/advanced_bio_harvester.png"
+   ]
+  },
+  {
+   "slot_id": "tool.underwater_mining_tool",
+   "wave": 2,
+   "category": "tool",
+   "asset_path": "res://assets/sprites/tools_4v/underwater_mining_tool.png",
+   "glow_path": "res://assets/sprites/tools_4v/underwater_mining_tool_glow.png",
+   "scene_or_script_consumer": "scripts/player/player_visual.gd :: PlayerVisual.set_tool (AssetLibrary4V.texture)",
+   "consumer_wired": true,
+   "target_px": "80x32",
+   "frame_px": "80x32",
+   "grid": "1x1",
+   "pivot_or_anchor": "[18, 20] px in the 80x32 frame (foot / grip point)",
+   "pixel_size_m": 0.006,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "B",
+   "priority": "A",
+   "fallback": "res://assets/sprites/tools_4u/underwater_mining_tool.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/tools_4u/underwater_mining_tool.png"
+   ]
+  },
+  {
+   "slot_id": "wildlife.moss_shellback",
+   "wave": 3,
+   "category": "wildlife",
+   "asset_path": "res://assets/sprites/wildlife_4v/moss_shellback_sheet.png",
+   "glow_path": "res://assets/sprites/wildlife_4v/moss_shellback_sheet_glow.png",
+   "scene_or_script_consumer": "scripts/world/frontier_controller.gd (calm/alert textures) + scripts/world/wildlife_body.gd; reads starlit_night PNGs today, no AssetLibrary4V call yet",
+   "consumer_wired": false,
+   "target_px": "768x768",
+   "frame_px": "128x128",
+   "grid": "6x6",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": 0.0105,
+   "animated": {
+    "animated": true,
+    "frames": 22,
+    "states": {
+     "idle": 4,
+     "walk": 6,
+     "alert": 2,
+     "attack": 4,
+     "work": 4,
+     "rest": 2
+    }
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "sheet 6x6 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "wildlife.prism_crawler",
+   "wave": 3,
+   "category": "wildlife",
+   "asset_path": "res://assets/sprites/wildlife_4v/prism_crawler_sheet.png",
+   "glow_path": "res://assets/sprites/wildlife_4v/prism_crawler_sheet_glow.png",
+   "scene_or_script_consumer": "scripts/world/frontier_controller.gd (calm/alert textures) + scripts/world/wildlife_body.gd; reads starlit_night PNGs today, no AssetLibrary4V call yet",
+   "consumer_wired": false,
+   "target_px": "768x768",
+   "frame_px": "128x128",
+   "grid": "6x6",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": 0.0105,
+   "animated": {
+    "animated": true,
+    "frames": 22,
+    "states": {
+     "idle": 4,
+     "walk": 6,
+     "alert": 2,
+     "attack": 4,
+     "work": 4,
+     "rest": 2
+    }
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "sheet 6x6 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "wildlife.root_weaver",
+   "wave": 3,
+   "category": "wildlife",
+   "asset_path": "res://assets/sprites/wildlife_4v/root_weaver_sheet.png",
+   "glow_path": "res://assets/sprites/wildlife_4v/root_weaver_sheet_glow.png",
+   "scene_or_script_consumer": "scripts/world/frontier_controller.gd (calm/alert textures) + scripts/world/wildlife_body.gd; reads starlit_night PNGs today, no AssetLibrary4V call yet",
+   "consumer_wired": false,
+   "target_px": "768x768",
+   "frame_px": "128x128",
+   "grid": "6x6",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": 0.0105,
+   "animated": {
+    "animated": true,
+    "frames": 22,
+    "states": {
+     "idle": 4,
+     "walk": 6,
+     "alert": 2,
+     "attack": 4,
+     "work": 4,
+     "rest": 2
+    }
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "sheet 6x6 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "wildlife.lantern_stalker",
+   "wave": 3,
+   "category": "wildlife",
+   "asset_path": "res://assets/sprites/wildlife_4v/lantern_stalker_sheet.png",
+   "glow_path": "res://assets/sprites/wildlife_4v/lantern_stalker_sheet_glow.png",
+   "scene_or_script_consumer": "scripts/world/frontier_controller.gd (calm/alert textures) + scripts/world/wildlife_body.gd; reads starlit_night PNGs today, no AssetLibrary4V call yet",
+   "consumer_wired": false,
+   "target_px": "768x768",
+   "frame_px": "128x128",
+   "grid": "6x6",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": 0.0105,
+   "animated": {
+    "animated": true,
+    "frames": 22,
+    "states": {
+     "idle": 4,
+     "walk": 6,
+     "alert": 2,
+     "attack": 4,
+     "work": 4,
+     "rest": 2
+    }
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "sheet 6x6 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "wildlife.hollow_grazer",
+   "wave": 3,
+   "category": "wildlife",
+   "asset_path": "res://assets/sprites/wildlife_4v/hollow_grazer_sheet.png",
+   "glow_path": "res://assets/sprites/wildlife_4v/hollow_grazer_sheet_glow.png",
+   "scene_or_script_consumer": "scripts/world/frontier_controller.gd (calm/alert textures) + scripts/world/wildlife_body.gd; reads starlit_night PNGs today, no AssetLibrary4V call yet",
+   "consumer_wired": false,
+   "target_px": "768x768",
+   "frame_px": "128x128",
+   "grid": "6x6",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": 0.0105,
+   "animated": {
+    "animated": true,
+    "frames": 22,
+    "states": {
+     "idle": 4,
+     "walk": 6,
+     "alert": 2,
+     "attack": 4,
+     "work": 4,
+     "rest": 2
+    }
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "sheet 6x6 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "wildlife.shard_strider",
+   "wave": 3,
+   "category": "wildlife",
+   "asset_path": "res://assets/sprites/wildlife_4v/shard_strider_sheet.png",
+   "glow_path": "res://assets/sprites/wildlife_4v/shard_strider_sheet_glow.png",
+   "scene_or_script_consumer": "scripts/world/frontier_controller.gd (calm/alert textures) + scripts/world/wildlife_body.gd; reads starlit_night PNGs today, no AssetLibrary4V call yet",
+   "consumer_wired": false,
+   "target_px": "768x768",
+   "frame_px": "128x128",
+   "grid": "6x6",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": 0.0105,
+   "animated": {
+    "animated": true,
+    "frames": 22,
+    "states": {
+     "idle": 4,
+     "walk": 6,
+     "alert": 2,
+     "attack": 4,
+     "work": 4,
+     "rest": 2
+    }
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "sheet 6x6 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "evolution.armored_shellback",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/armored_shellback.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/armored_shellback_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/armored_shellback.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/armored_shellback.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.bastion_shellback",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/bastion_shellback.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/bastion_shellback_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/bastion_shellback.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/bastion_shellback.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.terra_shellback",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/terra_shellback.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/terra_shellback_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/terra_shellback.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/terra_shellback.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.titan_excavator",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/titan_excavator.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/titan_excavator_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/titan_excavator.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/titan_excavator.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.aquatic_shellback",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/aquatic_shellback.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/aquatic_shellback_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/aquatic_shellback.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/aquatic_shellback.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.tideback",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/tideback.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/tideback_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/tideback.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/tideback.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.crystal_defender",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/crystal_defender.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/crystal_defender_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/crystal_defender.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/crystal_defender.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.crystal_citadel",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/crystal_citadel.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/crystal_citadel_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/crystal_citadel.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/crystal_citadel.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.gem_prospector",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/gem_prospector.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/gem_prospector_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/gem_prospector.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/gem_prospector.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.geode_harvester",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/geode_harvester.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/geode_harvester_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/geode_harvester.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/geode_harvester.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.prism_scout",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/prism_scout.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/prism_scout_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/prism_scout.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/prism_scout.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.prism_pathfinder",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/prism_pathfinder.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/prism_pathfinder_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/prism_pathfinder.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/prism_pathfinder.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.thorn_weaver",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/thorn_weaver.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/thorn_weaver_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/thorn_weaver.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/thorn_weaver.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.briar_sovereign",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/briar_sovereign.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/briar_sovereign_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/briar_sovereign.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/briar_sovereign.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.fiber_weaver",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/fiber_weaver.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/fiber_weaver_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/fiber_weaver.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/fiber_weaver.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.loom_matriarch",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/loom_matriarch.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/loom_matriarch_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/loom_matriarch.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/loom_matriarch.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.canopy_weaver",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/canopy_weaver.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/canopy_weaver_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/canopy_weaver.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/canopy_weaver.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.canopy_strider",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/canopy_strider.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/canopy_strider_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/canopy_strider.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/canopy_strider.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.luminous_hunter",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/luminous_hunter.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/luminous_hunter_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/luminous_hunter.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/luminous_hunter.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.radiant_predator",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/radiant_predator.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/radiant_predator_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/radiant_predator.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/radiant_predator.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.energy_weaver",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/energy_weaver.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/energy_weaver_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/energy_weaver.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/energy_weaver.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.current_weaver",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/current_weaver.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/current_weaver_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/current_weaver.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/current_weaver.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.depth_guide",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/depth_guide.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/depth_guide_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/depth_guide.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/depth_guide.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.abyss_guide",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/abyss_guide.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/abyss_guide_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/abyss_guide.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/abyss_guide.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.bulwark_grazer",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/bulwark_grazer.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/bulwark_grazer_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/bulwark_grazer.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/bulwark_grazer.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.ironhide_grazer",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/ironhide_grazer.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/ironhide_grazer_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/ironhide_grazer.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/ironhide_grazer.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.pack_grazer",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/pack_grazer.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/pack_grazer_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/pack_grazer.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/pack_grazer.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.caravan_titan",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/caravan_titan.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/caravan_titan_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/caravan_titan.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/caravan_titan.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.trail_grazer",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/trail_grazer.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/trail_grazer_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/trail_grazer.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/trail_grazer.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.cavern_strider",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/cavern_strider.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/cavern_strider_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/cavern_strider.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/cavern_strider.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.blade_strider",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/blade_strider.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/blade_strider_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/blade_strider.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/blade_strider.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.crown_blade",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/crown_blade.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/crown_blade_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/crown_blade.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/crown_blade.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.quarry_strider",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/quarry_strider.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/quarry_strider_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/quarry_strider.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/quarry_strider.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.lode_strider",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/lode_strider.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/lode_strider_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/lode_strider.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/lode_strider.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.swift_strider",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/swift_strider.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/swift_strider_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/swift_strider.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/swift_strider.png"
+   ]
+  },
+  {
+   "slot_id": "evolution.wind_strider",
+   "wave": 3,
+   "category": "companion-evolution",
+   "asset_path": "res://assets/sprites/companions_4v/forms/wind_strider.png",
+   "glow_path": "res://assets/sprites/companions_4v/forms/wind_strider_glow.png",
+   "scene_or_script_consumer": "scripts/world/companion_controller.gd :: CompanionController.form_texture",
+   "consumer_wired": true,
+   "target_px": "152x152",
+   "frame_px": "152x152",
+   "grid": "1x1",
+   "pivot_or_anchor": "[82, 140] px in the 152x152 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "C",
+   "priority": "B",
+   "fallback": "res://assets/sprites/companions_4l2/wind_strider.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/companions_4l2/wind_strider.png"
+   ]
+  },
+  {
+   "slot_id": "guardian.vespara.idle_01",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_vespara_idle_01.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_vespara_idle_01_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_idle_01.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_vespara_idle_01.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.vespara.idle_02",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_vespara_idle_02.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_vespara_idle_02_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_idle_02.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_vespara_idle_02.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.vespara.telegraph",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_vespara_telegraph.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_vespara_telegraph_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_telegraph.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_vespara_telegraph.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.vespara.attack",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_vespara_attack.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_vespara_attack_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_attack.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_vespara_attack.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.vespara.enraged",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_vespara_enraged.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_vespara_enraged_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_enraged.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_vespara_enraged.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.vespara.defeated",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_vespara_defeated.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_vespara_defeated_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_vespara_defeated.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_vespara_defeated.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.kryolith.idle_01",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_kryolith_idle_01.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_kryolith_idle_01_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_idle_01.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_kryolith_idle_01.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.kryolith.idle_02",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_kryolith_idle_02.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_kryolith_idle_02_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_idle_02.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_kryolith_idle_02.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.kryolith.telegraph",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_kryolith_telegraph.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_kryolith_telegraph_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_telegraph.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_kryolith_telegraph.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.kryolith.attack",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_kryolith_attack.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_kryolith_attack_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_attack.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_kryolith_attack.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.kryolith.enraged",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_kryolith_enraged.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_kryolith_enraged_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_enraged.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_kryolith_enraged.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.kryolith.defeated",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_kryolith_defeated.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_kryolith_defeated_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0082,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_kryolith_defeated.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_kryolith_defeated.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.neravoss.idle_01",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_neravoss_idle_01.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_neravoss_idle_01_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0093,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_idle_01.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_neravoss_idle_01.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.neravoss.idle_02",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_neravoss_idle_02.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_neravoss_idle_02_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0093,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_idle_02.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_neravoss_idle_02.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.neravoss.telegraph",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_neravoss_telegraph.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_neravoss_telegraph_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0093,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_telegraph.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_neravoss_telegraph.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.neravoss.attack",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_neravoss_attack.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_neravoss_attack_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0093,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_attack.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_neravoss_attack.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.neravoss.enraged",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_neravoss_enraged.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_neravoss_enraged_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0093,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_enraged.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_neravoss_enraged.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "guardian.neravoss.defeated",
+   "wave": 2,
+   "category": "guardian",
+   "asset_path": "res://assets/sprites/guardians_4v/guardian_neravoss_defeated.png",
+   "glow_path": "res://assets/sprites/guardians_4v/guardian_neravoss_defeated_glow.png",
+   "scene_or_script_consumer": "scripts/world/guardian_boss.gd :: GuardianBoss._load_sprites (slot set used only when all 6 poses are delivered)",
+   "consumer_wired": true,
+   "target_px": "384x384",
+   "frame_px": "384x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[192, 360] px in the 384x384 frame (foot / grip point)",
+   "pixel_size_m": 0.0093,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "D",
+   "priority": "A",
+   "fallback": "res://assets/sprites/starlit_night/guardian_neravoss_defeated.png",
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "until delivered the game keeps: res://assets/sprites/starlit_night/guardian_neravoss_defeated.png",
+    "part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist"
+   ]
+  },
+  {
+   "slot_id": "env.forest.giant_tree_1",
+   "wave": 1,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_giant_tree_1.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_giant_tree_1_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "256x384",
+   "frame_px": "256x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[128, 372] px in the 256x384 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.giant_tree_2",
+   "wave": 1,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_giant_tree_2.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_giant_tree_2_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "256x384",
+   "frame_px": "256x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[128, 372] px in the 256x384 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.giant_tree_3",
+   "wave": 1,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_giant_tree_3.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_giant_tree_3_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "256x384",
+   "frame_px": "256x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[128, 372] px in the 256x384 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.giant_tree_4",
+   "wave": 1,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_giant_tree_4.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_giant_tree_4_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "256x384",
+   "frame_px": "256x384",
+   "grid": "1x1",
+   "pivot_or_anchor": "[128, 372] px in the 256x384 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.fern_1",
+   "wave": 1,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_fern_1.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_fern_1_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "96x96",
+   "frame_px": "96x96",
+   "grid": "1x1",
+   "pivot_or_anchor": "[48, 90] px in the 96x96 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.fern_2",
+   "wave": 1,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_fern_2.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_fern_2_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "96x96",
+   "frame_px": "96x96",
+   "grid": "1x1",
+   "pivot_or_anchor": "[48, 90] px in the 96x96 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.fern_3",
+   "wave": 3,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_fern_3.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_fern_3_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "96x96",
+   "frame_px": "96x96",
+   "grid": "1x1",
+   "pivot_or_anchor": "[48, 90] px in the 96x96 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.mushroom_1",
+   "wave": 1,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_mushroom_1.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_mushroom_1_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "96x96",
+   "frame_px": "96x96",
+   "grid": "1x1",
+   "pivot_or_anchor": "[48, 90] px in the 96x96 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.mushroom_2",
+   "wave": 1,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_mushroom_2.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_mushroom_2_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "96x96",
+   "frame_px": "96x96",
+   "grid": "1x1",
+   "pivot_or_anchor": "[48, 90] px in the 96x96 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.mushroom_3",
+   "wave": 3,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_mushroom_3.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_mushroom_3_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "96x96",
+   "frame_px": "96x96",
+   "grid": "1x1",
+   "pivot_or_anchor": "[48, 90] px in the 96x96 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.mossy_rock_1",
+   "wave": 1,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_mossy_rock_1.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_mossy_rock_1_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "128x96",
+   "frame_px": "128x96",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 88] px in the 128x96 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.mossy_rock_2",
+   "wave": 1,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_mossy_rock_2.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_mossy_rock_2_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "128x96",
+   "frame_px": "128x96",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 88] px in the 128x96 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.forest.mossy_rock_3",
+   "wave": 3,
+   "category": "environment.forest",
+   "asset_path": "res://assets/sprites/env_4v/forest_mossy_rock_3.png",
+   "glow_path": "res://assets/sprites/env_4v/forest_mossy_rock_3_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "128x96",
+   "frame_px": "128x96",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 88] px in the 128x96 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.wetland.lily_1",
+   "wave": 1,
+   "category": "environment.wetland",
+   "asset_path": "res://assets/sprites/env_4v/wetland_lily_1.png",
+   "glow_path": "res://assets/sprites/env_4v/wetland_lily_1_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/wetland_ecology.gd / tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "96x64",
+   "frame_px": "96x64",
+   "grid": "1x1",
+   "pivot_or_anchor": "[48, 40] px in the 96x64 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.wetland.lily_2",
+   "wave": 3,
+   "category": "environment.wetland",
+   "asset_path": "res://assets/sprites/env_4v/wetland_lily_2.png",
+   "glow_path": "res://assets/sprites/env_4v/wetland_lily_2_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/wetland_ecology.gd / tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "96x64",
+   "frame_px": "96x64",
+   "grid": "1x1",
+   "pivot_or_anchor": "[48, 40] px in the 96x64 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.wetland.reeds_1",
+   "wave": 1,
+   "category": "environment.wetland",
+   "asset_path": "res://assets/sprites/env_4v/wetland_reeds_1.png",
+   "glow_path": "res://assets/sprites/env_4v/wetland_reeds_1_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/wetland_ecology.gd / tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "96x128",
+   "frame_px": "96x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[48, 120] px in the 96x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.wetland.reeds_2",
+   "wave": 3,
+   "category": "environment.wetland",
+   "asset_path": "res://assets/sprites/env_4v/wetland_reeds_2.png",
+   "glow_path": "res://assets/sprites/env_4v/wetland_reeds_2_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/wetland_ecology.gd / tools/build_forest_landing.gd _painted()",
+   "consumer_wired": false,
+   "target_px": "96x128",
+   "frame_px": "96x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[48, 120] px in the 96x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "E",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.crystal.spire_1",
+   "wave": 2,
+   "category": "environment.crystal",
+   "asset_path": "res://assets/sprites/env_4v/crystal_spire_1.png",
+   "glow_path": "res://assets/sprites/env_4v/crystal_spire_1_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted() (Kryolith arena)",
+   "consumer_wired": false,
+   "target_px": "128x192",
+   "frame_px": "128x192",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 184] px in the 128x192 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "F",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.crystal.spire_2",
+   "wave": 2,
+   "category": "environment.crystal",
+   "asset_path": "res://assets/sprites/env_4v/crystal_spire_2.png",
+   "glow_path": "res://assets/sprites/env_4v/crystal_spire_2_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted() (Kryolith arena)",
+   "consumer_wired": false,
+   "target_px": "128x192",
+   "frame_px": "128x192",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 184] px in the 128x192 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "F",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.crystal.spire_3",
+   "wave": 2,
+   "category": "environment.crystal",
+   "asset_path": "res://assets/sprites/env_4v/crystal_spire_3.png",
+   "glow_path": "res://assets/sprites/env_4v/crystal_spire_3_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted() (Kryolith arena)",
+   "consumer_wired": false,
+   "target_px": "128x192",
+   "frame_px": "128x192",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 184] px in the 128x192 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "F",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.crystal.cliff_1",
+   "wave": 2,
+   "category": "environment.crystal",
+   "asset_path": "res://assets/sprites/env_4v/crystal_cliff_1.png",
+   "glow_path": "res://assets/sprites/env_4v/crystal_cliff_1_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted() (Kryolith arena)",
+   "consumer_wired": false,
+   "target_px": "256x192",
+   "frame_px": "256x192",
+   "grid": "1x1",
+   "pivot_or_anchor": "[128, 184] px in the 256x192 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "F",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.crystal.cliff_2",
+   "wave": 2,
+   "category": "environment.crystal",
+   "asset_path": "res://assets/sprites/env_4v/crystal_cliff_2.png",
+   "glow_path": "res://assets/sprites/env_4v/crystal_cliff_2_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted() (Kryolith arena)",
+   "consumer_wired": false,
+   "target_px": "256x192",
+   "frame_px": "256x192",
+   "grid": "1x1",
+   "pivot_or_anchor": "[128, 184] px in the 256x192 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "F",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.cave.l1_kit",
+   "wave": 3,
+   "category": "environment.cave",
+   "asset_path": "res://assets/sprites/env_4v/cave_l1_kit.png",
+   "glow_path": "res://assets/sprites/env_4v/cave_l1_kit_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/cave_controller.gd / scripts/world/underground_controller.gd",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "F",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 128x128: clarify before commissioning",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.cave.l2_kit",
+   "wave": 3,
+   "category": "environment.cave",
+   "asset_path": "res://assets/sprites/env_4v/cave_l2_kit.png",
+   "glow_path": "res://assets/sprites/env_4v/cave_l2_kit_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/cave_controller.gd / scripts/world/underground_controller.gd",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "F",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 128x128: clarify before commissioning",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.cave.l3_kit",
+   "wave": 3,
+   "category": "environment.cave",
+   "asset_path": "res://assets/sprites/env_4v/cave_l3_kit.png",
+   "glow_path": "res://assets/sprites/env_4v/cave_l3_kit_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/cave_controller.gd / scripts/world/underground_controller.gd",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "F",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 128x128: clarify before commissioning",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.cave.l4_kit",
+   "wave": 3,
+   "category": "environment.cave",
+   "asset_path": "res://assets/sprites/env_4v/cave_l4_kit.png",
+   "glow_path": "res://assets/sprites/env_4v/cave_l4_kit_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/cave_controller.gd / scripts/world/underground_controller.gd",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "F",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 128x128: clarify before commissioning",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.cave.l5_kit",
+   "wave": 3,
+   "category": "environment.cave",
+   "asset_path": "res://assets/sprites/env_4v/cave_l5_kit.png",
+   "glow_path": "res://assets/sprites/env_4v/cave_l5_kit_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/cave_controller.gd / scripts/world/underground_controller.gd",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "F",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 128x128: clarify before commissioning",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.aquatic.reef_1",
+   "wave": 2,
+   "category": "environment.aquatic",
+   "asset_path": "res://assets/sprites/env_4v/aquatic_reef_1.png",
+   "glow_path": "res://assets/sprites/env_4v/aquatic_reef_1_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/underwater_zone.gd",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "G",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.aquatic.reef_2",
+   "wave": 2,
+   "category": "environment.aquatic",
+   "asset_path": "res://assets/sprites/env_4v/aquatic_reef_2.png",
+   "glow_path": "res://assets/sprites/env_4v/aquatic_reef_2_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/underwater_zone.gd",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "G",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.aquatic.reef_3",
+   "wave": 2,
+   "category": "environment.aquatic",
+   "asset_path": "res://assets/sprites/env_4v/aquatic_reef_3.png",
+   "glow_path": "res://assets/sprites/env_4v/aquatic_reef_3_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/underwater_zone.gd",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "G",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "env.aquatic.reef_4",
+   "wave": 2,
+   "category": "environment.aquatic",
+   "asset_path": "res://assets/sprites/env_4v/aquatic_reef_4.png",
+   "glow_path": "res://assets/sprites/env_4v/aquatic_reef_4_glow.png",
+   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/underwater_zone.gd",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "G",
+   "priority": "B",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+   ]
+  },
+  {
+   "slot_id": "ship.room_1",
+   "wave": 1,
+   "category": "ship-interior",
+   "asset_path": "res://assets/sprites/env_4v/room_1.png",
+   "glow_path": "res://assets/sprites/env_4v/room_1_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/ship_interior.gd",
+   "consumer_wired": false,
+   "target_px": "256x256",
+   "frame_px": "256x256",
+   "grid": "1x1",
+   "pivot_or_anchor": "[128, 240] px in the 256x256 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "H",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "ship.room_2",
+   "wave": 1,
+   "category": "ship-interior",
+   "asset_path": "res://assets/sprites/env_4v/room_2.png",
+   "glow_path": "res://assets/sprites/env_4v/room_2_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/ship_interior.gd",
+   "consumer_wired": false,
+   "target_px": "256x256",
+   "frame_px": "256x256",
+   "grid": "1x1",
+   "pivot_or_anchor": "[128, 240] px in the 256x256 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "H",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "ship.room_3",
+   "wave": 1,
+   "category": "ship-interior",
+   "asset_path": "res://assets/sprites/env_4v/room_3.png",
+   "glow_path": "res://assets/sprites/env_4v/room_3_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/ship_interior.gd",
+   "consumer_wired": false,
+   "target_px": "256x256",
+   "frame_px": "256x256",
+   "grid": "1x1",
+   "pivot_or_anchor": "[128, 240] px in the 256x256 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "H",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "ship.room_4",
+   "wave": 1,
+   "category": "ship-interior",
+   "asset_path": "res://assets/sprites/env_4v/room_4.png",
+   "glow_path": "res://assets/sprites/env_4v/room_4_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/ship_interior.gd",
+   "consumer_wired": false,
+   "target_px": "256x256",
+   "frame_px": "256x256",
+   "grid": "1x1",
+   "pivot_or_anchor": "[128, 240] px in the 256x256 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "H",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "industry.machine_1",
+   "wave": 2,
+   "category": "industry-machine",
+   "asset_path": "res://assets/sprites/env_4v/machine_1.png",
+   "glow_path": "res://assets/sprites/env_4v/machine_1_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/world/industry_controller.gd (today it draws the 4P HD-2D machine sprites)",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "H",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "industry.machine_2",
+   "wave": 2,
+   "category": "industry-machine",
+   "asset_path": "res://assets/sprites/env_4v/machine_2.png",
+   "glow_path": "res://assets/sprites/env_4v/machine_2_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/world/industry_controller.gd (today it draws the 4P HD-2D machine sprites)",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "H",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "industry.machine_3",
+   "wave": 2,
+   "category": "industry-machine",
+   "asset_path": "res://assets/sprites/env_4v/machine_3.png",
+   "glow_path": "res://assets/sprites/env_4v/machine_3_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/world/industry_controller.gd (today it draws the 4P HD-2D machine sprites)",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "H",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "industry.machine_4",
+   "wave": 2,
+   "category": "industry-machine",
+   "asset_path": "res://assets/sprites/env_4v/machine_4.png",
+   "glow_path": "res://assets/sprites/env_4v/machine_4_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/world/industry_controller.gd (today it draws the 4P HD-2D machine sprites)",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "H",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "industry.machine_5",
+   "wave": 2,
+   "category": "industry-machine",
+   "asset_path": "res://assets/sprites/env_4v/machine_5.png",
+   "glow_path": "res://assets/sprites/env_4v/machine_5_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/world/industry_controller.gd (today it draws the 4P HD-2D machine sprites)",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "H",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "industry.machine_6",
+   "wave": 2,
+   "category": "industry-machine",
+   "asset_path": "res://assets/sprites/env_4v/machine_6.png",
+   "glow_path": "res://assets/sprites/env_4v/machine_6_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/world/industry_controller.gd (today it draws the 4P HD-2D machine sprites)",
+   "consumer_wired": false,
+   "target_px": "128x128",
+   "frame_px": "128x128",
+   "grid": "1x1",
+   "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "H",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "ui.icon_1",
+   "wave": 2,
+   "category": "ui-icon",
+   "asset_path": "res://assets/sprites/env_4v/icon_1.png",
+   "glow_path": "res://assets/sprites/env_4v/icon_1_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/ui/hud_1b.gd (today the HUD uses assets/sprites/icons_4v)",
+   "consumer_wired": false,
+   "target_px": "48x48",
+   "frame_px": "48x48",
+   "grid": "1x1",
+   "pivot_or_anchor": "[24, 24] px in the 48x48 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "ui.icon_2",
+   "wave": 2,
+   "category": "ui-icon",
+   "asset_path": "res://assets/sprites/env_4v/icon_2.png",
+   "glow_path": "res://assets/sprites/env_4v/icon_2_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/ui/hud_1b.gd (today the HUD uses assets/sprites/icons_4v)",
+   "consumer_wired": false,
+   "target_px": "48x48",
+   "frame_px": "48x48",
+   "grid": "1x1",
+   "pivot_or_anchor": "[24, 24] px in the 48x48 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "ui.icon_3",
+   "wave": 2,
+   "category": "ui-icon",
+   "asset_path": "res://assets/sprites/env_4v/icon_3.png",
+   "glow_path": "res://assets/sprites/env_4v/icon_3_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/ui/hud_1b.gd (today the HUD uses assets/sprites/icons_4v)",
+   "consumer_wired": false,
+   "target_px": "48x48",
+   "frame_px": "48x48",
+   "grid": "1x1",
+   "pivot_or_anchor": "[24, 24] px in the 48x48 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "ui.icon_4",
+   "wave": 2,
+   "category": "ui-icon",
+   "asset_path": "res://assets/sprites/env_4v/icon_4.png",
+   "glow_path": "res://assets/sprites/env_4v/icon_4_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/ui/hud_1b.gd (today the HUD uses assets/sprites/icons_4v)",
+   "consumer_wired": false,
+   "target_px": "48x48",
+   "frame_px": "48x48",
+   "grid": "1x1",
+   "pivot_or_anchor": "[24, 24] px in the 48x48 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "ui.icon_5",
+   "wave": 2,
+   "category": "ui-icon",
+   "asset_path": "res://assets/sprites/env_4v/icon_5.png",
+   "glow_path": "res://assets/sprites/env_4v/icon_5_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/ui/hud_1b.gd (today the HUD uses assets/sprites/icons_4v)",
+   "consumer_wired": false,
+   "target_px": "48x48",
+   "frame_px": "48x48",
+   "grid": "1x1",
+   "pivot_or_anchor": "[24, 24] px in the 48x48 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "ui.icon_6",
+   "wave": 2,
+   "category": "ui-icon",
+   "asset_path": "res://assets/sprites/env_4v/icon_6.png",
+   "glow_path": "res://assets/sprites/env_4v/icon_6_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/ui/hud_1b.gd (today the HUD uses assets/sprites/icons_4v)",
+   "consumer_wired": false,
+   "target_px": "48x48",
+   "frame_px": "48x48",
+   "grid": "1x1",
+   "pivot_or_anchor": "[24, 24] px in the 48x48 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "ui.icon_7",
+   "wave": 2,
+   "category": "ui-icon",
+   "asset_path": "res://assets/sprites/env_4v/icon_7.png",
+   "glow_path": "res://assets/sprites/env_4v/icon_7_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/ui/hud_1b.gd (today the HUD uses assets/sprites/icons_4v)",
+   "consumer_wired": false,
+   "target_px": "48x48",
+   "frame_px": "48x48",
+   "grid": "1x1",
+   "pivot_or_anchor": "[24, 24] px in the 48x48 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "ui.icon_8",
+   "wave": 2,
+   "category": "ui-icon",
+   "asset_path": "res://assets/sprites/env_4v/icon_8.png",
+   "glow_path": "res://assets/sprites/env_4v/icon_8_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/ui/hud_1b.gd (today the HUD uses assets/sprites/icons_4v)",
+   "consumer_wired": false,
+   "target_px": "48x48",
+   "frame_px": "48x48",
+   "grid": "1x1",
+   "pivot_or_anchor": "[24, 24] px in the 48x48 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "vfx.1",
+   "wave": 1,
+   "category": "vfx",
+   "asset_path": "res://assets/sprites/env_4v/1.png",
+   "glow_path": "res://assets/sprites/env_4v/1_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/action_juice.gd",
+   "consumer_wired": false,
+   "target_px": "64x64",
+   "frame_px": "64x64",
+   "grid": "1x1",
+   "pivot_or_anchor": "[32, 32] px in the 64x64 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 64x64: clarify before commissioning",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "vfx.2",
+   "wave": 2,
+   "category": "vfx",
+   "asset_path": "res://assets/sprites/env_4v/2.png",
+   "glow_path": "res://assets/sprites/env_4v/2_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/action_juice.gd",
+   "consumer_wired": false,
+   "target_px": "64x64",
+   "frame_px": "64x64",
+   "grid": "1x1",
+   "pivot_or_anchor": "[32, 32] px in the 64x64 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 64x64: clarify before commissioning",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "vfx.3",
+   "wave": 2,
+   "category": "vfx",
+   "asset_path": "res://assets/sprites/env_4v/3.png",
+   "glow_path": "res://assets/sprites/env_4v/3_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/action_juice.gd",
+   "consumer_wired": false,
+   "target_px": "64x64",
+   "frame_px": "64x64",
+   "grid": "1x1",
+   "pivot_or_anchor": "[32, 32] px in the 64x64 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 64x64: clarify before commissioning",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  },
+  {
+   "slot_id": "vfx.4",
+   "wave": 2,
+   "category": "vfx",
+   "asset_path": "res://assets/sprites/env_4v/4.png",
+   "glow_path": "res://assets/sprites/env_4v/4_glow.png",
+   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/action_juice.gd",
+   "consumer_wired": false,
+   "target_px": "64x64",
+   "frame_px": "64x64",
+   "grid": "1x1",
+   "pivot_or_anchor": "[32, 32] px in the 64x64 frame (foot / grip point)",
+   "pixel_size_m": null,
+   "animated": {
+    "animated": false,
+    "frames": 1,
+    "states": {}
+   },
+   "batch": "I",
+   "priority": "C",
+   "fallback": null,
+   "notes": [
+    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
+    "no fallback in game: the slot is empty until art arrives",
+    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
+    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 64x64: clarify before commissioning",
+    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
+    "generic numbered slot: the variants listed in the look text are not individually named"
+   ]
+  }
+ ]
+}
