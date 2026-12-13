@@ -57,3 +57,11 @@ Known benign: the three standalone 4Y QA scripts can print an engine exit-time `
 
 ## 7. CI
 New guarded steps: three 4Y QA scripts and the manifest `--check`. See the final report for the run id and artifact.
+
+## 8. Web QA assertions changed by the layered Esc (flagged)
+The layered Esc (section 2) means one [Esc] on a menu sub-screen (Settings, Guardians, Sandbox...) returns to the main menu instead of closing everything.
+`tests/web/web_playthrough_4q.mjs`, `4r.mjs` and `4s.mjs` pressed [Esc] once after using Settings/sub-screens and expected `menu_open === false`; they now press [Esc]
+until the menu is closed (max 4). The assertion text and the expected end state are unchanged. `4u`/`4v`/`4t` already used multi-press close loops.
+Headless tests: no assertion changed. Web run on the first 4Y CI run (`a0cb050`): `core-gameplay-4r` and `engineering-4p` failed for exactly this reason (fixed above, not re-run yet);
+`commercial-4u` (step 13, fps 2 on the runner, the beacon panel was open when the walk started) and `industry-living-planet` (Research tab click, runner load > 4) showed
+slow-runner symptoms and are unconfirmed; they need a re-run to tell a flake from a real defect.
