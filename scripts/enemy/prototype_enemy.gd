@@ -107,6 +107,8 @@ func current_animation() -> StringName:
 
 
 func _physics_process(delta: float) -> void:
+	if ModalFreeze.frozen(self):   # 4Y Issue M: field enemies stop, windups and lunges included
+		return
 	_state_time += delta
 	_recover_left = maxf(0.0, _recover_left - delta)
 	var move := Vector3.ZERO

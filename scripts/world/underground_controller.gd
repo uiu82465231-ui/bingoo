@@ -836,11 +836,14 @@ func _sync_walls() -> void:
 # --- Per-Frame Tick (Survival, Creatures, Excavation) ----------------------
 
 func tick(delta: float) -> void:
-	_elapsed += delta
+	var frozen := ModalFreeze.frozen_host(host)   # 4Y Issue M
+	if not frozen:
+		_elapsed += delta
 	if not on_home() or not host.state.ug.is_underground():
 		return
 	_tick_excavate(delta)
-	_tick_creatures(delta)
+	if not frozen:
+		_tick_creatures(delta)
 
 	# Underground survival hazard tick (paused cleanly while modal UI is open!)
 	var ppos: Vector3 = host.player.global_position

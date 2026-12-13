@@ -117,7 +117,7 @@ func state_name() -> String:
 
 
 func _physics_process(delta: float) -> void:
-	if guardian == null or not guardian.visible:
+	if guardian == null or not guardian.visible or ModalFreeze.frozen(self):   # 4Y Issue M
 		return
 	_cooldown = maxf(0.0, _cooldown - delta)
 	var player := get_tree().get_first_node_in_group("player") as Node3D

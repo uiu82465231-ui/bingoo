@@ -170,6 +170,25 @@ func focus_root() -> Control:
 	return _card
 
 
+## 4Y layered Esc: one press goes back exactly one layer (overwrite confirm -> sub-screen -> main menu -> closed).
+## Returns true when this press closed the menu itself.
+func escape_layer() -> bool:
+	if not is_open:
+		return false
+	if _confirm_overwrite:
+		_confirm_overwrite = false
+		_status_msg = ""
+		_render()
+		return false
+	if screen != "main":
+		screen = "main"
+		_status_msg = ""
+		_render()
+		return false
+	close()
+	return true
+
+
 func toggle() -> void:
 	if is_open:
 		close()

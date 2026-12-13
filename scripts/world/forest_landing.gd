@@ -35,6 +35,7 @@ var music: MusicDirector4V             # Phase 4V music contexts + biome ambienc
 var _pod_target: Interactable
 var last_safe_position := Vector3.ZERO
 var pods_repaired := 0                 # 4X-fix P1-A: saved pods moved off a thorn patch on load (counter for tests)
+var ember_pods_repaired := 0           # 4Y: saved Emberling pods moved off a thorn patch on load (counter for tests)
 var dying := false
 
 var _down_left := 0.0
@@ -1321,17 +1322,34 @@ func _pod_spot(q: Vector3, from: Vector3) -> Variant:
 ## Saves made before this fix can hold a pod inside a thorn patch: move it (only it; items and pet state untouched) to the nearest
 ## clear spot. One pod stays one pod.
 func _repair_unsafe_pod() -> void:
-	if state.pod_position == null or state.planet_id != Phase2BState.HOME or state.cave.in_cave or state.ug.is_underground():
+	if state.planet_id != Phase2BState.HOME or state.cave.in_cave or state.ug.is_underground() or state.in_dungeon():
 		return
-	var pod: Vector3 = state.pod_position
+	if state.pod_position != null:
+		var moved: Variant = _relocated_pod_spot(state.pod_position)
+		if moved != null:
+			state.pod_position = moved
+			pods_repaired += 1
+	# 4Y: the Emberling's own stasis pod gets the same rules (old saves can hold it inside a live thorn patch).
+	var ep: Variant = state.p2.incident_position() if state.p2 != null and state.p2.ember_status() == Phase2AState.STATUS_IN_POD else null
+	if ep != null and String(state.p2.ember().incident.get("planet_id", Phase2BState.HOME)) == Phase2BState.HOME:
+		var moved_e: Variant = _relocated_pod_spot(ep)
+		if moved_e != null and state.p2.relocate_ember_pod(moved_e):
+			ember_pods_repaired += 1
+			if phase2a != null:
+				phase2a._sync_ember_pod()
+
+
+## The replacement spot for a saved pod that touches a live thorn patch, or null when it is fine (or no safe spot exists).
+## Only the position changes; the search keeps the pod's own elevation and a clear lane from where it stood.
+func _relocated_pod_spot(pod: Vector3) -> Variant:
 	if not PodPlacement.in_hazard(pod, pod_hazards(), PodPlacement.REPAIR_MARGIN_M):
-		return
+		return null
 	var from := pod
 	var resolve := func(q: Vector3) -> Variant: return _pod_spot(q, from)
 	var r := PodPlacement.choose(pod, last_safe_position, pod_hazards(), resolve)
 	if r.found and not (r.position as Vector3).is_equal_approx(pod):
-		state.pod_position = r.position
-		pods_repaired += 1
+		return r.position
+	return null
 
 
 func _ground_point(p: Vector3) -> Vector3:
@@ -1622,7 +1640,7 @@ func _handle_input() -> void:
 	if menu_ui and menu_ui.is_open:
 		player.clear_orders()
 		if _pressed(&"star_map_close"):
-			menu_ui.close()
+			menu_ui.escape_layer()   # 4Y: one layer per Esc (confirm / sub-screen / menu)
 		_sim_actions.clear()
 		return
 	if phase2b.map_open:

@@ -209,7 +209,7 @@ func _flat(a: Vector3, b: Vector3) -> float:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_alive() or paused:
+	if not is_alive() or paused or ModalFreeze.frozen_host(host):
 		return
 	_t += delta
 	cd = maxf(0.0, cd - delta)

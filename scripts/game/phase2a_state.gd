@@ -421,6 +421,15 @@ func release_ember_pod() -> bool:
 	return true
 
 
+## 4Y: moves only the pod position of an Emberling waiting in its stasis pod (status, items, XP, gear stay untouched).
+## Returns false when there is no pod to move.
+func relocate_ember_pod(pos: Vector3) -> bool:
+	if ember_status() != STATUS_IN_POD or not (ember().get("incident") is Dictionary):
+		return false
+	ember().incident.position = GameState1B.vec_to_array(pos)
+	return true
+
+
 func incident_position() -> Variant:
 	var inc = ember().get("incident")
 	if inc is Dictionary:

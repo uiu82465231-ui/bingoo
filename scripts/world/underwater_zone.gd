@@ -280,6 +280,8 @@ func stalker_state_name() -> String:
 
 
 func _physics_process(delta: float) -> void:
+	if ModalFreeze.frozen(self):   # 4Y Issue M: sea life holds still under any blocking modal
+		return
 	_t += delta
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var ppos := player.global_position if player != null else Vector3(999, 0, 999)

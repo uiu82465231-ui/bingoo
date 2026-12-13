@@ -586,6 +586,9 @@ func _actor_tick(delta: float) -> void:
 		return
 	if actor_uid != comp().active_uid:
 		return
+	if ModalFreeze.frozen_host(host):   # 4Y Issue M: the follower waits with the world
+		actor.velocity = Vector3.ZERO
+		return
 	if riding:
 		_ride_tick(delta, c)
 		return

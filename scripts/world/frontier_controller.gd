@@ -181,7 +181,10 @@ func _near_frontier_perimeter(pt: Vector3) -> bool:
 
 
 func tick(delta: float) -> void:
-	_elapsed += delta
+	# 4Y Issue M: wildlife clock and movement stand still under any blocking modal.
+	var frozen := ModalFreeze.frozen_host(host)
+	if not frozen:
+		_elapsed += delta
 	var home := on_home()
 	var in_cave: bool = home and (host.state.cave.in_cave or host.state.in_dungeon())
 	if gate_root:
@@ -272,7 +275,8 @@ func tick(delta: float) -> void:
 	# Sync depleted/regenerated node visuals & tick chunk-owned wildlife in resident chunks
 	for k in resident:
 		_sync_chunk_nodes(resident[k])
-		_tick_chunk_wildlife(resident[k], delta, p)
+		if not frozen:
+			_tick_chunk_wildlife(resident[k], delta, p)
 
 
 func _add_edge_cliff(parent: Node3D, cliff_name: String, pos: Vector3, sz: Vector3) -> void:

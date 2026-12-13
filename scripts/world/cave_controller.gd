@@ -450,7 +450,9 @@ func _sync_minimap_layer() -> void:
 
 
 func tick(delta: float) -> void:
-	_elapsed += delta
+	var frozen := ModalFreeze.frozen_host(host)
+	if not frozen:
+		_elapsed += delta
 	var home := on_home()
 	var underground := in_cave()
 	var on_l1 := in_l1()
@@ -463,7 +465,7 @@ func tick(delta: float) -> void:
 	if cavern_root:
 		cavern_root.visible = on_l1
 		cavern_root.process_mode = Node.PROCESS_MODE_INHERIT if on_l1 else Node.PROCESS_MODE_DISABLED
-	if not on_l1:
+	if not on_l1 or frozen:
 		return
 	var p: Vector3 = host.player.global_position
 	var inner := CaveState.CHAMBER_RECT.grow(-1.6)
