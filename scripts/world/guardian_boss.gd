@@ -123,6 +123,7 @@ func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater :=
 ## Phase 4V: delivered Batch D poses (slot guardian.<id>.<pose>) when present, else the night-pack sprites.
 var art_source := "night"
 var art_pixel_size := 0.014
+var canopy_art := false
 
 
 func _load_sprites() -> void:
@@ -137,6 +138,17 @@ func _load_sprites() -> void:
 		var gl := AssetLibrary4V.glow_for(sid)
 		if gl != null:
 			_glows[pose] = gl
+	# The B set uses the night rig and pivot, with baked highlights rather than mismatched glow masks.
+	if delivered == 0 and _textures.size() == 6 and SpriteManifest.study_id() == "B":
+		var poses := {}
+		for pose in _textures:
+			var frame := SpriteManifest.study_texture("guardian_%s_%s" % [guardian_id, pose])
+			if frame and frame.get_size() == Vector2(224, 224):
+				poses[pose] = frame
+		if poses.size() == 6:
+			_textures = poses
+			_glows.clear()
+			canopy_art = true
 	# Mixed sets would change scale between poses: use the delivered set only when it is complete.
 	if delivered == 6:
 		art_source = "slot"
@@ -168,7 +180,7 @@ func _build_body() -> void:
 	_prop.custom_pivot_px = Vector2(192.0, 360.0) if art_source == "slot" else Vector2(112.0, 176.0)
 	_prop.smooth_alpha = true
 	_prop.pixel_size = art_pixel_size
-	_prop.shaded = true
+	_prop.shaded = not canopy_art
 	add_child(_prop)
 	add_child(ClickFeedbackScript.make_contact_shadow(1.35, 0.95))
 	_light = OmniLight3D.new()
@@ -186,7 +198,7 @@ func _build_body() -> void:
 	_warn_label.pixel_size = 0.0058
 	_warn_label.no_depth_test = true
 	_warn_label.render_priority = 12
-	_warn_label.position = Vector3(0.0, 2.75, 0.0)
+	_warn_label.position = Vector3(0.0, 3.05 if canopy_art else 2.75, 0.0)
 	_warn_label.visible = false
 	add_child(_warn_label)
 	# 4W-01B weak-point indicator: a bright core marker on the body while the weak point is open (shape + label, not colour only)
@@ -576,7 +588,7 @@ func _physics_process(delta: float) -> void:
 		BossState.TELEGRAPH:
 			_set_pose("telegraph")
 			_warn_label.text = "! " + attack_warning
-			_warn_label.modulate = Color(1.0, 0.30, 0.42)
+			_warn_label.modulate = Color("fff588") if canopy_art else Color(1.0, 0.30, 0.42)
 			_warn_label.visible = true
 			_tick_tracking(delta, p2)
 			var f := _state_t / maxf(0.01, float(attack.get("t_tel", 1.0)))

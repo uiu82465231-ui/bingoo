@@ -155,7 +155,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	var study := SpriteManifest.study_id()
-	if study != "" and save_path == SaveService.DEFAULT_PATH:
+	if SpriteManifest.review_id() != "" and save_path == SaveService.DEFAULT_PATH:
 		save_path = "user://field_review_%s.json" % study
 	var world_filter := CanvasLayer.new()
 	world_filter.layer = -1

@@ -229,7 +229,8 @@ func machine_sprite(mid: String) -> Texture2D:
 	elif mid == "cross_layer_dock":
 		alias = "cross_layer_cargo_dock"
 	var p := "res://assets/sprites/engineering_4p/machine_%s.png" % alias
-	var tex: Texture2D = load(p) if ResourceLoader.exists(p) else null
+	var tex := SpriteManifest.study_texture("machine_" + alias)
+	if tex == null and ResourceLoader.exists(p): tex = load(p)
 	_sprite_cache[mid] = tex
 	return tex
 

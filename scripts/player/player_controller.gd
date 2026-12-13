@@ -362,6 +362,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if visual and traverse == "walk" and not dash.is_active() and not in_vehicle and not movement_locked and not _wish.is_zero_approx():
 		visual.track_step(get_position_delta(), _camera_basis())
+	elif visual and traverse in ["swim", "dive"]:
+		visual.face_travel(get_position_delta(), _camera_basis())
 	velocity -= push
 
 	if global_position.y < layer_base_y + kill_height:
@@ -834,6 +836,7 @@ func start_climb(points: Array) -> bool:
 		_climb_lengths.append(_climb_points[i - 1].distance_to(_climb_points[i]))
 	_climb_t = 0.0
 	traverse = "climb"
+	if visual: visual.face_travel(_climb_points[-1] - _climb_points[0], _camera_basis())
 	velocity = Vector3.ZERO
 	dash.reset()
 	if click_orders:

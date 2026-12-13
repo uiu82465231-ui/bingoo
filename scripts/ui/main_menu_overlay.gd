@@ -891,6 +891,7 @@ func _add_toggle(label: String, val: bool, bname: String, setter: Callable) -> v
 
 func _styled_btn(text: String, bg: Color, fg: Color, size: int) -> Button:
 	var b := Button.new()
+	preload("res://scripts/art/canopy_skin.gd").focus(b)
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
 	b.add_theme_color_override("font_color", fg)
@@ -939,7 +940,7 @@ func _panel_style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(5)
 	sb.set_content_margin_all(8)
-	return sb
+	return preload("res://scripts/art/canopy_skin.gd").apply(sb)
 
 
 func debug() -> Dictionary:

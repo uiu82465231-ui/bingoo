@@ -1,5 +1,5 @@
 extends Control
-## Review-only presentation on the original world. Select with -- --art=A or --art=B.
+## Live field presentation. F5 uses B. --art=A and --art=B use review profiles.
 ## Draw from live status controls. F7 reveals the detailed readouts and signs.
 var host: ForestLanding
 var rich: bool
@@ -7,6 +7,9 @@ var accent: Color
 var ink: Color
 var panel: Color
 var detail := false
+var _bar_box: StyleBoxFlat
+var _pet_box: StyleBoxFlat
+var _pad_box: StyleBoxFlat
 var small := false
 var signs: Array[Label3D] = []
 var hud: Hud1B
@@ -24,13 +27,20 @@ func setup(world: ForestLanding, variant: String, grade: ShaderMaterial) -> void
 	ink = Color("23192f") if rich else Color("081c24")
 	panel = Color("281c36f5") if rich else Color("0a222af2")
 	accent = Color("ffbe68") if rich else Color("79eed4")
+	_bar_box = _box(panel,accent.darkened(.48),0)
+	_pet_box = _box(panel,ink,0)
+	_pad_box = _box(panel,accent.darkened(.3),0)
 	font = ThemeDB.fallback_font
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	grade.shader = preload("res://shaders/study_grade.gdshader")
 	grade.set_shader_parameter("rich",rich)
 	_style_part(world)
+	if rich:
+		preload("res://scripts/art/canopy_hull.gd").fit(world)
 	world.rover_ctl.quarry_node.child_entered_tree.connect(_queue_chunk)
+	world.get_node("Level/ForestRoute").child_entered_tree.connect(_queue_chunk)
+	world.frontier_ctl.chunks_root.child_entered_tree.connect(_queue_chunk)
 	for path in ["Level/Ship/BatteryStation","Level/Ship/CargoLocker","Level/Ship/PetPad","Level/Ship/CloneBay"]:
 		var device := world.get_node(path)
 		for glow in device.find_children("Glow","Sprite3D",true,false):
@@ -51,6 +61,8 @@ func setup(world: ForestLanding, variant: String, grade: ShaderMaterial) -> void
 	menu._banner_panel.offset_top = 16
 	menu._banner_panel.offset_bottom = 83
 	hud._boss_panel.offset_top = 16
+	var help := hud.get_node("Root/Help") as Label
+	help.add_theme_stylebox_override("normal",_box(panel,ink,0))
 	hud._prompt.add_theme_color_override("font_color",PAPER)
 	hud._objective.add_theme_color_override("font_color",accent)
 	hud.get_node("Root/RightStack/MinimapPanel").add_theme_stylebox_override("panel",_box(panel,accent.darkened(.56),6))
@@ -61,6 +73,13 @@ func setup(world: ForestLanding, variant: String, grade: ShaderMaterial) -> void
 
 func _responsive() -> void:
 	small = get_window().size.x < 1000
+	hud._guardian_title.add_theme_font_size_override("font_size",16 if small else 14)
+	if host.civ_ui and host.civ_ui._tracker_label:
+		for key in ["normal_font_size", "bold_font_size"]:
+			host.civ_ui._tracker_label.add_theme_font_size_override(key,15 if small else 13)
+	host.menu_ui._tip_label.add_theme_font_size_override("font_size",16 if small else 14)
+	hud._boss_status.add_theme_font_size_override("font_size",16 if small else 14)
+	hud._boss_title.add_theme_font_size_override("font_size",16 if small else 14)
 	var menu = host.menu_ui
 	menu._banner_body.add_theme_font_size_override("font_size",17 if small else 14)
 	menu._banner_title.add_theme_font_size_override("font_size",17 if small else 14)
@@ -114,9 +133,27 @@ func _border(zone: Node3D) -> void:
 			spr.modulate = Color(.77,.76,.88)
 			zone.add_child(spr)
 
+const B_PROPS := {"ore_cyan_crystal":"vein_cyan","ore_violet_spikes":"vein_violet",
+	"spore_crystal":"vein_spore","marker_lamp":"lantern","wetland_reed_glow":"reed",
+	"pond_lily_glow":"lily","wetland_moth":"butterfly"}
+
+
 func _paint(s: Sprite3D) -> void:
 	var key := s.texture.resource_path.get_file().get_basename()
 	var slot := String(STATIONS.get(key,""))
+	if rich and B_PROPS.has(key):
+		var replacement := SpriteManifest.study_texture(B_PROPS[key])
+		if replacement:
+			var original := s.texture.get_size()
+			var height := s.pixel_size * original.y
+			var anchor := s.offset.y / original.y
+			s.texture = replacement
+			s.pixel_size = height / replacement.get_height()
+			s.offset = Vector2(0, anchor * replacement.get_height())
+			s.shaded = false
+			if s.get_parent() is ForestProp and s.get_parent().glow:
+				s.get_parent().glow.layers = 0
+			return
 	var width := 1.48
 	if key.begins_with("tree_") and not key.ends_with("_glow"):
 		slot = "crown%d"%(absi(roundi(s.global_position.x))%2)
@@ -156,7 +193,7 @@ func _finish(n: MeshInstance3D) -> void:
 		key = "deck"
 	if key not in ["deck","ship_hull","ship_ramp","painted_ground","pond_water","sandstone"]:
 		return
-	var cache_key := key if key != "sandstone" else str(key,mat.get_instance_id())
+	var cache_key := str(key,mat.get_instance_id()) if key in ["sandstone","ship_hull"] else key
 	if not plates.has(cache_key):
 		var m := mat.duplicate() as ShaderMaterial
 		match key:
@@ -203,9 +240,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _refresh() -> void:
 	hud.get_node("Root/LeftStack/StatusPanel").visible = detail
-	for n in ["InventoryPanel","GuardianTracker","QuestTracker"]:
-		var p := hud.get_node_or_null("Root/RightStack/"+n)
-		if p: p.visible = detail
+	# The O2, depth, heat and gas panels must sit below the compact HUD.
+	hud.get_node("Root/LeftStack").position.y = 12 if detail else 162
+	hud.get_node("Root/RightStack/InventoryPanel").visible = detail
+	hud._guardian_rows.visible = detail
+	hud._guardian_goal.visible = detail
 	hud.get_node("Root/Phase2BLine").visible = detail
 	for sign in signs:
 		if is_instance_valid(sign):
@@ -217,9 +256,6 @@ func _process(_delta: float) -> void:
 	if not detail:
 		if hud._boss_panel.visible:
 			host.menu_ui._tip_panel.hide()
-		for n in ["GuardianTracker","QuestTracker"]:
-			var p := hud.get_node_or_null("Root/RightStack/"+n)
-			if p and p.visible: p.hide()
 		hud.get_node("Root/Phase2BLine").hide()
 	for b in host.menu_ui._qb_row.get_children():
 		if not b is Button or b.has_meta("field_skin"): continue
@@ -242,7 +278,7 @@ func _bar(rect: Rect2, bar: ProgressBar, hue: Color) -> void:
 
 func _draw() -> void:
 	if not host or detail: return
-	draw_style_box(_box(panel,accent.darkened(.48),0),Rect2(16,16,263,98))
+	draw_style_box(_bar_box,Rect2(16,16,263,98))
 	var avatar := SpriteManifest.field_sheet("idle")
 	if not avatar.is_empty():
 		draw_texture_rect(avatar[4][0],Rect2(14,12,72,72),false)
@@ -255,14 +291,21 @@ func _draw() -> void:
 	_bar(Rect2(74,91,60,6),hud._hunger,Color("a4e7a4"))
 	_text(147,100,"H₂O",13,PAPER)
 	_bar(Rect2(188,91,70,6),hud._thirst,Color("77c7fa"))
-	draw_style_box(_box(panel,ink,0),Rect2(16,120,225,34))
+	draw_style_box(_pet_box,Rect2(16,120,225,34))
 	var pet := SpriteManifest.field_sheet("lumen")
 	if not pet.is_empty(): draw_texture_rect(pet[0][0],Rect2(24,117,38,38),false)
-	_text(66,142,"Lumen   /   "+("FOLLOW" if host.state.pet_status == "following" else host.state.pet_status.to_upper()),14,accent)
+	var job := String({"following":"FOLLOW","working":"WORK","in_pod":"RESCUE"}.get(host.state.pet_status,host.state.pet_status.to_upper()))
+	_text(66,142,"Lumen   /   "+job,14,accent)
+	if host.state.flashlight_charge <= 0.0 and not hud._dive_panel.visible and not hud._ug_panel.visible:
+		_text(26,174,"Lamp empty  [Q] Cell",14,accent)
+	elif hud._weather.visible and not hud._dive_panel.visible and not hud._ug_panel.visible:
+		var weather := hud._weather.text
+		draw_style_box(_pet_box,Rect2(16,158,20+font.get_string_size(weather,HORIZONTAL_ALIGNMENT_LEFT,-1,15 if small else 13).x,26))
+		_text(26,176,weather,13,PAPER)
 	_text(23,size.y-48,"F7   Details",14,PAPER)
 	if host.state.pet_status == "ship" and host.menu_ui._banner_panel.visible and host.player.global_position.distance_to(host.pet_pad.global_position) < 5:
 		var cam := host.player.camera
 		var pos := cam.unproject_position(host.pet_pad.global_position + Vector3.UP * .22) + Vector2(99,-4)
-		draw_style_box(_box(panel,accent.darkened(.3),0),Rect2(pos-Vector2(38,20),Vector2(76,25)))
+		draw_style_box(_pad_box,Rect2(pos-Vector2(38,20),Vector2(76,25)))
 		_text(pos.x-26,pos.y-3,"Pet Pad",14,accent)
 		draw_colored_polygon(PackedVector2Array([pos+Vector2(-40,-13),pos+Vector2(-40,-2),pos+Vector2(-49,-7)]),accent)

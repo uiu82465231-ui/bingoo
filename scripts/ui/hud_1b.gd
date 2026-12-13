@@ -298,6 +298,9 @@ func _ready() -> void:
 			var id := fn.get_basename().trim_prefix("icon_").trim_prefix("item_")
 			if not _icons.has(id):
 				_icons[id] = load(d + "/" + fn)
+	for id in ["ore_cyan", "ore_violet", "ore_spore", "battery", "beacon"]:
+		var icon := SpriteManifest.study_texture("icon_" + id)
+		if icon: _icons[id] = icon
 
 
 func _panel(parent: Control, n: String) -> PanelContainer:
@@ -319,7 +322,7 @@ func _panel(parent: Control, n: String) -> PanelContainer:
 	sb.content_margin_right = 10
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
-	p.add_theme_stylebox_override("panel", sb)
+	p.add_theme_stylebox_override("panel", preload("res://scripts/art/canopy_skin.gd").apply(sb))
 	parent.add_child(p)
 	return p
 

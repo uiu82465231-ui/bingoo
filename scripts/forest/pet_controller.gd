@@ -55,6 +55,8 @@ var _last_pos := Vector3.ZERO
 var _pose: StringName = &"rest"
 var _anim4d := {}
 var _field_frames := SpriteManifest.field_sheet("lumen")
+var _flight := SpriteManifest.field_sheet("flight")
+var _heading := 4
 var _anim4d_loaded := false
 
 const LUMEN_4D_ROOT := "res://assets/sprites/animations_4d/lumen/"
@@ -278,7 +280,23 @@ func _process(delta: float) -> void:
 				_:
 					var hi := int(floor(_t / 0.16)) % FLOAT_FRAMES.size()
 					_apply_texture(FLOAT_FRAMES[hi], FLOAT_OFFSETS[hi])
-	if sprite and anim_source == "4d" and not _field_frames.is_empty():
+	var directed := sprite != null and anim_source == "4d" and not _flight.is_empty()
+	if directed:
+		if status == "ship":
+			_heading = 4
+		elif camera and Vector2(vel.x, vel.z).length() > 0.3:
+			_heading = PlayerVisual.heading(vel, camera.global_basis, _heading)
+		var job := 2 if want == &"work" else (1 if want == &"follow" else 0)
+		if _light_left > 0: job = 3
+		elif _critical: job = 4
+		elif _hit_left > 0: job = 5
+		elif _recovery_left > 0: job = 6
+		var fps := 9.0 if job in [1, 3, 5] else 5.0
+		sprite.pixel_size = 0.014
+		sprite.shaded = false
+		sprite.flip_h = false
+		_apply_texture(_flight[job * 8 + _heading][int(_t * fps) % 4], Vector2(0, 25 if status == "ship" else 0))
+	elif sprite and anim_source == "4d" and not _field_frames.is_empty():
 		var regular := not _critical and maxf(_light_left, maxf(_hit_left, _recovery_left)) <= 0.0
 		sprite.pixel_size = 0.014 if regular else 0.0072
 		sprite.shaded = false
@@ -286,7 +304,7 @@ func _process(delta: float) -> void:
 			var row := 2 if want == &"work" else (1 if want == &"follow" else 0)
 			_apply_texture(_field_frames[row][int(_t * [5.0, 9.0, 6.0][row]) % 4], Vector2(0, 25 if status == "ship" else 0))
 	# Face screen side of travel (art faces screen-right).
-	if camera and Vector2(vel.x, vel.z).length() > 0.3:
+	if not directed and camera and Vector2(vel.x, vel.z).length() > 0.3:
 		var right := camera.global_basis.x
 		flipped = MovementMath.resolve_flip(flipped, vel.normalized().dot(Vector3(right.x, 0, right.z).normalized()), 0.15)
 		if sprite:

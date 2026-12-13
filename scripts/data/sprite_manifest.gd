@@ -244,6 +244,11 @@ func _load(p_path: String) -> void:
 ## Optional field art. A missing or wrongly packed sheet leaves the normal
 ## AssetLibrary4V / 4D pipeline intact. Never slice textures during movement.
 const FIELD_SHEETS := {
+	"dash": Vector3i(80, 4, 8), "mine": Vector3i(80, 5, 8),
+	"shoot": Vector3i(80, 3, 8), "swim": Vector3i(80, 6, 8),
+	"climb": Vector3i(80, 6, 8), "mount": Vector3i(80, 4, 8),
+	"hit": Vector3i(80, 2, 8), "down": Vector3i(80, 2, 8),
+	"revive": Vector3i(80, 4, 8), "flight": Vector3i(64, 4, 56),
 	"idle": Vector3i(80, 6, 8), "walk": Vector3i(80, 12, 8),
 	"aim": Vector3i(80, 1, 8), "lumen": Vector3i(64, 4, 3), "glint": Vector3i(16, 1, 1)
 }
@@ -276,16 +281,27 @@ static func field_sheet(id: String) -> Array:
 	return rows
 
 
-# Opt-in art review. Keep the expedition sheets as the default and as fallback.
-static func study_id() -> String:
+# Only explicit review flags opt into isolated review profiles.
+static func review_id() -> String:
 	for flag in OS.get_cmdline_user_args():
 		if flag == "--art=A" or flag == "--art=B":
 			return flag.right(1)
 	return ""
 
 
+static func study_id() -> String:
+	var review := review_id()
+	return "B" if review.is_empty() else review
+
+
+static var _study_textures := {}
+
+
 static func study_texture(id: String) -> Texture2D:
-	if study_id().is_empty() or not id.is_valid_identifier():
+	if _study_textures.has(id):
+		return _study_textures[id]
+	if not id.is_valid_identifier():
 		return null
 	var file := "res://assets/sprites/studies/%s/%s.png" % [study_id(), id]
-	return load(file) as Texture2D if ResourceLoader.exists(file) else null
+	_study_textures[id] = load(file) as Texture2D if ResourceLoader.exists(file) else null
+	return _study_textures[id]

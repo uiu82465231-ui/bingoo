@@ -310,10 +310,17 @@ func _build_npc(nid: String) -> void:
 	if ResourceLoader.exists(tex_path):
 		var sp := Sprite3D.new()
 		sp.name = "Sprite"
-		sp.texture = load(tex_path)
+		var atlas := SpriteManifest.study_texture(String(d.sprite))
+		if atlas and atlas.get_size() == Vector2(320, 960):
+			sp.texture = atlas
+			sp.hframes = 4
+			sp.vframes = 8
+			sp.frame_coords = Vector2i(0, 4)
+		else:
+			sp.texture = load(tex_path)
 		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		sp.pixel_size = 0.0125
-		sp.offset = Vector2(0, sp.texture.get_height() * 0.5)
+		sp.offset = Vector2(0, sp.texture.get_height() * 0.5 / sp.vframes)
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		vis.add_child(sp)
@@ -476,6 +483,15 @@ func _blocked(a: Vector3, b: Vector3, sid: String) -> bool:
 	return false
 
 
+func _face_actor(body: Node3D, direction: Vector3, distance: float) -> void:
+	var actor := body.get_node_or_null("Visual/Sprite") as Sprite3D
+	if not actor or actor.vframes != 8: return
+	var face := PlayerVisual.heading(direction, host.player.camera.global_basis, actor.frame_coords.y)
+	var step := fposmod(float(actor.get_meta("stride", 0.0)) + distance, 0.98)
+	actor.set_meta("stride", step)
+	actor.frame_coords = Vector2i(floori(step * 4 / 0.98) if distance > 0 else 0, face)
+
+
 func _tick_npc(nid: String, d: Dictionary, delta: float) -> void:
 	var body: AnimatableBody3D = npc_nodes[nid]
 	var rt: Dictionary = npc_runtime[nid]
@@ -485,6 +501,7 @@ func _tick_npc(nid: String, d: Dictionary, delta: float) -> void:
 		to.y = 0.0
 		if to.length() > 0.1:
 			(body.get_node("Visual") as Node3D).rotation.y = atan2(to.x, to.z)
+			_face_actor(body, to, 0.0)
 		return
 	var r := _routine_for(nid)
 	var goal := CivilizationState.spot_position(d, String(r.spot))
@@ -500,6 +517,7 @@ func _tick_npc(nid: String, d: Dictionary, delta: float) -> void:
 		var dv := tgt - body.position
 		dv.y = 0.0
 		var step := NPC_SPEED * delta
+		_face_actor(body, dv, minf(step, dv.length()))
 		if dv.length() <= step:
 			body.position = Vector3(tgt.x, 0.0, tgt.z)
 			path.pop_front()
@@ -509,6 +527,7 @@ func _tick_npc(nid: String, d: Dictionary, delta: float) -> void:
 		var was := String(rt.prev)
 		rt.state = "RETURN" if ["ALERT", "DEFEND", "SHELTER"].has(was) and not ["ALERT", "DEFEND", "SHELTER"].has(String(r.state)) else "WALK"
 	else:
+		_face_actor(body, Vector3.ZERO, 0.0)
 		rt.state = String(r.state)
 		rt.prev = String(r.state)
 	rt.spot = String(r.spot)

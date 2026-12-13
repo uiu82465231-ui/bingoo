@@ -78,10 +78,12 @@ static func build(parent: Node, shape: Dictionary, y: float, col: Color, hazard 
 	root.top_level = true
 	parent.add_child(root)
 	var fill_mat := _mat(Color(col.r, col.g, col.b, 0.26 if not hazard else 0.18))
-	var border_mat := _mat(Color(col.r, col.g, col.b, 0.75))
+	var edge := col.lerp(Color("ffcb54"), 0.70) if SpriteManifest.study_id() == "B" else col
+	var border_mat := _mat(Color(edge.r, edge.g, edge.b, 0.96))
 	root.set_meta("fill_mat", fill_mat)
 	root.set_meta("border_mat", border_mat)
 	root.set_meta("col", col)
+	root.set_meta("edge", edge)
 	root.set_meta("shape", shape)
 	var border := Node3D.new()
 	border.name = "Border"
@@ -189,7 +191,7 @@ static func set_committed(root: Node3D) -> void:
 	if root == null or not is_instance_valid(root):
 		return
 	var bm: StandardMaterial3D = root.get_meta("border_mat")
-	var c: Color = root.get_meta("col")
+	var c: Color = root.get_meta("edge")
 	bm.albedo_color = Color(lerpf(c.r, 1.0, 0.55), lerpf(c.g, 1.0, 0.55), lerpf(c.b, 1.0, 0.55), 0.98)
 	root.set_meta("committed", true)
 

@@ -1,6 +1,6 @@
 extends SceneTree
 ## --fixed-fps 30 -s tools/qa/study_views.gd -- /tmp/captures [--art=A|--art=B]
-## Original world, test save, fixed placements. No art flags gives checkpoint presentation.
+## Original world, test save, fixed placements. Without flags this tests the production art and an explicit QA save.
 var world: ForestLanding
 var out: String
 var failures := 0

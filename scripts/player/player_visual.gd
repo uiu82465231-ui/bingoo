@@ -115,6 +115,7 @@ var _field := {}
 var _targeting := false
 var _ore_heading := -1
 var _swing := 0.0
+var _override_time := 0.0
 
 
 ## Undo yaw, retaining the eight equal ground sectors even with foreshortening.
@@ -135,6 +136,10 @@ func track_step(step: Vector3, view: Basis) -> void:
 	walk_phase = fposmod(walk_phase + flat.length() / STRIDE_METRES, 1.0)
 
 
+func face_travel(direction: Vector3, view: Basis) -> void:
+	travel_heading = heading(direction, view, travel_heading)
+
+
 func track_aim(direction: Vector3, view: Basis, locked: bool) -> void:
 	aim_heading = heading(direction, view, aim_heading)
 	_targeting = locked
@@ -152,11 +157,24 @@ func _field_pose(st: String) -> bool:
 	var digging := st == "mine" and _ore_heading >= 0 and _tool_sprite.texture != null
 	var aiming := st == "shoot" or (_targeting and st == "idle")
 	var clip := "aim" if aiming or digging else st
+	if st == "shoot" and not _field.get("shoot", []).is_empty():
+		clip = "shoot"
+	elif st == "mine" and not _field.get("mine", []).is_empty():
+		clip = "mine"
+	elif st in ["idle", "walk"] and not aiming and get_parent() is PlayerController and get_parent().mount_scale != 1.0:
+		if not _field.get("mount", []).is_empty():
+			clip = "mount"
 	if not _field.has(clip) or _field[clip].is_empty():
 		return false
 	shown_heading = _ore_heading if digging else (aim_heading if aiming else travel_heading)
 	var row: Array = _field[clip][shown_heading]
-	var index := floori(walk_phase * row.size()) if clip == "walk" else int(_anim_t * 4) % row.size()
+	var index := int(_anim_t * float(ANIM4D_FPS.get(clip, 5))) % row.size()
+	match clip:
+		"walk": index = floori(walk_phase * row.size())
+		"mine":
+			if digging: index = roundi(_swing * (row.size() - 1))
+		"shoot": index = clampi(int((0.14 - _shoot_pose_left) * row.size() / 0.14), 0, row.size() - 1)
+		"revive": index = mini(int(_override_time * 6), row.size() - 1)
 	_combat_sprite.pixel_size = FIELD_PIXEL
 	_combat_sprite.flip_h = false
 	_set_combat_texture(row[index])
@@ -201,7 +219,7 @@ func _ready() -> void:
 
 	_load_anim4d()
 	if anim_source == "4d":
-		for clip in ["idle", "walk", "aim"]:
+		for clip in ["idle", "walk", "aim", "dash", "mine", "shoot", "swim", "climb", "hit", "down", "revive", "mount"]:
 			_field[clip] = SpriteManifest.field_sheet(clip)
 	_combat_pivot = Node3D.new()
 	_combat_pivot.name = "CombatPivot"
@@ -303,6 +321,8 @@ func set_override(anim: StringName) -> void:
 	if anim != &"mine":
 		_ore_heading = -1
 		_swing = 0.0
+	if override_anim != anim:
+		_override_time = 0.0
 	override_anim = anim
 	_sync_combat_visibility()
 	if anim != &"":
@@ -355,6 +375,7 @@ func on_shot(direction: Vector3) -> void:
 
 
 func on_dash_start(direction: Vector3) -> void:
+	if camera: face_travel(direction, camera.global_basis)
 	if current == &"dash":
 		body.stop()
 		body.play(&"dash")
@@ -380,6 +401,7 @@ func on_hit() -> void:
 
 func _process(delta: float) -> void:
 	_anim_t += delta
+	_override_time += delta
 	_flash_left = maxf(0.0, _flash_left - delta)
 	_shoot_pose_left = maxf(0.0, _shoot_pose_left - delta)
 	if override_anim == &"" and (current == &"walk" or (current == &"shoot" and _moving)):
@@ -537,6 +559,12 @@ func set_weapon(wid: String, col: Color) -> void:
 	var sid := "weapon." + wid
 	_weapon_sprite.texture = AssetLibrary4V.texture(sid)
 	_weapon_glow.texture = AssetLibrary4V.glow_for(sid)
+	if not AssetLibrary4V.is_filled(sid):
+		var hand := SpriteManifest.study_texture("hand_" + wid)
+		var glow := SpriteManifest.study_texture("hand_" + wid + "_glow")
+		if hand and glow:
+			_weapon_sprite.texture = hand
+			_weapon_glow.texture = glow
 	var wpx := AssetLibrary4V.pixel_size(sid, WEAPON_PIXEL)
 	_weapon_sprite.pixel_size = wpx
 	_weapon_glow.pixel_size = wpx
@@ -550,6 +578,9 @@ func set_tool(tid: String, family := "mining") -> void:
 	tool_id = tid
 	var sid := "tool." + tid
 	_tool_sprite.texture = AssetLibrary4V.texture(sid) if tid != "" else null
+	if tid != "" and not AssetLibrary4V.is_filled(sid):
+		var hand := SpriteManifest.study_texture("hand_" + tid)
+		if hand: _tool_sprite.texture = hand
 	_tool_sprite.pixel_size = AssetLibrary4V.pixel_size(sid, WEAPON_PIXEL)
 
 

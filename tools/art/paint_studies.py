@@ -6,9 +6,9 @@ from PIL import Image, ImageDraw
 from math import sin,cos,pi
 from random import Random
 
-def new(n=80):
+def new(n=80,height=None):
     global im,d
-    im=Image.new('RGBA',(n,n))
+    im=Image.new('RGBA',(n,height or n))
     d=ImageDraw.Draw(im)
 
 def box(x,y,w,h,c,r=0):
@@ -76,10 +76,23 @@ def pilot(view,action,i):
     phase=i*pi/6
     pace=(16-16*min(i,12-i)/3) if walking else 0
     bob=round(-2*sin(phase)**2) if walking else (-1 if action=='idle' and i in [2,3,4] else 0)
-    y=41+bob
+    # Action poses share the deck pivot and helmet. Travel is camera relative.
+    stroke=sin(i*pi/3)
+    crouch={'dash':6, 'mine':i, 'shoot':2-i, 'hit':3-i, 'mount':-3,
+            'down':17+i, 'revive':(3-i)*5, 'swim':6+round(stroke*2)}.get(action,0)
+    y=41+bob+crouch
     back=view in [0,1,7]
     for v,u,s in sorted((66+round(s*(-4*x+pace*z)*.588)-round(5*max(0,-s*sin(phase)) if walking else 0),
                           40+round(s*(4*z+pace*x)),s) for s in [-1,1]):
+        if action=='swim': continue
+        if action=='dash':
+            u-=round(x*(10+s*6))
+            v-=round(3+s*3+z*4)
+        if action=='climb': v-=round((1+s*stroke)*5)
+        if action=='mount':
+            u+=s*8
+            v-=9
+        if action in ('down','revive'): u+=round(s*crouch*.68)
         k=40+round(s*4*z)
         line(ink,k,y+10,u,v-3,w=9)
         line(slate,k,y+11,u,v-3,w=6)
@@ -87,6 +100,14 @@ def pilot(view,action,i):
         box(u-4,v-5,8,5,steel,2)
         box(u-3+round(x*2),v-3,7,3,shell,1)
         box(u-2,v-5,5,1,gold)
+    if action=='swim':
+        for j in [-1,1]:
+            line(light,40+12*j,y+12,40+22*j,y+10,40+28*j,y+6)
+            line(sea,40+9*j,y+15,40+18*j,y+13,w=2)
+    if action=='dash':
+        for j in range(3):
+            tail=40-round(x*(19+i*2))
+            line(gold if j==1 else light,tail,y+j*4,tail-round(x*10),y+j*4-round(z*9))
     # Flight pack and asymmetric wind scarf.
     dx=40-round(9*x)
     box(dx-9,y-4,18,17,ink,4)
@@ -105,6 +126,17 @@ def pilot(view,action,i):
     for s in [-1,1]:
         u=40+round(10*z*s-pace*x*s*.44)
         v=y+7+round((-x*s*8-z*s*pace*.45)*.54)
+        if action=='swim':
+            u=40+s*round(19+stroke*6)
+            v+=round(s*stroke*9)
+        if action=='climb':
+            u=40+s*12
+            v-=round(14-s*stroke*10)
+        if rich and action in ('mine','shoot','aim'):
+            u=40+round(x*9+s*6)
+            v=y+round(z*4)+(i*2-5 if action=='mine' else 0)
+        if action=='dash': u-=round(x*14)
+        if action=='hit': u+=s*7
         line(ink,40+round(7*z*s),y,u,v,w=9)
         line(shell,40+round(7*z*s),y,u,v,w=5)
         box(u-4,v-1,9,8,ink,3)
@@ -118,18 +150,27 @@ def pilot(view,action,i):
     box(29,y-5,22,8,orange,4)
     box(32,y,14,2,gold)
     face(40,y-10 if rich else y-9,x,view,action=='idle' and i==5)
+    if action=='swim':
+        line(light,22,62,30,63,45,64,57,62,w=2)
+        for j in [-1,1]: oval(40+j*21,60+i%2,1,1,white)
     if action=='aim':
         u=40+round(11*x)
         box(u-4,y+round(z*4)-2,9,8,ink,3)
         box(u-2,y+round(z*4),5,4,gold,2)
     return im
 
-def moth(job,i):
+def moth(job,i,view=4):
     new(64)
     y=30+[0,1,0,-1][i]
+    sx=sin(view*pi/4)
+    if job==3:
+        oval(32,y,26+i,26+i,sea)
+        oval(32,y,25+i,25+i,glass)
+        for j in range(4): star(32+round(25*cos(j*pi/2+i)),y+round(25*sin(j*pi/2+i)),light)
     for s in [-1,1]:
         tip=y-18+[0,5,11,4][i]*(1 if job==1 else .35)
-        u=32+s*(26 if rich else 23)
+        u=32+s*(26 if rich else 23)-round(sx*5)
+        if job==4: tip+=18
         shape(ink,32,y,u,tip-4,u-s*3,y,32+s*12,y+7)
         shape(light,32+s*7,y-1,u-s*2,tip+1,u-s*5,y-1,32+s*12,y+5)
         line(sea,32+s*11,y+2,u-s*5,tip+6,w=2)
@@ -138,8 +179,19 @@ def moth(job,i):
             oval(32+s*14,y+8,3,2,gold)
     oval(32,y,14,13,ink)
     oval(32,y-1,12,11,white)
-    box(21,y-5,23,13,glass,6)
-    for u in [26,36]: box(u,y-2,3,5,gold if job==2 else light,1)
+    lens=32+round(sx*6)
+    signal=[light,light,gold,white,orange,'#ff656d','#afff92'][job]
+    if view in [0,1,7]:
+        box(lens-8,y-5,16,12,steel,5)
+        box(lens-5,y-2,10,5,ink,2)
+        box(lens-3,y,6,1,signal)
+    else:
+        box(lens-11,y-5,23,13,glass,6)
+        for u in ([lens+round(sx*6)] if view in (2,6) else [lens-6,lens+4]):
+            box(u,y-2,3,2 if job in (4,5) else 5,signal,1)
+    if job==6:
+        box(29,y+18,7,3,signal)
+        box(31,y+16,3,7,signal)
     star(32,y-10,gold)
     oval(32,y+14,4,4,ink)
     oval(32,y+14,2,2,light)
@@ -238,18 +290,36 @@ def fern(seed):
         oval(u,y,3,4,orange if rich else sea)
         oval(u-1,y-1,1,2,gold if rich else light)
 
-for rich in [False,True]:
+def palette(detailed):
+    global rich,ink,slate,steel,shell,white,orange,gold,sea,light,glass,bark,leaf
+    rich=detailed
     out=Path('assets/sprites/studies')/('B' if rich else 'A')
     out.mkdir(parents=True,exist_ok=True)
     ink,slate,steel,shell,white,orange,gold,sea,light,glass,bark, *leaf=(
         '#1d1534 #4c3659 #987082 #ffe2bd #fff9de #ec603b #ffc755 #386398 #80fffd #282346 #543053 #382554 #773f72 #b85679 #ffa068' if rich else
         '#0c192b #274454 #659198 #d9f1dc #fffbe7 #fa6435 #ffce58 #167381 #87ffec #103149 #2c3951 #15354a #1c5059 #2b7671 #7ecfb1').split()
+    return out
+
+
+if __name__=='__main__':
+  for rich in [False,True]:
+    out=palette(rich)
     for name,n in [('idle',6),('walk',12),('aim',1),('lumen',4)]:
         a,b=(64,3) if name=='lumen' else (80,8)
         sheet=Image.new('RGBA',(n*a,b*a))
         for v in range(b):
             for i in range(n): sheet.paste(moth(v,i) if a==64 else pilot(v,name,i),(a*i,a*v))
         sheet.save(out/(name+'.png'))
+    if rich:
+        for action,n in [('mine',5),('shoot',3),('swim',6),('climb',6),('hit',2),
+                         ('dash',4),('mount',4),('down',2),('revive',4),('flight',4)]:
+            a,b=(64,56) if action=='flight' else (80,8)
+            sheet=Image.new('RGBA',(n*a,b*a))
+            for v in range(b):
+                for i in range(n):
+                    frame=moth(v//8,i,v%8) if a==64 else pilot(v,action,i)
+                    sheet.paste(frame,(a*i,a*v))
+            sheet.save(out/(action+'.png'))
     for name in ['pad','cargo','clone','power']:
         device(name)
         im.save(out/(name+'.png'))

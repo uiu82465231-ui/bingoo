@@ -593,7 +593,17 @@ func _spawn_wildlife(parent: Node3D, wspec: Dictionary) -> Dictionary:
 			px_size = 0.014
 			py = 0.72
 
+	var atlas := SpriteManifest.study_texture("fauna_" + species)
 	var spr := Sprite3D.new()
+	if atlas and atlas.get_size() == Vector2(320, 1280):
+		px_size *= float(calm_tex.get_width()) / 80.0
+		calm_tex = atlas
+		alert_tex = atlas
+		calm_glow = null
+		alert_glow = null
+		spr.hframes = 4
+		spr.vframes = 16
+		spr.frame_coords = Vector2i(0, 4)
 	spr.texture = calm_tex
 	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	spr.pixel_size = px_size
@@ -771,9 +781,16 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 				if _walkable(rect, np2) and inner.has_point(Vector2(np2.x, np2.z)):
 					pos = np2
 				c["blocked"] = int(c.get("blocked", 0)) + 1
-			if absf(step_v.x) > 0.001:
+			if spr.vframes == 1 and absf(step_v.x) > 0.001:
 				spr.flip_h = step_v.x < 0.0
 				gl.flip_h = spr.flip_h
+		if spr.vframes == 16:
+			var travel := pos - node.position
+			var heading := PlayerVisual.heading(travel, host.player.camera.global_basis, spr.frame_coords.y % 8)
+			var phase := fposmod(float(c.get("stride", 0.0)) + travel.length(), 1.0)
+			c.stride = phase
+			var frame := int(_elapsed * 8.0) % 4 if sp == "wetland_moth" else int(phase * 4)
+			spr.frame_coords = Vector2i(frame, heading + (8 if alert else 0))
 		node.position = pos
 
 

@@ -10,6 +10,7 @@ static var _dot_tex: ImageTexture = null
 static func _get_dot_texture() -> ImageTexture:
 	if _dot_tex != null:
 		return _dot_tex
+	var spark := SpriteManifest.study_id() == "B"
 	var size := 24
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	var half := float(size) * 0.5
@@ -18,6 +19,8 @@ static func _get_dot_texture() -> ImageTexture:
 			var dx := (float(x) + 0.5 - half) / half
 			var dy := (float(y) + 0.5 - half) / half
 			var a := clampf(1.0 - sqrt(dx * dx + dy * dy), 0.0, 1.0)
+			if spark:
+				a = clampf(1.0 - absf(dx * dy) * 13.0 - maxf(absf(dx), absf(dy)), 0.0, 1.0)
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a * a))
 	_dot_tex = ImageTexture.create_from_image(img)
 	return _dot_tex

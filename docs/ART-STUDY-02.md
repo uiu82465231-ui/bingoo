@@ -1,6 +1,6 @@
 # STARLiT • Field review 02
 
-Compare the original F5 scene at the unchanged orthographic camera. The unflagged game uses the 8f2bdea art. In a clean profile, after Godot 4.7.2 import, run one of the following from the repository root.
+Compare the original F5 scene at the unchanged orthographic camera. The unflagged game now uses the selected B art with the normal SaveV3 path. The historical comparison remains at bc71934. In a clean profile, after Godot 4.7.2 import, run one of the following from the repository root.
 
 ```sh
 godot --path . -- --art=A
@@ -25,4 +25,4 @@ godot --headless --fixed-fps 60 -s tests/run_tests.gd
 
 Edit tools/art/paint_studies.py, run it with Pillow from the project root, then import again. SpriteManifest validates the pilot and Lumen sheet layouts and falls back to the expedition kit. Pilot frames are 80×80 in N NE E SE S SW W NW order, with six idle, twelve walk and one aim frame per heading. Lumen is a 4×3 flight study at 64×64 per cell. Ship equipment, canopy and fern textures have their original procedural sources in the same generator. scripts/art/study.gd applies art to the initial scene and listens for incoming quarry chunks. The working shader variants use the original Web-compatible renderer. Do not change world collision to match decoration.
 
-Await review before committing to either art direction. The remaining NPC, Guardian poses, undersea art, special moves and full menu programme are still on the existing assets. Cinder gameplay stays on its own branch.
+Direction B was approved. See ART-CANOPY-B.md for the current scope, import steps and open work. Cinder gameplay stays on its own branch.

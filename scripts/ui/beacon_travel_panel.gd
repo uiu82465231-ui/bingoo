@@ -39,7 +39,7 @@ func _style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.content_margin_right = 14
 	sb.content_margin_top = 10
 	sb.content_margin_bottom = 10
-	return sb
+	return preload("res://scripts/art/canopy_skin.gd").apply(sb)
 
 
 func _build() -> void:

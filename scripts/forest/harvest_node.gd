@@ -59,6 +59,11 @@ func configure_node(p_id: String, p_type: String, p_item_id: String, p_name: Str
 func _load_tex(fname: String) -> Texture2D:
 	if fname == "":
 		return null
+	var slot := String({"harvest_alien_tree.png":"crown0", "harvest_lumina_tree.png":"crown1",
+		"harvest_crystal_cluster.png":"vein_cyan", "harvest_cavern_prism.png":"vein_violet"}.get(fname, ""))
+	if slot != "" and SpriteManifest.study_id() == "B":
+		var canopy := SpriteManifest.study_texture(slot)
+		if canopy: return canopy
 	var p := RES_SPRITE_DIR + fname
 	return load(p) as Texture2D if ResourceLoader.exists(p) else null
 
