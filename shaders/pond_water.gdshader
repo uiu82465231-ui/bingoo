@@ -32,6 +32,10 @@ void fragment() {
 	vec2 centered = (UV - 0.5) * 2.0;
 	// Organic pinched kidney/cove contour so pond never reads as a rectangle or plain oval.
 	float pinch = 0.16 * sin(centered.y * 3.1 + 0.6) * (centered.x > 0.0 ? 1.0 : -0.6);
+	// The highlight makes the original midpoint discontinuity visible at the north bank.
+	if (study_ripples) {
+		pinch = 0.16 * sin(centered.y * 3.1 + 0.6) * mix(-0.6, 1.0, smoothstep(-0.27, 0.27, centered.x));
+	}
 	vec2 warped = vec2(centered.x + pinch, centered.y);
 	float n_shape = value_noise(warped * 2.4 + vec2(2.7, 1.4)) * 0.22 - 0.11;
 	float n_fine = value_noise(warped * 6.0 + vec2(5.1, 3.3)) * 0.08 - 0.04;
@@ -66,7 +70,7 @@ void fragment() {
 		float streak = hash21(cells);
 		float sweep = sin(cells.y*.85 + t*2.3 + cells.x*.43);
 		float bank = step(.709,radial)*step(radial,.727);
-		final_rgb += glow_rim_color.rgb*(bank*.26 + step(.93,streak)*smoothstep(-.1,1.,sweep)*.33*water_mask);
+		final_rgb += glow_rim_color.rgb*(bank*.18 + step(.93,streak)*smoothstep(-.1,1.,sweep)*.33*water_mask);
 		final_rgb *= 1.-.13*rim;
 	}
 	ALBEDO = final_rgb;
