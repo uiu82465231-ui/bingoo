@@ -2073,6 +2073,8 @@ func _prompt_text() -> String:
 		"crystal_mist":
 			return planet_ctl.mist_prompt() if planet_ctl else ""
 		"pet_pad":
+			if state.pet_status == GameState1B.STATUS_IN_POD:
+				return _lumen_rescue_hint() + phase2b.pet_pad_hint()
 			return "[E] Set Lumen to %s (now: %s)%s" % [_next_role().to_upper(), state.pet_role().to_upper(), phase2b.pet_pad_hint()]
 		"gate_lever":
 			return "[E] Pull vine lever (open shortcut)"
@@ -2120,6 +2122,17 @@ func sync_camp_gate() -> void:
 	var barrier := $Level/ForestCamp/Gate as StaticBody3D
 	barrier.visible = not state.camp.powered
 	barrier.get_node("Solid").set_deferred("disabled", state.camp.powered)
+
+
+func _lumen_rescue_hint() -> String:
+	if state.pod_position == null:
+		return "Rescue Lumen from the stasis pod"
+	var offset: Vector3 = state.pod_position - player.global_position
+	# Same XZ bearing as the world map: north is -Z, east is +X.
+	var bearing := atan2(offset.x, -offset.z)
+	var directions := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+	var sector := posmod(roundi(bearing / (TAU / 8.0)), 8)
+	return "Rescue Lumen · Pod %.0f m %s" % [Vector2(offset.x, offset.z).length(), directions[sector]]
 
 
 func _next_role() -> String:
@@ -2239,6 +2252,8 @@ func interact() -> void:
 				hud.show_toast("Deposited ore", 1.5)
 				_autosave("deposit")
 		"pet_pad":
+			if state.pet_status == GameState1B.STATUS_IN_POD:
+				return
 			var role := _next_role()
 			var err := state.assign_role(role, state.location == "ship")
 			if err != "":
