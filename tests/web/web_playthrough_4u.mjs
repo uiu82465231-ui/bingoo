@@ -56,12 +56,12 @@ const diag = async (label) => {
       return {
         pos: s.pos, loc: s.location, trav: s.traverse, layer: s.underground_4k?.current_layer, prompt: s.prompt, toast: s.toast, anim: s.anim,
         fps: s.fps, game_t: s.game_time_s, input: s.input_diag, menu: s.experience_4q?.menu_open, ui4j: s.phase4j_ui?.open,
-        panel: b.panel_open, busy: b.busy, act: b.activated, travels: b.travels, cave: s.cave?.in_cave, dying: s.dying, mining: s.mining,
+        panel: b.panel_open, beacon_events: b.events, beacon_event_total: b.event_total, busy: b.busy, act: b.activated, travels: b.travels, cave: s.cave?.in_cave, dying: s.dying, mining: s.mining,
         frontier: s.frontier_rt ? { chunks: s.frontier_rt.loaded_chunks ?? s.frontier_rt.chunks ?? null } : null,
         focus: document.hasFocus(), vis: document.visibilityState,
       };
     }), 8000, 'diag evaluate');
-    line = JSON.stringify(d).slice(0, 1400);
+    line = JSON.stringify(d).slice(0, 2600);
   } catch (e) { line = `unavailable: ${e.message}`; }
   console.log(`DIAG[${label}] t+${Math.round((Date.now() - T_START) / 1000)}s ${line}`);
 };
@@ -113,6 +113,13 @@ const walkTo = async (page, x, z, tol = 0.7, steps = 140, maxMs = steps * 1300) 
   for (; i < steps; i++) {
     if (Date.now() - t0 > maxMs) return done(dist2(await S(page), x, z) < tol, 'deadline');
     const s = await S(page);
+    const bad = modalNow(s);
+    if (bad) {
+      console.log(`UNEXPECTED-MODAL while walking to (${x},${z}) step ${i}: ${bad} (not closed, walk aborted)`);
+      await diag('unexpected modal during walk');
+      await releaseInput();
+      return done(false, `unexpected_modal:${bad}`);
+    }
     const dx = x - s.pos[0];
     const dz = z - s.pos[2];
     const d = Math.hypot(dx, dz);
@@ -178,10 +185,23 @@ const steadyBeaconBtn = async (page, name) => {
   }
   return null;
 };
+// 4Y: E is pressed ONLY when the expected prompt is really showing. The old version pressed E even after the wait timed out; when a
+// failed walk left the explorer beside an ACTIVE beacon that stray E opened the Beacon panel and the first-failure snapshot then showed
+// a modal that the test itself had created (CI runs 49059436587 and 49084351105).
 const pressE = async (page, label, timeout = 6000) => {
   const ok = await waitFor(page, (l) => (window.__starlit.prompt ?? '').includes(l), label, timeout);
+  if (!ok) { console.log(`PRESS-E skipped: prompt never contained "${label}" within ${timeout} ms`); return false; }
   await page.keyboard.press('KeyE');
-  return ok;
+  return true;
+};
+// 4Y: a modal that appears while WALKING is a finding, never something to close and continue past.
+const modalNow = (s) => {
+  const mo = s.input_diag?.modal_owners ?? [];
+  if (mo.length) return `modal_owners=${JSON.stringify(mo)}`;
+  if (s.beacons_4u?.panel_open) return 'beacon_panel_open';
+  if (s.phase4j_ui?.open) return 'phase4j_ui_open';
+  if (s.experience_4q?.menu_open) return 'main_menu_open';
+  return '';
 };
 const closeMenus = async (page) => {
   for (let i = 0; i < 4; i++) {
@@ -339,7 +359,7 @@ try {
 
   // 13. Frontier: walk to beacon B, activate.
   const ok13 = await walkPath(page, [[6.0, 10.5], [6.0, 7.0], [13.0, 5.0], [20.0, 5.0], [28.0, 5.0], [34.5, 5.0], [38.0, 5.0], [44.0, 4.0], [48.0, 5.0], [B[0] - 1.35, B[1], 0.5]]);
-  const sawActB = await pressE(page, 'Activate');
+  const sawActB = ok13 ? await pressE(page, 'Activate') : false;   // 4Y: no stray E after a failed walk
   await waitFor(page, (u) => (window.__starlit.beacons_4u.activated ?? []).includes(u), uB, 8000);
   const bDone = ok13 && sawActB && Bc(await S(page)).activated.includes(uB);
   check(bDone, '13 walked into the Frontier and activated beacon B', bDone ? '' : `walkOk=${ok13} sawActivatePrompt=${sawActB} prompt=${JSON.stringify((await S(page)).prompt)} walk=${JSON.stringify(walkInfo)}`);

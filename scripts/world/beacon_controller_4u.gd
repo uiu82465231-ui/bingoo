@@ -239,7 +239,7 @@ func interact(it: Interactable) -> bool:
 		SfxSynthScript.play_tone(self, &"deposit")
 		host._autosave("beacon_activate")
 		return true
-	open_panel(it.target_id)
+	open_panel(it.target_id, "interact_key")
 	return true
 
 
@@ -265,7 +265,7 @@ func dismantle_target(it: Interactable) -> bool:
 	if from_uid == uid:
 		from_uid = ""
 	if panel.is_open():
-		panel.close()
+		panel.close("dismantle")
 	sync_visuals()
 	SfxSynthScript.play_tone(self, &"deposit")
 	host.hud.show_toast("Dismantled %s (materials refunded)" % String(b.name), 2.4)
@@ -273,9 +273,9 @@ func dismantle_target(it: Interactable) -> bool:
 	return true
 
 
-func open_panel(uid: String) -> void:
+func open_panel(uid: String, source := "api") -> void:
 	from_uid = uid
-	panel.open(uid)
+	panel.open(uid, source)
 
 
 ## Scene facts for `BeaconState4U.check_travel`.
@@ -422,4 +422,5 @@ func debug() -> Dictionary:
 			"visual": v != null and is_instance_valid(v), "screen": [scr.x, scr.y]})
 	return {"beacons": bs, "activated": st().activated.duplicate(), "travels": st().travels, "panel_open": panel.is_open(),
 		"from": from_uid, "busy": busy, "last": last_result.duplicate(), "buttons": panel.button_points(),
-		"go_calls": panel.go_calls, "last_go": panel.last_go.duplicate()}
+		"go_calls": panel.go_calls, "last_go": panel.last_go.duplicate(),
+		"events": panel.events.slice(maxi(0, panel.events.size() - 6)), "event_total": panel.event_total}

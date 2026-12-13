@@ -92,6 +92,7 @@ const SUITES := [
 	"res://tests/integration/test_e2e_planet1_loop.gd",
 	"res://tests/unit/test_art_manifest_4y.gd",
 	"res://tests/integration/test_capsule_charge_persist.gd",
+	"res://tests/integration/test_beacon_panel_events_4y.gd",
 	"res://tests/unit/test_pod_placement_4x.gd",
 ]
 

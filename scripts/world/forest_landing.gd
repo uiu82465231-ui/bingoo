@@ -656,7 +656,7 @@ func _apply_world() -> void:
 	if civ_ui:
 		civ_ui.close()
 	if beacon_ctl and beacon_ctl.panel:
-		beacon_ctl.panel.close()
+		beacon_ctl.panel.close("world_reset")
 	if settlement_ctl:
 		settlement_ctl.apply_world()
 	if dungeon_ctl:
