@@ -9,7 +9,9 @@ extends RefCounted
 ## 9-item Interplanetary Departure Readiness Checklist.
 ##
 ## Holds IndustryState / GuardianState / UndergroundState via WeakRef (zero cycles).
-## SaveV3 optional block `ship_4p` (version 1, strict all-or-nothing restore).
+## SaveV3 optional block `ship_4p` (version 1, strict all-or-nothing restore). The optional field `energy_stored_kj` is the live charge inside the
+## Guardian Energy Capsule reserve: written only while above 0 (so every older save and every uncharged ship stays byte-identical), absent = 0 kJ
+## (the established default), refused when negative / non-finite / non-numeric / above the capacity derived from the already restored Guardian block.
 
 const DEF_PATH := "res://data/definitions/engineering_4p.json"
 const SAVE_VERSION := 1
@@ -85,8 +87,22 @@ func reset() -> void:
 	rev += 1
 
 
+## Capacity of the Capsule reserve in kJ, derived from the (validated, already restored) Guardian Energy Capsule state; 0 unless it is active.
+func reserve_capacity_kj() -> float:
+	var g4r := _g4r()
+	return float(g4r.capsule_energy_reserve_kj()) if g4r != null else 0.0
+
+
+## The charge a save would carry: the live charge limited to the reserve (0 when there is no reserve).
+func persisted_charge_kj() -> float:
+	var cap := reserve_capacity_kj()
+	if cap <= 0.0 or not is_finite(energy_stored_kj):
+		return 0.0
+	return clampf(energy_stored_kj, 0.0, cap)
+
+
 func is_default() -> bool:
-	if not components_built.is_empty() or not queue.is_empty() or fuel_units != 0:
+	if not components_built.is_empty() or not queue.is_empty() or fuel_units != 0 or persisted_charge_kj() > 0.0:
 		return false
 	for rid in rooms_built:
 		if not bool(room_defs.get(rid, {}).get("builtin", false)):
@@ -431,13 +447,17 @@ func to_dict() -> Dictionary:
 			"total_ms": int(q.total_ms),
 			"spent": (q.spent as Dictionary).duplicate(true),
 		})
-	return {
+	var out := {
 		"version": SAVE_VERSION,
 		"rooms": rlist,
 		"components": clist,
 		"queue": qlist,
 		"fuel_units": fuel_units,
 	}
+	var charge := persisted_charge_kj()
+	if charge > 0.0:
+		out["energy_stored_kj"] = charge
+	return out
 
 
 static func _int_ok(v: Variant) -> bool:
@@ -448,11 +468,11 @@ func load_dict(d: Dictionary) -> String:
 	if d.is_empty():
 		reset()
 		return ""
-	var allowed := ["version", "rooms", "components", "queue", "fuel_units"]
+	var required := ["version", "rooms", "components", "queue", "fuel_units"]
 	for k in d:
-		if not allowed.has(String(k)):
+		if not required.has(String(k)) and String(k) != "energy_stored_kj":
 			return "ship_4p: unknown field %s" % String(k)
-	for k in allowed:
+	for k in required:
 		if not d.has(k):
 			return "ship_4p: missing %s" % k
 	if not _int_ok(d.version) or int(d.version) != SAVE_VERSION:
@@ -513,9 +533,20 @@ func load_dict(d: Dictionary) -> String:
 	if int(d.fuel_units) > max_f:
 		return "ship_4p: fuel_units exceeds capacity"
 
+	# Optional Capsule reserve charge (absent in every older save = the default 0 kJ). The capacity comes from the Guardian block restored before.
+	var charge := 0.0
+	if d.has("energy_stored_kj"):
+		var raw: Variant = d.energy_stored_kj
+		if not (raw is int or raw is float) or not is_finite(float(raw)) or float(raw) < 0.0:
+			return "ship_4p: bad energy_stored_kj"
+		if float(raw) > reserve_capacity_kj() + 0.000001:
+			return "ship_4p: energy_stored_kj exceeds the reserve capacity"
+		charge = minf(float(raw), reserve_capacity_kj())
+
 	rooms_built = nr
 	components_built = nc
 	queue = nq
 	fuel_units = int(d.fuel_units)
+	energy_stored_kj = charge
 	rev += 1
 	return ""

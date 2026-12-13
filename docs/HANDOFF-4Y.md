@@ -42,7 +42,7 @@ Kryolith (2/3), optional AETHRON (still 2/3, Capsule locked), Neravoss (3/3, thr
 -> 3-chamber Capsule (15 s, exact cost, +120 kW / +500 kJ) -> atomic SaveV3 write -> `reset_new_game()` (proven empty) -> reload in place -> reload into a fresh
 state: the whole SaveV3 snapshot (every block) and the observable fingerprint are identical, and the replaced state is freed (weakref).
 Labelled fixtures: chitin plates / fibre / egg shards / base materials as drops; the Guardian defeat is recorded the way `GuardianBoss` does it (fights are covered by
-the scene QA). **Documented gap found:** `SpaceshipState.energy_stored_kj` (the live charge inside the +500 kJ reserve) is not saved; capacity and +120 kW are exact,
+the scene QA). **Gap found in 4Y (fixed afterwards, see `docs/HANDOFF-4Y-CAPSULE-CHARGE.md`):** `SpaceshipState.energy_stored_kj` (the live charge inside the +500 kJ reserve) was not saved; capacity and +120 kW were exact,
 the charge restarts at 0 and refills (nothing consumes it yet). Not changed in 4Y (save-format change); decide before a consumer exists.
 
 ## 5. Art manifest and wave plan

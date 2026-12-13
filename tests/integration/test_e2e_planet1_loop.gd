@@ -6,8 +6,7 @@ extends RefCounted
 ##   -> atomic SaveV3 write -> clear the state -> reload (in place, then into a fresh state) -> 100% parity and zero leaked states.
 ## It drives the rules classes the scene drives (the same calls Guardian / harvest / crafting controllers make). The Guardian fights
 ## themselves are covered by the scene QA (test_guardian_*, test_phase4r_qa); here a defeat is recorded the way GuardianBoss does it.
-## KNOWN, DOCUMENTED GAP: `SpaceshipState.energy_stored_kj` (the live charge inside the +500 kJ reserve) is not part of SaveV3 `ship_4p`; the
-## reserve CAPACITY (+500 kJ) and the +120 kW are exact. The charge restarts at 0 and refills from the power balance (no consumer exists yet).
+## The live reserve charge (`SpaceshipState.energy_stored_kj`) is part of SaveV3 `ship_4p` and of the parity fingerprint below (capacity and output come from the Guardian block).
 ## FIXTURES (labelled in place): chitin_plate / deepwater_fiber loot (enemy drops), and the world-time clock advanced with state.tick().
 
 const DIR := "user://test_saves/e2e_planet1_4y"
@@ -282,7 +281,7 @@ func _fingerprint(s: GameState1B) -> Dictionary:
 		"attuned": g.attuned.duplicate(), "attuned_n": g.attuned_count(), "first_loot": g.first_loot_claimed.duplicate(),
 		"rematch_clears": g.rematch_clears.duplicate(), "cores": _sorted(s.guardians.cores),
 		"capsule": g.capsule_state, "capsule_ms": g.capsule_remaining_ms, "capsule_awarded": g.capsule_completion_awarded,
-		"kw": int(m.power_gen_kw), "kj": int(m.energy_reserve_kj),
+		"kw": int(m.power_gen_kw), "kj": int(m.energy_reserve_kj), "charge": snappedf(s.ship.energy_stored_kj, 0.000001),
 		"crafted": g.crafted_tech.duplicate(), "modules": g.equipped_modules.duplicate(), "weapon": g.active_weapon, "armor": g.active_armor,
 		"max_hp": s.effective_max_hp(), "aethron": s.ug.aethron_defeated,
 		"bag": _items(s.bag), "locker": _items(s.locker),
@@ -382,8 +381,8 @@ func _reload_fresh(before: Dictionary, snap_before: Variant) -> WeakRef:
 	for _i in 100:
 		fresh.tick(0.1)
 	t.check(fresh.guardian4r.capsule_state == "active" and fresh.guardian4r.attuned_count() == 3, "E2E9: 10 s of play after the reload changes nothing in the Capsule or the attunement")
-	t.check(fresh.ship.metrics().energy_stored_kj > 0.0 or int(fresh.ship.metrics().power_balance_kw) <= 0,
-		"E2E9: the reserve charge (not saved: it is rebuilt from the power balance, nothing consumes it yet) recharges after the reload")
+	t.check(float(fresh.ship.energy_stored_kj) >= float(before.charge) - 0.000001 and float(fresh.ship.energy_stored_kj) <= 500.0,
+		"E2E9: the reserve charge carried across the reload (%.3f kJ) is kept and keeps charging, never above 500 kJ" % float(before.charge))
 	var old_ref: WeakRef = weakref(gs)
 	gs = fresh
 	return old_ref
