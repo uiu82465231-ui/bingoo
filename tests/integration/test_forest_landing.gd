@@ -276,7 +276,9 @@ func _test_roles() -> void:
 	var pad := _point("Level/Ship/PetPad")
 	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
 	t.check(scene.interact_target != null and scene.interact_target.kind == "pet_pad", "pet pad is the interaction target")
+	t.check(scene._prompt_text().begins_with("[E] Set Lumen to FOLLOW"), "ready pad offers Follow")
 	await _press(&"interact")
+	t.check(scene._prompt_text().begins_with("[E] Set Lumen to WORK"), "following pad offers Work")
 	t.check(state.pet_status == "following" and not state.station.running, "E at pad -> Follow, station stopped")
 	await _press(&"interact")
 	t.check(state.pet_status == "working" and state.station.running, "E again -> Work, station running")
@@ -466,6 +468,14 @@ func _test_death_beacon_pod() -> void:
 		and absf(state.beacon.position.y) < 0.1, "Beacon on the same floor near where you fell")
 	t.check(state.pet_status == "in_pod" and scene.pod_marker != null and not scene.pet.visible, "Lumen in a stasis Pod")
 	t.check(state.bag.is_empty(), "field items moved to the Beacon")
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	var rescue_hint := scene._prompt_text()
+	t.check(rescue_hint.begins_with("Rescue Lumen · Pod ") and rescue_hint.contains(" m N")
+		and not rescue_hint.contains("[E]") and not rescue_hint.contains("FOLLOW"), "pad points north toward the pod", rescue_hint)
+	var before_pad: Vector3 = state.pod_position
+	await _press(&"interact")
+	t.check(state.pet_status == "in_pod" and state.pod_position == before_pad and scene._prompt_text() == rescue_hint,
+		"E at the pad while in pod preserves recovery guidance")
 	# Repeat death while the Beacon is still out.
 	await _walk([Vector3(0, 0, 12.6), Vector3(0, 0, 9.0), Vector3(3, 0, 8.0)], 600)
 	state.bag.add("ore_cyan", 3)
@@ -506,6 +516,10 @@ func _test_death_beacon_pod() -> void:
 	await t.physics_frames(30)
 	await _press(&"interact")
 	t.check(state.pet_status == "following" and scene.pet.visible and scene.pod_marker == null, "Pod opened: Lumen follows again")
+	t.check(scene._next_role() == "work", "rescue immediately restores the Work action")
+	await t.physics_frames(22)  # Finish the 0.34 s recovery pose before returning to the pad.
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	t.check(scene._prompt_text().begins_with("[E] Set Lumen to WORK"), "pad offers Work again after rescue")
 
 
 func _test_save_load_no_duplicates() -> void:

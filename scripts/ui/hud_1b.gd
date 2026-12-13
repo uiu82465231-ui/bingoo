@@ -17,6 +17,7 @@ var _toast_left := 0.0
 var _warn_left := 0.0   # 4W-03B: while > 0 an ordinary toast waits instead of replacing the warning
 var _toast_queue: Array[Dictionary] = []
 var _toast_history: Array[String] = []
+var _ship_hud := preload("res://scripts/ui/ship_hud.gd").new()
 var _objective: Label
 var _guardian_panel: PanelContainer
 var _guardian_title: Label
@@ -228,6 +229,8 @@ func _ready() -> void:
 	_prompt.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	_prompt.add_theme_constant_override("outline_size", 7)
 	root.add_child(_prompt)
+	root.add_child(_ship_hud)
+	_ship_hud.setup(get_parent())
 
 	var help := Label.new()
 	help.name = "Help"
@@ -521,6 +524,7 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 	_objective.text = objective
 	_refresh_guardians(state)
 	_prompt.text = prompt
+	_ship_hud.refresh(state, player, _objective, _prompt, _toast, _boss_panel.visible)
 	debug_label.text = debug
 	var sig := JSON.stringify(state.bag.to_array())
 	if sig != _bag_sig:
