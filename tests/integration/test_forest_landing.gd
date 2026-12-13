@@ -539,11 +539,13 @@ func _test_save_load_no_duplicates() -> void:
 	t.check(_persistent(scene.state.to_dict()) == _persistent(JSON.parse_string(saved)), "loading twice changes nothing")
 	state = scene.state
 	t.check(_count_pets() == 1 and pets_before == 1, "still exactly one Lumen after loads")
-	# Station timer not advanced or doubled by reloading.
+	# Station timer not advanced or doubled by reloading; real [E] Pet Pad -> Work -> save/reload -> Follow.
 	var pad := _point("Level/Ship/PetPad")
 	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
-	state.assign_role("work", true)
-	scene.pet.set_status("working", true)
+	if state.pet_status != "following":
+		await _press(&"interact")
+	await _press(&"interact")
+	t.check(state.pet_status == "working" and state.station.running, "real E at pad sets Lumen to Work before save")
 	await t.physics_frames(30)
 	scene.save_game()
 	var left := state.station.time_left_ms
@@ -552,6 +554,28 @@ func _test_save_load_no_duplicates() -> void:
 	t.check(absf(state.station.time_left_ms - left) < 100.0, "station timer restored, not restarted or doubled",
 		"%.0f vs %.0f ms" % [state.station.time_left_ms, left])
 	t.check(not scene.interior.roof.visible, "loading a save made inside the ship keeps the roof hidden")
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	await t.physics_frames(2)
+	var work_prompt := scene._prompt_text()
+	t.check(scene.interact_target != null and scene.interact_target.kind == "pet_pad"
+		and work_prompt.begins_with("[E] Set Lumen to FOLLOW (now: WORK)"),
+		"post-reload pad offers Follow with Work as current role", work_prompt)
+	t.check(scene.hud._ship_hud.visible and scene.hud._ship_hud.offer == work_prompt,
+		"Ship HUD mirrors post-reload Pet Pad prompt", scene.hud._ship_hud.offer)
+	await _press(&"interact")
+	t.check(state.pet_status == "following" and not state.station.running
+		and scene._prompt_text().begins_with("[E] Set Lumen to WORK (now: FOLLOW)"),
+		"real E post-reload switches Lumen from Work to Follow", scene._prompt_text())
+	var locker := _point("Level/Ship/CargoLocker")
+	await _place(Vector3(locker.x, 0.45, locker.z + 1.1), locker)
+	t.check(scene.interact_target != null and scene.interact_target.kind == "locker"
+		and scene._prompt_text().begins_with("[E] Deposit ore") and scene.hud._ship_hud.offer == scene._prompt_text(),
+		"nearby CargoLocker prompt matches Ship HUD", scene._prompt_text())
+	var station := _point("Level/Ship/BatteryStation")
+	await _place(Vector3(station.x, 0.45, station.z + 1.1), station)
+	t.check(scene.interact_target != null and scene.interact_target.kind == "station"
+		and scene._prompt_text().contains("Craft cell") and scene.hud._ship_hud.offer == scene._prompt_text(),
+		"nearby BatteryStation prompt matches Ship HUD", scene._prompt_text())
 	# Load in the field shows the roof.
 	await _place(Vector3(0, 0, 8), Vector3(0, 0.9, 5))
 	await t.physics_frames(2)
