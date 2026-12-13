@@ -116,7 +116,7 @@ static func _build_wav(kind: StringName) -> AudioStreamWAV:
 	match kind:
 		&"pod_open":
 			duration = 0.55
-		&"lumen_chime":
+		&"lumen_chime", &"lumen_work":
 			duration = 0.42
 		&"deposit":
 			duration = 0.32
@@ -176,8 +176,10 @@ static func _build_wav(kind: StringName) -> AudioStreamWAV:
 				var hiss := rng.randf_range(-1.0, 1.0) * smoothstep(0.04, 0.14, t) * env * 0.25
 				var hum := sin(TAU * (320.0 + 260.0 * t) * t) * env * 0.28
 				sample = latch + hiss + hum
-			&"lumen_chime":
+			&"lumen_chime", &"lumen_work":
 				var freq := 587.33 if t < 0.16 else 880.0
+				if kind == &"lumen_work":
+					freq = 880.0 if t < 0.16 else 587.33
 				sample = (sin(TAU * freq * t) * 0.55 + sin(TAU * freq * 1.5 * t) * 0.25) * env * env
 			&"ore_hit":
 				sample = (sin(TAU * 1120.0 * t) * 0.45 + sin(TAU * 1680.0 * t) * 0.30) * exp(-t * 18.0)

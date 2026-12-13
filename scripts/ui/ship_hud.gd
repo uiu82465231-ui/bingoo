@@ -20,7 +20,7 @@ func setup(world: Node) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	font = get_theme_default_font()
-	for station in ["CargoLocker", "BatteryStation"]:
+	for station in ["CargoLocker", "BatteryStation", "PetPad", "Incubator", "CloneBay", "Cockpit"]:
 		var sign := world.get_node_or_null("Level/Ship/" + station + "/Sign") as Label3D
 		if sign:
 			signs.append(sign)
@@ -61,7 +61,16 @@ func _move_signs(player: Node3D, nearby: bool) -> void:
 	var head := camera.unproject_position(player.global_position + Vector3.UP * 1.65)
 	for i in signs.size():
 		var sign := signs[i]
-		var origin := sign.get_parent_node_3d().to_global(origins[i])
+		var station := sign.get_parent_node_3d()
+		var origin := station.to_global(origins[i])
+		# Separate the two signs on the left and keep Pet Pad clear of Cargo.
+		var shift := Vector3.ZERO
+		if nearby:
+			match station.name:
+				&"PetPad": shift = camera.global_basis.x * 1.08
+				&"Cockpit": shift = -camera.global_basis.x * 0.85
+				&"CloneBay": shift = Vector3.UP * 0.52
+		origin += shift
 		var anchor := camera.unproject_position(origin)
 		var lift := 0.0
 		if nearby:
@@ -75,7 +84,7 @@ func _move_signs(player: Node3D, nearby: bool) -> void:
 			lift = overlap * maxf(0.0, anchor.y - head.y + 28.0) / maxf(scale_y, 1.0)
 		else:
 			sign.modulate.a = 1.0
-		sign.position = origins[i] + Vector3.UP * lift
+		sign.global_position = origin + Vector3.UP * lift
 
 
 func _plate(box: Rect2, color: Color) -> void:
@@ -113,10 +122,10 @@ func _lumen(center: Vector2, rescue: bool) -> void:
 
 func _draw() -> void:
 	var mid := floorf(size.x * 0.5)
-	var start := Vector2(mid-238, 130 if opening else 14)
+	var start := Vector2(mid-238, 14)
 	var lines := font.get_multiline_string_size(mission,HORIZONTAL_ALIGNMENT_LEFT,404,17)
 	var height := maxf(64, lines.y + 38)
-	if not mission.is_empty():
+	if not mission.is_empty() and (not opening or not notice.is_empty()):
 		_plate(Rect2(start,Vector2(476,height)), MINT)
 		var pin := start + Vector2(31,32)
 		_diamond(pin,17,MINT)
@@ -149,7 +158,7 @@ func _draw() -> void:
 		inset += 40
 	var width := clampf(font.get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+inset+26,250,680)
 	var extent := font.get_multiline_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,width-inset-18,18)
-	var origin := Vector2(floorf(mid-width/2),size.y - (156 if tip_visible else 104) - extent.y)
+	var origin := Vector2(floorf(mid-width/2),size.y - 116 - extent.y)
 	_plate(Rect2(origin,Vector2(width,extent.y+28)),color)
 	if use:
 		draw_rect(Rect2(origin+Vector2(15,10),Vector2(34,34)),Color("28667a"))

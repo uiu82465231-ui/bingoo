@@ -15,8 +15,8 @@ const SAVE_KEYS := [
 const TIP_COOLDOWN_MS := 12000
 
 const OPENING_STEPS := [
-	{"id": "ship_landed", "title": "Emergency Touchdown", "hint": "Your ship landed on Verdant Moon. Press [WASD] to move ([Space] dashes) and [E] at the Cargo Locker."},
-	{"id": "tools_ready", "title": "Check Lumen", "hint": "Toggle Flashlight with [F]. Visit the Pet Pad ([E]) to set Lumen to Follow or Work."},
+	{"id": "ship_landed", "title": "Emergency Touchdown", "hint": "[WASD] Walk to the glowing Pet Pad on the right. Press [E] to call Lumen."},
+	{"id": "tools_ready", "title": "Check Lumen", "hint": "[E] at the Pet Pad switches jobs. Follow opens the shortcut. Work charges cells."},
 	{"id": "lumen_ready", "title": "Step Outside", "hint": "Walk down the boarding ramp onto the landing clearing to begin exploring Verdant Moon."},
 	{"id": "first_harvest", "title": "Gather Resources", "hint": "Aim with [RMB] to lock a tree or ore node, then press [E] or [LMB] to harvest."},
 	{"id": "first_craft", "title": "Craft & Build", "hint": "Press [I] for Inventory, [O] for Crafting, or [B] outside the ship to enter Build Mode."},

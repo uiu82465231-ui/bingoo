@@ -64,6 +64,12 @@ void fragment() {
 	float fleck = smoothstep(0.92, 0.98, hash21(floor(p * 2.2) + vec2(4.2, 8.8)));
 	col += vec3(0.06, 0.20, 0.18) * fleck * (0.35 + 0.65 * w_wet);
 
+	// Broken light catching damp soil, continuous through streamed chunk seams.
+	vec2 bank = floor(p * vec2(6.0, 22.0));
+	float glint = smoothstep(0.962, 0.997, hash21(bank));
+	float wet = w_wet * (0.42 + 0.58 * wash);
+	col += vec3(0.012, 0.055, 0.064) * wet;
+	EMISSION = vec3(0.038, 0.21, 0.19) * glint * wet;
 	ALBEDO = col;
 	ROUGHNESS = roughness_val;
 	SPECULAR = 0.14;

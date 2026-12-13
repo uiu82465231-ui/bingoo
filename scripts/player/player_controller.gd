@@ -360,6 +360,8 @@ func _physics_process(delta: float) -> void:
 		current_push = Vector3.ZERO   # the push ends with its window; nothing lingers
 	velocity += push
 	move_and_slide()
+	if visual and traverse == "walk" and not dash.is_active() and not in_vehicle and not movement_locked and not _wish.is_zero_approx():
+		visual.track_step(get_position_delta(), _camera_basis())
 	velocity -= push
 
 	if global_position.y < layer_base_y + kill_height:
@@ -520,6 +522,7 @@ func _set_aim_direction(d: Vector3) -> void:
 		aim_pivot.basis = Basis.looking_at(d, Vector3.UP)
 	if visual:
 		visual.set_aim_screen_x(d.dot(_camera_right()))
+		visual.track_aim(d, _camera_basis(), click_orders != null and click_orders.has_locked_target())
 
 
 func _point_flashlight(target: Vector3) -> void:
@@ -548,6 +551,7 @@ func _update_visual() -> void:
 	if visual == null:
 		return
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.2
+	visual.track_aim(aim_dir, _camera_basis(), click_orders != null and click_orders.has_locked_target())
 	visual.set_traverse(traverse)
 	visual.update_state(_hit_left > 0.0, dash.is_active(), _shoot_anim_left > 0.0, moving)
 

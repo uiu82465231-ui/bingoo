@@ -222,8 +222,8 @@ func _ready() -> void:
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.offset_left = -280
 	_prompt.offset_right = 280
-	_prompt.offset_top = -104
-	_prompt.offset_bottom = -70
+	_prompt.offset_top = -119
+	_prompt.offset_bottom = -85
 	_prompt.add_theme_font_size_override("font_size", 18)
 	_prompt.add_theme_color_override("font_color", Color(1.0, 0.88, 0.64))
 	_prompt.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
@@ -237,15 +237,16 @@ func _ready() -> void:
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	help.offset_left = 14
 	help.offset_right = -14
-	help.offset_top = -44
-	help.offset_bottom = -8
+	help.offset_top = -25
+	help.offset_bottom = -4
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	help.add_theme_font_size_override("font_size", 12)
+	help.add_theme_font_size_override("font_size", 13)
 	help.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 0.92))
 	help.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	help.add_theme_constant_override("outline_size", 5)
-	help.text = "WASD move/swim · RMB lock target · LMB shoot/mine · E use · I bag · O craft · J codex · M map · N O2 · B build · C station · Q cell · F light · V dive · G drone · K save · L load"
-	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.text = "WASD  Move     E  Use     LMB  Fire / mine     RMB  Lock     I  Bag     O  Craft     B  Build     M  Map     K / L  Save / load"
+	help.autowrap_mode = TextServer.AUTOWRAP_OFF
 	help.clip_text = false
 	root.add_child(help)
 

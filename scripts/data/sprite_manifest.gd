@@ -239,3 +239,38 @@ func _load(p_path: String) -> void:
 		return
 	data = parsed
 	validate()
+
+
+## Optional field art. A missing or wrongly packed sheet leaves the normal
+## AssetLibrary4V / 4D pipeline intact. Never slice textures during movement.
+const FIELD_SHEETS := {
+	"idle": Vector3i(80, 6, 8), "walk": Vector3i(80, 12, 8),
+	"aim": Vector3i(80, 1, 8), "lumen": Vector3i(64, 4, 3), "glint": Vector3i(16, 1, 1)
+}
+static var _field_cache := {}
+
+
+static func field_sheet(id: String) -> Array:
+	if not FIELD_SHEETS.has(id):
+		return []
+	if _field_cache.has(id):
+		return _field_cache[id]
+	var file := "res://assets/sprites/expedition/%s.png" % id
+	var rows := []
+	_field_cache[id] = rows
+	if not ResourceLoader.exists(file):
+		return rows
+	var tex := load(file) as Texture2D
+	var layout: Vector3i = FIELD_SHEETS[id]
+	if not tex or tex.get_size() != Vector2(layout.x * layout.y, layout.x * layout.z):
+		return rows
+	for y in layout.z:
+		var frames := []
+		for x in layout.y:
+			var tile := AtlasTexture.new()
+			tile.atlas = tex
+			tile.region = Rect2(x * layout.x, y * layout.x, layout.x, layout.x)
+			tile.filter_clip = true
+			frames.append(tile)
+		rows.append(frames)
+	return rows

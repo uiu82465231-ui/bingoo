@@ -111,8 +111,8 @@ func _build_ui() -> void:
 	_tip_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_tip_panel.offset_left = -310
 	_tip_panel.offset_right = 310
-	_tip_panel.offset_top = -106
-	_tip_panel.offset_bottom = -68
+	_tip_panel.offset_top = -124
+	_tip_panel.offset_bottom = -85
 	_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.04, 0.08, 0.14, 0.90), Color(1.0, 0.78, 0.36, 0.85)))
 	_tip_panel.visible = false
@@ -127,8 +127,8 @@ func _build_ui() -> void:
 	_qb_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_qb_panel.offset_left = -265
 	_qb_panel.offset_right = 265
-	_qb_panel.offset_top = -62
-	_qb_panel.offset_bottom = -28
+	_qb_panel.offset_top = -79
+	_qb_panel.offset_bottom = -32
 	_qb_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.03, 0.06, 0.12, 0.86), Color(0.36, 0.86, 0.92, 0.75)))
 	_qb_panel.visible = false
 	root.add_child(_qb_panel)
@@ -228,13 +228,14 @@ func tick(_delta: float) -> void:
 		return
 	var eq: ExperienceState = host.state.exp4q
 	var op := eq.current_opening_prompt()
-	var show_banner: bool = not is_open and not op.is_empty() and (host.phase4j_ui == null or not host.phase4j_ui.is_open()) and (host.phase2b == null or not host.phase2b.map_open)
+	var show_banner: bool = host.hud.toast_text().is_empty()
+	show_banner = show_banner and not is_open and not op.is_empty() and (host.phase4j_ui == null or not host.phase4j_ui.is_open()) and (host.phase2b == null or not host.phase2b.map_open)
 	_banner_panel.visible = show_banner
 	if show_banner:
 		_banner_title.text = "STARLiT · %s (%d/%d)" % [String(op.title), eq.opening_step + 1, ExperienceState.OPENING_STEPS.size()]
 		_banner_body.text = String(op.hint)
 	var tip := eq.active_tip()
-	_tip_panel.visible = not is_open and tip != ""
+	_tip_panel.visible = not is_open and not show_banner and tip != "" and host.hud._prompt.text.is_empty()
 	if _tip_panel.visible:
 		_tip_label.text = tip
 	# Refresh Quickbar strip only on state rev change (O(1) steady-state cost)
@@ -979,11 +980,11 @@ func _rebuild_quickbar() -> void:
 	var locker: Inventory = host.state.locker
 	for i in SandboxState4S.QUICKBAR_SLOTS:
 		var iid := s4s.quickbar[i]
-		var short_lbl := "%d: ---" % (i + 1)
+		var short_lbl := "%d   ·" % (i + 1)
 		if iid != "":
 			var w := s4s.weapon_def(iid)
 			if String(w.get("weapon_id", "")) == iid:
-				var mark := "*" if s4s.primary_weapon == iid else ""
+				var mark := "•" if s4s.primary_weapon == iid else ""
 				short_lbl = "%d:%s%s" % [i + 1, mark, String(w.name).left(8)]
 			else:
 				var cnt := bag.count(iid) + locker.count(iid)
@@ -993,6 +994,7 @@ func _rebuild_quickbar() -> void:
 		var b := _styled_btn(short_lbl, Color(0.12, 0.34, 0.36) if active_slot else Color(0.08, 0.12, 0.20),
 			Color(0.55, 1.0, 0.90) if active_slot else Color(0.80, 0.90, 0.98), 10)
 		b.name = "QuickbarSlot_%d" % i
+		b.tooltip_text = iid.replace("_", " ").capitalize() if iid != "" else "Assign a weapon or supply in the menu"
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var idx_cap := i

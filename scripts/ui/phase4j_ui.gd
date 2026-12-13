@@ -584,7 +584,7 @@ func _populate_item_detail(dv: VBoxContainer, item_id: String, st: GameState1B, 
 func _render_crafting() -> void:
 	var st: GameState1B = host.state
 	var reg: ResourceRegistry = host._db.registry
-	_header_sub.text = "Materials drawn automatically from Bag + Ship Locker (Atomic Crafting)"
+	_header_sub.text = "Bag + ship locker    /    Available materials are combined automatically"
 
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 6)
@@ -632,6 +632,7 @@ func _render_crafting() -> void:
 
 		var can_afford := true
 		var ing_parts := PackedStringArray()
+		var missing := PackedStringArray()
 		for ing: Dictionary in rec.get("inputs", []):
 			var iid := String(ing.item_id)
 			var need := int(ing.count)
@@ -640,6 +641,8 @@ func _render_crafting() -> void:
 				can_afford = false
 			var iname := String(reg.resource(iid).get("display_name", host._db.item(iid).get("name", iid)))
 			ing_parts.append("%s %d/%d" % [iname, have, need])
+			if have < need:
+				missing.append("%d × %s" % [need - have, iname])
 
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", _card_style(
@@ -682,6 +685,7 @@ func _render_crafting() -> void:
 			var cbtn := _styled_button("Craft", Color(0.14, 0.36, 0.30) if can_afford else Color(0.14, 0.15, 0.20),
 				Color(0.45, 0.98, 0.84) if can_afford else Color(0.35, 0.38, 0.46), 13)
 			cbtn.disabled = not can_afford
+			cbtn.tooltip_text = "Craft " + out_name if can_afford else "Still needed   /   " + ", ".join(missing)
 			var cap_rid := rid
 			cbtn.pressed.connect(func() -> void: craft_recipe(cap_rid))
 			row.add_child(cbtn)

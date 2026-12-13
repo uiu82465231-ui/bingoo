@@ -1048,6 +1048,7 @@ func start_mining(ore: OreNode) -> void:
 	var total_ms := maxf(hit_ms + 60.0, float(_db.tune("mining.total_ms", 510)) / spd)
 	mining = MiningAction.new(ore.target_id, hit_ms, total_ms)
 	mining_node = ore
+	player.visual.ore_pose(ore.global_position - player.global_position, mining)
 	player.movement_locked = true
 	player.velocity = Vector3.ZERO
 	player.visual.set_tool(state.res4j.best_tool_id("mining"), "mining")
@@ -1066,6 +1067,8 @@ func _tick_mining(delta: float) -> void:
 		_end_mining()
 		return
 	var r := mining.tick(delta)
+	if mining_node:
+		player.visual.ore_pose(mining_node.global_position - player.global_position, mining)
 	if r == MiningAction.Result.HIT:
 		var res := state.mine_hit(mining.node_id)
 		var spark_pos := mining_node.global_position + Vector3(0, 0.55, 0.35)
@@ -2259,7 +2262,7 @@ func interact() -> void:
 			if err != "":
 				hud.show_toast(err, 2.0)
 			else:
-				SfxSynthScript.play_tone(self, &"lumen_chime")
+				SfxSynthScript.play_tone(self, &"lumen_work" if role == "work" else &"lumen_chime")
 				pet.set_status(state.pet_status)
 				gate.set_open(state.shortcut_open)
 				hud.show_toast("Lumen: %s" % ("FOLLOW. Its mint light opens the dark shortcut; the station stops."
