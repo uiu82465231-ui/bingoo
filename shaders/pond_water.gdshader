@@ -7,6 +7,7 @@ uniform vec4 shallow_color : source_color = vec4(0.11, 0.49, 0.41, 0.94);
 uniform vec4 glow_rim_color : source_color = vec4(0.36, 0.95, 0.84, 1.0);
 uniform vec3 mud_bank_color : source_color = vec3(0.22, 0.25, 0.20);
 uniform vec3 moss_bank_color : source_color = vec3(0.18, 0.42, 0.33);
+uniform bool study_ripples = false;
 uniform float ripple_speed : hint_range(0.1, 3.0) = 0.75;
 uniform float shoreline_softness : hint_range(0.05, 0.45) = 0.16;
 
@@ -60,6 +61,14 @@ void fragment() {
 
 	vec3 final_rgb = mix(bank_rgb, water_rgb, water_mask);
 	float final_a = mix(outer_mask * 0.92, mix(deep_color.a, shallow_color.a, depth_t), water_mask);
+	if(study_ripples){
+		vec2 cells = floor(vec2(UV.x * 48., UV.y * 132.));
+		float streak = hash21(cells);
+		float sweep = sin(cells.y*.85 + t*2.3 + cells.x*.43);
+		float bank = step(.709,radial)*step(radial,.727);
+		final_rgb += glow_rim_color.rgb*(bank*.26 + step(.93,streak)*smoothstep(-.1,1.,sweep)*.33*water_mask);
+		final_rgb *= 1.-.13*rim;
+	}
 	ALBEDO = final_rgb;
 	ALPHA = final_a;
 }

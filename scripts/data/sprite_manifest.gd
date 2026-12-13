@@ -255,13 +255,13 @@ static func field_sheet(id: String) -> Array:
 		return []
 	if _field_cache.has(id):
 		return _field_cache[id]
-	var file := "res://assets/sprites/expedition/%s.png" % id
+	var layout: Vector3i = FIELD_SHEETS[id]
+	var tex := study_texture(id)
+	if tex == null or tex.get_size() != Vector2(layout.x * layout.y, layout.x * layout.z):
+		var file := "res://assets/sprites/expedition/%s.png" % id
+		tex = load(file) as Texture2D if ResourceLoader.exists(file) else null
 	var rows := []
 	_field_cache[id] = rows
-	if not ResourceLoader.exists(file):
-		return rows
-	var tex := load(file) as Texture2D
-	var layout: Vector3i = FIELD_SHEETS[id]
 	if not tex or tex.get_size() != Vector2(layout.x * layout.y, layout.x * layout.z):
 		return rows
 	for y in layout.z:
@@ -274,3 +274,18 @@ static func field_sheet(id: String) -> Array:
 			frames.append(tile)
 		rows.append(frames)
 	return rows
+
+
+# Opt-in art review. Keep the expedition sheets as the default and as fallback.
+static func study_id() -> String:
+	for flag in OS.get_cmdline_user_args():
+		if flag == "--art=A" or flag == "--art=B":
+			return flag.right(1)
+	return ""
+
+
+static func study_texture(id: String) -> Texture2D:
+	if study_id().is_empty() or not id.is_valid_identifier():
+		return null
+	var file := "res://assets/sprites/studies/%s/%s.png" % [study_id(), id]
+	return load(file) as Texture2D if ResourceLoader.exists(file) else null

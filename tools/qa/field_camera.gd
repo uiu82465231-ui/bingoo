@@ -46,7 +46,7 @@ func place(point: Vector3, aim: Vector3) -> void:
 func run() -> void:
 	InputSetup.ensure_actions()
 	root.size = Vector2i(1280,720)
-	if not OS.get_cmdline_user_args().is_empty():
+	if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args()[0].begins_with("--"):
 		folder = OS.get_cmdline_user_args()[0]
 		DirAccess.make_dir_recursive_absolute(folder)
 	DirAccess.make_dir_recursive_absolute("user://test_saves")

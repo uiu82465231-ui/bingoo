@@ -154,6 +154,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	var study := SpriteManifest.study_id()
+	if study != "" and save_path == SaveService.DEFAULT_PATH:
+		save_path = "user://field_review_%s.json" % study
 	var world_filter := CanvasLayer.new()
 	world_filter.layer = -1
 	add_child(world_filter)
@@ -342,6 +345,10 @@ func _ready() -> void:
 		_apply_world()
 	sync_pause_and_locks()
 	sync_cursor_mode()
+	if study != "":
+		var review := preload("res://scripts/art/study.gd").new()
+		hud.get_node("Root").add_child(review)
+		review.setup(self, study, pixel_material)
 
 
 func _exit_tree() -> void:
