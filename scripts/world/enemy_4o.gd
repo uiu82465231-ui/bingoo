@@ -50,6 +50,7 @@ var _locked := Vector3.ZERO
 var _target_sid := ""
 var _t := 0.0
 var _phase := 0.0
+var _stride := 0.0
 var _visual: Node3D
 var _tele: MeshInstance3D
 var _tag: Label3D
@@ -89,14 +90,22 @@ func _build_visual() -> void:
 	if tex != null:
 		var spr := Sprite3D.new()
 		spr.name = "Sprite"
-		spr.texture = tex
+		var patrol := SpriteManifest.study_texture("patrol_" + kind)
+		if patrol and patrol.get_size()==Vector2(384,1536):
+			spr.texture = patrol
+			spr.hframes = 4
+			spr.vframes = 16
+			spr.frame_coords = Vector2i(0,4)
+			spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		else:
+			spr.texture = tex
 		spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		spr.pixel_size = 0.0125 if kind in ["ashen_heavy", "crystal_warden"] else 0.011
 		spr.position = Vector3(0.0, hit_center_y, 0.0)
 		_visual.add_child(spr)
 		var gtex := _tex(kind + "_glow.png")
-		if gtex != null:
+		if gtex != null and spr.vframes == 1:
 			var gl := Sprite3D.new()
 			gl.name = "Glow"
 			gl.texture = gtex
@@ -265,11 +274,19 @@ func _physics_process(delta: float) -> void:
 	if bounds.size != Vector2.ZERO:
 		pos.x = clampf(pos.x, bounds.position.x + 0.6, bounds.end.x - 0.6)
 		pos.z = clampf(pos.z, bounds.position.y + 0.6, bounds.end.y - 0.6)
+	var step := pos - global_position
 	global_position = pos
 	if _visual != null:
 		_visual.position.y = sin(_t * 3.0 + _phase) * 0.08 if kind == "security_drone" else 0.0
 		var spr := _visual.get_node_or_null("Sprite") as Sprite3D
-		if spr != null and absf(goal.x - pos.x) > 0.2:
+		if spr and spr.vframes == 16:
+			var cam := get_viewport().get_camera_3d()
+			var heading := spr.frame_coords.y % 8
+			if cam:
+				heading = PlayerVisual.heading(goal-pos if state==S.TELEGRAPH else step,cam.global_basis,heading)
+			_stride = fposmod(_stride + step.length(), 1.0)
+			spr.frame_coords = Vector2i(int(_stride*4.),heading + (8 if state==S.TELEGRAPH else 0))
+		elif spr != null and absf(goal.x - pos.x) > 0.2:
 			spr.flip_h = goal.x < pos.x
 	_update_tag()
 

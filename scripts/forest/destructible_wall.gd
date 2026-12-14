@@ -46,6 +46,9 @@ func configure_wall(p_id: String, p_type: String, p_def: Dictionary, p_size: Vec
 
 
 func _load_tex(fname: String) -> Texture2D:
+	var art := SpriteManifest.study_texture("wild_" + fname.get_basename())
+	if art:
+		return art
 	var p := UG_DIR + fname
 	return load(p) as Texture2D if ResourceLoader.exists(p) else null
 

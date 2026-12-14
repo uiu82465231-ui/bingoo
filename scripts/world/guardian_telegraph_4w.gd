@@ -80,6 +80,14 @@ static func build(parent: Node, shape: Dictionary, y: float, col: Color, hazard 
 	var fill_mat := _mat(Color(col.r, col.g, col.b, 0.26 if not hazard else 0.18))
 	var edge := col.lerp(Color("ffcb54"), 0.70) if SpriteManifest.study_id() == "B" else col
 	var border_mat := _mat(Color(edge.r, edge.g, edge.b, 0.96))
+	if SpriteManifest.study_id() == "B":
+		# A faint second edge recovers outlines behind sprites or a raised arena prop.
+		# The opaque outline and timing fill are still depth-tested.
+		var trace := _mat(Color(edge, .32))
+		trace.no_depth_test = true
+		trace.render_priority = 3
+		trace.cull_mode = BaseMaterial3D.CULL_BACK
+		border_mat.next_pass = trace
 	root.set_meta("fill_mat", fill_mat)
 	root.set_meta("border_mat", border_mat)
 	root.set_meta("col", col)

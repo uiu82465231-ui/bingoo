@@ -298,7 +298,10 @@ func _ready() -> void:
 			var id := fn.get_basename().trim_prefix("icon_").trim_prefix("item_")
 			if not _icons.has(id):
 				_icons[id] = load(d + "/" + fn)
-	for id in ["ore_cyan", "ore_violet", "ore_spore", "battery", "beacon"]:
+	for file in ResourceLoader.list_directory("res://assets/sprites/studies/" + SpriteManifest.study_id()):
+		if not file.begins_with("icon_") or not file.ends_with(".png"):
+			continue
+		var id := file.get_basename().trim_prefix("icon_")
 		var icon := SpriteManifest.study_texture("icon_" + id)
 		if icon: _icons[id] = icon
 

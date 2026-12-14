@@ -62,6 +62,9 @@ var glowfin_state := "schooling"
 
 
 func _load_tex(key: String) -> Texture2D:
+	var art := SpriteManifest.study_texture("wild_" + key.trim_suffix("_glow"))
+	if art:
+		return null if key.ends_with("_glow") else art
 	var p := "res://assets/sprites/starlit_night/%s.png" % key
 	return load(p) as Texture2D if ResourceLoader.exists(p) else null
 

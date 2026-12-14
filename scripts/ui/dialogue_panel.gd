@@ -35,6 +35,7 @@ func setup(p_host) -> void:
 	layer = 19
 	visible = false
 	_build()
+	preload("res://scripts/art/canopy_skin.gd").install(self)
 
 
 func _style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -225,7 +226,15 @@ func refresh() -> void:
 	_sub.text = "%s · %s · %s %+d (%s)   ·   %d Star Credits" % [String(d.role).capitalize(), String(cdb.settlement(String(d.settlement)).name),
 		String(cdb.faction(fid).name), civ.reputation(fid), civ.tier_name(fid), host.state.market.credits]
 	var tex_path := ART_DIR + "%s.png" % String(d.portrait)
-	if ResourceLoader.exists(tex_path):
+	var sheet := SpriteManifest.study_texture(String(d.sprite))
+	if sheet and sheet.get_size()==Vector2(320,960):
+		var portrait := AtlasTexture.new()
+		portrait.atlas = sheet
+		portrait.region = Rect2(0,480,80,80)
+		_portrait.texture = portrait
+		_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_portrait_fallback.text = ""
+	elif ResourceLoader.exists(tex_path):
 		_portrait.texture = load(tex_path)
 		_portrait_fallback.text = ""
 	else:

@@ -31,6 +31,16 @@ void fragment(){
 	float grain=hash(floor(line_pos));
 	c+=.014*(grain-.5);
 	if(rich){
+		// Shallow terraces of clover, broken pavers and glints along worn trails.
+		float damp=noise(p*.85+vec2(4.,7.))+.12*(grain-.5);
+		float tufts=step(.68,damp)*(1.-light);
+		c=mix(c,vec3(.16,.277,.314)+.036*band,tufts*.54);
+		vec2 grid=vec2(p.x*1.48+floor(p.y*2.8)*.43,p.y*2.8);
+		vec2 stone=abs(fract(grid)-.5);
+		float chip=hash(floor(grid));
+		float inset=step(stone.x+stone.y*.19,.46)*step(stone.y,.39);
+		c+=vec3(.082,.065,.05)*light*inset*step(.38,chip)*(.55+chip);
+		c-=vec3(.048,.035,.03)*light*step(.38,chip)*step(.39,stone.y);
 		float leaf=hash(floor(vec2(p.x+p.y*.42,p.y)*vec2(8.,14.)));
 		c+=vec3(.116,.073,.083)*step(.91,leaf)*step(.56,m)*(1.-light);
 		c+=vec3(.49,.32,.15)*step(.994,grain)*step(.77,m);

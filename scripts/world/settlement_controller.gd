@@ -151,6 +151,14 @@ const KIND_STYLE := {
 }
 
 
+func _finish_building(mesh: MeshInstance3D, color: Color, roof: bool) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/canopy_town.gdshader")
+	mat.set_shader_parameter("paint", color)
+	mat.set_shader_parameter("roof", roof)
+	mesh.material_override = mat
+
+
 func _build_settlement(sid: String) -> void:
 	var s := cdb.settlement(sid)
 	var fcol := faction_color(cdb, String(s.faction))
@@ -188,6 +196,9 @@ func _build_settlement(sid: String) -> void:
 		roof.mesh = rm
 		roof.position = Vector3(0, size.y * 0.5 + h * 0.18, 0)
 		body.add_child(roof)
+		if SpriteManifest.study_id() == "B":
+			_finish_building(body.get_node("Mesh"), style[0], false)
+			_finish_building(roof, style[1], true)
 		# Door + warm window glow on the door side.
 		var door := MeshInstance3D.new()
 		door.name = "Door"

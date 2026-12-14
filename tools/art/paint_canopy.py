@@ -225,6 +225,19 @@ def npc(name):
                 plate(10,42,7,9,slate,eye)
             if role in ['elder','scholar','healer','guard']:
                 gem(40,33,7,24,0,body,gold,white)
+            if role=='healer':
+                box(6,36,9,14,slate)
+                box(3,39,15,8,slate)
+                box(9,36,3,14,mint)
+                box(4,41,13,3,mint)
+            if role=='fisher':
+                line(gold,17,89,8,20,25,14,w=3)
+                line(shell,25,14,25,38)
+                oval(25,39,3,5,rose)
+            if role=='smith':
+                box(4,43,23,18,ink,3)
+                box(6,46,19,11,rose,2)
+                line(gold,9,47,9,55,w=3)
             if role in ['scout','grower','miner','smuggler']: box(14,28,52,6,slate,3)
             sheet.paste(p.im,(i*80,v*120))
     sheet.save(out/(name+'.png'))

@@ -68,6 +68,7 @@ func setup(p_host) -> void:
 	host = p_host
 	layer = 18
 	_build_shell()
+	preload("res://scripts/art/canopy_skin.gd").install(self)
 	visible = false
 
 

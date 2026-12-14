@@ -10,6 +10,7 @@ extends Node3D
 ##   - Timed wall excavation (scaled by tool tier + Deep Mining Upgrade, WASD/hit safe cancel)
 ##   - Layer transitions (Descend / Ascend / Vertical Shortcuts / Mining Elevator).
 
+const CanopyCave := preload("res://scripts/art/canopy_cave.gd")
 const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
@@ -37,6 +38,9 @@ func setup(p_host) -> void:
 
 
 func _tex(dir_path: String, fname: String) -> Texture2D:
+	var art := SpriteManifest.study_texture("wild_" + fname.get_basename())
+	if art:
+		return art
 	var full := dir_path + fname
 	if not _tex_cache.has(full):
 		_tex_cache[full] = load(full) if ResourceLoader.exists(full) else null
@@ -131,6 +135,8 @@ func _build_layer(lid: String) -> void:
 	var fmat := StandardMaterial3D.new()
 	fmat.albedo_color = fcol
 	fmat.roughness = 0.92
+	var level := int(lid.right(1))
+	var floor_finish := CanopyCave.rock(fmat,level,false)
 	for r_idx in range(spec.walkable_rects.size()):
 		var r: Rect2 = spec.walkable_rects[r_idx]
 		if lid == "underground_l1" and r == CaveState.CHAMBER_RECT:
@@ -147,7 +153,7 @@ func _build_layer(lid: String) -> void:
 		qm.size = Vector3(r.size.x + 0.15, 0.08, r.size.y + 0.15)
 		fm.mesh = qm
 		fm.position = Vector3(c.x, y - 0.04, c.y)
-		fm.material_override = fmat
+		fm.material_override = floor_finish
 		floor_body.add_child(fm)
 	layer_root.add_child(floor_body)
 
@@ -155,6 +161,7 @@ func _build_layer(lid: String) -> void:
 	var wmat := StandardMaterial3D.new()
 	wmat.albedo_color = wcol
 	wmat.roughness = 0.94
+	var wall_finish := CanopyCave.rock(wmat,level,true)
 	var wall_body := StaticBody3D.new()
 	wall_body.name = "UGBedrockWalls"
 	wall_body.collision_layer = 1
@@ -175,7 +182,13 @@ func _build_layer(lid: String) -> void:
 		bm.size = psz
 		wm.mesh = bm
 		wm.position = ppos
-		wm.material_override = wmat
+		wm.material_override = wall_finish
+		# Rows with walkable space immediately north are the foreground lip.
+		var north := Vector2(ppos.x, ppos.z - psz.z)
+		for rect: Rect2 in spec.walkable_rects:
+			if rect.has_point(north):
+				CanopyCave.lower_lip(wm, psz)
+				break
 		wall_body.add_child(wm)
 	layer_root.add_child(wall_body)
 
@@ -345,6 +358,10 @@ func _spawn_shaft(nname: String, kind_s: String, target_layer: String, pos: Vect
 	lbl.modulate = col
 	lbl.position = Vector3(0.0, 2.55, 0.0)
 	lbl.no_depth_test = true
+	if SpriteManifest.study_id() == "B":
+		lbl.position.y = 4.42
+		lbl.font_size = 22
+		lbl.text = label_txt.get_slice("\n", 0)
 	root_s.add_child(lbl)
 
 	var it := Interactable.new()

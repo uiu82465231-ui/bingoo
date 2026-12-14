@@ -8,6 +8,7 @@ extends Node3D
 ##   4. Persistent mineable veins (ore_violet, ore_cyan, ancient_alloy) integrated with Inventory/SaveV3
 ##   5. Return exit shaft back to exact surface cave mouth with floor pre-loaded.
 
+const CanopyCave := preload("res://scripts/art/canopy_cave.gd")
 const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 const FrontierPondShader := preload("res://shaders/frontier_pond.gdshader")
@@ -38,6 +39,10 @@ func _ensure_cavern_built() -> void:
 
 func _tex(fname: String) -> Texture2D:
 	if not _tex_cache.has(fname):
+		var art := SpriteManifest.study_texture("wild_" + fname.get_basename().trim_suffix("_glow"))
+		if art:
+			_tex_cache[fname] = null if fname.ends_with("_glow.png") else art
+			return _tex_cache[fname]
 		var p := NIGHT_DIR + fname
 		_tex_cache[fname] = load(p) if ResourceLoader.exists(p) else null
 	return _tex_cache[fname]
@@ -161,7 +166,7 @@ func _build_underground_cavern() -> void:
 	var fmat := StandardMaterial3D.new()
 	fmat.albedo_color = Color(0.075, 0.065, 0.135)
 	fmat.roughness = 0.93
-	fm.material_override = fmat
+	fm.material_override = CanopyCave.rock(fmat,1,false)
 	floor_body.add_child(fm)
 	cavern_root.add_child(floor_body)
 
@@ -170,14 +175,15 @@ func _build_underground_cavern() -> void:
 	var wall_mat := StandardMaterial3D.new()
 	wall_mat.albedo_color = Color(0.09, 0.085, 0.16)
 	wall_mat.roughness = 0.94
-	_add_cave_wall(cavern_root, "WallNorthLeft", Vector3(-6.5, y + 1.6, r.position.y - 0.5), Vector3(9.0, 3.2, 1.2), wall_mat)
-	_add_cave_wall(cavern_root, "WallNorthRight", Vector3(9.5, y + 1.6, r.position.y - 0.5), Vector3(11.0, 3.2, 1.2), wall_mat)
-	_add_cave_wall(cavern_root, "WallSouth", Vector3(center.x, y + 1.6, r.end.y + 0.5), Vector3(r.size.x + 2.0, 3.2, 1.2), wall_mat)
-	_add_cave_wall(cavern_root, "WallWestNorth", Vector3(r.position.x - 0.5, y + 1.6, -11.5), Vector3(1.2, 3.2, 7.0), wall_mat)
-	_add_cave_wall(cavern_root, "WallWestSouth", Vector3(r.position.x - 0.5, y + 1.6, 1.5), Vector3(1.2, 3.2, 11.0), wall_mat)
-	_add_cave_wall(cavern_root, "WallEastNorth", Vector3(r.end.x + 0.5, y + 1.6, -10.5), Vector3(1.2, 3.2, 9.0), wall_mat)
-	_add_cave_wall(cavern_root, "WallEastSouth", Vector3(r.end.x + 0.5, y + 1.6, 2.5), Vector3(1.2, 3.2, 9.0), wall_mat)
-	_add_cave_wall(cavern_root, "CavernPillar", Vector3(0.8, y + 1.3, -5.0), Vector3(2.2, 2.6, 1.8), wall_mat)
+	var rock := CanopyCave.rock(wall_mat,1,true)
+	_add_cave_wall(cavern_root, "WallNorthLeft", Vector3(-6.5, y + 1.6, r.position.y - 0.5), Vector3(9.0, 3.2, 1.2), rock)
+	_add_cave_wall(cavern_root, "WallNorthRight", Vector3(9.5, y + 1.6, r.position.y - 0.5), Vector3(11.0, 3.2, 1.2), rock)
+	_add_cave_wall(cavern_root, "WallSouth", Vector3(center.x, y + 1.6, r.end.y + 0.5), Vector3(r.size.x + 2.0, 3.2, 1.2), rock)
+	_add_cave_wall(cavern_root, "WallWestNorth", Vector3(r.position.x - 0.5, y + 1.6, -11.5), Vector3(1.2, 3.2, 7.0), rock)
+	_add_cave_wall(cavern_root, "WallWestSouth", Vector3(r.position.x - 0.5, y + 1.6, 1.5), Vector3(1.2, 3.2, 11.0), rock)
+	_add_cave_wall(cavern_root, "WallEastNorth", Vector3(r.end.x + 0.5, y + 1.6, -10.5), Vector3(1.2, 3.2, 9.0), rock)
+	_add_cave_wall(cavern_root, "WallEastSouth", Vector3(r.end.x + 0.5, y + 1.6, 2.5), Vector3(1.2, 3.2, 9.0), rock)
+	_add_cave_wall(cavern_root, "CavernPillar", Vector3(0.8, y + 1.3, -5.0), Vector3(2.2, 2.6, 1.8), rock)
 
 	# 3. Underground glowing curved mineral pool (matches CaveState.water_at!)
 	var pr := CaveState.CAVE_POOL_RECT
@@ -271,6 +277,9 @@ func _build_underground_cavern() -> void:
 	ex_lbl.modulate = Color(0.55, 1.0, 0.86)
 	ex_lbl.position = Vector3(0.0, 2.65, 0.0)
 	ex_lbl.no_depth_test = true
+	if SpriteManifest.study_id() == "B":
+		ex_lbl.position.y = 3.78
+		ex_lbl.text = "SURFACE EXIT"
 	exit_node.add_child(ex_lbl)
 
 	var ex_it := Interactable.new()
@@ -390,6 +399,8 @@ func _add_cave_wall(parent: Node3D, wname: String, pos: Vector3, sz: Vector3, ma
 	mesh.mesh = bm
 	mesh.position = pos
 	mesh.material_override = mat
+	if wname == "WallSouth":
+		CanopyCave.lower_lip(mesh, sz)
 	body.add_child(mesh)
 	parent.add_child(body)
 

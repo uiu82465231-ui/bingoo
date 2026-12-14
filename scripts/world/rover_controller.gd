@@ -161,6 +161,8 @@ func _build_body() -> void:
 	bm.radius = 0.12
 	bm.height = 0.24
 	_mesh(vis, "Beacon", bm, Vector3.ZERO, Vector3(0, 1.42, 0.35), beacon_mat)
+	if SpriteManifest.study_id() == "B":
+		_fit_canopy_rack(vis)
 	# Ground contact: a dark disc so the rover reads as standing on the floor.
 	var shadow := PlaneMesh.new()
 	shadow.size = Vector2(1.9, 2.9)
@@ -180,6 +182,30 @@ func _build_body() -> void:
 	# stays the nearer target when you stand behind the rover.
 	seat = _point("Seat", "rover", Vector3(0, 0, 0.2), 2.3)
 	cargo_point = _point("Cargo", "rover_cargo", Vector3(0, 0, -1.75), 1.6)
+
+
+# Salvage carrier. Keep the cabin, player-selected paint, beacon and body shape intact.
+func _fit_canopy_rack(vis: Node3D) -> void:
+	var metal := _mat(Color("784f6f"))
+	var enamel := _mat(Color("f09769"))
+	var glass := _mat(Color("254258"),Color("3acfb4"),.44)
+	var lamp := _mat(Color("ffce75"),Color("ffa757"),1.2)
+	_mesh(vis,"Sunshade", BoxMesh.new(), Vector3(1.42,.09,1.12),Vector3(0,1.31,.35),metal)
+	_mesh(vis,"Windscreen", BoxMesh.new(), Vector3(1.2,.32,.04),Vector3(0,1.06,.87),glass)
+	for side in [-1,1]:
+		_mesh(vis,"Pillar", BoxMesh.new(), Vector3(.08,.5,.1),Vector3(.63*side,1.06,.84),enamel)
+		_mesh(vis,"Tail", BoxMesh.new(), Vector3(.27,.13,.05),Vector3(.59*side,.65,-1.31),lamp)
+		_mesh(vis,"RailCap", BoxMesh.new(), Vector3(.13,.05,.92),Vector3(.66*side,1.14,-.8),enamel)
+		for z in [-.85,.85]:
+			var hub := CylinderMesh.new()
+			hub.top_radius = .18
+			hub.bottom_radius = .18
+			hub.height = .045
+			hub.radial_segments = 10
+			var trim := _mesh(vis,"Hub",hub,Vector3.ZERO,Vector3(side,.34,z),enamel)
+			trim.rotation.z = PI*.5
+	for j in 4:
+		_mesh(vis,"Slat", BoxMesh.new(),Vector3(1.15,.045,.075),Vector3(0,.96,-1.14+j*.22),metal)
 
 
 func _mat(c: Color, emission := Color.BLACK, energy := 0.0, alpha := false) -> StandardMaterial3D:

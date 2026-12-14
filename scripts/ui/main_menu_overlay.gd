@@ -46,6 +46,7 @@ func setup(p_host) -> void:
 	settings.apply_to_engine()
 	settings.apply_graphics.call_deferred(host)
 	_build_ui()
+	preload("res://scripts/art/canopy_skin.gd").install(self)
 	# Check ?menu=1 on Web for optional direct title-screen launch
 	if OS.has_feature("web"):
 		var q: Variant = JavaScriptBridge.eval("window.location.search || ''", true)
@@ -235,7 +236,7 @@ func tick(_delta: float) -> void:
 		_banner_title.text = "STARLiT · %s (%d/%d)" % [String(op.title), eq.opening_step + 1, ExperienceState.OPENING_STEPS.size()]
 		_banner_body.text = String(op.hint)
 	var tip := eq.active_tip()
-	_tip_panel.visible = tip != "" and not show_banner and not host.is_ui_input_blocked() and host.hud._prompt.text.is_empty()
+	_tip_panel.visible = tip != "" and not show_banner and not host.is_ui_input_blocked() and host.hud._prompt.text.is_empty() and not host.hud._boss_panel.visible
 	if _tip_panel.visible:
 		_tip_label.text = tip
 	# Refresh Quickbar strip only on state rev change (O(1) steady-state cost)

@@ -22,6 +22,8 @@ var battery_sprite: Sprite3D
 var cargo_sprite: Sprite3D
 var battery_mode := ""
 var cargo_mode := ""
+var nest_ring: MeshInstance3D
+var route_line: Label
 const BERTHS := {
 	"battery_station": ["Battery Station", Color("80e4ff"), -1],
 	"cargo_locker": ["Cargo", Color("ffc570"), 1],
@@ -50,6 +52,11 @@ func setup(world: ForestLanding, variant: String, grade: ShaderMaterial) -> void
 	_style_part(world)
 	if rich:
 		preload("res://scripts/art/canopy_hull.gd").fit(world)
+		nest_ring = world.get_node("Level/Nest/Visual/NestRing")
+		route_line = world.forest_route.hud_line
+		route_line.add_theme_stylebox_override("normal", _box(panel, ink, 4))
+		route_line.add_theme_font_size_override("font_size", 14)
+		route_line.add_theme_constant_override("outline_size", 1)
 	world.rover_ctl.quarry_node.child_entered_tree.connect(_queue_chunk)
 	world.get_node("Level/ForestRoute").child_entered_tree.connect(_queue_chunk)
 	world.frontier_ctl.chunks_root.child_entered_tree.connect(_queue_chunk)
@@ -217,6 +224,16 @@ func _finish(n: MeshInstance3D) -> void:
 	var key := mat.shader.resource_path.get_file().get_basename()
 	if key == "ship_hull" and n.get_parent().name == &"Deck":
 		key = "deck"
+	if rich and key == "sandstone" and n.mesh is BoxMesh:
+		# Subdivide a render-only copy so the shared ridge and every collider stay intact.
+		var ridge := n.mesh.duplicate() as BoxMesh
+		ridge.subdivide_width = clampi(ceili(ridge.size.x * 1.7), 2, 56)
+		ridge.subdivide_depth = clampi(ceili(ridge.size.z * 1.7), 2, 56)
+		ridge.subdivide_height = 4
+		n.mesh = ridge
+	if rich and key in ["frontier_ground", "frontier_pond", "river_water"]:
+		n.material_override = _watershed(key, mat)
+		return
 	if key not in ["deck","ship_hull","ship_ramp","painted_ground","pond_water","sandstone"]:
 		return
 	var cache_key := str(key,mat.get_instance_id()) if key in ["sandstone","ship_hull"] else key
@@ -237,6 +254,7 @@ func _finish(n: MeshInstance3D) -> void:
 					m.set_shader_parameter("slat_amber",accent.darkened(.18))
 					m.set_shader_parameter("glow_strength",.28)
 			"sandstone":
+				m.set_shader_parameter("canopy", rich)
 				m.set_shader_parameter("top_color",Color("8b5568") if rich else Color("427476"))
 				m.set_shader_parameter("moss",Color("d47a6b") if rich else Color("559488"))
 				m.set_shader_parameter("sand",Color("754e76") if rich else Color("3b5769"))
@@ -244,13 +262,36 @@ func _finish(n: MeshInstance3D) -> void:
 			"pond_water":
 				m.render_priority = -4
 				m.set_shader_parameter("study_ripples",true)
+				m.set_shader_parameter("canopy",rich)
 				m.set_shader_parameter("deep_color",Color("262451") if rich else Color("123040"))
-				m.set_shader_parameter("shallow_color",Color("445492") if rich else Color("206068"))
-				m.set_shader_parameter("glow_rim_color",Color("9d94f8") if rich else Color("5fb9ab"))
+				m.set_shader_parameter("shallow_color",Color("357188") if rich else Color("206068"))
+				m.set_shader_parameter("glow_rim_color",Color("83eada") if rich else Color("5fb9ab"))
 				m.set_shader_parameter("moss_bank_color",Color("613956") if rich else Color("265258"))
 				m.set_shader_parameter("mud_bank_color",ink)
 		plates[cache_key] = m
 	n.material_override = plates[cache_key]
+
+# Cache per source material. The river banks and each biome keep their original parameters.
+func _watershed(key: String, source: ShaderMaterial) -> ShaderMaterial:
+	var cache_key := str(key, source.get_instance_id())
+	if not plates.has(cache_key):
+		var mat := source.duplicate() as ShaderMaterial
+		var colors: Dictionary
+		match key:
+			"frontier_ground":
+				mat.set_shader_parameter("canopy",true)
+				colors = {"forest_base":"412c4a","forest_moss":"755061","wetland_base":"282948",
+					"wetland_moss":"396269","highland_base":"393253","highland_accent":"825076","shade_col":"281d3b"}
+			"frontier_pond":
+				colors = {"deep_color":"252655f5","shallow_color":"367893eb","glow_rim_color":"83eada",
+					"moss_bank_color":"855165","mud_bank_color":"341f43"}
+			"river_water":
+				colors = {"deep":"2c3868","shallow":"378490","foam":"9fffe3","pebble":"75446b"}
+		for param in colors:
+			mat.set_shader_parameter(param, Color(colors[param]))
+		plates[cache_key] = mat
+	return plates[cache_key]
+
 
 func _box(fill: Color, border: Color, margin: int) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -283,10 +324,15 @@ func _process(_delta: float) -> void:
 	if not host: return
 	if rich:
 		_sync_instruments()
+		var boss := host.guardian_ctl.active_boss
+		nest_ring.visible = not (boss and boss.guardian_id == "vespara" and boss.is_engaged())
+		if route_line.visible:
+			var base_y := 196.0 + 19.0 * maxf(0.0, _forecast.size()-1)
+			if detail or hud._ug_panel.visible:
+				base_y = hud.get_node("Root/LeftStack").get_rect().end.y + 8
+			route_line.position.y = base_y
 	hud._objective.self_modulate.a = 0.0 if hud._boss_panel.visible else 1.0
 	if not detail:
-		if hud._boss_panel.visible:
-			host.menu_ui._tip_panel.hide()
 		hud.get_node("Root/Phase2BLine").hide()
 	for b in host.menu_ui._qb_row.get_children():
 		if not b is Button or b.has_meta("field_skin"): continue

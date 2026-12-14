@@ -13,6 +13,7 @@ const SUITES := [
 	"res://tests/unit/test_visual_state.gd",
 	"res://tests/integration/test_canopy_art.gd",
 	"res://tests/integration/test_canopy_dock.gd",
+	"res://tests/integration/test_canopy_watershed.gd",
 	"res://tests/integration/test_greybox_scene.gd",
 	"res://tests/unit/test_1b_rules.gd",
 	"res://tests/unit/test_save_v1.gd",

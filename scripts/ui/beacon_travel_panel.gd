@@ -27,6 +27,7 @@ func setup(p_host, p_ctl) -> void:
 	layer = 50
 	visible = false
 	_build()
+	preload("res://scripts/art/canopy_skin.gd").install(self)
 
 
 func _style(bg: Color, border: Color) -> StyleBoxFlat:

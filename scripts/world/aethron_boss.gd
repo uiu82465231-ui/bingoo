@@ -61,7 +61,10 @@ func setup(p_host, p_home: Vector3, p_arena: Rect2) -> void:
 	position = home_pos
 	for pose in ["idle", "telegraph", "attack", "shield", "defeated"]:
 		var p := UG_DIR + "aethron_%s.png" % pose
-		if ResourceLoader.exists(p):
+		var art := SpriteManifest.study_texture("wild_aethron_" + pose)
+		if art:
+			_tex[pose] = art
+		elif ResourceLoader.exists(p):
 			_tex[pose] = load(p)
 	_build_body()
 	if host.state.ug.aethron_defeated:
@@ -341,7 +344,9 @@ func _spawn_defense_drones() -> void:
 	_drones = alive_list
 	if _drones.size() >= 2 or get_parent() == null:
 		return
-	var tex_d := load(UG_DIR + "creature_defense_drone.png") as Texture2D if ResourceLoader.exists(UG_DIR + "creature_defense_drone.png") else null
+	var tex_d := SpriteManifest.study_texture("wild_creature_defense_drone")
+	if not tex_d and ResourceLoader.exists(UG_DIR + "creature_defense_drone.png"):
+		tex_d = load(UG_DIR + "creature_defense_drone.png")
 	for side in [-2.6, 2.6]:
 		if _drones.size() >= 2:
 			break

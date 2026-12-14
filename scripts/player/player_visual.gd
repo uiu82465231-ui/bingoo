@@ -187,8 +187,14 @@ func _field_pose(st: String) -> bool:
 		var sx := -1.0 if shown_heading > 4 else 1.0
 		_tool_sprite.flip_h = sx < 0
 		_tool_sprite.offset = Vector2(11.0 * sx, 2.0)
-		_tool_sprite.position = Vector3(0.30 * sx, 0.92 - 0.12 * _swing, 0.03)
-		_tool_sprite.rotation.z = sx * lerpf(1.05, -0.62, _swing)
+		_tool_sprite.position = _grip(0.30 * sx, 0.92 - 0.12 * _swing)
+		var swing_angle := sx * lerpf(1.05, -0.62, _swing)
+		if camera and SpriteManifest.study_id() == "B":
+			# Fixed-Y billboard ignores local roll. Rotate in the camera plane around the painted grip.
+			_tool_sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+			_tool_sprite.global_basis = camera.global_basis * Basis(Vector3.BACK, swing_angle)
+		else:
+			_tool_sprite.rotation.z = swing_angle
 	return true
 
 
@@ -566,6 +572,8 @@ func set_weapon(wid: String, col: Color) -> void:
 			_weapon_sprite.texture = hand
 			_weapon_glow.texture = glow
 	var wpx := AssetLibrary4V.pixel_size(sid, WEAPON_PIXEL)
+	if _weapon_sprite.texture and _weapon_sprite.texture.resource_path.contains("/studies/B/"):
+		wpx = .015
 	_weapon_sprite.pixel_size = wpx
 	_weapon_glow.pixel_size = wpx
 
@@ -582,17 +590,31 @@ func set_tool(tid: String, family := "mining") -> void:
 		var hand := SpriteManifest.study_texture("hand_" + tid)
 		if hand: _tool_sprite.texture = hand
 	_tool_sprite.pixel_size = AssetLibrary4V.pixel_size(sid, WEAPON_PIXEL)
+	if _tool_sprite.texture and _tool_sprite.texture.resource_path.contains("/studies/B/"):
+		_tool_sprite.pixel_size = .016
+
+
+# The character is a Y-billboard. Its hand moves on camera right, not world X.
+# A slight forward offset keeps the hand above the suit on both sides.
+func _grip(x: float, y: float) -> Vector3:
+	if not camera or SpriteManifest.study_id() != "B":
+		return Vector3(x, y, 0.03)
+	var right := camera.global_basis.x.slide(Vector3.UP).normalized()
+	return _combat_pivot.global_basis.inverse() * (right * x + right.cross(Vector3.UP) * .066) + Vector3.UP * y
 
 
 func _sync_tool(st: String) -> void:
 	if _tool_sprite == null:
 		return
+	if _tool_sprite.billboard == BaseMaterial3D.BILLBOARD_DISABLED:
+		_tool_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		_tool_sprite.basis = Basis.IDENTITY
 	_tool_sprite.rotation.z = 0.0
 	tool_visible = anim_source != "4d" and _tool_sprite.texture != null and st in ["mine", "cut", "harvest"]
 	_tool_sprite.visible = tool_visible
 	if tool_visible:
 		var sx := -1.0 if flipped else 1.0
-		_tool_sprite.position = Vector3(0.30 * sx, 0.92, 0.03)
+		_tool_sprite.position = _grip(0.30 * sx, 0.92)
 		_tool_sprite.flip_h = flipped
 		_tool_sprite.offset = Vector2(11.0 * sx, 2.0)
 
@@ -610,7 +632,7 @@ func _sync_weapon(st: String) -> void:
 	if st in ["idle", "walk"] and not _targeting and _field.has(st) and not _field[st].is_empty():
 		face_left = travel_heading > 4
 	var sx := -1.0 if face_left else 1.0
-	_weapon_sprite.position = Vector3(hand.x * sx, hand.y, 0.03)
+	_weapon_sprite.position = _grip(hand.x * sx, hand.y)
 	_weapon_sprite.flip_h = face_left
 	_weapon_glow.flip_h = face_left
 	_weapon_sprite.offset = Vector2(11.0 * sx, 2.0)

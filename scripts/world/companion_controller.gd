@@ -151,14 +151,7 @@ func _rebuild_actor(place_near_player: bool) -> void:
 		actor_sprite.texture = tex
 		actor_sprite.pixel_size = 1.0 / maxf(1.0, float(tex.get_height()))
 		actor_sprite.position = Vector3(0, 0.55, 0)
-	if comp().branch_tier(c).is_empty():
-		var sheet := SpriteManifest.study_texture("fauna_" + String(c.species_id))
-		if sheet and sheet.get_size() == Vector2(320, 1280):
-			actor_sprite.texture = sheet
-			actor_sprite.pixel_size = 1.0 / 80
-			actor_sprite.hframes = 4
-			actor_sprite.vframes = 16
-			actor_sprite.frame_coords = Vector2i(0, 4)
+	_bind_motion(c)
 	actor.add_child(actor_sprite)
 	if tex == null:
 		var mi := MeshInstance3D.new()
@@ -188,9 +181,34 @@ func _rebuild_actor(place_near_player: bool) -> void:
 
 
 ## Painted sprite of the creature's current form (branch art), else its species.
+func _form_sheet(tier: Dictionary) -> Texture2D:
+	if tier.is_empty() or AssetLibrary4V.is_filled("evolution." + String(tier.form_id)):
+		return null
+	return SpriteManifest.study_texture("form_" + String(tier.form_id))
+
+
+func _bind_motion(c: Dictionary) -> void:
+	var tier := comp().branch_tier(c)
+	var sheet := SpriteManifest.study_texture("fauna_" + String(c.species_id)) if tier.is_empty() else _form_sheet(tier)
+	var rows := 16 if tier.is_empty() else 8
+	if sheet and sheet.get_size() == Vector2(320, rows * 80):
+		actor_sprite.texture = sheet
+		actor_sprite.pixel_size = (1.15 if int(c.get("evolution_stage",0)) >= 2 else 1.0) / 80
+		actor_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		actor_sprite.hframes = 4
+		actor_sprite.vframes = rows
+		actor_sprite.frame_coords = Vector2i(0, 4)
+
+
 func form_texture(c: Dictionary) -> Texture2D:
 	var t := comp().branch_tier(c)
 	if not t.is_empty():
+		var sheet := _form_sheet(t)
+		if sheet:
+			var portrait := AtlasTexture.new()
+			portrait.atlas = sheet
+			portrait.region = Rect2(0,320,80,80)
+			return portrait
 		# Phase 4V: a delivered form (slot evolution.<form_id>) wins; otherwise the 4L-II sprite.
 		var slot_tex := AssetLibrary4V.texture("evolution." + String(t.form_id))
 		if slot_tex != null:
@@ -210,6 +228,9 @@ func form_tint(c: Dictionary) -> Color:
 
 func _species_texture(sid: String) -> Texture2D:
 	var p := String(SPRITES.get(sid, UG_DIR + "creature_%s.png" % sid))
+	var art := SpriteManifest.study_texture("wild_" + p.get_file().get_basename())
+	if art:
+		return art
 	return load(p) as Texture2D if ResourceLoader.exists(p) else null
 
 
@@ -732,7 +753,7 @@ func _move_toward(goal: Vector3, stop_at: float, delta: float, c: Dictionary) ->
 			_teleport_near_player()
 	else:
 		_stuck_t = 0.0
-	if actor_sprite.vframes == 16:
+	if actor_sprite.vframes in [8,16]:
 		var face := PlayerVisual.heading(vel, host.player.camera.global_basis, actor_sprite.frame_coords.y % 8)
 		var step := fposmod(float(actor_sprite.get_meta("step", 0.0)) + moved, 1.0)
 		actor_sprite.set_meta("step", step)
@@ -1012,6 +1033,7 @@ func _refresh_actor_look() -> void:
 		actor_sprite.vframes = 1
 		actor_sprite.texture = tex
 		actor_sprite.pixel_size = 1.0 / maxf(1.0, float(tex.get_height())) * (1.15 if int(c.evolution_stage) >= 2 else 1.0)
+	_bind_motion(c)
 	actor_sprite.modulate = form_tint(c)
 	ActionJuice.spawn_burst(host, actor.global_position + Vector3.UP * 0.6, Color(0.6, 1.0, 0.85, 0.9), 22, 2.8, 0.14, 0.6)
 

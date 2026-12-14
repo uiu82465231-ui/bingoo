@@ -99,6 +99,10 @@ func _build_body() -> void:
 		fp.name = "DroneSprite"
 		fp.custom_texture = load("res://assets/sprites/starlit_night/drone_hd.png")
 		fp.glow_texture = load("res://assets/sprites/starlit_night/drone_hd_glow.png")
+		var art := SpriteManifest.study_texture("wild_drone_hd")
+		if art:
+			fp.custom_texture = art
+			fp.glow_texture = null
 		fp.custom_pivot_px = Vector2(96.0, 128.0)
 		fp.smooth_alpha = true
 		fp.pixel_size = 0.0064

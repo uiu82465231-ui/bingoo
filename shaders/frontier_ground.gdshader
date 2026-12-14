@@ -11,6 +11,7 @@ uniform vec3 wetland_moss : source_color = vec3(0.105, 0.265, 0.255);
 uniform vec3 highland_base : source_color = vec3(0.115, 0.105, 0.215);
 uniform vec3 highland_accent : source_color = vec3(0.175, 0.145, 0.285);
 uniform vec3 shade_col : source_color = vec3(0.045, 0.065, 0.110);
+uniform bool canopy = false;
 uniform float roughness_val : hint_range(0.4, 1.0) = 0.94;
 
 varying vec3 world_pos;
@@ -62,6 +63,11 @@ void fragment() {
 
 	// Faint bioluminescent lichen flecks in wet/forest soil
 	float fleck = smoothstep(0.92, 0.98, hash21(floor(p * 2.2) + vec2(4.2, 8.8)));
+	if (canopy) {
+		// Break large square flecks into irregular sprays on a common world grid.
+		fleck *= step(.68,hash21(floor(p*vec2(13.,21.))));
+		col += vec3(.052,.034,.049)*step(.86,hash21(floor(q*vec2(7.,17.))))*grain;
+	}
 	col += vec3(0.06, 0.20, 0.18) * fleck * (0.35 + 0.65 * w_wet);
 
 	// Broken light catching damp soil, continuous through streamed chunk seams.
