@@ -151,11 +151,15 @@ const KIND_STYLE := {
 }
 
 
-func _finish_building(mesh: MeshInstance3D, color: Color, roof: bool) -> void:
+var _finishes: Dictionary = {}
+
+
+func _finish_building(sid: String, mesh: MeshInstance3D, color: Color, roof: bool) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/canopy_town.gdshader")
 	mat.set_shader_parameter("paint", color)
 	mat.set_shader_parameter("roof", roof)
+	_finishes[sid].append(mat)
 	mesh.material_override = mat
 
 
@@ -178,6 +182,13 @@ func _build_settlement(sid: String) -> void:
 	plaza.position = Vector3(float(r[0]) + float(r[2]) * 0.5, 0.012, float(r[1]) + float(r[3]) * 0.5)
 	plaza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(plaza)
+	_finishes[sid] = []
+	if SpriteManifest.study_id() == "B":
+		var paving := ShaderMaterial.new()
+		paving.shader = preload("res://shaders/canopy_cavern.gdshader")
+		paving.set_shader_parameter("stone", Color("523858"))
+		paving.set_shader_parameter("vein", fcol.darkened(.35))
+		plaza.material_override = paving
 	var broot := Node3D.new()
 	broot.name = "Buildings"
 	n.add_child(broot)
@@ -197,8 +208,8 @@ func _build_settlement(sid: String) -> void:
 		roof.position = Vector3(0, size.y * 0.5 + h * 0.18, 0)
 		body.add_child(roof)
 		if SpriteManifest.study_id() == "B":
-			_finish_building(body.get_node("Mesh"), style[0], false)
-			_finish_building(roof, style[1], true)
+			_finish_building(sid, body.get_node("Mesh"), style[0], false)
+			_finish_building(sid, roof, style[1], true)
 		# Door + warm window glow on the door side.
 		var door := MeshInstance3D.new()
 		door.name = "Door"
@@ -209,6 +220,8 @@ func _build_settlement(sid: String) -> void:
 		var dz: float = float(b.door[1]) - float(b.pos[1])
 		door.position = Vector3(float(b.door[0]) - float(b.pos[0]), -size.y * 0.5 + 0.55, (size.z * 0.5 + 0.03) * signf(dz if absf(dz) > 0.01 else 1.0))
 		body.add_child(door)
+		if SpriteManifest.study_id() == "B":
+			_finish_building(sid, door, Color("ffce84"), false)
 		var sign_l := Label3D.new()
 		sign_l.name = "Sign"
 		sign_l.text = String(b.label)
@@ -443,6 +456,10 @@ func tick(delta: float) -> void:
 	if not on_home() or not above_ground():
 		return
 	var p: Vector3 = host.player.global_position
+	for sid in _finishes:
+		if is_active(sid):
+			for mat: ShaderMaterial in _finishes[sid]:
+				mat.set_shader_parameter("explorer", p + Vector3.UP * .95)
 	var inside := cdb.settlement_at(p.x, p.z)
 	if inside != "" and inside != _last_inside:
 		if host.state.civ.discover(inside):

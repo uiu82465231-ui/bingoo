@@ -135,7 +135,10 @@ func _style_part(part: Node) -> void:
 		elif n is MeshInstance3D and n.mesh and n.mesh.get_surface_count():
 			_finish(n)
 		elif n is Label3D:
-			if String(n.name) in OCCLUDERS or String(n.name) == "RampSign" or String(n.get_path()).contains("HarvestSurfaceNodes"):
+			if rich and n.name == &"SurfaceSign" and not n.has_meta("canopy_height"):
+				n.set_meta("canopy_height", true)
+				n.position.y += 2.0
+			if (rich and n.name == &"TrailSign") or String(n.name) in OCCLUDERS or String(n.name) == "RampSign" or String(n.get_path()).contains("HarvestSurfaceNodes"):
 				n.set_meta("review_layers",n.layers)
 				signs.append(n)
 				if not detail: n.layers = 0

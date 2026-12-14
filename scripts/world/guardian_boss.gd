@@ -525,6 +525,13 @@ func _physics_process(delta: float) -> void:
 		if is_engaged():
 			_enter_state(BossState.RESETTING)
 		return
+	if canopy_art and player.camera:
+		# Lift only the text when the camera projects the player under it.
+		var view := player.camera.global_basis
+		var delta_label := player.global_position - _warn_label.global_position
+		var dy := delta_label.dot(view.y)
+		var conflict := absf(delta_label.dot(view.x)) < 2.9 and dy > -1.9 and dy < .35
+		_warn_label.offset.y = (dy + 1.95) / _warn_label.pixel_size if conflict else 0.0
 	var p2 := Vector2(player.global_position.x, player.global_position.z)
 	var in_arena := arena_rect.has_point(p2)
 	var far_out := not arena_rect.grow(2.5).has_point(p2)
