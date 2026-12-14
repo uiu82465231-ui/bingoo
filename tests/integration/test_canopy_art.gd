@@ -28,6 +28,12 @@ func run(t) -> void:
 	await t.physics_frames(5)
 	t.check(scene.save_path == "user://test_saves/canopy_b.json", "art selection preserves the supplied test path")
 	t.check(scene.pet._flight.size() == 56, "Lumen seven actions, eight headings")
+	var layer = scene.hud.get_node("Root/FieldStudy")
+	var calm: PackedStringArray = layer._weather_lines("Misty dawn · Spore season d1\nCalm")
+	t.check(" ".join(calm).contains("d1 · Calm") or calm.size() == 2, "day number and weather stay separate")
+	var forecast := "Misty dawn · Spore season d1\nSpore wind · 1m 24s left · moths carry pollen to marsh pods"
+	var rows: PackedStringArray = layer._weather_lines(forecast)
+	t.check(rows.size() > 1 and " ".join(rows) == forecast.replace("\n", " "), "long weather effects wrap without loss")
 	var v := scene.player.visual
 	var camera := scene.player.camera.global_basis
 	for i in 8:

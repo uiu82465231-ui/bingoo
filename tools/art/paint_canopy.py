@@ -58,7 +58,7 @@ def guardian(gid,pose):
                 for c,w in [(ink,14),(body,9),(trim,4)]:
                     line(c,x(23),y+12,tip,knee,tip+side*5,165-j*2,w=w)
                 plate(tip,knee,8,8,body,core)
-            h=20 if warn else 5
+            h=5 if warn else 3
             shape(ink,x(12),y-7,x(93),y-64-h,x(78),y-7,x(24),y+19)
             shape(trim,x(24),y-8,x(88),y-57-h,x(74),y-10,x(37),y+6)
             line(core,x(39),y-9,x(80),y-45-h,x(62),y-8,w=2)
@@ -329,7 +329,7 @@ def wildlife(name):
             y=42-(i%2)*2
             if name=='wetland_moth':
                 for s in [-1,1]:
-                    u=40+s*(35-i%2*7)-round(dx*4)
+                    u=40+s*(34-i%2*7)-round(dx*4)
                     v=7+[0,8,16,8][i]
                     shape(ink,40,y,u,v,u-3*s,39,40+s*12,60,40,50)
                     shape(sea,40,y,u-4*s,v+6,u-6*s,36,40+s*13,55,40,49)
@@ -404,17 +404,17 @@ def kit():
     for i,name in enumerate(['mining_tool','reinforced_mining_tool','plasma_extractor','cutting_tool',
                              'energy_cutter','basic_harvester','advanced_bio_harvester','underwater_mining_tool']):
         p.new(40,16)
-        line(ink,2,12,31,5,w=6)
+        line(ink,2,11,31,5,w=5)
         line(steel,3,11,30,4,w=3)
         line(gold,6,11,13,9,w=2)
         if i<3:
             shape(ink,19,1,30,1,37,14,28,7,22,8)
             shape([light,gold,violet][i],21,2,29,2,34,10,28,5,23,6)
         elif i<5:
-            shape(ink,18,3,39,1,30,10,18,10)
+            shape(ink,18,3,38,1,30,10,18,10)
             line(rose if i==3 else light,22,8,36,2,w=3)
         else:
-            plate(28,7,9,7,slate,[mint,light,violet][i-5])
+            plate(28,7,9,6,slate,[mint,light,violet][i-5])
             box(26,5,5,4,glass,2)
         finish('hand_'+name)
     for key,shades in [('ore_cyan',(sea,mint,light)),('ore_violet',(slate,violet,'#ffc8ff')),('ore_spore',(ruby,orange,gold))]:

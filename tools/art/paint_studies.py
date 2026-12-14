@@ -164,12 +164,12 @@ def moth(job,i,view=4):
     y=30+[0,1,0,-1][i]
     sx=sin(view*pi/4)
     if job==3:
-        oval(32,y,26+i,26+i,sea)
-        oval(32,y,25+i,25+i,glass)
+        oval(32,y,25+i,25+i,sea)
+        oval(32,y,24+i,24+i,glass)
         for j in range(4): star(32+round(25*cos(j*pi/2+i)),y+round(25*sin(j*pi/2+i)),light)
     for s in [-1,1]:
         tip=y-18+[0,5,11,4][i]*(1 if job==1 else .35)
-        u=32+s*(26 if rich else 23)-round(sx*5)
+        u=32+s*(26 if rich else 23)-round(sx*4)
         if job==4: tip+=18
         shape(ink,32,y,u,tip-4,u-s*3,y,32+s*12,y+7)
         shape(light,32+s*7,y-1,u-s*2,tip+1,u-s*5,y-1,32+s*12,y+5)
@@ -279,13 +279,13 @@ def fern(seed):
     new(48)
     rng=Random(seed)
     for i in range(10 if rich else 6):
-        x=rng.randrange(2,46)
+        x=rng.randrange(5,42) if rich else rng.randrange(2,46)
         y=rng.randrange(8,30)
         shape(ink,23,45,x-4,y+10,x,y,x+5,y+11,26,45)
         shape(leaf[2],24,42,x-2,y+10,x,y+3,x+3,y+10)
         line(leaf[3],x,y+5,24,40)
     for u in [16,23,30]:
-        y=rng.randrange(4,22)
+        y=rng.randrange(6,22) if rich else rng.randrange(4,22)
         line(leaf[2],u,y,24,44,w=2)
         oval(u,y,3,4,orange if rich else sea)
         oval(u-1,y-1,1,2,gold if rich else light)

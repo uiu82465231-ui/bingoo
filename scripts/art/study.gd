@@ -10,6 +10,8 @@ var detail := false
 var _bar_box: StyleBoxFlat
 var _pet_box: StyleBoxFlat
 var _pad_box: StyleBoxFlat
+var _last_weather := ""
+var _forecast := PackedStringArray()
 var small := false
 var signs: Array[Label3D] = []
 var hud: Hud1B
@@ -72,6 +74,7 @@ func setup(world: ForestLanding, variant: String, grade: ShaderMaterial) -> void
 	_responsive()
 
 func _responsive() -> void:
+	_last_weather = ""
 	small = get_window().size.x < 1000
 	hud._guardian_title.add_theme_font_size_override("font_size",16 if small else 14)
 	if host.civ_ui and host.civ_ui._tracker_label:
@@ -276,6 +279,27 @@ func _bar(rect: Rect2, bar: ProgressBar, hue: Color) -> void:
 	rect.size.x *= bar.ratio
 	draw_rect(rect,hue)
 
+func _weather_lines(weather: String) -> PackedStringArray:
+	# The full HUD uses a newline before the forecast. Draw short reports on
+	# one line and wrap long effects within the width of the status card.
+	var lines := PackedStringArray()
+	var px := 15 if small else 13
+	var compact := weather.replace("\n", " · ")
+	if font.get_string_size(compact, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= 243:
+		return PackedStringArray([compact])
+	for paragraph in weather.split("\n", false):
+		var row := ""
+		for word in paragraph.split(" ", false):
+			var next := word if row.is_empty() else row + " " + word
+			if not row.is_empty() and font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > 243:
+				lines.append(row)
+				row = word
+			else:
+				row = next
+		if not row.is_empty(): lines.append(row)
+	return lines
+
+
 func _draw() -> void:
 	if not host or detail: return
 	draw_style_box(_bar_box,Rect2(16,16,263,98))
@@ -299,9 +323,12 @@ func _draw() -> void:
 	if host.state.flashlight_charge <= 0.0 and not hud._dive_panel.visible and not hud._ug_panel.visible:
 		_text(26,174,"Lamp empty  [Q] Cell",14,accent)
 	elif hud._weather.visible and not hud._dive_panel.visible and not hud._ug_panel.visible:
-		var weather := hud._weather.text
-		draw_style_box(_pet_box,Rect2(16,158,20+font.get_string_size(weather,HORIZONTAL_ALIGNMENT_LEFT,-1,15 if small else 13).x,26))
-		_text(26,176,weather,13,PAPER)
+		if _last_weather != hud._weather.text:
+			_last_weather = hud._weather.text
+			_forecast = _weather_lines(_last_weather)
+		draw_style_box(_pet_box, Rect2(16, 158, 263, 8 + 19 * _forecast.size()))
+		for i in _forecast.size():
+			_text(26, 176 + 19 * i, _forecast[i], 13, PAPER)
 	_text(23,size.y-48,"F7   Details",14,PAPER)
 	if host.state.pet_status == "ship" and host.menu_ui._banner_panel.visible and host.player.global_position.distance_to(host.pet_pad.global_position) < 5:
 		var cam := host.player.camera
