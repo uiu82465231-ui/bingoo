@@ -652,6 +652,7 @@ func _pond(level: Node) -> void:
 	]:
 		var sp := _sprite_prop(pond, "ShoreRock%d" % sr_idx, "res://assets/sprites/starlit_1b/shore_rock_cluster.png", sr[0], sr[1], sr[2], false)
 		sp.cast_shadow = false
+		sp.walk_through = sr[0].z > 4.0   # Canopy B fix: south-shore dressing borders the ForkBand rover lane
 		sr_idx += 1
 	var sb_idx := 0
 	for sb in [
@@ -660,7 +661,8 @@ func _pond(level: Node) -> void:
 		[Vector3(2.45, 0.0, 2.3), 0.0035, true],
 		[Vector3(-0.75, 0.0, 4.85), 0.0031, false],
 	]:
-		_sprite_prop(pond, "ShoreBoulder%d" % sb_idx, "res://assets/sprites/starlit_1b/shore_crystal_boulder.png", sb[0], sb[1], sb[2])
+		var shore_boulder := _sprite_prop(pond, "ShoreBoulder%d" % sb_idx, "res://assets/sprites/starlit_1b/shore_crystal_boulder.png", sb[0], sb[1], sb[2])
+		shore_boulder.walk_through = sb[0].z > 4.0   # Canopy B fix: south-shore dressing borders the ForkBand rover lane
 		_shadow(pond, sb[0], 0.85, 0.58)
 		sb_idx += 1
 	var reed_idx := 0
@@ -857,7 +859,8 @@ func _detour(level: Node) -> void:
 		tp.set_script(load("res://scripts/forest/thorn_patch.gd"))
 		tp.set("size", t[2])
 		tp.add_to_group("thorns", true)
-	_prop(d, "RockMarker", "forest/rock", Vector3(2.6, 0, 4.2), 0.0045)
+	var marker := _prop(d, "RockMarker", "forest/rock", Vector3(2.6, 0, 4.2), 0.0045)
+	marker.walk_through = true   # Canopy B fix: sits on the ForkBand lane the rover (1.6 m wide) drives
 	_shadow(d, Vector3(2.6, 0, 4.2), 0.65, 0.45)
 	_painted(d, "LanternEntry", "marker_lamp", Vector3(15.4, 0, 5.6), 1.25)
 	_shadow(d, Vector3(15.4, 0, 5.6), 0.42, 0.32)
@@ -911,7 +914,9 @@ func _decor(level: Node) -> void:
 			point, 0.005 + (index % 3) * 0.0006, index % 2 == 0)
 	for point in [Vector3(-3.3, 0.1, 3.5), Vector3(0.5, 0.1, 3.45),
 			Vector3(4.4, 0.1, 3.5), Vector3(8.2, 0.1, 3.4)]:
-		_prop(edge, "Rock%d" % edge.get_child_count(), "forest/rock", point, 0.007)
+		# Canopy B fix: rim dressing on the blocked side of the existing ridge collider; a footprint would only crowd the 1.6 m rover lane beside it.
+		var rim_rock := _prop(edge, "Rock%d" % edge.get_child_count(), "forest/rock", point, 0.007)
+		rim_rock.walk_through = true
 	var i := 0
 	for z in [-13.0, -9.0, -5.0, -1.0, 3.0, 7.0, 11.0, 15.0]:
 		_prop(d, "TreeW%d" % i, "set/canopy_tree", Vector3(-10.0, 1.4, z), 0.012, i % 2 == 0)
@@ -1155,7 +1160,8 @@ func _polish_forest_edges(d: Node) -> void:
 		[flat_tex, Vector3(-7.95, 0.0, 18.2), 0.0052, true, p_flat],
 		[flat_tex, Vector3(8.4, 0.0, 18.2), 0.0052, false, p_flat],
 	]:
-		_sprite_prop(d, "CornerRock%d" % idx, rc[0], rc[1], rc[2], rc[3], true, rc[4])
+		var corner := _sprite_prop(d, "CornerRock%d" % idx, rc[0], rc[1], rc[2], rc[3], true, rc[4])
+		corner.walk_through = true   # Canopy B fix: visual rounding of wall corners; the walls block, these sit on trail lanes
 		_shadow(d, rc[1], 0.85, 0.58)
 		idx += 1
 	# Extra painterly trees & hanging boughs along Ridge crest and forest edges.
@@ -2213,7 +2219,8 @@ func _crystal_highlands() -> void:
 		["rock_basalt_low", Vector3(55.4, 0.0, -8.2), 0.85, true],
 		["plant_cups", Vector3(50.2, 0.0, -7.2), 0.85, false],
 	]:
-		_painted(chunk, "HighlandProp%d" % chunk.get_child_count(), cr[0], cr[1], cr[2], cr[3])
+		var hp := _painted(chunk, "HighlandProp%d" % chunk.get_child_count(), cr[0], cr[1], cr[2], cr[3])
+		hp.walk_through = String(cr[0]) == "rock_basalt_low"   # Canopy B fix: it sits on the Guardian's firing line from the south entrance
 	_painted(chunk, "HighlandLamp", "marker_lamp", Vector3(51.8, 0.0, -14.8), 1.25)
 	_omni(chunk, "HighlandLampGlow", Vector3(51.8, 1.3, -14.8), Color(1.0, 0.65, 0.24), 1.25, 5.2)
 	_omni(chunk, "CrystalCoreGlow", Vector3(51.8, 2.2, -9.2), Color(0.55, 0.58, 1.0), 1.55, 10.0)

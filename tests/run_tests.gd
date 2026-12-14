@@ -98,6 +98,7 @@ const SUITES := [
 	"res://tests/integration/test_capsule_charge_persist.gd",
 	"res://tests/integration/test_beacon_panel_events_4y.gd",
 	"res://tests/unit/test_pod_placement_4x.gd",
+	"res://tests/integration/test_canopy_collision_fade.gd",
 ]
 
 var passed := 0

@@ -43,6 +43,8 @@ extends Node3D
 		_rebuild()
 @export var glow_strength := 1.0
 @export var occlude_fade := false
+## Wall-corner / lane-edge art that keeps its visual but must never get a ground footprint (it sits on a trail or the rover lane).
+@export var walk_through := false
 @export var occlude_min_alpha := 0.30
 @export var occlude_half_width := 1.85
 @export var occlude_depth := 3.6
@@ -55,6 +57,8 @@ var _cached_player: Node3D
 
 func _ready() -> void:
 	_rebuild()
+	if not Engine.is_editor_hint():
+		_auto_occlude()
 	set_process(occlude_fade and not Engine.is_editor_hint())
 	if not Engine.is_editor_hint() and not (get_parent() is CollisionObject3D):
 		var fn := custom_texture.resource_path.get_file() if custom_texture else ""
@@ -77,6 +81,72 @@ func _ready() -> void:
 			collider.position.y = col_h * 0.5
 			trunk.add_child(collider)
 			add_child(trunk)
+		else:
+			_apply_footprint(fn)
+
+
+## Tall painted props (SolidFootprint.OCCLUDERS, >= 1.2 m on screen) switch on the existing occlude_fade. The default zone (3.6 m deep,
+## 1.85 m wide) is sized for giant trees; a smaller prop gets a zone that matches its own sprite, so a cabin station does not stay faded.
+func _auto_occlude() -> void:
+	if occlude_fade:
+		return
+	var fn := custom_texture.resource_path.get_file() if custom_texture else asset_key.get_file()
+	if not SolidFootprint.is_occluder(fn):
+		return
+	var h := _visual_height()
+	if h < SolidFootprint.TALL_VISUAL_M:
+		return
+	occlude_fade = true
+	occlude_half_width = clampf(_visual_width() * 0.5 + 0.3, 0.7, 1.85)
+	occlude_depth = clampf(h * 1.2, 1.4, 3.6)
+
+
+## Solid props with no body (tent, campfire, giant roots, basalt rocks) get a ground-footprint body from the SolidFootprint table. A prop under
+## a collider, one with `walk_through`, or one beside a builder-made Layer-1 body that already covers it is left alone (no doubled bodies).
+func _apply_footprint(fn: String) -> void:
+	var info := SolidFootprint.classify(fn, asset_key)
+	if String(info.kind) != "solid" or walk_through or get_parent() is CollisionObject3D:
+		return
+	if get_node_or_null("SolidFootprint") != null or SolidFootprint.covered_by_sibling(get_parent(), global_position, float(info.r), self):
+		return
+	var body := SolidFootprint.make_body("SolidFootprint", float(info.r), float(info.h))
+	add_child(body)
+	# Anti-trap: a footprint that would sit on an E point's approach (closer than r + 0.55 m to an Interactable) is dropped once the scene is up.
+	call_deferred("_prune_footprint", body, float(info.r))
+
+
+func _prune_footprint(body: StaticBody3D, r: float) -> void:
+	if body == null or not is_instance_valid(body) or not is_inside_tree():
+		return
+	var here := Vector2(global_position.x, global_position.z)
+	for n in get_tree().get_nodes_in_group("interactables"):
+		var ia := n as Node3D
+		if ia == null or not ia.is_visible_in_tree() or absf(ia.global_position.y - global_position.y) > 1.2:
+			continue
+		if here.distance_to(Vector2(ia.global_position.x, ia.global_position.z)) < r + SolidFootprint.E_POINT_CLEARANCE_M:
+			set_meta("footprint_pruned", true)
+			body.queue_free()
+			return
+
+
+## On-screen height / width in metres of the painted sprite (texture size x pixel size x node scale).
+func _visual_height() -> float:
+	var tex := _tex_for_size()
+	return float(tex.get_height()) * pixel_size * scale.y if tex != null else 0.0
+
+
+func _visual_width() -> float:
+	var tex := _tex_for_size()
+	return float(tex.get_width()) * pixel_size * scale.x if tex != null else 0.0
+
+
+func _tex_for_size() -> Texture2D:
+	if custom_texture != null:
+		return custom_texture
+	var m := SpriteManifest.load_phase_1b()
+	if m.is_valid() and m.has_asset(asset_key):
+		return m.texture(asset_key)
+	return null
 
 
 func _process(delta: float) -> void:
@@ -108,9 +178,20 @@ func _process(delta: float) -> void:
 	var target := occlude_min_alpha if behind else 1.0
 	if absf(_occlude_alpha - target) > 0.005:
 		_occlude_alpha = lerpf(_occlude_alpha, target, 1.0 - exp(-10.0 * delta))
+		if absf(_occlude_alpha - target) < 0.01:
+			_occlude_alpha = target   # settle exactly, so a restored prop is back to alpha 1.0 and its built cut-out mode
 		sprite.modulate = Color(tint.r, tint.g, tint.b, tint.a * _occlude_alpha)
+		_sync_cut_mode()
 		if glow and glow.visible:
 			glow.modulate = Color(glow_strength, glow_strength, glow_strength, _occlude_alpha)
+
+
+## A cut-out (DISCARD) sprite drops every pixel under alpha 0.5, so it would vanish instead of fading: while faded it blends with a depth
+## pre-pass (opaque pixels still sort), and it returns to the mode it was built with at full alpha.
+func _sync_cut_mode() -> void:
+	if sprite == null or smooth_alpha:
+		return
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS if _occlude_alpha < 0.999 else SpriteBase3D.ALPHA_CUT_DISCARD
 
 
 func current_occlude_alpha() -> float:
