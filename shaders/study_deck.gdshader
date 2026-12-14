@@ -24,9 +24,21 @@ void fragment() {
 	float hatch = length(p-vec2(0.,.53));
 	if (abs(hatch-.72)<.025) paint = mix(paint,trim,.45);
 	if (rich) {
+		// Recessed runner, station sockets and matching threshold lights.
+		if (a.x < .82 && p.y < -.3) {
+			paint = mix(paint,vec3(.215,.166,.285),.7);
+			if(a.x > .72 && fract(p.y*2.)>.16) paint=trim;
+		}
+		vec2 bay = vec2(abs(a.x-2.2),abs(p.y+1.0));
+		float rim = max(max(bay.x,bay.y*1.4),.68*bay.x+.87*bay.y);
+		if(rim<.66) paint = ink*1.2;
+		if(abs(rim-.62)<.022) paint = p.x<0. ? vec3(.31,.91,.88) : trim;
+		float pad = length(p-vec2(1.9,.8));
+		if(pad<.77) paint=ink;
+		if(abs(pad-.69)<.03) paint=vec3(.32,.86,.76);
 		if (min(tile.x,tile.y)>.394 && seam<.443) paint=ink;
 		if (abs(a.x-2.91)<.13 && fract(p.y*12.)<.5) paint=ink;
-		if (abs(p.y+1.85)<.078 && a.x<.72 && fract(4.*(a.x+p.y))<.48) paint=trim;
+		if (abs(p.y+2.16+.5*a.x)<.046 && a.x<.35) paint=trim;
 		if (abs(hatch-.79)<.045 && fract(atan(p.y-.53,p.x)*2.)<.79) paint=trim*.88;
 	}
 	if (pos.y<.44) paint = ink;

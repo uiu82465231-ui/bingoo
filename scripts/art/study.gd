@@ -17,6 +17,16 @@ var signs: Array[Label3D] = []
 var hud: Hud1B
 var font: Font
 var plates := {}
+var berths: Array[Interactable] = []
+var battery_sprite: Sprite3D
+var cargo_sprite: Sprite3D
+var battery_mode := ""
+var cargo_mode := ""
+const BERTHS := {
+	"battery_station": ["Battery Station", Color("80e4ff"), -1],
+	"cargo_locker": ["Cargo", Color("ffc570"), 1],
+	"pet_pad": ["Pet Pad", Color("87ffce"), 1]
+}
 const PAPER := Color("fff8df")
 const STATIONS := {"ship_battery_station":"power","ship_pet_pad":"pad","ship_cargo_locker":"cargo","ship_clone_bay":"clone"}
 const OCCLUDERS := ["Sign","WetlandsArrow","ZoneSign","DiveSign","HighlandsArrow","GladeSign"]
@@ -45,6 +55,12 @@ func setup(world: ForestLanding, variant: String, grade: ShaderMaterial) -> void
 	world.frontier_ctl.chunks_root.child_entered_tree.connect(_queue_chunk)
 	for path in ["Level/Ship/BatteryStation","Level/Ship/CargoLocker","Level/Ship/PetPad","Level/Ship/CloneBay"]:
 		var device := world.get_node(path)
+		var point := device.get_node_or_null("Use") as Interactable
+		if rich and point and BERTHS.has(point.target_id):
+			berths.append(point)
+			var label := device.get_node("Sign") as Label3D
+			signs.erase(label)
+			label.layers = 0
 		for glow in device.find_children("Glow","Sprite3D",true,false):
 			glow.visible = false
 	# No decoration collides, participates in targeting or alters navigation.
@@ -171,6 +187,13 @@ func _paint(s: Sprite3D) -> void:
 		s.modulate = Color("e9dbff") if rich else Color("bcf6f0")
 	if slot == "":
 		return
+	if rich and slot in ["pad","cargo","power"]:
+		if slot == "power":
+			battery_sprite = s
+		elif slot == "cargo":
+			cargo_sprite = s
+		width = 1.42 if slot == "pad" else 1.66
+		slot = "dock_" + slot
 	var tex := SpriteManifest.study_texture(slot)
 	if not tex:
 		return
@@ -208,8 +231,11 @@ func _finish(n: MeshInstance3D) -> void:
 				m.set_shader_parameter("hull_seam",ink)
 				m.set_shader_parameter("accent_amber",accent.darkened(.18))
 			"ship_ramp":
-				m.set_shader_parameter("slat_amber",accent.darkened(.18))
-				m.set_shader_parameter("glow_strength",.28)
+				if rich:
+					m.shader = preload("res://shaders/canopy_ramp.gdshader")
+				else:
+					m.set_shader_parameter("slat_amber",accent.darkened(.18))
+					m.set_shader_parameter("glow_strength",.28)
 			"sandstone":
 				m.set_shader_parameter("top_color",Color("8b5568") if rich else Color("427476"))
 				m.set_shader_parameter("moss",Color("d47a6b") if rich else Color("559488"))
@@ -255,6 +281,8 @@ func _refresh() -> void:
 
 func _process(_delta: float) -> void:
 	if not host: return
+	if rich:
+		_sync_instruments()
 	hud._objective.self_modulate.a = 0.0 if hud._boss_panel.visible else 1.0
 	if not detail:
 		if hud._boss_panel.visible:
@@ -301,7 +329,10 @@ func _weather_lines(weather: String) -> PackedStringArray:
 
 
 func _draw() -> void:
-	if not host or detail: return
+	if not host: return
+	if rich and not host.is_ui_input_blocked():
+		_draw_berths()
+	if detail: return
 	draw_style_box(_bar_box,Rect2(16,16,263,98))
 	var avatar := SpriteManifest.field_sheet("idle")
 	if not avatar.is_empty():
@@ -330,9 +361,73 @@ func _draw() -> void:
 		for i in _forecast.size():
 			_text(26, 176 + 19 * i, _forecast[i], 13, PAPER)
 	_text(23,size.y-48,"F7   Details",14,PAPER)
-	if host.state.pet_status == "ship" and host.menu_ui._banner_panel.visible and host.player.global_position.distance_to(host.pet_pad.global_position) < 5:
+	if not rich and host.state.pet_status == "ship" and host.menu_ui._banner_panel.visible and host.player.global_position.distance_to(host.pet_pad.global_position) < 5:
 		var cam := host.player.camera
 		var pos := cam.unproject_position(host.pet_pad.global_position + Vector3.UP * .22) + Vector2(99,-4)
 		draw_style_box(_pad_box,Rect2(pos-Vector2(38,20),Vector2(76,25)))
 		_text(pos.x-26,pos.y-3,"Pet Pad",14,accent)
 		draw_colored_polygon(PackedVector2Array([pos+Vector2(-40,-13),pos+Vector2(-40,-2),pos+Vector2(-49,-7)]),accent)
+
+func _sync_instruments() -> void:
+	var station := host.state.station
+	var mode := "FULL" if station.is_full() else ("RUN" if station.running else "IDLE")
+	if battery_sprite and mode != battery_mode:
+		battery_mode = mode
+		var sheet := "power" if mode == "RUN" else ("power_full" if mode == "FULL" else "outpost_power_idle")
+		var art := SpriteManifest.study_texture("dock_" + sheet)
+		if art:
+			battery_sprite.texture = art
+	var stored := "cargo" if host.state.locker.is_empty() else "outpost_storage_ready"
+	if cargo_sprite and stored != cargo_mode:
+		cargo_mode = stored
+		var art := SpriteManifest.study_texture("dock_" + stored)
+		if art:
+			cargo_sprite.texture = art
+
+
+# Anchor in the same logical viewport as the interaction point. Keep the
+# pointer out of the player's silhouette when standing right on a pad.
+func _draw_berths() -> void:
+	var cam := host.player.camera
+	var feet := host.player.global_position
+	if not cam or not (host.interior.contains(feet) or host.interior.is_ramp_occluded(feet)):
+		return
+	var explorer := cam.unproject_position(feet)
+	var scale_px := size.x / cam.size if cam.keep_aspect == Camera3D.KEEP_WIDTH else size.y / cam.size
+	var avoid := Rect2(explorer-Vector2(.54,1.47)*scale_px,Vector2(1.08,1.63)*scale_px)
+	var occupied: Array[Rect2] = [avoid]
+	for use in berths:
+		if not use.is_visible_in_tree() or not use.can_process():
+			continue
+		var info: Array = BERTHS[use.target_id]
+		var active := use == host.interact_target
+		var title := String(info[0])
+		if use.target_id == "battery_station":
+			title += "  ·  " + battery_mode
+		var tint: Color = info[1]
+		var target := cam.unproject_position(use.global_position).round()
+		var side := int(info[2])
+		var pixel := 13 if size.x < 1500 else 16
+		var span := font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,pixel).ceil()+Vector2(21,8)
+		var start := target + Vector2(side * scale_px * .99,scale_px * (.12 if use.target_id=="pet_pad" else -.27))
+		var rect := Rect2((start - Vector2(span.x if side < 0 else 0.,span.y*.5)).round(),span)
+		var area := Rect2(16,111,size.x-32,size.y-216)
+		if size.x >= 1150:
+			area.position.x = 285
+			area.size.x = size.x - 555
+		rect.position = rect.position.clamp(area.position,area.end-span)
+		for other in occupied:
+			if rect.intersects(other):
+				rect.position.y = other.end.y + 5
+		if not area.encloses(rect):
+			continue
+		occupied.append(rect.grow(3))
+		var peg := target.clamp(rect.position,rect.end)
+		if not avoid.has_point(target) and not rect.has_point(target):
+			draw_line(peg,target,ink,3)
+			draw_line(peg,target,tint,1)
+			draw_circle(target,5,ink)
+			draw_circle(target,3,tint)
+		draw_rect(rect,tint if active else panel)
+		draw_rect(rect,ink if active else tint.darkened(.28),false,1.)
+		draw_string(font,rect.position+Vector2(10,4+font.get_ascent(pixel)),title,HORIZONTAL_ALIGNMENT_LEFT,-1,pixel,ink if active else tint)

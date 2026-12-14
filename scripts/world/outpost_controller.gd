@@ -137,7 +137,14 @@ func is_industrial_selected() -> bool:
 func _tex(fname: String) -> Texture2D:
 	if not _tex_cache.has(fname):
 		var p := SPRITE_DIR + fname
-		_tex_cache[fname] = load(p) if ResourceLoader.exists(p) else null
+		var id := fname.get_basename()
+		var key := "dock_" + id.trim_suffix("_glow")
+		var art := SpriteManifest.study_texture(key)
+		if art:
+			# The enamel and luminous segments are painted in one pass.
+			_tex_cache[fname] = null if id.ends_with("_glow") else art
+		else:
+			_tex_cache[fname] = load(p) if ResourceLoader.exists(p) else null
 	return _tex_cache[fname]
 
 
@@ -584,6 +591,7 @@ func _spawn_structure_node(s: Dictionary) -> Dictionary:
 	var spr := Sprite3D.new()
 	spr.name = "Sprite"
 	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	spr.pixel_size = 0.0185
 	spr.position = Vector3(0.0, 0.85, 0.0)
 	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -742,6 +750,9 @@ func _update_structure_visual(s: Dictionary, rec: Dictionary) -> void:
 			var ib := int(s.get("input_batches", 0))
 			var st_m := String(s.get("status", "idle"))
 			lcol = Color(1.0, 0.54, 0.18) if mid == "alloy_furnace" else (Color(0.32, 0.98, 0.84) if mid == "bio_reactor" else Color(0.38, 0.88, 1.0))
+			var mode := "working" if st_m == "working" else ("ready" if ou > 0 else st_m)
+			if mode in ["working","ready","no_power"] and SpriteManifest.study_texture("dock_" + mid + "_" + mode):
+				pose += "_" + mode
 			if st_m == "working":
 				var pct := int(round(100.0 * float(s.get("progress_ms", 0)) / float(cyc)))
 				text = "%s · %s %d%% (Q:%d · Out:%d)" % [mshort, String(rec_d.get("label", "Work")), pct, ib, ou]

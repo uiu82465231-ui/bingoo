@@ -71,6 +71,13 @@ func _ready() -> void:
 		_zone_xf = z.global_transform
 
 
+## Runtime livery is fitted after _ready. Keep those visual meshes in the
+## same tween. Include raised surfaces in the visual ray test only.
+func fit_livery(mesh: MeshInstance3D, on_roof: bool) -> void:
+	if _add_fade_entry(_roof_entries if on_roof else _wall_entries, mesh):
+		_add_occluder(mesh)
+
+
 func _cache_roof_materials() -> void:
 	_roof_entries.clear()
 	if roof == null:
