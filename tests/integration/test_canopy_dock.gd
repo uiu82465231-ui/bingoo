@@ -12,6 +12,16 @@ func run(t) -> void:
 	w.enemy_ai_enabled = false
 	t.root.add_child(w)
 	await t.physics_frames(4)
+	w.state.exp4q.skip_opening()
+	w.state.exp4q.trigger_tip("companion_optional")
+	await t.physics_frames(3)
+	t.check(w.menu_ui._tip_panel.visible, "Lumen help visible in the cabin")
+	w.sim_press(&"toggle_crafting")
+	await t.physics_frames(4)
+	t.check(w.phase4j_ui.is_open() and not w.menu_ui._tip_panel.visible, "no field tip over Workbench recipes")
+	w.sim_press(&"toggle_crafting")
+	await t.physics_frames(4)
+	t.check(not w.phase4j_ui.is_open() and w.menu_ui._tip_panel.visible, "still-active help returns after Workbench closes")
 	var layer = w.hud.get_node("Root/FieldStudy")
 	var ship := w.get_node("Level/Ship")
 	var anchors := {"pet_pad":Vector3(1.9,.46,16.3), "battery_station":Vector3(-2.2,.45,14.5), "cargo_locker":Vector3(2.2,.45,14.5)}

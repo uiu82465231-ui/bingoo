@@ -235,7 +235,7 @@ func tick(_delta: float) -> void:
 		_banner_title.text = "STARLiT · %s (%d/%d)" % [String(op.title), eq.opening_step + 1, ExperienceState.OPENING_STEPS.size()]
 		_banner_body.text = String(op.hint)
 	var tip := eq.active_tip()
-	_tip_panel.visible = not is_open and not show_banner and tip != "" and host.hud._prompt.text.is_empty()
+	_tip_panel.visible = tip != "" and not show_banner and not host.is_ui_input_blocked() and host.hud._prompt.text.is_empty()
 	if _tip_panel.visible:
 		_tip_label.text = tip
 	# Refresh Quickbar strip only on state rev change (O(1) steady-state cost)
