@@ -198,8 +198,10 @@ func _build_hud() -> void:
 	_build_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_build_panel.offset_left = -280
 	_build_panel.offset_right = 280
-	_build_panel.offset_top = -200
-	_build_panel.offset_bottom = -78
+	# Keep the lower edge above Quickbar (-79), including when search adds a row.
+	_build_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_panel.offset_top = -208
+	_build_panel.offset_bottom = -86
 	_build_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.025, 0.04, 0.08, 0.90)

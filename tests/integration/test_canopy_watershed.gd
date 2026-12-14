@@ -12,6 +12,24 @@ func run(t) -> void:
 	w.enemy_ai_enabled = false
 	t.root.add_child(w)
 	await t.physics_frames(5)
+	# A wrapped field tip covered the placement controls. Search can add another row.
+	w.state.exp4q.skip_opening()
+	w.player.reset_to(Vector3(0,.04,7))
+	await t.physics_frames(8)
+	w.outpost_ctl.toggle_build_mode()
+	await t.physics_frames(4)
+	var build := w.outpost_ctl._build_panel
+	var bar := w.menu_ui._qb_panel
+	var tip := w.menu_ui._tip_panel
+	t.check(build.visible and not w.state.exp4q.active_tip().is_empty() and not tip.visible, "placement controls take priority over contextual tips")
+	t.check(bar.visible and build.get_global_rect().end.y < bar.get_global_rect().position.y, "build controls clear of quickbar")
+	w.outpost_ctl.begin_search()
+	await t.physics_frames(4)
+	t.check(w.outpost_ctl.search_active and build.get_global_rect().end.y < bar.get_global_rect().position.y, "build search expands away from quickbar")
+	w.outpost_ctl.end_search(true)
+	w.outpost_ctl.exit_build_mode()
+	await t.physics_frames(4)
+	t.check(not build.visible and tip.visible and tip.get_global_rect().end.y < bar.get_global_rect().position.y, "wrapped tip returns above quickbar after build")
 	var kit := ResourceLoader.list_directory("res://assets/sprites/studies/B")
 	var n_icons := 0
 	for file in kit:

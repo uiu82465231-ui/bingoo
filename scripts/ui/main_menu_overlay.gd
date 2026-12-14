@@ -112,6 +112,7 @@ func _build_ui() -> void:
 	_tip_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_tip_panel.offset_left = -310
 	_tip_panel.offset_right = 310
+	_tip_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_tip_panel.offset_top = -124
 	_tip_panel.offset_bottom = -85
 	_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -236,7 +237,11 @@ func tick(_delta: float) -> void:
 		_banner_title.text = "STARLiT · %s (%d/%d)" % [String(op.title), eq.opening_step + 1, ExperienceState.OPENING_STEPS.size()]
 		_banner_body.text = String(op.hint)
 	var tip := eq.active_tip()
-	_tip_panel.visible = tip != "" and not show_banner and not host.is_ui_input_blocked() and host.hud._prompt.text.is_empty() and not host.hud._boss_panel.visible
+	# Build mode has its own live instructions in the same strip.
+	var building: bool = host.outpost_ctl != null and host.outpost_ctl.build_mode
+	_tip_panel.visible = (tip != "" and not building and not show_banner
+		and not host.is_ui_input_blocked() and host.hud._prompt.text.is_empty()
+		and not host.hud._boss_panel.visible)
 	if _tip_panel.visible:
 		_tip_label.text = tip
 	# Refresh Quickbar strip only on state rev change (O(1) steady-state cost)
