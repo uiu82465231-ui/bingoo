@@ -46,7 +46,7 @@ func setup(p_host) -> void:
 	settings.apply_to_engine()
 	settings.apply_graphics.call_deferred(host)
 	_build_ui()
-	preload("res://scripts/art/canopy_skin.gd").install(self)
+	CanopyUi.install(self)
 	# Check ?menu=1 on Web for optional direct title-screen launch
 	if OS.has_feature("web"):
 		var q: Variant = JavaScriptBridge.eval("window.location.search || ''", true)
@@ -244,6 +244,9 @@ func tick(_delta: float) -> void:
 		and not host.hud._boss_panel.visible)
 	if _tip_panel.visible:
 		_tip_label.text = tip
+	BuildPanelFit.fit(host.outpost_ctl, get_viewport())
+	if host.phase2b != null:
+		CanopyUi.restyle_panel(host.phase2b.map_panel)   # Star Map is built by the world script; only its look is unified here
 	# Refresh Quickbar strip only on state rev change (O(1) steady-state cost)
 	var show_qb: bool = not is_open and host.state.s4s != null and (host.phase4j_ui == null or not host.phase4j_ui.is_open()) and (host.phase2b == null or not host.phase2b.map_open)
 	if _qb_panel != null:
@@ -423,6 +426,7 @@ func _render_save() -> void:
 
 	_save_json_box = TextEdit.new()
 	_save_json_box.custom_minimum_size = Vector2(0, 140)
+	_save_json_box.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY   # the hint wrapped instead of running past the card edge
 	_save_json_box.placeholder_text = "Click 'Export Save JSON' to inspect/copy, or paste a valid SaveV1-V3 JSON here and click 'Import Save JSON'."
 	_content.add_child(_save_json_box)
 
@@ -575,6 +579,7 @@ func _render_diagnostics() -> void:
 	box.text = diagnostics_text
 	box.editable = false
 	box.custom_minimum_size = Vector2(0, 230)
+	box.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_content.add_child(box)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -897,7 +902,7 @@ func _add_toggle(label: String, val: bool, bname: String, setter: Callable) -> v
 
 func _styled_btn(text: String, bg: Color, fg: Color, size: int) -> Button:
 	var b := Button.new()
-	preload("res://scripts/art/canopy_skin.gd").focus(b)
+	CanopyUi.focus(b)
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
 	b.add_theme_color_override("font_color", fg)
@@ -946,7 +951,7 @@ func _panel_style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(5)
 	sb.set_content_margin_all(8)
-	return preload("res://scripts/art/canopy_skin.gd").apply(sb)
+	return CanopyUi.apply(sb)
 
 
 func debug() -> Dictionary:

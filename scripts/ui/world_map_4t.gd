@@ -139,6 +139,7 @@ static func render(ui, body: Control) -> void:
 	canvas.name = "WorldMapCanvas"
 	canvas.host = host
 	canvas.mouse_filter = Control.MOUSE_FILTER_STOP
+	canvas.clip_contents = true   # the grid / zones are drawn in world scale: never over the layer tabs or outside the window
 	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	canvas.size_flags_stretch_ratio = 1.8
