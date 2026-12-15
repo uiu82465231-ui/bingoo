@@ -169,6 +169,12 @@ const B_PROPS := {"ore_cyan_crystal":"vein_cyan","ore_violet_spikes":"vein_viole
 
 func _paint(s: Sprite3D) -> void:
 	var key := s.texture.resource_path.get_file().get_basename()
+	if rich and key == "crystal_spire_giant" and s.get_parent() is ForestProp:
+		# Keep the existing camera-relative ForestProp fade and solid cover.
+		# During Quake the old minimum hid the player's outline under the ring.
+		var spire := s.get_parent() as ForestProp
+		if spire.occlude_fade:
+			spire.occlude_min_alpha = .07
 	var slot := String(STATIONS.get(key,""))
 	if rich and B_PROPS.has(key):
 		var replacement := SpriteManifest.study_texture(B_PROPS[key])

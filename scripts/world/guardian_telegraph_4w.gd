@@ -70,7 +70,7 @@ static func _fan_mesh(r: float, half: float) -> ArrayMesh:
 
 ## Build the drawing for `shape` at ground height `y`. `hazard` = a placed zone (spokes, solid look once armed).
 ## Returns the root (top-level, so it does not follow the Guardian). Children: "Fill" (timing) and "Border".
-static func build(parent: Node, shape: Dictionary, y: float, col: Color, hazard := false) -> Node3D:
+static func build(parent: Node, shape: Dictionary, y: float, col: Color, hazard := false, cue_id := "") -> Node3D:
 	if parent == null or not parent.is_inside_tree():
 		return null
 	var root := Node3D.new()
@@ -156,7 +156,7 @@ static func build(parent: Node, shape: Dictionary, y: float, col: Color, hazard 
 			_box(border, Vector3(0.12, 0.03, ln + 0.6), Vector3(hw, 0.0, mid), 0.0, border_mat)
 			_box(border, Vector3(hw * 2.0, 0.03, 0.12), Vector3(0.0, 0.0, ln), 0.0, border_mat)
 			# chevrons along the lane show the direction (shape cue, not colour)
-			var n := int(clampf(ln / 2.2, 1.0, 6.0))
+			var n := int(clampf(ln / 2.2, 1.0, 6.0)) if cue_id.is_empty() else 0
 			for i in n:
 				var z := ln * (float(i) + 0.6) / float(n + 0.4)
 				for side in [-1.0, 1.0]:
@@ -168,6 +168,8 @@ static func build(parent: Node, shape: Dictionary, y: float, col: Color, hazard 
 	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(fill)
 	root.set_meta("fill", fill)
+	if not cue_id.is_empty():
+		CanopyGuardianCue.attach(root, shape, cue_id, col)
 	set_progress(root, 0.0)
 	return root
 
@@ -181,6 +183,9 @@ static func set_progress(root: Node3D, f: float) -> void:
 		return
 	var shape: Dictionary = root.get_meta("shape", {})
 	var k := clampf(f, 0.05, 1.0)
+	if root.has_meta("cue_material"):
+		var cue: StandardMaterial3D = root.get_meta("cue_material")
+		cue.albedo_color.a = lerpf(.42, .96, k)
 	match String(shape.get("type", "")):
 		"rect":
 			var ln := float(shape.len) + 0.6

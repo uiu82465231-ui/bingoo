@@ -124,6 +124,7 @@ func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater :=
 var art_source := "night"
 var art_pixel_size := 0.014
 var canopy_art := false
+var _skill_poses := {}
 
 
 func _load_sprites() -> void:
@@ -149,6 +150,10 @@ func _load_sprites() -> void:
 			_textures = poses
 			_glows.clear()
 			canopy_art = true
+			for id in GuardianAttacks4W.attack_ids(guardian_id):
+				var frames := CanopyGuardianCue.poses(id)
+				if frames.size() == 5:
+					_skill_poses[id] = frames
 	# Mixed sets would change scale between poses: use the delivered set only when it is complete.
 	if delivered == 6:
 		art_source = "slot"
@@ -448,6 +453,12 @@ func _set_pose(pose: String) -> void:
 		return
 	var tex: Texture2D = _textures.get(pose, _textures.get("idle_01"))
 	var gl: Texture2D = _glows.get(pose, _glows.get("idle_01"))
+	if canopy_art and pose in ["telegraph", "attack"] and _skill_poses.has(attack.get("id", "")):
+		var warning := pose == "telegraph"
+		var duration := maxf(.001, float(attack.t_tel if warning else attack.t_exec))
+		var progress := clampf(_state_t / duration, 0, 1)
+		var frame := mini(2, int(progress * 3)) if warning else 3 + int(progress >= .5)
+		tex = _skill_poses[attack.id][frame]
 	if tex != null and _prop.custom_texture != tex:
 		_prop.custom_texture = tex
 	if _prop.glow_texture != gl:
@@ -498,6 +509,15 @@ func _enter_state(s: BossState) -> void:
 			SfxSynth.play_tone(self, SfxSynth.GUARDIAN_CUES.get(guardian_id, &"gdn_vespara_warn"), -6.0)
 			last_telegraph = ActionJuiceScript.spawn_guardian_telegraph(host, global_position, 1.5, guardian_id, rcol, float(attack.get("t_tel", 0.9)))
 			_spawn_attack_telegraphs()
+	if canopy_art:
+		# Render on the transition tick, including the frame when zones arm.
+		if s == BossState.TELEGRAPH:
+			_set_pose("telegraph")
+		elif s == BossState.ATTACKING:
+			_set_pose("attack")
+			_warn_label.visible = false
+		elif s == BossState.RECOVERING:
+			_set_pose("idle_02")
 
 
 func _physics_process(delta: float) -> void:
@@ -732,11 +752,15 @@ func _escape_speed() -> float:
 	return 3.0
 
 
+func _cue_id() -> String:
+	return String(attack.get("id", "")) if canopy_art else ""
+
+
 func _spawn_attack_telegraphs() -> void:
 	last_attack_telegraph = null
 	var col := _accent_color()
 	for e in attack.get("shapes", []):
-		var node := GuardianTelegraph4W.build(self, e.shape, global_position.y, col, bool(e.get("zone", false)))
+		var node := GuardianTelegraph4W.build(self, e.shape, global_position.y, col, bool(e.get("zone", false)), _cue_id())
 		e["node"] = node
 		if last_attack_telegraph == null:
 			last_attack_telegraph = node
@@ -769,7 +793,7 @@ func _tick_tracking(delta: float, p2: Vector2) -> void:
 					attack["len"] = ln
 					if e.node != null and is_instance_valid(e.node):
 						e.node.queue_free()
-					e["node"] = GuardianTelegraph4W.build(self, s, global_position.y, _accent_color(), false)
+					e["node"] = GuardianTelegraph4W.build(self, s, global_position.y, _accent_color(), false, _cue_id())
 					GuardianTelegraph4W.set_progress(e.node, _state_t / maxf(0.01, float(attack.t_tel)))
 					continue
 			GuardianTelegraph4W.update_pose(e.node, s, global_position.y)
@@ -876,7 +900,7 @@ func _add_hazard(shape: Dictionary, node: Node3D, life: float, dmg: int, aid: St
 	while hazards.size() >= cap:
 		_free_hazard(hazards.pop_front())
 	if node == null or not is_instance_valid(node):
-		node = GuardianTelegraph4W.build(self, shape, global_position.y, _accent_color(), true)
+		node = GuardianTelegraph4W.build(self, shape, global_position.y, _accent_color(), true, aid if canopy_art else "")
 	GuardianTelegraph4W.set_active(node)
 	if burst and node != null:
 		_add_crystals(node, shape)

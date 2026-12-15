@@ -35,7 +35,7 @@ def plate(x,y,w,h,body,shine):
     oval(x-1,y-3,w-4,max(1,h-5),shine)
     line(shell,x-w//2,y-h+3,x-1,y-h+2)
 
-def guardian(gid,pose):
+def guardian(gid,pose,stance=None):
     # Every pose shares (112,176). Both hands wind up before the attack.
     p.new(224)
     warn=pose=='telegraph'
@@ -48,6 +48,7 @@ def guardian(gid,pose):
     if warn or rage: core='#fff585'
     if rage: trim='#ff604a'
     y=84+{'idle_02':-4,'telegraph':-13,'attack':15,'enraged':-9,'defeated':50}.get(pose,0)
+    if stance: y = stance[0]
     for side in (-1,1):
         def x(n): return 112+n*side
         elbow=y+(25 if hit else -7)
@@ -82,6 +83,9 @@ def guardian(gid,pose):
     for s in (-1,1):
         u=112+s*(74 if warn else 60 if not hit else 42)
         v=56 if warn else min(149,y+(47 if hit else 33))
+        if stance:
+            dx,v=stance[1 if s<0 else 2]
+            u=112+s*dx
         line(ink,112+s*22,y+16,u,v,w=26)
         line(body,112+s*22,y+16,u,v,w=19)
         plate(u,v,21,21,body,trim)
@@ -92,7 +96,7 @@ def guardian(gid,pose):
             t=-1 if warn else 1
             shape(ink,u-s*19,v,u+s*22,v-4*t,u+s*18,v+t*28,u-s*9,v+t*44,u+s*1,v+t*19)
             shape(core,u-s*12,v,u+s*19,v,u+s*14,v+t*26,u-s*3,v+t*37,u+s*6,v+t*18)
-        if warn:
+        if warn and not stance:
             star(u,v-26,white)
             line(gold,u-6,v-31,u-13,v-43,w=3)
             line(gold,u+5,v-31,u+12,v-43,w=3)
@@ -114,7 +118,7 @@ def guardian(gid,pose):
         for j in range(4):
             for s in (-1,1):
                 line(core,112+s*(33+j*5),y+28+j*4,112+s*(39+j*5),y+20+j*4,w=2)
-    finish('guardian_'+gid+'_'+pose)
+    if not stance: finish('guardian_'+gid+'_'+pose)
 
 def stone(name,shades):
     p.new(106)
