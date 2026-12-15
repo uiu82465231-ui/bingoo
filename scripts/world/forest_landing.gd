@@ -2297,6 +2297,8 @@ func interact() -> void:
 				if pod_marker:
 					pod_marker.play_recover()
 				pet.set_status(state.pet_status, true)
+				if pod_marker:
+					pet.emerge_from_pod(pod_marker.global_position)
 				hud.show_toast("Lumen is back and following you", 2.0)
 				_sync_field_markers()
 				if released_pod_visual and is_instance_valid(released_pod_visual):

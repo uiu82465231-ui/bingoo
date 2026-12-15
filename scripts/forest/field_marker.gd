@@ -10,7 +10,7 @@ const TEX_POD_CLOSED := preload("res://assets/sprites/polish_1b/lumen-pod/pod_cl
 const TEX_POD_UNLATCHED := preload("res://assets/sprites/polish_1b/lumen-pod/pod_unlatched.png")
 const TEX_POD_OPEN := preload("res://assets/sprites/polish_1b/lumen-pod/pod_open.png")
 const TEX_POD_VAPOR := preload("res://assets/sprites/polish_1b/lumen-pod/pod_vapor.png")
-const TEX_LUMEN_EMERGE := preload("res://assets/sprites/starlit_night/actors/lumen-pod/follow_01.png")
+const POD_OPEN_TIME := 0.24
 const POD_PIXEL_SIZE := 0.0056
 const POD_CLOSED_PIVOT := Vector2(197.0, 282.0)
 const POD_UNLATCHED_PIVOT := Vector2(196.0, 282.0)
@@ -170,25 +170,6 @@ func _spawn_pod_open_sequence() -> void:
 	steam.visible = false
 	seq.add_child(steam)
 
-	var lumen := Sprite3D.new()
-	lumen.name = "LumenRise"
-	SpriteFx.configure_character(lumen, 1.0, 0.0032)
-	lumen.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
-	lumen.shaded = false
-	lumen.render_priority = 7
-	var flight := SpriteManifest.field_sheet("lumen")
-	if not flight.is_empty():
-		lumen.texture = flight[0][0]
-		lumen.pixel_size = 0.014
-	else:
-		lumen.texture = TEX_LUMEN_EMERGE
-		lumen.offset = Vector2(-18.0, -6.0)
-	lumen.position = Vector3(0.0, 0.42, 0.16)
-	lumen.scale = Vector3(0.42, 0.42 * vertical, 0.42)
-	lumen.modulate = Color(1.0, 1.0, 1.0, 1.0)
-	lumen.visible = false
-	seq.add_child(lumen)
-
 	var glow := OmniLight3D.new()
 	glow.name = "OpenGlow"
 	glow.light_color = Color(0.28, 0.98, 0.92)
@@ -197,7 +178,7 @@ func _spawn_pod_open_sequence() -> void:
 	glow.position = Vector3(0.0, 1.0, 0.12)
 	seq.add_child(glow)
 
-	# 0.00s closed -> 0.10s unlatched + vapor burst -> 0.24s open + chime -> 0.30s Lumen emerges.
+	# 0.00s closed -> 0.10s unlatched + vapor burst -> 0.24s open + chime -> the live pet takes over when the shell opens.
 	# At 1.15s seq cleans up cleanly (seamless handoff to persistent ReleasedPodShell at pod_open pose).
 	var tw := seq.create_tween()
 	tw.tween_interval(0.10)
@@ -209,16 +190,12 @@ func _spawn_pod_open_sequence() -> void:
 	tw.parallel().tween_property(steam, "modulate:a", 0.0, 0.62)
 
 	var main_tw := seq.create_tween()
-	main_tw.tween_interval(0.24)
+	main_tw.tween_interval(POD_OPEN_TIME)
 	main_tw.tween_property(pod_unlatched, "visible", false, 0.0)
 	main_tw.tween_property(pod_open, "visible", true, 0.0)
 	main_tw.tween_callback(Callable(SfxSynthScript, "play_tone").bind(seq, &"lumen_chime"))
-	main_tw.tween_interval(0.06)
-	main_tw.tween_property(lumen, "visible", true, 0.0)
-	main_tw.tween_property(lumen, "position:y", 1.50, 0.60).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	main_tw.parallel().tween_property(lumen, "scale", Vector3(1.0, 1.0 * vertical, 1.0), 0.40).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	main_tw.tween_property(lumen, "modulate:a", 0.0, 0.25)
-	main_tw.parallel().tween_property(glow, "light_energy", 0.0, 0.25)
+	main_tw.tween_interval(0.90 - POD_OPEN_TIME)
+	main_tw.tween_property(glow, "light_energy", 0.0, 0.25)
 	main_tw.tween_callback(seq.queue_free)
 
 

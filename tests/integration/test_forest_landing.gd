@@ -518,6 +518,9 @@ func _test_death_beacon_pod() -> void:
 	t.check(state.pet_status == "following" and scene.pet.visible and scene.pod_marker == null, "Pod opened: Lumen follows again")
 	t.check(scene._next_role() == "work", "rescue immediately restores the Work action")
 	await t.physics_frames(22)  # Finish the 0.34 s recovery pose before returning to the pad.
+	var extra := scene.field_markers.get_node_or_null("PodOpenSequence/LumenRise") as Sprite3D
+	t.check(scene.pet.sprite.is_visible_in_tree() and (extra == null or not extra.is_visible_in_tree()),
+		"one visible Lumen during the rise from the opened Pod")
 	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
 	t.check(scene._prompt_text().begins_with("[E] Set Lumen to WORK"), "pad offers Work again after rescue")
 

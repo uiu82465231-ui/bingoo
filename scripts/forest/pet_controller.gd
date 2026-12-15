@@ -46,6 +46,7 @@ var work_marker: Node3D
 var camera: Camera3D
 var flipped := false
 
+var _emergence: Tween
 var _light_left := 0.0
 var _hit_left := 0.0
 var _recovery_left := 0.0
@@ -169,6 +170,10 @@ func setup(p_player: Node3D, pad: Node3D, work: Node3D, p_camera: Camera3D) -> v
 
 
 func set_status(s: String, snap := false) -> void:
+	if _emergence and _emergence.is_valid():
+		_emergence.kill()
+		sprite.position = Vector3.ZERO
+		sprite.show()
 	var prev := status
 	status = s
 	visible = s != "in_pod"
@@ -177,6 +182,25 @@ func set_status(s: String, snap := false) -> void:
 	if snap:
 		global_position = _goal()
 		_last_pos = global_position
+
+
+## Use the live sprite once the painted dome opens. Its gameplay position
+## already follows the player, so only the visual offset travels from the pod.
+func emerge_from_pod(origin: Vector3) -> void:
+	if not sprite:
+		return
+	sprite.hide()
+	_emergence = create_tween()
+	_emergence.tween_interval(FieldMarker.POD_OPEN_TIME)
+	_emergence.tween_callback(sprite.show)
+	_emergence.tween_method(_rise_from_pod.bind(origin), 0.0, 1.0, 0.66)
+
+
+func _rise_from_pod(progress: float, origin: Vector3) -> void:
+	var visual := sprite.get_parent() as Node3D
+	var start := visual.to_local(origin + Vector3.UP * 0.55)
+	sprite.position = start * (1.0 - smoothstep(0.0, 1.0, progress))
+	sprite.position.y += 0.75 * sin(PI * progress)
 
 
 ## Mint light skill (opens the shortcut). Visual: pulse pose + light flare.
