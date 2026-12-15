@@ -948,6 +948,22 @@ func teleport_to(position_: Vector3) -> void:
 	health_changed.emit(hp, max_hp)
 
 
+## Sprint 2 toroidal overworld: carried across a seam by a whole lattice vector. Unlike
+## `teleport_to` nothing else changes (velocity, dash, traverse state, orders keep running):
+## every stored world point moves by the same vector and the physics interpolation restarts
+## from the new spot, so the camera never sees a 2 km interpolated sweep.
+func wrap_shift(shift: Vector3) -> void:
+	global_position += shift
+	aim_point += shift
+	aim_surface += shift
+	sim_aim_point += shift
+	for i in _climb_points.size():
+		_climb_points[i] += shift
+	if click_orders:
+		click_orders.wrap_shift(shift)
+	reset_physics_interpolation()
+
+
 func _move_to(position_: Vector3) -> void:
 	_pending_click = null
 	_dmg_carry = 0.0

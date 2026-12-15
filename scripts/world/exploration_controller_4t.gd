@@ -259,8 +259,10 @@ func discovery_points() -> Dictionary:
 	if host.frontier_ctl:
 		for k in host.frontier_ctl.resident:
 			var f: Dictionary = host.frontier_ctl.resident[k].get("feature", {})
+			# Sprint 2: a chunk shown across a seam is drawn at its image offset.
+			var img: Vector3 = host.frontier_ctl.chunk_offset(String(k))
 			for d in f.get("discoveries", []):
-				out[String(d.id)] = d.position
+				out[String(d.id)] = (d.position as Vector3) + img
 	return out
 
 
@@ -446,11 +448,12 @@ func ability_candidates(pos: Vector3, layer: String) -> Array:
 		return out
 	for k in host.frontier_ctl.resident:
 		var spec: Dictionary = host.frontier_ctl.resident[k].spec
+		var img: Vector3 = host.frontier_ctl.chunk_offset(String(k))   # Sprint 2 seam image offset
 		for n in spec.get("nodes", []):
 			var left: int = host.state.frontier.node_charges_left(String(n.id), int(n.max_charges))
-			out.append({"id": String(n.id), "pos": n.position, "kind": "ore" if String(n.kind) == "frontier_ore" else "plant", "charges": left, "layer": "surface"})
+			out.append({"id": String(n.id), "pos": (n.position as Vector3) + img, "kind": "ore" if String(n.kind) == "frontier_ore" else "plant", "charges": left, "layer": "surface"})
 		for h in spec.get("harvest_nodes", []):
-			out.append({"id": String(h.id), "pos": h.position, "kind": String(h.type), "charges": 1, "layer": "surface"})
+			out.append({"id": String(h.id), "pos": (h.position as Vector3) + img, "kind": String(h.type), "charges": 1, "layer": "surface"})
 	return out
 
 

@@ -34,6 +34,7 @@ var planet_ctl: PlanetController       # Phase 4N living planet (weather, light,
 var menu_ui: MainMenuOverlay           # Phase 4Q Main Menu, Settings, Story & Tips
 var title_screen: TitleScreen          # Sprint 1 Minecraft-style Title Screen
 var occlusion_ctl: OcclusionFadeController # Sprint 1 Universal Camera-to-Player Occlusion Fade
+var wrap_ctl: WorldWrapController           # Sprint 2 seamless toroidal overworld (WorldWrap)
 var music: MusicDirector4V             # Phase 4V music contexts + biome ambience (Music / Ambient buses)
 var _pod_target: Interactable
 var last_safe_position := Vector3.ZERO
@@ -340,6 +341,10 @@ func _ready() -> void:
 	occlusion_ctl.name = "OcclusionFadeCtl"
 	add_child(occlusion_ctl)
 	occlusion_ctl.setup(self)
+	wrap_ctl = WorldWrapController.new()
+	wrap_ctl.name = "WorldWrapCtl"
+	add_child(wrap_ctl)
+	wrap_ctl.setup(self)
 	music = MusicDirector4V.new()
 	music.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(music)
@@ -455,6 +460,11 @@ func load_game(at_boot := false) -> SaveService.Status:
 			if ug_ctl:
 				ug_ctl.apply_world()
 		elif frontier_ctl and fresh.planet_id == Phase2BState.HOME and fresh.frontier.world_seed > 0:
+			# Sprint 2: older saves (V1/V2/Sprint 1) are already inside the wrap rectangle; any
+			# overworld point outside it is folded back to its canonical spot.
+			fresh.checkpoint_position = canonical_surface_point(fresh.checkpoint_position, fresh)
+			if fresh.rover.unlocked:
+				fresh.rover.position = canonical_surface_point(fresh.rover.position, fresh)
 			if FrontierState.is_in_frontier(fresh.checkpoint_position):
 				var fc := FrontierState.world_to_chunk(fresh.checkpoint_position)
 				if fresh.frontier.discovered.has(FrontierState.chunk_key(fc.x, fc.y)):
@@ -678,6 +688,20 @@ func _sync_player_into_state() -> void:
 		state.checkpoint_position = clone_bay.global_position
 	elif rover_ctl:
 		rover_ctl.sync_into_state()
+	# Sprint 2: overworld saves always store canonical (wrapped) coordinates.
+	state.checkpoint_position = canonical_surface_point(state.checkpoint_position, state)
+
+
+## Sprint 2: `pos` folded into the toroidal wrap rectangle when it is an overworld point of the
+## home planet; ship interior, caves, underground layers, dungeons and the moon keep raw values.
+static func canonical_surface_point(pos: Vector3, st: GameState1B) -> Vector3:
+	if st == null or st.planet_id != Phase2BState.HOME or st.cave.in_cave or st.in_dungeon():
+		return pos
+	if st.ug != null and st.ug.is_underground():
+		return pos
+	if pos.y < WorldWrap.MIN_SURFACE_Y or not pos.is_finite():
+		return pos
+	return WorldWrap.wrap_pos(pos)
 
 
 ## Make the scene match `state` (load, new game, death).
@@ -809,6 +833,10 @@ func _physics_process(delta: float) -> void:
 	# location, chunk streamers and checks below all see the vehicle position.
 	rover_ctl.tick(delta)
 	drone_ctl.tick(delta)
+	# Sprint 2: a seam crossing moves explorer / rover, camera and followers by one lattice vector
+	# before anything below reads a position (and before the explorer's own move this frame).
+	if wrap_ctl:
+		wrap_ctl.tick()
 	var ppos := player.global_position
 	var underground := state.planet_id == Phase2BState.HOME and (state.cave.in_cave or state.ug.is_underground() or state.in_dungeon())
 	if not underground:
@@ -2214,8 +2242,8 @@ func sync_camp_gate() -> void:
 func _lumen_rescue_hint() -> String:
 	if state.pod_position == null:
 		return "Rescue Lumen from the stasis pod"
-	var offset: Vector3 = state.pod_position - player.global_position
-	# Same XZ bearing as the world map: north is -Z, east is +X.
+	# Sprint 2: shortest way round the wrapped overworld. Same XZ bearing as the world map: north is -Z, east is +X.
+	var offset: Vector3 = WorldWrap.wrapped_delta(player.global_position, state.pod_position)
 	var bearing := atan2(offset.x, -offset.z)
 	var directions := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 	var sector := posmod(roundi(bearing / (TAU / 8.0)), 8)
@@ -2650,6 +2678,7 @@ func debug_state() -> Dictionary:
 		"civ_4o": _civ_debug(),
 		"frontier": state.frontier.to_dict(),
 		"frontier_rt": frontier_ctl.debug() if frontier_ctl else {},
+		"world_wrap": wrap_ctl.debug() if wrap_ctl else {},
 		"exploration_4t": exploration_ctl.debug() if exploration_ctl else {},
 		"beacons_4u": beacon_ctl.debug() if beacon_ctl else {},
 		"presentation_4u": _presentation_4u_debug(),

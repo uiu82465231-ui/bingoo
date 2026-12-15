@@ -238,6 +238,11 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 		var why := String(placement_hook.call(module_id, pos, rot_deg, layer_id))
 		if why != "":
 			return {"ok": false, "reason": why}
+	if layer_id == "surface":
+		# Sprint 2: saved buildings stay in canonical overworld coordinates (never straddle a wrap seam).
+		for c in corners:
+			if not WorldWrap.is_canonical(Vector3(c.x, 0.0, c.y)):
+				return {"ok": false, "reason": "Across the planet seam: step over it to build there"}
 	if layer_id != "surface":
 		if not is_underground_module(module_id) and not is_habitat_module(module_id) and not is_industrial_module(module_id) and not is_construction_module(module_id):
 			return {"ok": false, "reason": "Use Underground modules [1-7] below surface"}

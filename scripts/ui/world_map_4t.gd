@@ -49,6 +49,19 @@ class Canvas extends Control:
 		scale_px = maxf(0.05, s)
 		origin = (size - b.size * scale_px) * 0.5
 
+	func _draw_seams() -> void:
+		var col := Color(0.55, 0.85, 1.0, 0.45)
+		for x: float in [WorldWrap.MIN_X, WorldWrap.MAX_X]:
+			if x >= bounds.position.x and x <= bounds.end.x:
+				var a := world_to_px(Vector2(x, maxf(bounds.position.y, WorldWrap.MIN_Z)))
+				var b := world_to_px(Vector2(x, minf(bounds.end.y, WorldWrap.MAX_Z)))
+				draw_dashed_line(a, b, col, 1.5, 6.0)
+		for z: float in [WorldWrap.MIN_Z, WorldWrap.MAX_Z]:
+			if z >= bounds.position.y and z <= bounds.end.y:
+				var a := world_to_px(Vector2(maxf(bounds.position.x, WorldWrap.MIN_X), z))
+				var b := world_to_px(Vector2(minf(bounds.end.x, WorldWrap.MAX_X), z))
+				draw_dashed_line(a, b, col, 1.5, 6.0)
+
 	func _gui_input(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			picked.emit(px_to_world(ev.position))
@@ -76,6 +89,9 @@ class Canvas extends Control:
 					if not f.is_empty():
 						var fr: Rect2 = f.rect
 						draw_rect(Rect2(world_to_px(fr.position), fr.size * scale_px), Color(0.62, 0.46, 0.95, 0.55), true)
+		# Sprint 2: the overworld wraps; seams inside the view are drawn as faint dashed lines
+		# (walking across one continues on the opposite edge of the map).
+		_draw_seams()
 		# Core world (handcrafted areas) always known.
 		draw_rect(Rect2(world_to_px(CORE.position), CORE.size * scale_px), Color(0.25, 0.75, 0.65, 0.5), false, 1.5)
 		var hp := world_to_px(SHIP)
@@ -170,7 +186,7 @@ static func render(ui, body: Control) -> void:
 			for bc in bl:
 				var bpos: Vector3 = bc.pos
 				side.add_child(ui._mk_label("%s %s · %s · %d m" % ["◆" if bool(bc.active) else "◇", String(bc.name),
-					"active" if bool(bc.active) else "not activated", int(round(bpos.distance_to(host.player.global_position)))],
+					"active" if bool(bc.active) else "not activated", int(round(WorldWrap.wrapped_distance_xz(bpos, host.player.global_position)))],
 					11, Color("5cf2d6") if bool(bc.active) else Color("ffb54d")))
 	side.add_child(ui._mk_label("Waypoints %d / %d · click the map to add" % [e.waypoints.size(), ExplorationState4T.MAX_WAYPOINTS], 13, Color(0.55, 0.98, 0.90)))
 	if not g.is_empty():

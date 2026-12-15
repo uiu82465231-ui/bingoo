@@ -207,14 +207,16 @@ func _run() -> void:
 	else:
 		_check(false, "DroneController missing")
 
-	# --- 10. World outer edge barrier check at cx=MAX_COORD ---
+	# --- 10. Sprint 2: the world outer edge at cx=MAX_COORD wraps (no wall, no fall) ---
 	var edge_x := FrontierState.ORIGIN.x + float(FrontierState.MAX_COORD + 1) * FrontierState.CHUNK_SIZE - 1.5
 	scene.player.reset_to(Vector3(edge_x, 0.0, 5.0))
 	scene.frontier_ctl.ensure_floor_for(scene.player.global_position)
 	await _wait_physics(10)
+	var wraps_before: int = scene.wrap_ctl.wraps
 	var r_edge := await _walk_input(scene, ["move_right"], 120)
-	_check(float(r_edge.min_y) >= -0.20 and not bool(r_edge.respawned) and r_edge.first_fall == null,
-		"World outer edge at cx=%d blocks fall with cliff boundary (min_y=%.3f, end_x=%.2f)" % [
+	_check(float(r_edge.min_y) >= -0.20 and not bool(r_edge.respawned) and r_edge.first_fall == null \
+			and scene.wrap_ctl.wraps > wraps_before and r_edge.end_pos.x < WorldWrap.MIN_X + 40.0,
+		"World outer edge at cx=%d wraps to the west edge without falling (min_y=%.3f, end_x=%.2f)" % [
 			FrontierState.MAX_COORD, float(r_edge.min_y), r_edge.end_pos.x])
 
 	# --- 11. Save (K) + Reload near (0,0)->(0,-1) seam ---

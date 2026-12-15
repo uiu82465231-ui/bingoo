@@ -97,6 +97,12 @@ func setup(p_host) -> void:
 	(host.hud.get_node("Root") as Control).add_child(hud_line)
 
 
+## Sprint 2: the follower crossed a seam with the explorer (WorldWrapController moved the actor).
+func wrap_shift(shift: Vector3) -> void:
+	_last_pos += shift
+	last_safe += shift
+
+
 func comp() -> CompanionState:
 	return host.state.comp
 

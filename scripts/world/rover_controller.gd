@@ -500,6 +500,17 @@ func _over_water(at: Vector3) -> bool:
 
 # --- Board / leave -----------------------------------------------------------------
 
+## Sprint 2: the rover body was carried across a seam by WorldWrapController (`moved`), so the
+## stored exit spot / pose move with it. Saved RoverState positions are always canonical.
+func wrap_shift(shift: Vector3, moved: bool) -> void:
+	if not moved:
+		return
+	if _exit_spot is Vector3:
+		_exit_spot = (_exit_spot as Vector3) + shift
+	if _exit_pose.has("position"):
+		_exit_pose["position"] = (_exit_pose.position as Vector3) + shift
+
+
 func board() -> void:
 	driving = true
 	speed = 0.0
@@ -534,7 +545,7 @@ func _dismount(spot: Vector3) -> void:
 	driving = false
 	speed = 0.0
 	body.velocity = Vector3.ZERO
-	rover().park(body.global_position, body.rotation.y)
+	rover().park(WorldWrap.wrap_pos(body.global_position), body.rotation.y)
 	host.player.leave_vehicle(spot)
 	host.camera_rig.target = host.player
 	host.last_safe_position = spot
@@ -587,10 +598,10 @@ func sync_into_state() -> void:
 		return
 	var spot = find_exit_spot()
 	if spot != null:
-		rover().park(body.global_position, body.rotation.y)
+		rover().park(WorldWrap.wrap_pos(body.global_position), body.rotation.y)
 	elif _exit_spot != null:
 		spot = _exit_spot
-		rover().park(_exit_pose.position, _exit_pose.yaw)
+		rover().park(WorldWrap.wrap_pos(_exit_pose.position), _exit_pose.yaw)
 	else:
 		rover().recall()
 		spot = safe_point_for(RoverState.BAY)

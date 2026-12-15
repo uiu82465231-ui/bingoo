@@ -27,7 +27,11 @@ const BIOME_COLORS := {
 var host        # ForestLanding
 var gate_root: Node3D
 var chunks_root: Node3D
-var resident: Dictionary = {}        # "cx,cz" -> {root, spec, node_vis, creatures}
+var resident: Dictionary = {}        # canonical "cx,cz" -> {root, spec, node_vis, creatures, offset}
+## Sprint 2 toroidal overworld: one ground material per image offset (Vector3i lattice index),
+## so a chunk drawn across a seam samples its canonical ground pattern.
+var _ground_mats: Dictionary = {}
+var rebases := 0                     # chunks moved to another image offset (seam crossings)
 var loads := 0
 var unloads := 0
 var _tex_cache: Dictionary = {}
@@ -53,11 +57,70 @@ func setup(p_host) -> void:
 
 func _ensure_materials() -> void:
 	if _ground_mat == null:
-		_ground_mat = ShaderMaterial.new()
-		_ground_mat.shader = FrontierGroundShader
+		_ground_mat = _ground_mat_for(Vector3.ZERO)
 	if _pond_mat == null:
 		_pond_mat = ShaderMaterial.new()
 		_pond_mat.shader = FrontierPondShader
+
+
+## Ground material for chunks drawn at image `offset` (a whole lattice vector, ZERO = canonical).
+func _ground_mat_for(offset: Vector3) -> ShaderMaterial:
+	var key := Vector3i(roundi(offset.x / WorldWrap.WIDTH), 0, roundi(offset.z / WorldWrap.HEIGHT))
+	if _ground_mats.has(key):
+		return _ground_mats[key]
+	var m := ShaderMaterial.new()
+	m.shader = FrontierGroundShader
+	m.set_shader_parameter("wrap_offset", Vector2(offset.x, offset.z))
+	m.set_shader_parameter("wrap_min", Vector2(WorldWrap.MIN_X, WorldWrap.MIN_Z))
+	m.set_shader_parameter("wrap_size", Vector2(WorldWrap.WIDTH, WorldWrap.HEIGHT))
+	_ground_mats[key] = m
+	return m
+
+
+## Sprint 2: the chunks to show around raw chunk `center` (3x3, wrapped): canonical key -> [Vector2i, offset].
+static func window_around(center: Vector2i, radius: int = LOAD_RADIUS_CHUNKS) -> Dictionary:
+	var out := {}
+	for dx in range(-radius, radius + 1):
+		for dz in range(-radius, radius + 1):
+			var raw := Vector2i(center.x + dx, center.y + dz)
+			var c := WorldWrap.wrap_chunk(raw.x, raw.y)
+			if FrontierState.has_frontier_floor(c.x, c.y):
+				out[FrontierState.chunk_key(c.x, c.y)] = [c, WorldWrap.chunk_image_offset(raw.x, raw.y)]
+	return out
+
+
+## Sprint 2: load (or move) canonical chunk `c` so it is drawn at image `offset`.
+func _show_chunk(c: Vector2i, offset: Vector3) -> void:
+	var k := FrontierState.chunk_key(c.x, c.y)
+	if resident.has(k):
+		_set_chunk_offset(resident[k], offset)
+	else:
+		_load_chunk(c.x, c.y, offset)
+
+
+func _set_chunk_offset(rec: Dictionary, offset: Vector3) -> void:
+	var cur: Vector3 = rec.get("offset", Vector3.ZERO)
+	if cur == offset:
+		return
+	rec["offset"] = offset
+	rebases += 1
+	var root: Node3D = rec.root
+	if not is_instance_valid(root):
+		return
+	root.position = offset
+	var floor_body := root.get_node_or_null("Floor")
+	if floor_body != null:
+		var gm := _ground_mat_for(offset)
+		for ch in floor_body.get_children():
+			if ch is MeshInstance3D:
+				(ch as MeshInstance3D).material_override = gm
+	# Physics bodies moved by their parent: drop the interpolated previous transform.
+	root.reset_physics_interpolation()
+
+
+## Image offset a resident chunk is drawn at (ZERO when canonical or not resident).
+func chunk_offset(k: String) -> Vector3:
+	return resident.get(k, {}).get("offset", Vector3.ZERO)
 
 
 func on_home() -> bool:
@@ -140,16 +203,13 @@ func _build_frontier_gate() -> void:
 func ensure_floor_for(pos: Vector3) -> void:
 	if not on_home():
 		return
-	if not FrontierState.is_in_frontier(pos):
+	if not FrontierState.is_in_frontier(WorldWrap.wrap_pos(pos)):
 		return
 	host.state.frontier.ensure_seed()
-	var c := FrontierState.world_to_chunk(pos)
-	for dx in range(-1, 2):
-		for dz in range(-1, 2):
-			var nx := c.x + dx
-			var nz := c.y + dz
-			if FrontierState.has_frontier_floor(nx, nz):
-				_load_chunk(nx, nz)
+	# Sprint 2: neighbours across a seam load as images of the canonical chunks beyond it.
+	var win := window_around(FrontierState.world_to_chunk(pos))
+	for k in win:
+		_show_chunk(win[k][0], win[k][1])
 
 
 func clear_all_chunks() -> void:
@@ -178,7 +238,7 @@ func _in_safe_ship_core(pt: Vector3) -> bool:
 
 
 func _near_frontier_perimeter(pt: Vector3) -> bool:
-	return FrontierState.is_in_frontier(pt) or pt.x >= 22.0 or pt.z >= 17.5 or pt.z <= -22.0 or pt.x <= -18.0
+	return FrontierState.is_in_frontier(WorldWrap.wrap_pos(pt)) or pt.x >= 22.0 or pt.z >= 17.5 or pt.z <= -22.0 or pt.x <= -18.0
 
 
 func tick(delta: float) -> void:
@@ -205,28 +265,26 @@ func tick(delta: float) -> void:
 	if host.drone_ctl and host.drone_ctl.flying() and host.drone_ctl.body:
 		drone_active = true
 		var dp: Vector3 = host.drone_ctl.body.global_position
-		if FrontierState.is_in_frontier(dp) or dp.x > sp.x:
+		if FrontierState.is_in_frontier(WorldWrap.wrap_pos(dp)) or dp.x > sp.x:
 			sp = dp
 
 	# Pre-load Frontier gateway & border chunks whenever approaching Frontier or outside core
+	# Sprint 2: `want` maps canonical chunk keys to [Vector2i canonical chunk, image offset];
+	# chunks beyond a seam are images of the canonical ones on the far side of the planet.
 	var want := {}
 	if _near_frontier_perimeter(sp):
 		var center_c := FrontierState.world_to_chunk(sp)
 		# Clamp initial anchor to (0,0) when approaching gate from west inside QuarryPit
-		if not FrontierState.is_in_frontier(sp) and sp.x < FrontierState.ORIGIN.x and sp.z >= -3.0 and sp.z <= 13.0:
+		if not FrontierState.is_in_frontier(sp) and sp.x < FrontierState.ORIGIN.x and sp.z >= -3.0 and sp.z <= 13.0 \
+				and WorldWrap.is_canonical(sp):
 			center_c = Vector2i(0, 0)
-		for dx in range(-LOAD_RADIUS_CHUNKS, LOAD_RADIUS_CHUNKS + 1):
-			for dz in range(-LOAD_RADIUS_CHUNKS, LOAD_RADIUS_CHUNKS + 1):
-				var cx := center_c.x + dx
-				var cz := center_c.y + dz
-				if FrontierState.has_frontier_floor(cx, cz):
-					want[FrontierState.chunk_key(cx, cz)] = Vector2i(cx, cz)
+		want = window_around(center_c)
 
 	# CRITICAL: While Drone flies away, keep Explorer's standing chunk pinned so Explorer NEVER loses floor!
 	if drone_active and FrontierState.is_in_frontier(p):
 		var pc := FrontierState.world_to_chunk(p)
 		if FrontierState.has_frontier_floor(pc.x, pc.y):
-			want[FrontierState.chunk_key(pc.x, pc.y)] = pc
+			want[FrontierState.chunk_key(pc.x, pc.y)] = [pc, Vector3.ZERO]
 
 	# First entry into Frontier: assign seed once & autosave!
 	if FrontierState.is_in_frontier(p):
@@ -251,9 +309,7 @@ func tick(delta: float) -> void:
 		var load_seed: bool = fs2.world_seed > 0 or p.x >= 26.0 or FrontierState.is_in_frontier(sp)
 		if load_seed:
 			for k in want:
-				if not resident.has(k):
-					var c: Vector2i = want[k]
-					_load_chunk(c.x, c.y)
+				_show_chunk(want[k][0], want[k][1])
 
 	# Unload chunks not in `want` (or all chunks when safely back at Ship/Landing Clearing)
 	var to_unload := []
@@ -271,42 +327,21 @@ func tick(delta: float) -> void:
 	if loads != _bal_loads or unloads != _bal_unloads:
 		_bal_loads = loads
 		_bal_unloads = unloads
-		_rebalance_wildlife(FrontierState.world_to_chunk(sp))
+		var sc := FrontierState.world_to_chunk(sp)
+		_rebalance_wildlife(WorldWrap.wrap_chunk(sc.x, sc.y))
 
 	# Sync depleted/regenerated node visuals & tick chunk-owned wildlife in resident chunks
 	for k in resident:
 		_sync_chunk_nodes(resident[k])
 		if not frozen:
-			_tick_chunk_wildlife(resident[k], delta, p)
+			# Wildlife runs in its chunk's canonical (local) frame: the explorer is moved into it.
+			_tick_chunk_wildlife(resident[k], delta, p - chunk_offset(k))
 
 
-func _add_edge_cliff(parent: Node3D, cliff_name: String, pos: Vector3, sz: Vector3) -> void:
-	var body := StaticBody3D.new()
-	body.name = cliff_name
-	body.collision_layer = 1
-	body.add_to_group("world")
-	var cs := CollisionShape3D.new()
-	var bx := BoxShape3D.new()
-	bx.size = sz
-	cs.shape = bx
-	cs.position = pos
-	body.add_child(cs)
-	var mesh := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = sz
-	mesh.mesh = bm
-	mesh.position = pos
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.08, 0.11, 0.18)
-	mat.roughness = 0.94
-	mesh.material_override = mat
-	body.add_child(mesh)
-	parent.add_child(body)
-
-
-func _load_chunk(cx: int, cz: int) -> void:
+func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 	var k := FrontierState.chunk_key(cx, cz)
 	if resident.has(k):
+		_set_chunk_offset(resident[k], offset)
 		return
 	_ensure_materials()
 	var spec: Dictionary = host.state.frontier.generate_chunk_spec(cx, cz)
@@ -327,6 +362,8 @@ func _load_chunk(cx: int, cz: int) -> void:
 		spec.nodes = merged
 	var root := Node3D.new()
 	root.name = "Frontier_" + k.replace(",", "_").replace("-", "m")
+	# Sprint 2: children keep canonical local coordinates; the root carries the seam image offset.
+	root.position = offset
 	chunks_root.add_child(root)
 
 	var rect: Rect2 = spec.rect
@@ -355,19 +392,12 @@ func _load_chunk(cx: int, cz: int) -> void:
 		qm.size = Vector3(fr.size.x + 0.08, 0.04, fr.size.y + 0.08)
 		fm.mesh = qm
 		fm.position = Vector3(fcenter.x, -0.02, fcenter.y)
-		fm.material_override = _ground_mat
+		fm.material_override = _ground_mat_for(offset)
 		floor_body.add_child(fm)
 	root.add_child(floor_body)
 
-	# 1b. Outer world boundary cliffs at ±MAX_COORD so Explorer & Rover can never fall off the world edge!
-	if cx == FrontierState.MAX_COORD:
-		_add_edge_cliff(root, "WorldEdgeEast", Vector3(rect.end.x - 0.6, 1.2, center.y), Vector3(1.4, 2.4, FrontierState.CHUNK_SIZE + 0.4))
-	if cx == -FrontierState.MAX_COORD:
-		_add_edge_cliff(root, "WorldEdgeWest", Vector3(rect.position.x + 0.6, 1.2, center.y), Vector3(1.4, 2.4, FrontierState.CHUNK_SIZE + 0.4))
-	if cz == FrontierState.MAX_COORD:
-		_add_edge_cliff(root, "WorldEdgeSouth", Vector3(center.x, 1.2, rect.end.y - 0.6), Vector3(FrontierState.CHUNK_SIZE + 0.4, 2.4, 1.4))
-	if cz == -FrontierState.MAX_COORD:
-		_add_edge_cliff(root, "WorldEdgeNorth", Vector3(center.x, 1.2, rect.position.y + 0.6), Vector3(FrontierState.CHUNK_SIZE + 0.4, 2.4, 1.4))
+	# 1b. Sprint 2: no outer world boundary. The grid wraps (WorldWrap): beyond chunk +-MAX_COORD the
+	# chunks of the opposite edge are streamed as images, so there is never a wall or a void edge.
 
 	# 2. Main amber trail strip (continuous across chunks, clear Rover & Explorer corridor)
 	if spec.has_road:
@@ -591,7 +621,8 @@ func _load_chunk(cx: int, cz: int) -> void:
 	var feat_nodes := {}
 	if not feature.is_empty():
 		feat_nodes = FeatureBuilder4T.build(self, root, feature, host.state.exp4t)
-	var rec := {"root": root, "spec": spec, "node_vis": node_vis, "creatures": creatures, "feature": feature, "feature_nodes": feat_nodes}
+	var rec := {"root": root, "spec": spec, "node_vis": node_vis, "creatures": creatures, "feature": feature, "feature_nodes": feat_nodes,
+		"offset": offset}
 	resident[k] = rec
 	loads += 1
 	_sync_chunk_nodes(rec)
@@ -687,6 +718,7 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 	var night := pl != null and pl.light_phase() == PlanetState.LIGHT_NIGHT
 	var creatures: Array = rec.get("creatures", [])
 	var everyone: Array = _all_creatures()
+	var img: Vector3 = rec.get("offset", Vector3.ZERO)
 	for c: Dictionary in creatures:
 		var node: Node3D = c.node
 		if not is_instance_valid(node) or not node.visible:
@@ -699,7 +731,7 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 		var flee_r := 2.8 if sp == "wetland_moth" else (3.3 if sp == "moss_shellback" else 3.6)
 		c["flee_t"] = maxf(0.0, float(c.get("flee_t", 0.0)) - delta)
 		c["cool_t"] = maxf(0.0, float(c.get("cool_t", 0.0)) - delta)
-		var noise := pl.noise_source_near(node.global_position) if pl != null else Vector3.INF
+		var noise := pl.noise_source_near(node.global_position - img) if pl != null else Vector3.INF
 		var alert := false
 		var target := pos
 		var spd := 1.05
@@ -814,13 +846,13 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 			var np := pos + step_v
 			np.x = clampf(np.x, inner.position.x, inner.end.x)
 			np.z = clampf(np.z, inner.position.y, inner.end.y)
-			if sp == "wetland_moth" or _walkable(rect, np):
+			if sp == "wetland_moth" or _walkable(rect, np, img):
 				pos = np
 			else:
 				# Blocked (trunk, rock, pond): try a side step along the obstacle.
 				var side := Vector3(-step_v.z, 0.0, step_v.x)
 				var np2 := pos + side
-				if _walkable(rect, np2) and inner.has_point(Vector2(np2.x, np2.z)):
+				if _walkable(rect, np2, img) and inner.has_point(Vector2(np2.x, np2.z)):
 					pos = np2
 				c["blocked"] = int(c.get("blocked", 0)) + 1
 			if spr.vframes == 1 and absf(step_v.x) > 0.001:
@@ -860,10 +892,11 @@ func _separation(everyone: Array, me: Dictionary, pos: Vector3) -> Vector3:
 
 ## Real ground under a walker: a down ray must land on low, flat floor (not a
 ## trunk, rock top or ledge) and the spot must not be pond water.
-func _walkable(rect: Rect2, local_pos: Vector3) -> bool:
+func _walkable(rect: Rect2, local_pos: Vector3, img: Vector3 = Vector3.ZERO) -> bool:
 	var wp := local_pos
 	if host != null and host.state != null and host.state.frontier.water_at(wp):
 		return false
+	wp += img   # Sprint 2: the floor of a seam image chunk is drawn at its offset
 	if not is_inside_tree():
 		return true
 	var space := get_world_3d().direct_space_state
@@ -881,7 +914,7 @@ func _rebalance_wildlife(center: Vector2i) -> void:
 	for k in resident:
 		var rec: Dictionary = resident[k]
 		var c: Vector2i = Vector2i(rec.spec.get("cx", 0), rec.spec.get("cz", 0)) if rec.spec.has("cx") else _key_to_chunk(String(k))
-		var d2 := (c.x - center.x) * (c.x - center.x) + (c.y - center.y) * (c.y - center.y)
+		var d2 := WorldWrap.chunk_dist2(center, c)   # Sprint 2: nearest across a seam too
 		var specs: Array = rec.spec.get("wildlife", [])
 		for i in specs.size():
 			cand.append([d2, String(k), i, String(specs[i].id)])

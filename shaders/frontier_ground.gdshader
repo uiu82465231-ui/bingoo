@@ -13,6 +13,13 @@ uniform vec3 highland_accent : source_color = vec3(0.175, 0.145, 0.285);
 uniform vec3 shade_col : source_color = vec3(0.045, 0.065, 0.110);
 uniform bool canopy = false;
 uniform float roughness_val : hint_range(0.4, 1.0) = 0.94;
+// Sprint 2 toroidal overworld: a chunk drawn as an image across a seam is offset by a whole
+// lattice vector; subtracting it samples the canonical pattern, so crossing never pops.
+// wrap_size = 0 disables the seam blend (any other user of this shader is unchanged).
+uniform vec2 wrap_offset = vec2(0.0);
+uniform vec2 wrap_min = vec2(0.0);
+uniform vec2 wrap_size = vec2(0.0);
+uniform float wrap_band = 24.0;
 
 varying vec3 world_pos;
 
@@ -33,19 +40,41 @@ float noise2d(vec2 p) {
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+// Large-scale noise made periodic over the wrap rectangle: inside the last `wrap_band` metres
+// before the east / south edge it blends toward the samples one period back, so the value at
+// the edge equals the value at the opposite edge (continuous across the seam).
+float wrap_noise(vec2 p, float freq, vec2 ofs) {
+	float v = noise2d(p * freq + ofs);
+	if (wrap_size.x <= 0.0 || wrap_size.y <= 0.0) {
+		return v;
+	}
+	vec2 wmax = wrap_min + wrap_size;
+	float tx = clamp((p.x - (wmax.x - wrap_band)) / wrap_band, 0.0, 1.0);
+	float tz = clamp((p.y - (wmax.y - wrap_band)) / wrap_band, 0.0, 1.0);
+	if (tx <= 0.0 && tz <= 0.0) {
+		return v;
+	}
+	vec2 dx = vec2(wrap_size.x, 0.0);
+	vec2 dz = vec2(0.0, wrap_size.y);
+	float vx = noise2d((p - dx) * freq + ofs);
+	float vz = noise2d((p - dz) * freq + ofs);
+	float vxz = noise2d((p - dx - dz) * freq + ofs);
+	return mix(mix(v, vx, tx), mix(vz, vxz, tx), tz);
+}
+
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	vec2 p = world_pos.xz;
+	vec2 p = world_pos.xz - wrap_offset;
 	// Lightweight continuous world-XZ biome blending (4 cheap noise lookups total -> smooth on WebGL/SwiftShader)
-	float moist = noise2d(p * 0.045 + vec2(3.1, 7.4));
-	float elev = noise2d(p * 0.042 + vec2(19.7, 2.3));
+	float moist = wrap_noise(p, 0.045, vec2(3.1, 7.4));
+	float elev = wrap_noise(p, 0.042, vec2(19.7, 2.3));
 	float w_wet = smoothstep(0.46, 0.64, moist);
 	float w_hi = smoothstep(0.48, 0.66, elev) * (1.0 - w_wet * 0.7);
 
-	float patch_n = noise2d(p * 0.22);
+	float patch_n = wrap_noise(p, 0.22, vec2(0.0));
 	float wash = smoothstep(0.42, 0.64, patch_n);
 	vec3 c_for = mix(forest_base, forest_moss, wash);
 	vec3 c_wet = mix(wetland_base, wetland_moss, wash);

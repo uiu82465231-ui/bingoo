@@ -114,15 +114,26 @@ func _map_center() -> Vector2:
 
 ## Continuous world-XZ to minimap-pixel mapping centered on Explorer with equal X & Z scale.
 func _to_px(world_xz: Vector2) -> Vector2:
+	return _map_center() + _rel(world_xz) * PX_PER_METER
+
+
+## Sprint 2: on the overworld surface the planet wraps, so markers and chunks are drawn at
+## their shortest toroidal offset from the explorer (the far side shows beyond the seam).
+func wraps_here() -> bool:
+	return on_forest and layer_name == "" and dungeon_spec.is_empty()
+
+
+func _rel(world_xz: Vector2) -> Vector2:
 	var cam := Vector2(player_pos.x, player_pos.z)
-	return _map_center() + (world_xz - cam) * PX_PER_METER
+	if wraps_here():
+		return WorldWrap.wrapped_delta_xz(cam, world_xz)
+	return world_xz - cam
 
 
 ## Projects a world-XZ rectangle and clips strictly to the drawable map frame.
 func _clip_rect_px(world_rect: Rect2, frame: Rect2) -> Rect2:
 	var a := _to_px(world_rect.position)
-	var b := _to_px(world_rect.end)
-	var r := Rect2(a, b - a)
+	var r := Rect2(a, world_rect.size * PX_PER_METER)   # one offset for the whole rect (Sprint 2)
 	if not r.intersects(frame):
 		return Rect2()
 	return r.intersection(frame)
@@ -161,7 +172,7 @@ func _resolve_zone(p: Vector2) -> String:
 		return "[%s] Cavern · Exit %dm" % [layer_name, ex_dist]
 	if FrontierState.is_in_frontier(Vector3(p.x, 0.0, p.y)):
 		var fc := FrontierState.world_to_chunk(Vector3(p.x, 0.0, p.y))
-		var dist_m := int(round((HOME_GATE_XZ - p).length()))
+		var dist_m := int(round(WorldWrap.wrapped_delta_xz(p, HOME_GATE_XZ).length()))
 		return "Frontier (%d,%d) · Gate %dm" % [fc.x, fc.y, dist_m]
 	if Rect2(44.0, -81.0, 20.0, 16.0).has_point(p):
 		return "Crystal Abyss"

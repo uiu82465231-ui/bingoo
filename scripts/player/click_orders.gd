@@ -113,6 +113,16 @@ func _ready() -> void:
 	add_child(_target_overhead)
 
 
+## Sprint 2: a seam crossing moves the open move order with the explorer (whole lattice vector).
+func wrap_shift(shift: Vector3) -> void:
+	destination += shift
+	_stuck_anchor += shift
+	for i in _path.size():
+		_path[i] += shift
+	if _marker != null and _marker.is_inside_tree():
+		_marker.global_position += shift
+
+
 func _exit_tree() -> void:
 	NavigationServer3D.free_rid(_ramp_link)
 	NavigationServer3D.free_rid(_region)
