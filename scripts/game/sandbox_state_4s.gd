@@ -830,6 +830,11 @@ func use_item(sid: String, bag: Inventory, locker: Inventory) -> Dictionary:
 			act["hp"] = mini(int(act.get("max_hp", 100)), int(act.get("hp", 50)) + int(plan.companion_heal))
 			act["bond"] = mini(100, int(act.get("bond", 0)) + int(eff.get("companion_bond", 5)))
 			applied["companion_hp"] = int(plan.companion_heal)
+		if gs.get("surv3") != null:
+			# Sprint 3: water sickness, antitoxin and timed meal buffs (the shared use path stays the only one)
+			var extra: String = gs.surv3.apply_item_extras(eff)
+			if extra != "":
+				applied["extra"] = extra
 	rev += 1
 	return {"ok": true, "id": sid, "name": String(sdef.name), "effects": eff, "applied": applied,
 		"message": _applied_text(String(sdef.name), applied)}
@@ -852,6 +857,9 @@ func _plan_effects(gs, eff: Dictionary) -> Dictionary:
 		var act: Dictionary = gs.comp.active()
 		if not act.is_empty() and (int(act.get("hp", 50)) < int(act.get("max_hp", 100)) or int(act.get("bond", 0)) < 100):
 			plan["companion_heal"] = int(eff.companion_heal)
+	# Sprint 3: meal buffs always apply; an antitoxin only counts while the explorer is sick.
+	if gs.get("surv3") != null and (eff.has("buff") or (bool(eff.get("cure_sick", false)) and gs.surv3.sick_ms > 0)):
+		plan["extras"] = true
 	return plan
 
 
@@ -867,6 +875,8 @@ func _nothing_to_restore(eff: Dictionary) -> String:
 		parts.append("oxygen")
 	if int(eff.get("companion_heal", 0)) > 0:
 		return "Your companion does not need it (no active companion, or full HP and Bond)"
+	if bool(eff.get("cure_sick", false)):
+		return "You are not sick: nothing used"
 	if parts.is_empty():
 		return "Nothing to use it on"
 	return "%s already full: nothing used" % " and ".join(PackedStringArray(parts)).capitalize()
@@ -884,6 +894,8 @@ func _applied_text(nm: String, applied: Dictionary) -> String:
 		bits.append("+%d Oxygen" % int(roundf(float(applied.oxygen))))
 	if applied.has("companion_hp"):
 		bits.append("companion +%d HP" % int(applied.companion_hp))
+	if applied.has("extra"):
+		bits.append(String(applied.extra))
 	return "%s: %s" % [nm, ", ".join(PackedStringArray(bits))]
 
 

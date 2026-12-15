@@ -352,6 +352,45 @@
       "storage_slots": 0,
       "desc": "Shows which Planet Guardians you have attuned (Vespara, Kryolith, Neravoss).",
       "icon_path": "res://assets/sprites/sandbox_4s/item_guardian_trophy_display.png"
+    },
+    {
+      "id": "farm_plot",
+      "name": "Farm Plot",
+      "category": "crop_plot",
+      "cost": {
+        "alien_wood": 1,
+        "bio_filament": 1
+      },
+      "power_w": 0,
+      "storage_slots": 0,
+      "desc": "Soil plot: plant a seed, water it, wait for it to ripen, harvest and replant. Rain waters it for you.",
+      "icon_path": "res://assets/sprites/survival_s3/util_farm_plot.png"
+    },
+    {
+      "id": "rain_collector",
+      "name": "Dew & Rain Collector",
+      "category": "water_station",
+      "cost": {
+        "alien_wood": 2,
+        "crystal_fragment": 1
+      },
+      "power_w": 0,
+      "storage_slots": 0,
+      "desc": "Collects Raw Water from dew over time (much faster in rain). Empty it with [E].",
+      "icon_path": "res://assets/sprites/survival_s3/util_rain_collector.png"
+    },
+    {
+      "id": "field_stove",
+      "name": "Field Stove",
+      "category": "cooking_station",
+      "cost": {
+        "basalt_core": 1,
+        "alien_wood": 1
+      },
+      "power_w": 0,
+      "storage_slots": 0,
+      "desc": "A campfire stove: boil water and cook meals with farmed crops, meat and purified water.",
+      "icon_path": "res://assets/sprites/survival_s3/util_field_stove.png"
     }
   ],
   "base_themes": [
@@ -472,6 +511,114 @@
         "heal_hp": 2
       },
       "desc": "Healer's patch: restores +2 HP at once. Use it from [I] Inventory or the Quickbar. Not usable while down or at full HP."
+    },
+    {
+      "id": "grilled_skewer",
+      "name": "Grilled Alien Skewer",
+      "effects": {
+        "food": 45.0,
+        "heal_hp": 1
+      },
+      "desc": "Grilled Alien Skewer: +1 HP, +45 Food."
+    },
+    {
+      "id": "glowroot_stew",
+      "name": "Glowroot Stew",
+      "effects": {
+        "food": 35.0,
+        "water": 20.0,
+        "buff": {
+          "id": "swift",
+          "ms": 60000
+        }
+      },
+      "desc": "Glowroot Stew: +35 Food, +20 Water, +12% move speed for 60s."
+    },
+    {
+      "id": "dewberry_tonic",
+      "name": "Dewberry Tonic",
+      "effects": {
+        "water": 50.0,
+        "heal_hp": 1
+      },
+      "desc": "Dewberry Tonic: +1 HP, +50 Water."
+    },
+    {
+      "id": "emberpepper_curry",
+      "name": "Emberpepper Curry",
+      "effects": {
+        "food": 55.0,
+        "heal_hp": 2,
+        "buff": {
+          "id": "hardened",
+          "ms": 90000
+        }
+      },
+      "desc": "Emberpepper Curry: +2 HP, +55 Food, -20% damage taken for 90s."
+    },
+    {
+      "id": "hearty_broth",
+      "name": "Hearty Broth",
+      "effects": {
+        "food": 40.0,
+        "water": 25.0,
+        "heal_hp": 2
+      },
+      "desc": "Hearty Broth: +2 HP, +40 Food, +25 Water."
+    },
+    {
+      "id": "starleaf_tea",
+      "name": "Starleaf Tea",
+      "effects": {
+        "water": 35.0,
+        "buff": {
+          "id": "swift",
+          "ms": 90000
+        }
+      },
+      "desc": "Starleaf Tea: +35 Water, +12% move speed for 90s."
+    },
+    {
+      "id": "mossback_roast",
+      "name": "Mossback Roast",
+      "effects": {
+        "food": 70.0,
+        "heal_hp": 2,
+        "buff": {
+          "id": "hardened",
+          "ms": 60000
+        }
+      },
+      "desc": "Mossback Roast: +2 HP, +70 Food, -20% damage taken for 60s."
+    },
+    {
+      "id": "water_clean",
+      "name": "Purified Water",
+      "effects": {
+        "water": 60.0
+      },
+      "desc": "Boiled, clean water: restores +60 Water with no side effects."
+    },
+    {
+      "id": "water_raw",
+      "name": "Raw Water",
+      "effects": {
+        "water": 22.0,
+        "sick_ms": 25000
+      },
+      "desc": "Untreated water: +22 Water, but a short water sickness (you get hungry and thirsty faster). Boil it at a stove."
+    },
+    {
+      "id": "antitoxin_draught",
+      "name": "Antitoxin Draught",
+      "effects": {
+        "cure_sick": true,
+        "buff": {
+          "id": "ward",
+          "ms": 60000
+        }
+      },
+      "desc": "Cures water sickness and cuts damage for a minute."
     }
   ],
   "expedition_profiles": [

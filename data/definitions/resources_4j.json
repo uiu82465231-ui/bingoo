@@ -2346,6 +2346,596 @@
         "weapon",
         "tidal_cannon"
       ]
+    },
+    {
+      "item_id": "seed_sungrain",
+      "display_name": "Sungrain Seed",
+      "description": "Warm golden grain seed. Plant it in a watered Farm Plot.",
+      "category": "botanical",
+      "rarity": "common",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_seed_sungrain.png",
+      "source": "Forage flora and fruit plants; Farm Plots",
+      "biome": [
+        "giant_root_forest",
+        "landing_clearing"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "farming",
+        "crop"
+      ]
+    },
+    {
+      "item_id": "seed_glowroot",
+      "display_name": "Glowroot Seed",
+      "description": "Bioluminescent tuber seed. Grows fast in damp soil.",
+      "category": "botanical",
+      "rarity": "common",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_seed_glowroot.png",
+      "source": "Forage glow flora; Farm Plots",
+      "biome": [
+        "biolum_wetlands",
+        "giant_root_forest"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "farming",
+        "crop"
+      ]
+    },
+    {
+      "item_id": "seed_dewberry",
+      "display_name": "Dewberry Seed",
+      "description": "Thirsty blue berry seed. Needs frequent watering.",
+      "category": "botanical",
+      "rarity": "common",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_seed_dewberry.png",
+      "source": "Forage fruit plants; Farm Plots",
+      "biome": [
+        "biolum_wetlands",
+        "landing_clearing"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "farming",
+        "crop"
+      ]
+    },
+    {
+      "item_id": "seed_emberpepper",
+      "display_name": "Emberpepper Seed",
+      "description": "Fiery pepper seed. Tolerates dry soil.",
+      "category": "botanical",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_seed_emberpepper.png",
+      "source": "Forage wetland pollen plants; Farm Plots",
+      "biome": [
+        "crystal_highlands",
+        "biolum_wetlands"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "farming",
+        "crop"
+      ]
+    },
+    {
+      "item_id": "seed_starleaf",
+      "display_name": "Starleaf Seed",
+      "description": "Star-shaped leaf seed for calming tea.",
+      "category": "botanical",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_seed_starleaf.png",
+      "source": "Forage lumina trees; Farm Plots",
+      "biome": [
+        "giant_root_forest",
+        "crystal_highlands"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "farming",
+        "crop"
+      ]
+    },
+    {
+      "item_id": "sungrain",
+      "display_name": "Sungrain",
+      "description": "Sweet golden grain. A staple for meals and rations.",
+      "category": "botanical",
+      "rarity": "common",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_sungrain.png",
+      "source": "Farm Plots (Sungrain)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "farming",
+        "crop"
+      ]
+    },
+    {
+      "item_id": "glowroot",
+      "display_name": "Glowroot",
+      "description": "Glowing root vegetable, rich and earthy.",
+      "category": "botanical",
+      "rarity": "common",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_glowroot.png",
+      "source": "Farm Plots (Glowroot)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "farming",
+        "crop"
+      ]
+    },
+    {
+      "item_id": "dewberry",
+      "display_name": "Dewberry",
+      "description": "Juicy blue berries that hold a lot of water.",
+      "category": "botanical",
+      "rarity": "common",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_dewberry.png",
+      "source": "Farm Plots (Dewberry)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "farming",
+        "crop"
+      ]
+    },
+    {
+      "item_id": "emberpepper",
+      "display_name": "Emberpepper",
+      "description": "Hot red pepper. Gives meals a warming kick.",
+      "category": "botanical",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_emberpepper.png",
+      "source": "Farm Plots (Emberpepper)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "farming",
+        "crop"
+      ]
+    },
+    {
+      "item_id": "starleaf",
+      "display_name": "Starleaf",
+      "description": "Fragrant star-shaped leaves for tea.",
+      "category": "botanical",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_starleaf.png",
+      "source": "Farm Plots (Starleaf)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "farming",
+        "crop"
+      ]
+    },
+    {
+      "item_id": "water_raw",
+      "display_name": "Raw Water",
+      "description": "Untreated alien water. Boil it at a stove, or drink it for a little hydration and a short sickness.",
+      "category": "survival_supply",
+      "rarity": "common",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/survival_s3/icon_water_raw.png",
+      "source": "Ponds, streams, wetland shores; Rain Collector",
+      "biome": [
+        "biolum_wetlands",
+        "landing_clearing",
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "survival",
+        "food"
+      ]
+    },
+    {
+      "item_id": "alien_meat_raw",
+      "display_name": "Raw Alien Meat",
+      "description": "Fresh meat from alien fauna. Cook it before you eat it.",
+      "category": "xenobiology",
+      "rarity": "common",
+      "max_stack": 8,
+      "icon_path": "res://assets/sprites/survival_s3/icon_alien_meat_raw.png",
+      "source": "Hostile and grazing fauna",
+      "biome": [
+        "giant_root_forest",
+        "crystal_highlands",
+        "biolum_wetlands"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "creature_loot",
+        "survival",
+        "crafting"
+      ]
+    },
+    {
+      "item_id": "alien_hide",
+      "display_name": "Alien Hide",
+      "description": "Tough hide. Feeds companion food and crafting.",
+      "category": "xenobiology",
+      "rarity": "common",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/survival_s3/icon_alien_hide.png",
+      "source": "Razorback Hounds, Carapace Chargers, Mossback Striders",
+      "biome": [
+        "giant_root_forest",
+        "crystal_highlands"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "creature_loot",
+        "survival",
+        "crafting"
+      ]
+    },
+    {
+      "item_id": "alien_venom_gland",
+      "display_name": "Spitter Venom Gland",
+      "description": "Toxic gland from a Spore Spitter. Brewed into antitoxin.",
+      "category": "xenobiology",
+      "rarity": "uncommon",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/survival_s3/icon_alien_venom_gland.png",
+      "source": "Spore Spitters",
+      "biome": [
+        "biolum_wetlands"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "creature_loot",
+        "survival",
+        "crafting"
+      ]
+    },
+    {
+      "item_id": "bio_core",
+      "display_name": "Bioluminescent Core",
+      "description": "A glowing core that still holds charge. Fuel for power cells.",
+      "category": "xenobiology",
+      "rarity": "rare",
+      "max_stack": 6,
+      "icon_path": "res://assets/sprites/survival_s3/icon_bio_core.png",
+      "source": "Umbra Stalkers (night)",
+      "biome": [
+        "giant_root_forest",
+        "biolum_wetlands"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "creature_loot",
+        "survival",
+        "crafting"
+      ]
+    },
+    {
+      "item_id": "grilled_skewer",
+      "display_name": "Grilled Alien Skewer",
+      "description": "Hot skewer of alien meat and pepper.",
+      "category": "survival_supply",
+      "rarity": "common",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_grilled_skewer.png",
+      "source": "Field Stove",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "cooking",
+        "food"
+      ]
+    },
+    {
+      "item_id": "glowroot_stew",
+      "display_name": "Glowroot Stew",
+      "description": "Thick stew that fills you up and quickens your step.",
+      "category": "survival_supply",
+      "rarity": "common",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_glowroot_stew.png",
+      "source": "Field Stove",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "cooking",
+        "food"
+      ]
+    },
+    {
+      "item_id": "dewberry_tonic",
+      "display_name": "Dewberry Tonic",
+      "description": "Cool sweet tonic. Restores a lot of water.",
+      "category": "survival_supply",
+      "rarity": "common",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_dewberry_tonic.png",
+      "source": "Field Stove",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "cooking",
+        "food"
+      ]
+    },
+    {
+      "item_id": "emberpepper_curry",
+      "display_name": "Emberpepper Curry",
+      "description": "A fiery curry that hardens you against hits.",
+      "category": "survival_supply",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_emberpepper_curry.png",
+      "source": "Field Stove",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "cooking",
+        "food"
+      ]
+    },
+    {
+      "item_id": "hearty_broth",
+      "display_name": "Hearty Broth",
+      "description": "Warm broth: food, water and a little healing.",
+      "category": "survival_supply",
+      "rarity": "common",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_hearty_broth.png",
+      "source": "Field Stove",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "cooking",
+        "food"
+      ]
+    },
+    {
+      "item_id": "starleaf_tea",
+      "display_name": "Starleaf Tea",
+      "description": "Calming tea. Quenches thirst and lightens your feet.",
+      "category": "survival_supply",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_starleaf_tea.png",
+      "source": "Field Stove",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "cooking",
+        "food"
+      ]
+    },
+    {
+      "item_id": "mossback_roast",
+      "display_name": "Mossback Roast",
+      "description": "Slow roast of rich mossback meat. The best meal on the planet.",
+      "category": "survival_supply",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_mossback_roast.png",
+      "source": "Field Stove",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "cooking",
+        "food"
+      ]
+    },
+    {
+      "item_id": "antitoxin_draught",
+      "display_name": "Antitoxin Draught",
+      "description": "Cures water sickness and shields you from toxins for a while.",
+      "category": "survival_supply",
+      "rarity": "uncommon",
+      "max_stack": 10,
+      "icon_path": "res://assets/sprites/survival_s3/icon_antitoxin_draught.png",
+      "source": "Ship cargo locker (craft)",
+      "biome": [
+        "base_outpost"
+      ],
+      "required_tool": "none",
+      "required_tool_tier": 0,
+      "harvest_time": 0,
+      "harvest_quantity": 1,
+      "regeneration_rule": {
+        "enabled": false,
+        "respawn_ms": 0
+      },
+      "crafting_tags": [
+        "cooking",
+        "food"
+      ]
     }
   ],
   "creature_loot": {
@@ -2537,6 +3127,18 @@
     "craft_aquatic_saddle": "pet_gear",
     "craft_spore_filter_collar": "pet_gear",
     "craft_oxygen_support_module": "pet_gear",
-    "craft_cave_navigation_light": "pet_gear"
+    "craft_cave_navigation_light": "pet_gear",
+    "cook_purified_water": "cooking",
+    "cook_trail_ration": "cooking",
+    "cook_grilled_skewer": "cooking",
+    "cook_glowroot_stew": "cooking",
+    "cook_dewberry_tonic": "cooking",
+    "cook_emberpepper_curry": "cooking",
+    "cook_hearty_broth": "cooking",
+    "cook_starleaf_tea": "cooking",
+    "cook_mossback_roast": "cooking",
+    "craft_antitoxin_draught": "survival",
+    "craft_core_cell": "survival",
+    "craft_hide_feed": "survival"
   }
 }

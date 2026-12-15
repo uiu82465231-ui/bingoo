@@ -104,6 +104,12 @@ func snapshot(state: GameState1B) -> Dictionary:
 		body["exploration_4t"] = state.exp4t.to_dict()
 	if state.beacons4u != null:
 		body["beacons_4u"] = state.beacons4u.to_dict()
+	if state.farm != null and not state.farm.is_default():
+		body["farming_s3"] = state.farm.to_dict()
+	if state.surv3 != null:
+		var sv: Dictionary = state.surv3.to_dict()
+		if not state.surv3.is_default():
+			body["survival_s3"] = sv
 	body["phase2b"] = state.p2b.to_dict()
 	return body
 

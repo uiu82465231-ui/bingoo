@@ -261,6 +261,8 @@ func _tick_harvest(delta: float) -> void:
 				if bonus > 0 and host.state.bag.space_for(active_node.item_id) >= bonus:
 					host.state.bag.add(active_node.item_id, bonus)
 					qty += bonus
+			if host.get("farm_ctl") != null:
+				host.farm_ctl.on_foraged(String(active_node.target_id), String(active_node.item_id), int(res.charges_left))   # Sprint 3 wild seeds
 			var msg := "+%d %s" % [qty, active_node.display_name]
 			active_node.play_pickup_pop(msg)
 			ActionJuiceScript.spawn_floating_text(host, burst_pos + Vector3(0.0, 0.35, 0.0), msg, burst_col)

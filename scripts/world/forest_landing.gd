@@ -123,6 +123,8 @@ var frontier_ctl: FrontierController
 ## Phase 4T world exploration (features, discoveries, shortcuts, waypoints).
 var exploration_ctl: ExplorationController4T
 var beacon_ctl: BeaconController4U
+## Sprint 3: farming, water, cooking (Farm Plots, collectors, Field Stove, galley, shore water).
+var farm_ctl: FarmingController
 var utility_ctl: UtilityController4S
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
@@ -265,6 +267,9 @@ func _ready() -> void:
 	beacon_ctl = BeaconController4U.new()
 	add_child(beacon_ctl)
 	beacon_ctl.setup(self)
+	farm_ctl = FarmingController.new()
+	add_child(farm_ctl)
+	farm_ctl.setup(self)
 	utility_ctl = UtilityController4S.new()
 	add_child(utility_ctl)
 	utility_ctl.setup(self)
@@ -737,6 +742,8 @@ func _apply_world() -> void:
 		exploration_ctl.apply_world()
 	if beacon_ctl:
 		beacon_ctl.apply_world()
+	if farm_ctl:
+		farm_ctl.apply_world()
 	if utility_ctl:
 		utility_ctl.apply_world()
 	if cave_ctl:
@@ -755,6 +762,8 @@ func _apply_world() -> void:
 		civ_ui.close()
 	if beacon_ctl and beacon_ctl.panel:
 		beacon_ctl.panel.close("world_reset")
+	if farm_ctl and farm_ctl.panel:
+		farm_ctl.panel.close("world_reset")
 	if settlement_ctl:
 		settlement_ctl.apply_world()
 	if dungeon_ctl:
@@ -880,6 +889,8 @@ func _physics_process(delta: float) -> void:
 		exploration_ctl.tick(delta)
 	if beacon_ctl:
 		beacon_ctl.tick(delta)
+	if farm_ctl:
+		farm_ctl.tick(delta)
 	if utility_ctl:
 		utility_ctl.tick(delta)
 	if cave_ctl:
@@ -1052,7 +1063,12 @@ func _apply_gear_effects(in_unlit: bool) -> void:
 		gear_speed = state.guardian4r.swim_speed_mult() if wet else state.guardian4r.move_speed_mult()
 		gear_reduce = state.guardian4r.armor_damage_reduction()
 		gear_bio = state.guardian4r.armor_bio_resist()
-	player.speed_scale = (float(_db.tune("thorns.slow_factor", 0.45)) if in_unlit else 1.0) * gear_speed
+	# Sprint 3: meal / tonic buffs (Swift, Hardened, Ward) stack with the gear.
+	var s3_speed := 1.0
+	if state.surv3 != null:
+		s3_speed = state.surv3.speed_mult()
+		gear_reduce = 1.0 - (1.0 - gear_reduce) * (1.0 - state.surv3.defense_cut())
+	player.speed_scale = (float(_db.tune("thorns.slow_factor", 0.45)) if in_unlit else 1.0) * gear_speed * s3_speed
 	player.damage_reduction = gear_reduce
 	player.bio_resist = gear_bio
 	_apply_pending_heal()
@@ -1580,6 +1596,8 @@ func _active_modal_root() -> Node:
 		return dialogue_ui
 	if beacon_ctl != null and beacon_ctl.panel != null and beacon_ctl.panel.is_open():
 		return beacon_ctl.panel
+	if farm_ctl != null and farm_ctl.panel != null and farm_ctl.panel.is_open():
+		return farm_ctl.panel
 	if civ_ui != null and civ_ui.is_open():
 		return civ_ui
 	if phase4j_ui != null and phase4j_ui.is_open():
@@ -1777,6 +1795,10 @@ func _handle_input() -> void:
 		player.clear_orders()
 		_sim_actions.clear()
 		return
+	if farm_ctl and farm_ctl.panel.handle_input(_pressed):
+		player.clear_orders()
+		_sim_actions.clear()
+		return
 	if civ_ui and civ_ui.handle_input(_pressed):
 		player.clear_orders()
 		_sim_actions.clear()
@@ -1844,6 +1866,8 @@ func _handle_input() -> void:
 	if _pressed(&"dismantle") and utility_ctl and utility_ctl.dismantle_target(interact_target):
 		pass
 	elif _pressed(&"dismantle") and interact_target and beacon_ctl and beacon_ctl.dismantle_target(interact_target):
+		pass
+	elif _pressed(&"dismantle") and interact_target and farm_ctl and farm_ctl.dismantle_target(interact_target):
 		pass
 	elif _pressed(&"dismantle") and interact_target and industry_ctl and industry_ctl.dismantle_target(interact_target):
 		pass
@@ -2141,6 +2165,10 @@ func _prompt_text() -> String:
 		var b_prompt := beacon_ctl.prompt_for(interact_target)
 		if b_prompt != "":
 			return b_prompt
+	if farm_ctl:
+		var f_prompt := farm_ctl.prompt_for(interact_target)
+		if f_prompt != "":
+			return f_prompt
 	if utility_ctl:
 		var u_prompt := utility_ctl.prompt_for(interact_target)
 		if u_prompt != "":
@@ -2293,6 +2321,8 @@ func interact() -> void:
 	if industry_ctl and industry_ctl.interact(it):
 		return
 	if beacon_ctl and beacon_ctl.interact(it):
+		return
+	if farm_ctl and farm_ctl.interact(it):
 		return
 	if utility_ctl and utility_ctl.interact(it):
 		return
@@ -2681,6 +2711,8 @@ func debug_state() -> Dictionary:
 		"world_wrap": wrap_ctl.debug() if wrap_ctl else {},
 		"exploration_4t": exploration_ctl.debug() if exploration_ctl else {},
 		"beacons_4u": beacon_ctl.debug() if beacon_ctl else {},
+		"survival_s3": farm_ctl.debug() if farm_ctl else {},
+		"fauna_s3": frontier_ctl.fauna_s3.debug() if frontier_ctl and frontier_ctl.fauna_s3 else {},
 		"presentation_4u": _presentation_4u_debug(),
 		"presentation_4v": _presentation_4v_debug(),
 		"traverse": String(player.traverse) if player else "",

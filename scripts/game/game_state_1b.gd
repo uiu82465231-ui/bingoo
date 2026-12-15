@@ -124,6 +124,10 @@ var s4s: SandboxState4S
 var exp4t: ExplorationState4T
 ## Phase 4U Exploration Beacon fast travel ("beacons_4u", optional strict SaveV3 block).
 var beacons4u: BeaconState4U
+## Sprint 3 living survival loop: Farm Plot crops ("farming_s3") and water / meals / Dew & Rain Collectors ("survival_s3");
+## both optional strict SaveV3 blocks (farming_state.gd, survival_s3.gd; data survival_s3.json).
+var farm: FarmingState
+var surv3: SurvivalS3
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -220,6 +224,8 @@ func reset_new_game() -> void:
 	s4s = SandboxState4S.new(self)
 	exp4t = ExplorationState4T.new(self)
 	beacons4u = BeaconState4U.new(self)
+	farm = FarmingState.new(self)
+	surv3 = SurvivalS3.new(self)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -271,7 +277,8 @@ func tick(delta: float) -> Dictionary:
 	if produced > 0:
 		changed.emit("produced")
 	var diff_mult: float = p2.survival_drain_mult() if p2 != null else 1.0
-	route.tick(delta * diff_mult)
+	# Sprint 3: water sickness makes hunger and thirst drain faster for a short while
+	route.tick(delta * diff_mult * (surv3.drain_mult() if surv3 != null else 1.0))
 	eco.tick(delta, planet_id == Phase2BState.HOME)
 	if exp4q != null:
 		exp4q.tick(delta)
@@ -280,6 +287,11 @@ func tick(delta: float) -> Dictionary:
 		guardian4r.tick_ms(dt_ms_4r)
 	if s4s != null:
 		s4s.tick_ms(dt_ms_4r)
+	if farm != null and surv3 != null:
+		var wet := planet_id == Phase2BState.HOME and planet != null and planet.is_raining()
+		if planet_id == Phase2BState.HOME:
+			farm.tick_ms(dt_ms_4r, wet)
+		surv3.tick_ms(dt_ms_4r, wet)
 	planet.tick(delta, planet_id == Phase2BState.HOME)
 	outpost.tick(delta, planet_id == Phase2BState.HOME)
 	ind.tick(delta, planet_id == Phase2BState.HOME)
@@ -1175,6 +1187,25 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append(b4u_err)
 			else:
 				s.beacons4u.load_dict(d.beacons_4u)
+	# Sprint 3 farming and water / meals blocks (optional; strict; need SaveV3 and the placed utilities they refer to).
+	if d.has("farming_s3"):
+		if save_version != 3:
+			errs.append("farming_s3 block requires SaveV3")
+		else:
+			var fm_err := FarmingState.validate_dict(d.farming_s3, FarmingState.placed_ids(s.s4s))
+			if fm_err != "":
+				errs.append(fm_err)
+			else:
+				s.farm.load_dict(d.farming_s3)
+	if d.has("survival_s3"):
+		if save_version != 3:
+			errs.append("survival_s3 block requires SaveV3")
+		else:
+			var sv_err := SurvivalS3.validate_dict(d.survival_s3, SurvivalS3.placed_collectors(s.s4s))
+			if sv_err != "":
+				errs.append(sv_err)
+			else:
+				s.surv3.load_dict(d.survival_s3)
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -1195,7 +1226,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "max_hp_normalized_from", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u", "farm", "surv3"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
@@ -1207,6 +1238,8 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	s4s.bind(self)
 	exp4t.bind(self)
 	beacons4u.bind(self)
+	farm.bind(self)
+	surv3.bind(self)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas

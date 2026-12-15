@@ -42,6 +42,8 @@ var _elapsed := 0.0
 var _entered_toast_shown := false
 var _bal_loads := -1
 var _bal_unloads := -1
+## Sprint 3: hostile / neutral alien fauna (own spawn list and cap, see FaunaControllerS3).
+var fauna_s3: FaunaControllerS3
 
 
 func setup(p_host) -> void:
@@ -52,6 +54,7 @@ func setup(p_host) -> void:
 	chunks_root = Node3D.new()
 	chunks_root.name = "FrontierChunks"
 	add_child(chunks_root)
+	fauna_s3 = FaunaControllerS3.new(host, self)
 	_build_frontier_gate()
 
 
@@ -329,6 +332,8 @@ func tick(delta: float) -> void:
 		_bal_unloads = unloads
 		var sc := FrontierState.world_to_chunk(sp)
 		_rebalance_wildlife(WorldWrap.wrap_chunk(sc.x, sc.y))
+		if fauna_s3 != null:
+			fauna_s3.rebalance(WorldWrap.wrap_chunk(sc.x, sc.y))
 
 	# Sync depleted/regenerated node visuals & tick chunk-owned wildlife in resident chunks
 	for k in resident:
@@ -336,6 +341,8 @@ func tick(delta: float) -> void:
 		if not frozen:
 			# Wildlife runs in its chunk's canonical (local) frame: the explorer is moved into it.
 			_tick_chunk_wildlife(resident[k], delta, p - chunk_offset(k))
+	if fauna_s3 != null:
+		fauna_s3.tick(delta)
 
 
 func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
@@ -1035,6 +1042,8 @@ func interact(it: Interactable) -> bool:
 	ActionJuiceScript.spawn_burst(self, it.global_position + Vector3(0.0, 0.5, 0.0), Color(0.42, 0.96, 0.88, 0.9), 8, 2.0, 0.1, 0.35)
 	var iname := String(host._db.item(iid).get("name", iid))
 	host.hud.show_toast("+1 %s (%d left)" % [iname, int(r.charges_left)], 2.0)
+	if it.kind == "frontier_gather" and host.get("farm_ctl") != null:
+		host.farm_ctl.on_foraged(nid, iid, int(r.charges_left))   # Sprint 3 wild seeds
 	host._autosave("frontier_harvest")
 	return true
 

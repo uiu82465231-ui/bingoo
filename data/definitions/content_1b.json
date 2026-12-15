@@ -977,6 +977,144 @@
       "name": "Tidal Pulse Cannon",
       "kind": "tool",
       "max_stack": 1
+    },
+    {
+      "id": "seed_sungrain",
+      "name": "Sungrain Seed",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "seed_glowroot",
+      "name": "Glowroot Seed",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "seed_dewberry",
+      "name": "Dewberry Seed",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "seed_emberpepper",
+      "name": "Emberpepper Seed",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "seed_starleaf",
+      "name": "Starleaf Seed",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "sungrain",
+      "name": "Sungrain",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "glowroot",
+      "name": "Glowroot",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "dewberry",
+      "name": "Dewberry",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "emberpepper",
+      "name": "Emberpepper",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "starleaf",
+      "name": "Starleaf",
+      "kind": "resource",
+      "max_stack": 10
+    },
+    {
+      "id": "water_raw",
+      "name": "Raw Water",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "alien_meat_raw",
+      "name": "Raw Alien Meat",
+      "kind": "resource",
+      "max_stack": 8
+    },
+    {
+      "id": "alien_hide",
+      "name": "Alien Hide",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "alien_venom_gland",
+      "name": "Spitter Venom Gland",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "bio_core",
+      "name": "Bioluminescent Core",
+      "kind": "resource",
+      "max_stack": 6
+    },
+    {
+      "id": "grilled_skewer",
+      "name": "Grilled Alien Skewer",
+      "kind": "consumable",
+      "max_stack": 10
+    },
+    {
+      "id": "glowroot_stew",
+      "name": "Glowroot Stew",
+      "kind": "consumable",
+      "max_stack": 10
+    },
+    {
+      "id": "dewberry_tonic",
+      "name": "Dewberry Tonic",
+      "kind": "consumable",
+      "max_stack": 10
+    },
+    {
+      "id": "emberpepper_curry",
+      "name": "Emberpepper Curry",
+      "kind": "consumable",
+      "max_stack": 10
+    },
+    {
+      "id": "hearty_broth",
+      "name": "Hearty Broth",
+      "kind": "consumable",
+      "max_stack": 10
+    },
+    {
+      "id": "starleaf_tea",
+      "name": "Starleaf Tea",
+      "kind": "consumable",
+      "max_stack": 10
+    },
+    {
+      "id": "mossback_roast",
+      "name": "Mossback Roast",
+      "kind": "consumable",
+      "max_stack": 10
+    },
+    {
+      "id": "antitoxin_draught",
+      "name": "Antitoxin Draught",
+      "kind": "consumable",
+      "max_stack": 10
     }
   ],
   "recipes": [
@@ -2069,6 +2207,238 @@
         "count": 1
       },
       "duration_ms": 1000
+    },
+    {
+      "id": "cook_purified_water",
+      "station_id": "field_stove",
+      "inputs": [
+        {
+          "item_id": "water_raw",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "water_clean",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "cook_trail_ration",
+      "station_id": "field_stove",
+      "inputs": [
+        {
+          "item_id": "sungrain",
+          "count": 1
+        },
+        {
+          "item_id": "dewberry",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "trail_ration",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "cook_grilled_skewer",
+      "station_id": "field_stove",
+      "inputs": [
+        {
+          "item_id": "alien_meat_raw",
+          "count": 1
+        },
+        {
+          "item_id": "emberpepper",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "grilled_skewer",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "cook_glowroot_stew",
+      "station_id": "field_stove",
+      "inputs": [
+        {
+          "item_id": "glowroot",
+          "count": 2
+        },
+        {
+          "item_id": "water_clean",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "glowroot_stew",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "cook_dewberry_tonic",
+      "station_id": "field_stove",
+      "inputs": [
+        {
+          "item_id": "dewberry",
+          "count": 2
+        },
+        {
+          "item_id": "water_clean",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "dewberry_tonic",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "cook_emberpepper_curry",
+      "station_id": "field_stove",
+      "inputs": [
+        {
+          "item_id": "emberpepper",
+          "count": 1
+        },
+        {
+          "item_id": "alien_meat_raw",
+          "count": 1
+        },
+        {
+          "item_id": "sungrain",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "emberpepper_curry",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "cook_hearty_broth",
+      "station_id": "field_stove",
+      "inputs": [
+        {
+          "item_id": "alien_meat_raw",
+          "count": 1
+        },
+        {
+          "item_id": "glowroot",
+          "count": 1
+        },
+        {
+          "item_id": "water_clean",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "hearty_broth",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "cook_starleaf_tea",
+      "station_id": "field_stove",
+      "inputs": [
+        {
+          "item_id": "starleaf",
+          "count": 2
+        },
+        {
+          "item_id": "water_clean",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "starleaf_tea",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "cook_mossback_roast",
+      "station_id": "field_stove",
+      "inputs": [
+        {
+          "item_id": "alien_meat_raw",
+          "count": 2
+        },
+        {
+          "item_id": "sungrain",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "mossback_roast",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_antitoxin_draught",
+      "station_id": "cargo_locker",
+      "inputs": [
+        {
+          "item_id": "alien_venom_gland",
+          "count": 1
+        },
+        {
+          "item_id": "dewberry",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "antitoxin_draught",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_core_cell",
+      "station_id": "cargo_locker",
+      "inputs": [
+        {
+          "item_id": "bio_core",
+          "count": 1
+        },
+        {
+          "item_id": "ore_cyan",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "battery",
+        "count": 2
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_hide_feed",
+      "station_id": "cargo_locker",
+      "inputs": [
+        {
+          "item_id": "alien_hide",
+          "count": 1
+        },
+        {
+          "item_id": "sungrain",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "creature_feed_pellet",
+        "count": 3
+      },
+      "duration_ms": 0
     }
   ],
   "stations": [
@@ -2105,6 +2475,12 @@
     {
       "id": "cargo_locker",
       "name": "Cargo locker",
+      "kind": "craft",
+      "power_per_cycle": 0
+    },
+    {
+      "id": "field_stove",
+      "name": "Field Stove",
       "kind": "craft",
       "power_per_cycle": 0
     }

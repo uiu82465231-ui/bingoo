@@ -1250,7 +1250,7 @@ func _render_sandbox_4s() -> void:
 				var ppos: Vector3 = host.player.global_position if host.player else Vector3.ZERO
 				var lyr: String = String(host.state.ug.current_layer) if host.state.ug else "surface"
 				# 4W-03B: the four stations get a checked spot in front; beacons keep their own rule.
-				var r: Dictionary = host.utility_ctl.place(u_cap) if u_cap in UtilityController4S.TYPES \
+				var r: Dictionary = host.utility_ctl.place(u_cap) if u_cap in UtilityController4S.PLACEABLE \
 					else s4s.place_utility(u_cap, ppos, lyr, bag, locker)
 				_status_msg = "Built %s!" % u_cap if bool(r.ok) else _refusal(String(r.reason), ucost)
 				_status_bad = not bool(r.ok)

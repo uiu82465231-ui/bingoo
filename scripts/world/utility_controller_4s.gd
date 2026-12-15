@@ -7,6 +7,8 @@ extends Node
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 const KIND := "utility_4s"
 const TYPES := ["expedition_supply_station", "equipment_rack", "repair_terminal", "guardian_trophy_display"]
+## Sprint 3: farm buildings are placed through the same checked spot, but drawn / used by FarmingController (not in TYPES).
+const PLACEABLE := ["expedition_supply_station", "equipment_rack", "repair_terminal", "guardian_trophy_display", "farm_plot", "rain_collector", "field_stove"]
 const SYNC_S := 0.5
 const PLACE_DIST := 1.5
 const CLEAR_M := 1.5
