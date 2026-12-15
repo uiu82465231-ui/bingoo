@@ -474,6 +474,65 @@ func tick(delta: float) -> void:
 		if not is_active(String(d.settlement)):
 			continue
 		_tick_npc(String(nid), d, delta)
+	if SpriteManifest.study_id() == "B":
+		_layout_tags()
+
+
+## Work in viewport coordinates. Reserve roofs and visible building signs first,
+## then give the actual dialogue/interaction target first choice of space.
+func _layout_tags() -> void:
+	var cam: Camera3D = host.player.camera
+	if not cam or not cam.is_inside_tree():
+		return
+	var view := cam.get_viewport().get_visible_rect()
+	var scale_px := view.size.y/cam.size
+	var blocked: Array[Rect2] = []
+	var actors: Array[Node3D] = []
+	for sid in nodes:
+		if not is_active(sid):
+			continue
+		for building in nodes[sid].get_node("Buildings").get_children():
+			var roof: MeshInstance3D = building.get_node("Roof")
+			var bounds := roof.get_aabb()
+			var area := Rect2(cam.unproject_position(roof.global_position),Vector2.ZERO)
+			for i in 8:
+				area = area.expand(cam.unproject_position(roof.to_global(bounds.get_endpoint(i))))
+			var sign := building.get_node_or_null("Sign") as Label3D
+			if sign and sign.layers != 0:
+				area = area.expand(cam.unproject_position(sign.global_position)).grow(14)
+			blocked.append(area.grow(3))
+	for nid in npc_nodes:
+		var actor: Node3D = npc_nodes[nid]
+		if not actor.is_visible_in_tree():
+			continue
+		if nid == talking_to or actor.get_node("Talk") == host.interact_target:
+			actors.push_front(actor)
+		else:
+			actors.append(actor)
+	for actor in actors:
+		var tag: Label3D = actor.get_node("NameTag")
+		var selected: bool = actor.get_node("Talk") == host.interact_target or String(actor.name) == talking_to
+		tag.visible = false
+		var anchor := cam.unproject_position(tag.global_position)
+		if not view.has_point(anchor):
+			continue
+		tag.no_depth_test = true
+		tag.pixel_size = .009 if selected else .0075
+		tag.modulate = Color("fff0a6") if selected else Color("c7f5ef")
+		var factor := scale_px * tag.pixel_size
+		var extent := (ThemeDB.fallback_font.get_string_size(tag.text,HORIZONTAL_ALIGNMENT_LEFT,-1,tag.font_size) + Vector2(16,12))*factor
+		for shift: Vector2 in [Vector2.ZERO,Vector2.UP,Vector2(0,-2),Vector2(0,-3),Vector2(0,-4),Vector2(-.68,0),Vector2(.68,0)]:
+			var rect := Rect2(anchor - extent*.5 + shift*extent,extent)
+			if not view.encloses(rect):
+				continue
+			if rect.position.y < view.size.y*.14 or rect.end.y > view.size.y*.78:
+				continue
+			if blocked.any(func(other: Rect2) -> bool: return other.intersects(rect)):
+				continue
+			tag.offset = shift * extent * Vector2(1,-1) / factor
+			tag.visible = true
+			blocked.append(rect.grow(2))
+			break
 
 
 ## Hostile explorer inside a settlement, or a raid on a base near it -> alert.

@@ -236,7 +236,8 @@ func _tick_harvest(delta: float) -> void:
 			active_node.play_hit_shake()
 			var burst_pos := active_node.aim_center() + Vector3(0.0, 0.05, 0.25)
 			var burst_col := _burst_color_for(active_node.item_id)
-			ActionJuiceScript.spawn_burst(host, burst_pos, burst_col, 11, 2.5, 0.12, 0.38)
+			var strip := 2 if active_node.item_id in ["alien_wood", "lumina_sap"] else 3 if active_node.item_id in ["bio_filament", "spore_dust"] else 1
+			ActionJuiceScript.spawn_burst(host, burst_pos, burst_col, 11, 2.5, 0.12, 0.38, strip)
 			SfxSynthScript.play_tone(self, _impact_sound(active_node))
 			var qty := int(res.quantity)
 			if host.state != null and host.state.guardian4r != null and active_node.node_type in ["flora", "tree"]:

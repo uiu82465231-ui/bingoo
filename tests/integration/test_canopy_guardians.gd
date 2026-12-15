@@ -8,7 +8,18 @@ func run(t) -> void:
 	var origin := Vector2(2, -4)
 	var direction := Vector2(3, -4).normalized()
 	for gid in GuardianAttacks4W.data().guardians:
+		for row in 8:
+			var valid := true
+			for col in 14:
+				var cell := CanopyFacing.frame("turn_"+gid,col,row,14,Vector2i(224,224)) as AtlasTexture
+				valid = valid and cell != null and cell.region == Rect2(224*col,224*row,224,224)
+			t.check(valid, "%s idle, recovery, rage and collapse at heading %d" % [gid,row])
 		for id in GuardianAttacks4W.attack_ids(gid):
+			var directions := true
+			for row in 8:
+				var last := CanopyFacing.frame("skill_"+id,4,row,5,Vector2i(224,224)) as AtlasTexture
+				directions = directions and last != null and last.region == Rect2(896,224*row,224,224)
+			t.check(directions,id+" eight complete skill rows")
 			var def := GuardianAttacks4W.attack_def(gid, id)
 			var poses := CanopyGuardianCue.poses(id)
 			var ok := poses.size() == 5

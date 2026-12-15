@@ -370,7 +370,7 @@ func on_shot(direction: Vector3) -> void:
 	if is_inside_tree():
 		var burst_parent: Node = get_tree().current_scene if get_tree().current_scene else get_parent()
 		var spark_pos := _muzzle_anchor.global_position if _muzzle_anchor else global_position + Vector3(0.0, 0.9, 0.0)
-		ActionJuiceScript.spawn_burst(burst_parent, spark_pos, weapon_color, 6, 2.2, 0.10, 0.22)
+		ActionJuiceScript.spawn_burst(burst_parent, spark_pos, weapon_color, 6, 2.2, 0.10, 0.22, 1)
 	_muzzle_dir = direction
 	if muzzle_flash.sprite_frames:
 		muzzle_flash.modulate = Color(weapon_color.r, weapon_color.g, weapon_color.b, 1.0).lightened(0.35)

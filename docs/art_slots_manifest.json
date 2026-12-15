@@ -2767,28 +2767,27 @@
    "wave": 3,
    "category": "environment.cave",
    "asset_path": "res://assets/sprites/env_4v/cave_l1_kit.png",
-   "glow_path": "res://assets/sprites/env_4v/cave_l1_kit_glow.png",
-   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/cave_controller.gd / scripts/world/underground_controller.gd",
-   "consumer_wired": false,
-   "target_px": "128x128",
+   "glow_path": null,
+   "scene_or_script_consumer": "scripts/art/canopy_cave.gd",
+   "consumer_wired": true,
+   "target_px": "512x128",
    "frame_px": "128x128",
-   "grid": "1x1",
+   "grid": "4x1",
    "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
     "animated": false,
-    "frames": 1,
-    "states": {}
+    "frames": 4,
+    "states": {
+     "props": 4
+    }
    },
    "batch": "F",
    "priority": "B",
    "fallback": null,
    "notes": [
-    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
-    "no fallback in game: the slot is empty until art arrives",
-    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
-    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 128x128: clarify before commissioning",
-    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+    "sheet 4x1 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
   {
@@ -2796,28 +2795,27 @@
    "wave": 3,
    "category": "environment.cave",
    "asset_path": "res://assets/sprites/env_4v/cave_l2_kit.png",
-   "glow_path": "res://assets/sprites/env_4v/cave_l2_kit_glow.png",
-   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/cave_controller.gd / scripts/world/underground_controller.gd",
-   "consumer_wired": false,
-   "target_px": "128x128",
+   "glow_path": null,
+   "scene_or_script_consumer": "scripts/art/canopy_cave.gd",
+   "consumer_wired": true,
+   "target_px": "512x128",
    "frame_px": "128x128",
-   "grid": "1x1",
+   "grid": "4x1",
    "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
     "animated": false,
-    "frames": 1,
-    "states": {}
+    "frames": 4,
+    "states": {
+     "props": 4
+    }
    },
    "batch": "F",
    "priority": "B",
    "fallback": null,
    "notes": [
-    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
-    "no fallback in game: the slot is empty until art arrives",
-    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
-    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 128x128: clarify before commissioning",
-    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+    "sheet 4x1 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
   {
@@ -2825,28 +2823,27 @@
    "wave": 3,
    "category": "environment.cave",
    "asset_path": "res://assets/sprites/env_4v/cave_l3_kit.png",
-   "glow_path": "res://assets/sprites/env_4v/cave_l3_kit_glow.png",
-   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/cave_controller.gd / scripts/world/underground_controller.gd",
-   "consumer_wired": false,
-   "target_px": "128x128",
+   "glow_path": null,
+   "scene_or_script_consumer": "scripts/art/canopy_cave.gd",
+   "consumer_wired": true,
+   "target_px": "512x128",
    "frame_px": "128x128",
-   "grid": "1x1",
+   "grid": "4x1",
    "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
     "animated": false,
-    "frames": 1,
-    "states": {}
+    "frames": 4,
+    "states": {
+     "props": 4
+    }
    },
    "batch": "F",
    "priority": "B",
    "fallback": null,
    "notes": [
-    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
-    "no fallback in game: the slot is empty until art arrives",
-    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
-    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 128x128: clarify before commissioning",
-    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+    "sheet 4x1 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
   {
@@ -2854,28 +2851,27 @@
    "wave": 3,
    "category": "environment.cave",
    "asset_path": "res://assets/sprites/env_4v/cave_l4_kit.png",
-   "glow_path": "res://assets/sprites/env_4v/cave_l4_kit_glow.png",
-   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/cave_controller.gd / scripts/world/underground_controller.gd",
-   "consumer_wired": false,
-   "target_px": "128x128",
+   "glow_path": null,
+   "scene_or_script_consumer": "scripts/art/canopy_cave.gd",
+   "consumer_wired": true,
+   "target_px": "512x128",
    "frame_px": "128x128",
-   "grid": "1x1",
+   "grid": "4x1",
    "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
     "animated": false,
-    "frames": 1,
-    "states": {}
+    "frames": 4,
+    "states": {
+     "props": 4
+    }
    },
    "batch": "F",
    "priority": "B",
    "fallback": null,
    "notes": [
-    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
-    "no fallback in game: the slot is empty until art arrives",
-    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
-    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 128x128: clarify before commissioning",
-    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+    "sheet 4x1 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
   {
@@ -2883,28 +2879,27 @@
    "wave": 3,
    "category": "environment.cave",
    "asset_path": "res://assets/sprites/env_4v/cave_l5_kit.png",
-   "glow_path": "res://assets/sprites/env_4v/cave_l5_kit_glow.png",
-   "scene_or_script_consumer": "none yet (opt-in dressing slot). Candidate: scripts/world/cave_controller.gd / scripts/world/underground_controller.gd",
-   "consumer_wired": false,
-   "target_px": "128x128",
+   "glow_path": null,
+   "scene_or_script_consumer": "scripts/art/canopy_cave.gd",
+   "consumer_wired": true,
+   "target_px": "512x128",
    "frame_px": "128x128",
-   "grid": "1x1",
+   "grid": "4x1",
    "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
     "animated": false,
-    "frames": 1,
-    "states": {}
+    "frames": 4,
+    "states": {
+     "props": 4
+    }
    },
    "batch": "F",
    "priority": "B",
    "fallback": null,
    "notes": [
-    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
-    "no fallback in game: the slot is empty until art arrives",
-    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
-    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 128x128: clarify before commissioning",
-    "pixel_size not fixed in the slot (null): choose it when the loader is wired"
+    "sheet 4x1 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
   {
@@ -3546,29 +3541,27 @@
    "wave": 1,
    "category": "vfx",
    "asset_path": "res://assets/sprites/env_4v/1.png",
-   "glow_path": "res://assets/sprites/env_4v/1_glow.png",
-   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/action_juice.gd",
-   "consumer_wired": false,
-   "target_px": "64x64",
+   "glow_path": null,
+   "scene_or_script_consumer": "scripts/forest/action_juice.gd",
+   "consumer_wired": true,
+   "target_px": "384x64",
    "frame_px": "64x64",
-   "grid": "1x1",
+   "grid": "6x1",
    "pivot_or_anchor": "[32, 32] px in the 64x64 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
-    "animated": false,
-    "frames": 1,
-    "states": {}
+    "animated": true,
+    "frames": 6,
+    "states": {
+     "burst": 6
+    }
    },
    "batch": "I",
    "priority": "C",
    "fallback": null,
    "notes": [
-    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
-    "no fallback in game: the slot is empty until art arrives",
-    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
-    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 64x64: clarify before commissioning",
-    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
-    "generic numbered slot: the variants listed in the look text are not individually named"
+    "sheet 6x1 frames of 64x64 px, rows in the listed state order; unused cells fully transparent",
+    "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
   {
@@ -3576,29 +3569,27 @@
    "wave": 2,
    "category": "vfx",
    "asset_path": "res://assets/sprites/env_4v/2.png",
-   "glow_path": "res://assets/sprites/env_4v/2_glow.png",
-   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/action_juice.gd",
-   "consumer_wired": false,
-   "target_px": "64x64",
+   "glow_path": null,
+   "scene_or_script_consumer": "scripts/forest/action_juice.gd",
+   "consumer_wired": true,
+   "target_px": "384x64",
    "frame_px": "64x64",
-   "grid": "1x1",
+   "grid": "6x1",
    "pivot_or_anchor": "[32, 32] px in the 64x64 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
-    "animated": false,
-    "frames": 1,
-    "states": {}
+    "animated": true,
+    "frames": 6,
+    "states": {
+     "burst": 6
+    }
    },
    "batch": "I",
    "priority": "C",
    "fallback": null,
    "notes": [
-    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
-    "no fallback in game: the slot is empty until art arrives",
-    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
-    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 64x64: clarify before commissioning",
-    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
-    "generic numbered slot: the variants listed in the look text are not individually named"
+    "sheet 6x1 frames of 64x64 px, rows in the listed state order; unused cells fully transparent",
+    "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
   {
@@ -3606,29 +3597,27 @@
    "wave": 2,
    "category": "vfx",
    "asset_path": "res://assets/sprites/env_4v/3.png",
-   "glow_path": "res://assets/sprites/env_4v/3_glow.png",
-   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/action_juice.gd",
-   "consumer_wired": false,
-   "target_px": "64x64",
+   "glow_path": null,
+   "scene_or_script_consumer": "scripts/forest/action_juice.gd",
+   "consumer_wired": true,
+   "target_px": "384x64",
    "frame_px": "64x64",
-   "grid": "1x1",
+   "grid": "6x1",
    "pivot_or_anchor": "[32, 32] px in the 64x64 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
-    "animated": false,
-    "frames": 1,
-    "states": {}
+    "animated": true,
+    "frames": 6,
+    "states": {
+     "burst": 6
+    }
    },
    "batch": "I",
    "priority": "C",
    "fallback": null,
    "notes": [
-    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
-    "no fallback in game: the slot is empty until art arrives",
-    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
-    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 64x64: clarify before commissioning",
-    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
-    "generic numbered slot: the variants listed in the look text are not individually named"
+    "sheet 6x1 frames of 64x64 px, rows in the listed state order; unused cells fully transparent",
+    "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
   {
@@ -3636,29 +3625,27 @@
    "wave": 2,
    "category": "vfx",
    "asset_path": "res://assets/sprites/env_4v/4.png",
-   "glow_path": "res://assets/sprites/env_4v/4_glow.png",
-   "scene_or_script_consumer": "none yet. Candidate: scripts/forest/action_juice.gd",
-   "consumer_wired": false,
-   "target_px": "64x64",
+   "glow_path": null,
+   "scene_or_script_consumer": "scripts/forest/action_juice.gd",
+   "consumer_wired": true,
+   "target_px": "384x64",
    "frame_px": "64x64",
-   "grid": "1x1",
+   "grid": "6x1",
    "pivot_or_anchor": "[32, 32] px in the 64x64 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
-    "animated": false,
-    "frames": 1,
-    "states": {}
+    "animated": true,
+    "frames": 6,
+    "states": {
+     "burst": 6
+    }
    },
    "batch": "I",
    "priority": "C",
    "fallback": null,
    "notes": [
-    "glow mask required: same file name + _glow.png, same size, emissive pixels only",
-    "no fallback in game: the slot is empty until art arrives",
-    "CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired",
-    "description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of 64x64: clarify before commissioning",
-    "pixel_size not fixed in the slot (null): choose it when the loader is wired",
-    "generic numbered slot: the variants listed in the look text are not individually named"
+    "sheet 6x1 frames of 64x64 px, rows in the listed state order; unused cells fully transparent",
+    "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   }
  ]

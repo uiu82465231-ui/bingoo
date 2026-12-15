@@ -35,7 +35,7 @@ def plate(x,y,w,h,body,shine):
     oval(x-1,y-3,w-4,max(1,h-5),shine)
     line(shell,x-w//2,y-h+3,x-1,y-h+2)
 
-def guardian(gid,pose,stance=None):
+def guardian(gid,pose,stance=None,heading=4):
     # Every pose shares (112,176). Both hands wind up before the attack.
     p.new(224)
     warn=pose=='telegraph'
@@ -49,8 +49,12 @@ def guardian(gid,pose,stance=None):
     if rage: trim='#ff604a'
     y=84+{'idle_02':-4,'telegraph':-13,'attack':15,'enraged':-9,'defeated':50}.get(pose,0)
     if stance: y = stance[0]
+    yaw=sin(heading*pi/4)
+    rear=heading in (7,0,1)
+    look=round(20*yaw)
+    face=112+look
     for side in (-1,1):
-        def x(n): return 112+n*side
+        def x(n): return 112+round(n*side*(1-.26*abs(yaw)-.08*yaw*side))
         elbow=y+(25 if hit else -7)
         if gid=='vespara':
             for j in range(3):
@@ -85,7 +89,8 @@ def guardian(gid,pose,stance=None):
         v=56 if warn else min(149,y+(47 if hit else 33))
         if stance:
             dx,v=stance[1 if s<0 else 2]
-            u=112+s*dx
+            u=112+s*round(dx*(1-.22*abs(yaw)))+round(look*.57)
+            v+=round(s*yaw*7)
         line(ink,112+s*22,y+16,u,v,w=26)
         line(body,112+s*22,y+16,u,v,w=19)
         plate(u,v,21,21,body,trim)
@@ -102,18 +107,25 @@ def guardian(gid,pose,stance=None):
             line(gold,u+5,v-31,u+12,v-43,w=3)
     plate(112,y,42,36,body,trim)
     for s in [-1,1]:
-        u=112+s*27
+        u=112+s*round(27-9*abs(yaw))+look//2
         gem(u,y-5,12,44,s*14,body,trim,core)
-    oval(112,y+6,34,19,ink)
+    if rear:
+        for j in range(3):
+            plate(112-look//3,y-12+14*j,30-j*5,12,body,trim)
+            line(core,99-look//3,y-13+14*j,112-look//3,y-9+14*j,125-look//3,y-13+14*j,w=3)
+    else:
+        oval(face,y+6,34-abs(look)//2,19,ink)
     for s in [-1,1]:
-        u=112+s*17
+        if rear or s*yaw<-.9: continue
+        u=face+s*round(17-10*abs(yaw))
         for j in range(2 if gid=='vespara' else 1):
             oval(u+s*j*10,y+6-j*5,6-j*3,2 if down else 9-j*5,core)
             if not down: oval(u+s*j*10,y+4-j*5,2,3,white)
-    gem(112,y-3,11,32,0,body,core,white)
+    gem(face,y-3,11,32,look//3,body,core,white)
     if gid=='neravoss':
-        line(ink,112,y-34,114,y-61,132,y-64,146,y-56,w=5)
-        plate(146,y-51,8,10,sea,core)
+        tip=112+look+(-34 if look<0 else 34)
+        line(ink,112,y-34,112+look,y-61,tip,y-62,tip,y-56,w=5)
+        plate(tip,y-51,8,10,sea,core)
     if warn or rage:
         for j in range(4):
             for s in (-1,1):
@@ -210,6 +222,33 @@ def npc(name):
                 line(orange,23,y-12,57,y-12,w=2)
             if faction=='kharuun':
                 for s in [-1,1]:gem(40+s*16,y-8,8,26,s*6,ruby,gold,shell)
+            # Faction insignia, mantle and headgear remain readable from the back.
+            if faction=='ashen':
+                for s in [-1,1]:
+                    shape(ink,40+13*s,y+23,40+34*s,y+15,40+30*s,94,40+12*s,88)
+                    line(orange,40+29*s,y+24,40+26*s,84,40+19*s,80,w=4)
+                line(gold,18,y-11,30,y-15,53,y-15,w=2)
+                box(58,y-22,5,16,ink)
+                oval(60,y-22,3,3,rose)
+            elif faction=='verdari':
+                for s in [-1,1]:
+                    for j in [1,2]:
+                        gem(40+s*j*11,95-5*j,9,24,7*s,jade,mint,light)
+                    line(ink,40+22*s,y,40+31*s,13,w=3)
+                    plate(40+31*s,14,4,6,ruby,gold)
+            elif faction=='nymari':
+                for s in [-1,1]:
+                    shape(ink,40+18*s,y+6,40+37*s,17,40+31*s,53,40+18*s,56)
+                    line(light,40+23*s,42,40+33*s,27,40+29*s,49,w=3)
+                    for j in range(3): oval(40+s*(21-j*3),78+j*5,2,2,light)
+                plate(40,20,7,8,sea,light)
+            else:
+                for s in [-1,1]:
+                    box(40+s*24-10,60,20,18,ink,5)
+                    box(40+s*24-8,62,16,11,orange,3)
+                    line(gold,40+s*19,63,40+s*28,63,w=2)
+                box(19,84,42,9,ink)
+                box(34,83,12,10,gold,2)
             if v not in [0,1,7]:
                 box(22+dx,y-6,36,18,ink,8)
                 for s in [-1,1]:box(37+dx+s*7,y-2,5,8,eye,2)
@@ -243,6 +282,18 @@ def npc(name):
                 box(6,46,19,11,rose,2)
                 line(gold,9,47,9,55,w=3)
             if role in ['scout','grower','miner','smuggler']: box(14,28,52,6,slate,3)
+            # Specialist tools
+            if role=='engineer':
+                box(6,40,5,14,steel)
+                box(15,40,5,14,steel)
+            if role=='grower':
+                for s in (-1,1): gem(10,45,5,14,5*s,jade,mint,white)
+            if role=='scholar':
+                box(42,67,24,21,ink,3)
+                for j in range(3): box(47,71+4*j,13-2*j,2,light)
+            if role=='merchant':
+                for j in range(3): oval(13+6*j,86,2,2,gold)
+            if role=='guard': box(45,56,7,31,gold,2)
             sheet.paste(p.im,(i*80,v*120))
     sheet.save(out/(name+'.png'))
 
@@ -365,6 +416,14 @@ def wildlife(name):
                     for j in [-1,1,0]:gem(40+j*15,y+4,11,41-abs(j)*7,8*j,sea,violet,hue)
                 else:
                     for j in [-1,1,0]:plate(40+j*15,y-10+abs(j)*6,11,11,jade,mint)
+            for s in (-1,1):
+                if name=='wetland_moth':
+                    line(ink,40,y-4,40+13*s,y-24,w=3)
+                    oval(40+13*s,y-24,3,4,hue)
+                elif name=='shard_strider':
+                    line(hue,40+19*s,43,40+33*s,37,40+32*s,50,w=3)
+                else:
+                    for j in (1,2): gem(40+10*s*j,41,6,19,7*s,jade,mint,hue)
             u=40+round(dx*(9 if name=='wetland_moth' else 23))
             v=y+round(dz*13)
             if not alert or name!='moss_shellback':

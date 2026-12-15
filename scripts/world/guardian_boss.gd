@@ -125,6 +125,7 @@ var art_source := "night"
 var art_pixel_size := 0.014
 var canopy_art := false
 var _skill_poses := {}
+var _face_row := 4
 
 
 func _load_sprites() -> void:
@@ -405,6 +406,8 @@ func _on_defeated() -> void:
 		_weak_marker.visible = false
 	attack_warning = ""
 	_set_pose("defeated")
+	if canopy_art and _prop and is_inside_tree() and _prop.custom_texture is AtlasTexture:
+		CanopyFacing.collapse(_prop.sprite, get_parent(), guardian_id, _face_row)
 	if _warn_label:
 		_warn_label.visible = false
 	collision_layer = 0
@@ -453,12 +456,33 @@ func _set_pose(pose: String) -> void:
 		return
 	var tex: Texture2D = _textures.get(pose, _textures.get("idle_01"))
 	var gl: Texture2D = _glows.get(pose, _glows.get("idle_01"))
+	if canopy_art and is_inside_tree() and host and host.player:
+		var toward: Vector3 = host.player.global_position - global_position
+		if attack.has("dir") and boss_state in [BossState.TELEGRAPH, BossState.ATTACKING, BossState.RECOVERING]:
+			var aim: Vector2 = attack.dir
+			toward = Vector3(aim.x, 0, aim.y)
+		_face_row = CanopyFacing.heading(self, toward)
 	if canopy_art and pose in ["telegraph", "attack"] and _skill_poses.has(attack.get("id", "")):
 		var warning := pose == "telegraph"
 		var duration := maxf(.001, float(attack.t_tel if warning else attack.t_exec))
 		var progress := clampf(_state_t / duration, 0, 1)
 		var frame := mini(2, int(progress * 3)) if warning else 3 + int(progress >= .5)
-		tex = _skill_poses[attack.id][frame]
+		tex = CanopyFacing.frame("skill_"+attack.id, frame, _face_row, 5, Vector2i(224,224))
+		if not tex:
+			tex = _skill_poses[attack.id][frame]
+	elif canopy_art and pose in ["idle_01", "idle_02", "enraged", "defeated"]:
+		var col := int(pose == "idle_02")
+		if pose == "defeated":
+			col = 10
+		elif pose == "enraged":
+			col = 6 + clampi(int(4.0 * _state_t / .95), 0, 3)
+		elif boss_state == BossState.RECOVERING:
+			col = 2 + clampi(int(4.0 * _state_t / maxf(.001, float(attack.get("t_rec", 1.0)))), 0, 3)
+		var directed := CanopyFacing.frame("turn_"+guardian_id, col, _face_row, 14, Vector2i(224,224))
+		if directed:
+			tex = directed
+	if canopy_art and tex is AtlasTexture and _prop.flip:
+		_prop.flip = false
 	if tex != null and _prop.custom_texture != tex:
 		_prop.custom_texture = tex
 	if _prop.glow_texture != gl:
@@ -604,7 +628,7 @@ func _physics_process(delta: float) -> void:
 				if GuardianAttacks4W.grid_free(arena_grid, Vector2(nxt.x, nxt.z)) or not GuardianAttacks4W.grid_free(arena_grid, Vector2(position.x, position.z)):
 					position = nxt
 				_clamp_to_arena()
-			if _prop:
+			if _prop and not (canopy_art and _prop.custom_texture is AtlasTexture):
 				_prop.flip = player.global_position.x > global_position.x
 			if _gap <= 0.0:
 				var pick := GuardianAttacks4W.pick_attack(guardian_id, phase, _cursor, dist)

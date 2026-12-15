@@ -39,6 +39,13 @@ func _ready() -> void:
 			_spawn_manta(Vector3(54.0, 1.3, -72.0))
 			_spawn_resource("uw_alloy_a", "uw_ancient_alloy", Vector3(48.2, 0.0, -72.8), Color(1.0, 0.76, 0.34))
 			_spawn_signal(Vector3(54.0, 0.0, -76.5))
+	const Banks := preload("res://scripts/art/canopy_cave.gd")
+	var bank_z := float({"ShallowGlowReef":-41,"AbyssalRootCaverns":-57,"CrystalAbyss":-73}.get(String(name),-41))
+	for j in 4:
+		for x in [46.5,50.0,57.8,61.0]:
+			Banks.fringe(self,Vector3(x,.04,bank_z-5.5+j*3.7),5 if bank_z == -73 and j%2 else 0,j)
+	if has_node("SurfaceVortex"):
+		Banks.bubbles(self,$SurfaceVortex.position + Vector3.UP * .64)
 	sync_resources_from_state()
 
 
@@ -298,7 +305,7 @@ func _physics_process(delta: float) -> void:
 		var bx := 47.0 + fmod(_t * 3.1, 13.0)
 		var bz := -36.0 if name == "ShallowGlowReef" else (-52.0 if name == "AbyssalRootCaverns" else -68.0)
 		bz -= fmod(_t * 2.7, 11.0)
-		ActionJuiceScript.spawn_burst(self, Vector3(bx, 0.35, bz), Color(0.55, 0.96, 1.0, 0.55), 2, 0.9, 0.06, 0.55)
+		ActionJuiceScript.spawn_burst(self, Vector3(bx, 0.35, bz), Color(0.55, 0.96, 1.0, 0.55), 2, 0.9, 0.06, 0.55, 4)
 	sync_resources_from_state()
 
 
@@ -374,6 +381,14 @@ func _tick_stalker(delta: float, player: Node3D, ppos: Vector3) -> void:
 	var alert: bool = stalker.state in [StalkerState.WARN, StalkerState.CHASE, StalkerState.ATTACK]
 	var tex := _load_tex("uw_lantern_stalker_warn" if alert else "uw_lantern_stalker_calm")
 	var gtex := _load_tex("uw_lantern_stalker_warn_glow" if alert else "uw_lantern_stalker_calm_glow")
+	if SpriteManifest.study_id() == "B":
+		var prev: Vector3 = n.get_meta("canopy_previous", n.position)
+		var row := CanopyFacing.heading(n, ppos-n.global_position if alert else n.position-prev)
+		n.set_meta("canopy_previous",n.position)
+		var cell := CanopyFacing.frame("turn_lantern", int(alert), row, 2, Vector2i(160,136))
+		if cell:
+			tex = cell
+			gtex = null
 	if tex != null and fp.custom_texture != tex:
 		fp.custom_texture = tex
 		fp.glow_texture = gtex

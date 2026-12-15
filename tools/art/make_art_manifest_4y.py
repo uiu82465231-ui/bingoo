@@ -65,6 +65,8 @@ def consumer_of(sid):
     if h[0] == "wildlife":
         return "scripts/world/frontier_controller.gd (calm/alert textures) + scripts/world/wildlife_body.gd; reads starlit_night PNGs today, no AssetLibrary4V call yet", False
     if h[0] == "env":
+        if h[1] == "cave":
+            return "scripts/art/canopy_cave.gd", True
         part = h[1]
         cand = {"forest": "scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted()",
                 "wetland": "scripts/world/wetland_ecology.gd / tools/build_forest_landing.gd _painted()",
@@ -79,7 +81,7 @@ def consumer_of(sid):
     if h[0] == "ui":
         return "none yet. Candidate: scripts/ui/hud_1b.gd (today the HUD uses assets/sprites/icons_4v)", False
     if h[0] == "vfx":
-        return "none yet. Candidate: scripts/forest/action_juice.gd", False
+        return "scripts/forest/action_juice.gd", True
     raise SystemExit("no consumer rule for " + sid)
 
 
@@ -93,14 +95,15 @@ def notes_of(s, wired):
         n.append("glow mask required: same file name + _glow.png, same size, emissive pixels only")
     if s["fallback"]:
         n.append("until delivered the game keeps: " + s["fallback"])
-    else:
+    elif not wired:
         n.append("no fallback in game: the slot is empty until art arrives")
     if not wired:
         n.append("CONSUMER NOT WIRED: delivering this file changes nothing in game until the loader is wired")
     if sid.startswith("guardian."):
         n.append("part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist")
     if sid.startswith("env.cave.") or sid.startswith("vfx."):
-        n.append("description says several props / frames in a row, but the slot layout (and the importer's exact-size rule) is 1x1 of %dx%d: clarify before commissioning" % (fw, fh))
+        n.append("One horizontal strip. Canopy B supplies a fallback if no matching target is installed.")
+        return n
     if sid.startswith("env.") or sid.startswith("ship.") or sid.startswith("industry.") or sid.startswith("ui.") or sid.startswith("vfx."):
         n.append("pixel_size not fixed in the slot (null): choose it when the loader is wired")
     if sid.startswith("ui.icon_") or sid.startswith("industry.machine_") or sid.startswith("ship.room_") or sid.startswith("vfx."):
@@ -137,7 +140,7 @@ def build():
             "grid": "%dx%d" % (cols, rows),
             "pivot_or_anchor": "[%d, %d] px in the %dx%d frame (foot / grip point)" % (s["pivot"][0], s["pivot"][1], fw, fh),
             "pixel_size_m": s["pixel_size"],
-            "animated": {"animated": bool(states), "frames": frames, "states": states},
+            "animated": {"animated": bool(states) and not sid.startswith("env.cave."), "frames": frames, "states": states},
             "batch": s["batch"],
             "priority": s["priority"],
             "fallback": s["fallback"] or None,
@@ -229,8 +232,8 @@ def render_md(manifest):
     A("")
     A("## Open questions for the art lead")
     A("")
-    A("1. `env.cave.l*_kit` and `vfx.*` are described as several props / frames in a row but laid out as a single 1x1 cell: decide the real layout (and regenerate the slots) before commissioning.")
-    A("2. `ui.icon_1..8`, `industry.machine_1..6`, `ship.room_1..4`, `vfx.1..4` are numbered, not named: confirm the order of the families listed in their look text.")
+    A("1. Canopy B uses 4x1 cave kits and 6x1 effects (sparks, chips, leaves, bubbles).")
+    A("2. `ui.icon_1..8`, `industry.machine_1..6`, `ship.room_1..4` are numbered, not named: confirm the order of the families listed in their look text.")
     A("3. The %d unwired slots need a loader change; Wave 1 environment, ship-room and VFX slots are among them." % sum(1 for m in manifest if not m["consumer_wired"]))
     A("")
     return "\n".join(L)

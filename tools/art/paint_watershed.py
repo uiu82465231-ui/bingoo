@@ -200,7 +200,7 @@ def strata(name,cracked):
             line(gold,*a,w=2)
     finish('wild_wall_'+name+('_cracked' if cracked else ''))
 
-def sentinel(pose):
+def sentinel(pose,heading=None):
     p.new(160)
     charge=pose in ('telegraph','attack')
     dead=pose=='defeated'
@@ -221,12 +221,18 @@ def sentinel(pose):
             for i in range(3): box(x-12+i*10,h-30,4,8,orange)
         if not dead: gem(80+28*s,y-5,13,56,11*s,slate,rose,hue)
     plate(80,y,38,34,slate,steel)
-    socket(80,y,29,glass)
-    gem(80,y+19,13,38,0,jade,hue,white)
+    yaw=round(20*sin((heading or 0)*pi/4))
+    if heading in (7,0,1):
+        for j in range(4):
+            box(59+yaw//3,y-17+10*j,42,7,ink,3)
+            box(64+yaw//3,y-16+10*j,29,2,hue)
+    else:
+        socket(80+yaw,y,29-abs(yaw)//3,glass)
+        gem(80+yaw,y+19,13,38,yaw//4,jade,hue,white)
     if not dead:
         for i in (-1,0,1):
             gem(80+i*15,137-abs(i)*10,8,22,0,jade,sea,hue)
-    finish('wild_aethron_'+pose)
+    if heading is None: finish('wild_aethron_'+pose)
 
 def gear():
     for name in habitats+'portable_light_beacon underground_shelter air_purifier reinforced_support mining_elevator emergency_supply_locker underground_power_relay'.split():
@@ -554,6 +560,27 @@ def patrol(kind):
                 box(x+round(dx*7)-8,v,16,4,hue,1)
                 if kind=='ashen_marksman': socket(x+6,v,9,rose)
             else: box(x-4,v-3,8,6,steel)
+            if drone:
+                for s in (-1,1):
+                    line(ink,48+29*s,36,48+38*s,15,w=5)
+                    oval(48+38*s,15,4,4,hue)
+                    line(light,48+29*s,69,48+29*s,79-f%2*6,w=3)
+            elif kind=='ashen_marksman':
+                u=48+round(dx*28)
+                line(ink,48,65,u,65+round(dz*21),w=11)
+                plate(u,65+round(dz*21),7,6,slate,hue)
+            elif kind=='ashen_heavy':
+                for s in (-1,1):
+                    box(37+s*31,40,22,32,ink,5)
+                    for j in range(3): line(orange,41+s*31,46+j*8,54+s*31,51+j*8,w=4)
+            elif kind=='ashen_scout':
+                line(rose,x-13,v+9,x+10,v+13,x-round(dx*37),59,w=5)
+            elif kind=='crystal_warden':
+                for j in [-1,1,0]: gem(x+j*12,v-9,7,19,j*5,sea,violet,light)
+            else:
+                for s in (-1,1):
+                    line(gold,x+14*s,v-9,x+25*s,v-13,x+23*s,v-24,w=4)
+                gem(x,v-6,6,17,0,jade,mint,white)
             if warning:
                 for j in [-1,0,1]: box(46+j*8,5,4,8,gold,1)
             sheet.paste(p.im,(96*f,96*row))

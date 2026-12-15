@@ -1940,17 +1940,17 @@ Prompt: `env.crystal.cliff_2 — layered cliff face section with visible thickne
 | Slot id | `env.cave.l1_kit` (priority B) |
 | Target directory | `assets/sprites/env_4v` |
 | Reference | Art Bible palette; current in-game look (`docs/screenshots/4u/`) |
-| Layout | single image 128x128 px |
-| States (row order, frames) | — |
-| Direction | three-quarter 45-degree view |
+| Layout | sheet 4 cols x 1 rows of 128x128 px |
+| States (row order, frames) | props 4 |
+| Direction | faces right (mirrored in game) |
 | Background | transparent |
-| Glow mask | required: `cave_l1_kit_glow.png` |
+| Glow mask | not required |
 | Pivot (px) | [64, 120] |
-| Integration | ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled) |
+| Integration | CanopyCave / Canopy B strip fallback |
 | Fallback in game until delivered | current decor / none |
 | Acceptance | exact size; no white fringe; nothing outside the cells; no empty frame; pivot consistent across frames; importer exit 0 |
 
-Prompt: `env.cave.l1_kit — cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row, 128x128 px`
+Prompt: `env.cave.l1_kit — cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row — sprite sheet, 4 columns x 1 rows, 128x128 px per frame, rows: props (4 frames)`
 
 ### `cave_l2_kit.png`
 
@@ -1959,17 +1959,17 @@ Prompt: `env.cave.l1_kit — cave decor kit sheet for that layer (L1 crystal, L2
 | Slot id | `env.cave.l2_kit` (priority B) |
 | Target directory | `assets/sprites/env_4v` |
 | Reference | Art Bible palette; current in-game look (`docs/screenshots/4u/`) |
-| Layout | single image 128x128 px |
-| States (row order, frames) | — |
-| Direction | three-quarter 45-degree view |
+| Layout | sheet 4 cols x 1 rows of 128x128 px |
+| States (row order, frames) | props 4 |
+| Direction | faces right (mirrored in game) |
 | Background | transparent |
-| Glow mask | required: `cave_l2_kit_glow.png` |
+| Glow mask | not required |
 | Pivot (px) | [64, 120] |
-| Integration | ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled) |
+| Integration | CanopyCave / Canopy B strip fallback |
 | Fallback in game until delivered | current decor / none |
 | Acceptance | exact size; no white fringe; nothing outside the cells; no empty frame; pivot consistent across frames; importer exit 0 |
 
-Prompt: `env.cave.l2_kit — cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row, 128x128 px`
+Prompt: `env.cave.l2_kit — cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row — sprite sheet, 4 columns x 1 rows, 128x128 px per frame, rows: props (4 frames)`
 
 ### `cave_l3_kit.png`
 
@@ -1978,17 +1978,17 @@ Prompt: `env.cave.l2_kit — cave decor kit sheet for that layer (L1 crystal, L2
 | Slot id | `env.cave.l3_kit` (priority B) |
 | Target directory | `assets/sprites/env_4v` |
 | Reference | Art Bible palette; current in-game look (`docs/screenshots/4u/`) |
-| Layout | single image 128x128 px |
-| States (row order, frames) | — |
-| Direction | three-quarter 45-degree view |
+| Layout | sheet 4 cols x 1 rows of 128x128 px |
+| States (row order, frames) | props 4 |
+| Direction | faces right (mirrored in game) |
 | Background | transparent |
-| Glow mask | required: `cave_l3_kit_glow.png` |
+| Glow mask | not required |
 | Pivot (px) | [64, 120] |
-| Integration | ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled) |
+| Integration | CanopyCave / Canopy B strip fallback |
 | Fallback in game until delivered | current decor / none |
 | Acceptance | exact size; no white fringe; nothing outside the cells; no empty frame; pivot consistent across frames; importer exit 0 |
 
-Prompt: `env.cave.l3_kit — cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row, 128x128 px`
+Prompt: `env.cave.l3_kit — cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row — sprite sheet, 4 columns x 1 rows, 128x128 px per frame, rows: props (4 frames)`
 
 ### `cave_l4_kit.png`
 
@@ -1997,17 +1997,17 @@ Prompt: `env.cave.l3_kit — cave decor kit sheet for that layer (L1 crystal, L2
 | Slot id | `env.cave.l4_kit` (priority B) |
 | Target directory | `assets/sprites/env_4v` |
 | Reference | Art Bible palette; current in-game look (`docs/screenshots/4u/`) |
-| Layout | single image 128x128 px |
-| States (row order, frames) | — |
-| Direction | three-quarter 45-degree view |
+| Layout | sheet 4 cols x 1 rows of 128x128 px |
+| States (row order, frames) | props 4 |
+| Direction | faces right (mirrored in game) |
 | Background | transparent |
-| Glow mask | required: `cave_l4_kit_glow.png` |
+| Glow mask | not required |
 | Pivot (px) | [64, 120] |
-| Integration | ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled) |
+| Integration | CanopyCave / Canopy B strip fallback |
 | Fallback in game until delivered | current decor / none |
 | Acceptance | exact size; no white fringe; nothing outside the cells; no empty frame; pivot consistent across frames; importer exit 0 |
 
-Prompt: `env.cave.l4_kit — cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row, 128x128 px`
+Prompt: `env.cave.l4_kit — cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row — sprite sheet, 4 columns x 1 rows, 128x128 px per frame, rows: props (4 frames)`
 
 ### `cave_l5_kit.png`
 
@@ -2016,17 +2016,17 @@ Prompt: `env.cave.l4_kit — cave decor kit sheet for that layer (L1 crystal, L2
 | Slot id | `env.cave.l5_kit` (priority B) |
 | Target directory | `assets/sprites/env_4v` |
 | Reference | Art Bible palette; current in-game look (`docs/screenshots/4u/`) |
-| Layout | single image 128x128 px |
-| States (row order, frames) | — |
-| Direction | three-quarter 45-degree view |
+| Layout | sheet 4 cols x 1 rows of 128x128 px |
+| States (row order, frames) | props 4 |
+| Direction | faces right (mirrored in game) |
 | Background | transparent |
-| Glow mask | required: `cave_l5_kit_glow.png` |
+| Glow mask | not required |
 | Pivot (px) | [64, 120] |
-| Integration | ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled) |
+| Integration | CanopyCave / Canopy B strip fallback |
 | Fallback in game until delivered | current decor / none |
 | Acceptance | exact size; no white fringe; nothing outside the cells; no empty frame; pivot consistent across frames; importer exit 0 |
 
-Prompt: `env.cave.l5_kit — cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row, 128x128 px`
+Prompt: `env.cave.l5_kit — cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row — sprite sheet, 4 columns x 1 rows, 128x128 px per frame, rows: props (4 frames)`
 
 ## Batch G — Aquatic Environments (4 files)
 
@@ -2459,17 +2459,17 @@ Prompt: `ui.icon_8 — HUD icon (health, food, water, energy, oxygen, companion,
 | Slot id | `vfx.1` (priority C) |
 | Target directory | `assets/sprites/env_4v` |
 | Reference | Art Bible palette; current in-game look (`docs/screenshots/4u/`) |
-| Layout | single image 64x64 px |
-| States (row order, frames) | — |
-| Direction | three-quarter 45-degree view |
+| Layout | sheet 6 cols x 1 rows of 64x64 px |
+| States (row order, frames) | burst 6 |
+| Direction | faces right (mirrored in game) |
 | Background | transparent |
-| Glow mask | required: `1_glow.png` |
+| Glow mask | not required |
 | Pivot (px) | [32, 32] |
-| Integration | ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled) |
+| Integration | ActionJuice / Canopy B strip fallback |
 | Fallback in game until delivered | current decor / none |
 | Acceptance | exact size; no white fringe; nothing outside the cells; no empty frame; pivot consistent across frames; importer exit 0 |
 
-Prompt: `vfx.1 — VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row), 64x64 px`
+Prompt: `vfx.1 — VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row) — sprite sheet, 6 columns x 1 rows, 64x64 px per frame, rows: burst (6 frames)`
 
 ### `2.png`
 
@@ -2478,17 +2478,17 @@ Prompt: `vfx.1 — VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbl
 | Slot id | `vfx.2` (priority C) |
 | Target directory | `assets/sprites/env_4v` |
 | Reference | Art Bible palette; current in-game look (`docs/screenshots/4u/`) |
-| Layout | single image 64x64 px |
-| States (row order, frames) | — |
-| Direction | three-quarter 45-degree view |
+| Layout | sheet 6 cols x 1 rows of 64x64 px |
+| States (row order, frames) | burst 6 |
+| Direction | faces right (mirrored in game) |
 | Background | transparent |
-| Glow mask | required: `2_glow.png` |
+| Glow mask | not required |
 | Pivot (px) | [32, 32] |
-| Integration | ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled) |
+| Integration | ActionJuice / Canopy B strip fallback |
 | Fallback in game until delivered | current decor / none |
 | Acceptance | exact size; no white fringe; nothing outside the cells; no empty frame; pivot consistent across frames; importer exit 0 |
 
-Prompt: `vfx.2 — VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row), 64x64 px`
+Prompt: `vfx.2 — VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row) — sprite sheet, 6 columns x 1 rows, 64x64 px per frame, rows: burst (6 frames)`
 
 ### `3.png`
 
@@ -2497,17 +2497,17 @@ Prompt: `vfx.2 — VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbl
 | Slot id | `vfx.3` (priority C) |
 | Target directory | `assets/sprites/env_4v` |
 | Reference | Art Bible palette; current in-game look (`docs/screenshots/4u/`) |
-| Layout | single image 64x64 px |
-| States (row order, frames) | — |
-| Direction | three-quarter 45-degree view |
+| Layout | sheet 6 cols x 1 rows of 64x64 px |
+| States (row order, frames) | burst 6 |
+| Direction | faces right (mirrored in game) |
 | Background | transparent |
-| Glow mask | required: `3_glow.png` |
+| Glow mask | not required |
 | Pivot (px) | [32, 32] |
-| Integration | ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled) |
+| Integration | ActionJuice / Canopy B strip fallback |
 | Fallback in game until delivered | current decor / none |
 | Acceptance | exact size; no white fringe; nothing outside the cells; no empty frame; pivot consistent across frames; importer exit 0 |
 
-Prompt: `vfx.3 — VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row), 64x64 px`
+Prompt: `vfx.3 — VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row) — sprite sheet, 6 columns x 1 rows, 64x64 px per frame, rows: burst (6 frames)`
 
 ### `4.png`
 
@@ -2516,15 +2516,15 @@ Prompt: `vfx.3 — VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbl
 | Slot id | `vfx.4` (priority C) |
 | Target directory | `assets/sprites/env_4v` |
 | Reference | Art Bible palette; current in-game look (`docs/screenshots/4u/`) |
-| Layout | single image 64x64 px |
-| States (row order, frames) | — |
-| Direction | three-quarter 45-degree view |
+| Layout | sheet 6 cols x 1 rows of 64x64 px |
+| States (row order, frames) | burst 6 |
+| Direction | faces right (mirrored in game) |
 | Background | transparent |
-| Glow mask | required: `4_glow.png` |
+| Glow mask | not required |
 | Pivot (px) | [32, 32] |
-| Integration | ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled) |
+| Integration | ActionJuice / Canopy B strip fallback |
 | Fallback in game until delivered | current decor / none |
 | Acceptance | exact size; no white fringe; nothing outside the cells; no empty frame; pivot consistent across frames; importer exit 0 |
 
-Prompt: `vfx.4 — VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row), 64x64 px`
+Prompt: `vfx.4 — VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row) — sprite sheet, 6 columns x 1 rows, 64x64 px per frame, rows: burst (6 frames)`
 

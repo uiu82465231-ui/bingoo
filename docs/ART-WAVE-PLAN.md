@@ -10,7 +10,7 @@ Machine-readable list: `docs/art_slots_manifest.json` (131 entries, one per stab
 | Wave 3 | 52 | the six base creatures, 36 companion evolutions, cave kits, remaining forest and pond variants |
 | Total | 131 | |
 
-**Read this first (what the slots do NOT cover).** Several subjects the plan names have **no slot** in the 131: see *Subjects without a slot*. And only 71 of 131 slots have a consumer that already calls `AssetLibrary4V` (see the *Wired* column); for the rest, delivering the file changes nothing until a small loader change is made. Both points should be settled before art is commissioned.
+**Read this first (what the slots do NOT cover).** Several subjects the plan names have **no slot** in the 131: see *Subjects without a slot*. And only 80 of 131 slots have a consumer that already calls `AssetLibrary4V` (see the *Wired* column); for the rest, delivering the file changes nothing until a small loader change is made. Both points should be settled before art is commissioned.
 
 ## Wave 1 — first 30 minutes
 
@@ -41,7 +41,7 @@ Machine-readable list: `docs/art_slots_manifest.json` (131 entries, one per stab
 | `ship.room_2` | ship-interior | `env_4v/room_2.png` | 256x256 (256x256 × 1x1) | 1 | **no** | H/C |
 | `ship.room_3` | ship-interior | `env_4v/room_3.png` | 256x256 (256x256 × 1x1) | 1 | **no** | H/C |
 | `ship.room_4` | ship-interior | `env_4v/room_4.png` | 256x256 (256x256 × 1x1) | 1 | **no** | H/C |
-| `vfx.1` | vfx | `env_4v/1.png` | 64x64 (64x64 × 1x1) | 1 | **no** | I/C |
+| `vfx.1` | vfx | `env_4v/1.png` | 384x64 (64x64 × 6x1) | 6 | yes | I/C |
 
 ## Wave 2 — Guardians, combat gear, industry
 
@@ -101,9 +101,9 @@ Machine-readable list: `docs/art_slots_manifest.json` (131 entries, one per stab
 | `ui.icon_6` | ui-icon | `env_4v/icon_6.png` | 48x48 (48x48 × 1x1) | 1 | **no** | I/C |
 | `ui.icon_7` | ui-icon | `env_4v/icon_7.png` | 48x48 (48x48 × 1x1) | 1 | **no** | I/C |
 | `ui.icon_8` | ui-icon | `env_4v/icon_8.png` | 48x48 (48x48 × 1x1) | 1 | **no** | I/C |
-| `vfx.2` | vfx | `env_4v/2.png` | 64x64 (64x64 × 1x1) | 1 | **no** | I/C |
-| `vfx.3` | vfx | `env_4v/3.png` | 64x64 (64x64 × 1x1) | 1 | **no** | I/C |
-| `vfx.4` | vfx | `env_4v/4.png` | 64x64 (64x64 × 1x1) | 1 | **no** | I/C |
+| `vfx.2` | vfx | `env_4v/2.png` | 384x64 (64x64 × 6x1) | 6 | yes | I/C |
+| `vfx.3` | vfx | `env_4v/3.png` | 384x64 (64x64 × 6x1) | 6 | yes | I/C |
+| `vfx.4` | vfx | `env_4v/4.png` | 384x64 (64x64 × 6x1) | 6 | yes | I/C |
 
 ## Wave 3 — breadth: creatures, evolutions, caves
 
@@ -158,11 +158,11 @@ Machine-readable list: `docs/art_slots_manifest.json` (131 entries, one per stab
 | `env.forest.mossy_rock_3` | environment.forest | `env_4v/forest_mossy_rock_3.png` | 128x96 (128x96 × 1x1) | 1 | **no** | E/B |
 | `env.wetland.lily_2` | environment.wetland | `env_4v/wetland_lily_2.png` | 96x64 (96x64 × 1x1) | 1 | **no** | E/B |
 | `env.wetland.reeds_2` | environment.wetland | `env_4v/wetland_reeds_2.png` | 96x128 (96x128 × 1x1) | 1 | **no** | E/B |
-| `env.cave.l1_kit` | environment.cave | `env_4v/cave_l1_kit.png` | 128x128 (128x128 × 1x1) | 1 | **no** | F/B |
-| `env.cave.l2_kit` | environment.cave | `env_4v/cave_l2_kit.png` | 128x128 (128x128 × 1x1) | 1 | **no** | F/B |
-| `env.cave.l3_kit` | environment.cave | `env_4v/cave_l3_kit.png` | 128x128 (128x128 × 1x1) | 1 | **no** | F/B |
-| `env.cave.l4_kit` | environment.cave | `env_4v/cave_l4_kit.png` | 128x128 (128x128 × 1x1) | 1 | **no** | F/B |
-| `env.cave.l5_kit` | environment.cave | `env_4v/cave_l5_kit.png` | 128x128 (128x128 × 1x1) | 1 | **no** | F/B |
+| `env.cave.l1_kit` | environment.cave | `env_4v/cave_l1_kit.png` | 512x128 (128x128 × 4x1) | 4 | yes | F/B |
+| `env.cave.l2_kit` | environment.cave | `env_4v/cave_l2_kit.png` | 512x128 (128x128 × 4x1) | 4 | yes | F/B |
+| `env.cave.l3_kit` | environment.cave | `env_4v/cave_l3_kit.png` | 512x128 (128x128 × 4x1) | 4 | yes | F/B |
+| `env.cave.l4_kit` | environment.cave | `env_4v/cave_l4_kit.png` | 512x128 (128x128 × 4x1) | 4 | yes | F/B |
+| `env.cave.l5_kit` | environment.cave | `env_4v/cave_l5_kit.png` | 512x128 (128x128 × 4x1) | 4 | yes | F/B |
 
 ## Subjects without a slot (named in the brief, absent from the 131)
 
@@ -192,7 +192,6 @@ These cannot be commissioned against a stable slot id today. Adding them means e
 | Category | Slots | Waves | What is missing |
 |---|---|---|---|
 | environment.aquatic | 4 | 2 | none yet (opt-in dressing slot). Candidate: scripts/world/underwater_zone.gd |
-| environment.cave | 5 | 3 | none yet (opt-in dressing slot). Candidate: scripts/world/cave_controller.gd / scripts/world/underground_controller.gd |
 | environment.crystal | 5 | 2 | none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted() (Kryolith arena) |
 | environment.forest | 13 | 1, 3 | none yet (opt-in dressing slot). Candidate: scripts/forest/forest_prop.gd via tools/build_forest_landing.gd _painted() |
 | environment.wetland | 4 | 1, 3 | none yet (opt-in dressing slot). Candidate: scripts/world/wetland_ecology.gd / tools/build_forest_landing.gd _painted() |
@@ -200,7 +199,6 @@ These cannot be commissioned against a stable slot id today. Adding them means e
 | player | 1 | 1 | scripts/player/player_visual.gd (slot declared; no code reads it yet: needs an up-screen sheet branch) |
 | ship-interior | 4 | 1 | none yet. Candidate: scripts/forest/ship_interior.gd |
 | ui-icon | 8 | 2 | none yet. Candidate: scripts/ui/hud_1b.gd (today the HUD uses assets/sprites/icons_4v) |
-| vfx | 4 | 1, 2 | none yet. Candidate: scripts/forest/action_juice.gd |
 | wildlife | 6 | 3 | scripts/world/frontier_controller.gd (calm/alert textures) + scripts/world/wildlife_body.gd; reads starlit_night PNGs today, no AssetLibrary4V call yet |
 
 Wired today: player.explorer, companion.lumen, 7 weapons, 8 tools (PlayerVisual / PetController), 18 Guardian poses (GuardianBoss), 36 evolutions (CompanionController).
@@ -214,7 +212,7 @@ Wired today: player.explorer, companion.lumen, 7 weapons, 8 tools (PlayerVisual 
 
 ## Open questions for the art lead
 
-1. `env.cave.l*_kit` and `vfx.*` are described as several props / frames in a row but laid out as a single 1x1 cell: decide the real layout (and regenerate the slots) before commissioning.
-2. `ui.icon_1..8`, `industry.machine_1..6`, `ship.room_1..4`, `vfx.1..4` are numbered, not named: confirm the order of the families listed in their look text.
-3. The 60 unwired slots need a loader change; Wave 1 environment, ship-room and VFX slots are among them.
+1. Canopy B uses 4x1 cave kits and 6x1 effects (sparks, chips, leaves, bubbles).
+2. `ui.icon_1..8`, `industry.machine_1..6`, `ship.room_1..4` are numbered, not named: confirm the order of the families listed in their look text.
+3. The 51 unwired slots need a loader change; Wave 1 environment, ship-room and VFX slots are among them.
 

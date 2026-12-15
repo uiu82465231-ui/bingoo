@@ -30,9 +30,11 @@ static func _get_dot_texture() -> ImageTexture:
 static var particle_scale := 1.0
 
 
-static func spawn_burst(parent: Node, world_pos: Vector3, color: Color, amount: int = 8, speed_max: float = 2.2, scale_max: float = 0.14, lifetime: float = 0.35) -> void:
+static func spawn_burst(parent: Node, world_pos: Vector3, color: Color, amount: int = 8, speed_max: float = 2.2, scale_max: float = 0.14, lifetime: float = 0.35, strip := 0) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
+	if strip > 0 or amount >= 8:
+		play_strip(parent, world_pos, maxi(strip, 1), lifetime)
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 0.92
@@ -204,3 +206,32 @@ static func spawn_guardian_telegraph(parent: Node, world_pos: Vector3, radius: f
 	tw.tween_property(fill_mat, "albedo_color:a", 0.0, 0.1)
 	tw.tween_callback(root.queue_free)
 	return root
+
+
+## VFX slots are six-frame horizontal strips. Never slice a legacy single cell.
+static func play_strip(parent: Node, pos: Vector3, kind: int, duration: float, repeat := false) -> void:
+	if SpriteManifest.study_id() != "B" or particle_scale <= 0 or kind not in [1,2,3,4]:
+		return
+	var frames := SpriteFrames.new()
+	frames.set_animation_loop(&"default", repeat)
+	frames.set_animation_speed(&"default", 6.0 / maxf(.05,duration))
+	var id := "vfx.%d" % kind
+	var tiles: Array = AssetLibrary4V.sheet_frames(id).get("burst", []) if AssetLibrary4V.is_filled(id) else []
+	for col in 6:
+		var tex: Texture2D = tiles[col] if tiles.size() == 6 else CanopyFacing.frame("burst_%d"%kind,col,0,6,Vector2i(64,64),1)
+		if not tex:
+			return
+		frames.add_frame(&"default",tex)
+	var fx := AnimatedSprite3D.new()
+	fx.name = "CanopyBurst"
+	fx.sprite_frames = frames
+	fx.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	fx.pixel_size = .015 if kind == 4 else .012
+	fx.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fx.modulate.a = minf(particle_scale,1.0)
+	parent.add_child(fx)
+	fx.global_position = pos
+	if not repeat:
+		fx.animation_finished.connect(fx.queue_free)
+	fx.play()

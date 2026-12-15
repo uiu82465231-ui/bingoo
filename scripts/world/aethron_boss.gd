@@ -166,7 +166,17 @@ func take_hit(raw_dmg: float = 24.0, weapon_id := "") -> void:
 		_on_defeated()
 
 
+func _paint(pose: String) -> void:
+	var idx := ["idle","telegraph","attack","shield","defeated"].find(pose)
+	var row := CanopyFacing.heading(self, host.player.global_position - global_position)
+	var art := CanopyFacing.frame("turn_aethron", idx, row, 5, Vector2i(160,160))
+	_sprite.texture = art if art else _tex.get(pose)
+
+
 func _on_defeated() -> void:
+	if _sprite and is_inside_tree() and host and host.player and SpriteManifest.study_id() == "B":
+		_paint("defeated")
+		CanopyFacing.collapse(_sprite, get_parent(), "aethron", 0)
 	_state = State.DEFEATED
 	boss_state = GuardianBoss.BossState.DEFEATED
 	weak_point_open = false
@@ -226,7 +236,7 @@ func _physics_process(delta: float) -> void:
 			if _warn_label:
 				_warn_label.visible = false
 			if _sprite:
-				_sprite.texture = _tex.get("idle")
+				_paint("idle")
 			if not in_arena or host.player.is_down:
 				position = position.move_toward(home_pos, delta * 2.5)
 				return
@@ -238,7 +248,7 @@ func _physics_process(delta: float) -> void:
 		State.TELEGRAPH:
 			var tele_s := float(def.get("telegraph_s", 0.95)) * (0.85 if phase == 3 else 1.0)
 			if _sprite:
-				_sprite.texture = _tex.get("telegraph")
+				_paint("telegraph")
 			if _light:
 				_light.light_color = Color(1.0, 0.34, 0.42)
 			if _state_t >= tele_s:
@@ -248,7 +258,7 @@ func _physics_process(delta: float) -> void:
 				_attack_hit = false
 		State.ATTACKING:
 			if _sprite:
-				_sprite.texture = _tex.get("attack")
+				_paint("attack")
 			if not _attack_hit:
 				_execute_attack(p, dist)
 				_attack_hit = true
@@ -266,7 +276,7 @@ func _physics_process(delta: float) -> void:
 			shield_active = true
 			weak_point_open = false
 			if _sprite:
-				_sprite.texture = _tex.get("shield")
+				_paint("shield")
 			if _light:
 				_light.light_color = Color(0.35, 0.90, 1.0)
 			if _warn_label:
@@ -285,7 +295,7 @@ func _physics_process(delta: float) -> void:
 		State.RECOVERING:
 			weak_point_open = true
 			if _sprite:
-				_sprite.texture = _tex.get("idle")
+				_paint("idle")
 			if _light:
 				_light.light_color = Color(1.0, 0.86, 0.34)
 			if _state_t >= float(def.get("recover_s", 1.5)):

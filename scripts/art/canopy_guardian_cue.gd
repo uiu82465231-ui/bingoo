@@ -6,7 +6,7 @@ extends RefCounted
 static func poses(id: String) -> Array[AtlasTexture]:
 	var frames: Array[AtlasTexture] = []
 	var sheet := SpriteManifest.study_texture("skill_" + id)
-	if sheet and sheet.get_size() == Vector2(1120, 224):
+	if sheet and sheet.get_size() in [Vector2(1120, 224), Vector2(1120, 1792)]:
 		for i in 5:
 			var tile := AtlasTexture.new()
 			tile.atlas = sheet

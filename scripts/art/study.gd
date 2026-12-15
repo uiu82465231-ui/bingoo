@@ -8,6 +8,7 @@ var ink: Color
 var panel: Color
 var detail := false
 var _bar_box: StyleBoxFlat
+var _speech_back := false
 var _pet_box: StyleBoxFlat
 var _pad_box: StyleBoxFlat
 var small := false
@@ -395,6 +396,13 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([pos+Vector2(-40,-13),pos+Vector2(-40,-2),pos+Vector2(-49,-7)]),accent)
 
 func _sync_instruments() -> void:
+	var speaking := is_instance_valid(host.interact_target) and host.interact_target.kind == "npc_talk"
+	if _speech_back != speaking:
+		_speech_back = speaking
+		if speaking:
+			hud._prompt.add_theme_stylebox_override("normal",_box(Color("0c1021f7"),accent.darkened(.42),0))
+		else:
+			hud._prompt.remove_theme_stylebox_override("normal")
 	var station := host.state.station
 	var mode := "FULL" if station.is_full() else ("RUN" if station.running else "IDLE")
 	if battery_sprite and mode != battery_mode:

@@ -46,6 +46,8 @@ func _run() -> void:
 		for id in GuardianAttacks4W.attack_ids(gid):
 			var dist := 2.8 if id == "sweeping_claw" else (3.6 if id == "crystal_quake" else 4.0)
 			await _prep(b, origin, origin + Vector2.RIGHT * dist)
+			var facing := PlayerVisual.heading(scene.player.global_position-b.global_position,scene.player.camera.global_basis,4)
+			check(b._face_row==facing and not b._prop.sprite.flip_h, id+" faces the explorer without a second horizontal flip")
 			b.phase = 2 if id == "crystal_quake" else 1
 			scene.camera_rig.snap_to_target()
 			scene.player.sim_aim_point = b.global_position

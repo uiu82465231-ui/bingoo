@@ -1,6 +1,5 @@
 """Draw five poses per move from the Canopy B rig. Use the original (112,176) pivot."""
 from math import cos, sin, tau
-from PIL import Image
 import paint_canopy as rig
 from paint_studies import line, oval, shape, star, ink, white, gold
 from paint_canopy import gem, mint, violet, rose, ruby, jade, sea
@@ -98,14 +97,6 @@ def sigil(key,i,stance):
                 arc(112,106,r,k/6+.01+i*.025,(k+1)/6-.02+i*.025,[mint,white][j],3)
 
 if __name__=='__main__':
-    for guardian,skills in STANCES.items():
-        for skill,poses in skills.items():
-            sheet=Image.new('RGBA',(224*len(poses),224))
-            for i,stance in enumerate(poses):
-                rig.guardian(guardian,'telegraph' if i<3 else 'attack',stance)
-                sigil(skill,i,stance)
-                frame=rig.p.im
-                l,t,r,b=frame.getbbox()
-                assert l>0 and t>0 and r<224 and b<224,(skill,i,frame.getbbox())
-                sheet.paste(frame,(i*224,0))
-            sheet.save(rig.out/('skill_'+skill+'.png'))
+    # One canonical producer for skill and state rows.
+    import paint_round6
+    paint_round6.guardians()

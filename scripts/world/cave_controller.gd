@@ -528,6 +528,14 @@ func tick(delta: float) -> void:
 				pos += mv
 				spr.flip_h = mv.x < 0.0
 				gl.flip_h = spr.flip_h
+		if SpriteManifest.study_id() == "B":
+			var row := CanopyFacing.heading(spr, pos - node.position)
+			var alert: bool = spr.texture == c.alert_tex
+			var cell := CanopyFacing.frame("fauna_wetland_moth", int(_elapsed*8)%4, row+8*int(dist<3.4), 4, Vector2i(80,80), 16) if is_moth else CanopyFacing.frame("turn_lantern", int(alert), row, 2, Vector2i(160,136))
+			if cell:
+				spr.texture = cell
+				gl.visible = false
+				spr.flip_h = false
 		node.position = pos
 
 

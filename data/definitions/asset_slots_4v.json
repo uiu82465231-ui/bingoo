@@ -2874,7 +2874,7 @@
    "batch": "F",
    "priority": "B",
    "name": "env.cave.l1_kit",
-   "kind": "single",
+   "kind": "sheet",
    "target": "res://assets/sprites/env_4v/cave_l1_kit.png",
    "fallback": "",
    "look": "cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row",
@@ -2882,15 +2882,20 @@
     128,
     128
    ],
-   "cols": 1,
+   "cols": 4,
    "rows": 1,
-   "states": [],
-   "glow": true,
+   "states": [
+    {
+     "name": "props",
+     "frames": 4
+    }
+   ],
+   "glow": false,
    "pivot": [
     64,
     120
    ],
-   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "integration": "CanopyCave / Canopy B strip fallback",
    "accept": "",
    "ref": ""
   },
@@ -2900,7 +2905,7 @@
    "batch": "F",
    "priority": "B",
    "name": "env.cave.l2_kit",
-   "kind": "single",
+   "kind": "sheet",
    "target": "res://assets/sprites/env_4v/cave_l2_kit.png",
    "fallback": "",
    "look": "cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row",
@@ -2908,15 +2913,20 @@
     128,
     128
    ],
-   "cols": 1,
+   "cols": 4,
    "rows": 1,
-   "states": [],
-   "glow": true,
+   "states": [
+    {
+     "name": "props",
+     "frames": 4
+    }
+   ],
+   "glow": false,
    "pivot": [
     64,
     120
    ],
-   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "integration": "CanopyCave / Canopy B strip fallback",
    "accept": "",
    "ref": ""
   },
@@ -2926,7 +2936,7 @@
    "batch": "F",
    "priority": "B",
    "name": "env.cave.l3_kit",
-   "kind": "single",
+   "kind": "sheet",
    "target": "res://assets/sprites/env_4v/cave_l3_kit.png",
    "fallback": "",
    "look": "cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row",
@@ -2934,15 +2944,20 @@
     128,
     128
    ],
-   "cols": 1,
+   "cols": 4,
    "rows": 1,
-   "states": [],
-   "glow": true,
+   "states": [
+    {
+     "name": "props",
+     "frames": 4
+    }
+   ],
+   "glow": false,
    "pivot": [
     64,
     120
    ],
-   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "integration": "CanopyCave / Canopy B strip fallback",
    "accept": "",
    "ref": ""
   },
@@ -2952,7 +2967,7 @@
    "batch": "F",
    "priority": "B",
    "name": "env.cave.l4_kit",
-   "kind": "single",
+   "kind": "sheet",
    "target": "res://assets/sprites/env_4v/cave_l4_kit.png",
    "fallback": "",
    "look": "cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row",
@@ -2960,15 +2975,20 @@
     128,
     128
    ],
-   "cols": 1,
+   "cols": 4,
    "rows": 1,
-   "states": [],
-   "glow": true,
+   "states": [
+    {
+     "name": "props",
+     "frames": 4
+    }
+   ],
+   "glow": false,
    "pivot": [
     64,
     120
    ],
-   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "integration": "CanopyCave / Canopy B strip fallback",
    "accept": "",
    "ref": ""
   },
@@ -2978,7 +2998,7 @@
    "batch": "F",
    "priority": "B",
    "name": "env.cave.l5_kit",
-   "kind": "single",
+   "kind": "sheet",
    "target": "res://assets/sprites/env_4v/cave_l5_kit.png",
    "fallback": "",
    "look": "cave decor kit sheet for that layer (L1 crystal, L2 roots, L3 lake mist flora, L4 thermal vents, L5 ancient machinery): 4 props in one row",
@@ -2986,15 +3006,20 @@
     128,
     128
    ],
-   "cols": 1,
+   "cols": 4,
    "rows": 1,
-   "states": [],
-   "glow": true,
+   "states": [
+    {
+     "name": "props",
+     "frames": 4
+    }
+   ],
+   "glow": false,
    "pivot": [
     64,
     120
    ],
-   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "integration": "CanopyCave / Canopy B strip fallback",
    "accept": "",
    "ref": ""
   },
@@ -3576,7 +3601,7 @@
    "batch": "I",
    "priority": "C",
    "name": "vfx.1",
-   "kind": "single",
+   "kind": "sheet",
    "target": "res://assets/sprites/env_4v/1.png",
    "fallback": "",
    "look": "VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row)",
@@ -3584,15 +3609,20 @@
     64,
     64
    ],
-   "cols": 1,
+   "cols": 6,
    "rows": 1,
-   "states": [],
-   "glow": true,
+   "states": [
+    {
+     "name": "burst",
+     "frames": 6
+    }
+   ],
+   "glow": false,
    "pivot": [
     32,
     32
    ],
-   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "integration": "ActionJuice / Canopy B strip fallback",
    "accept": "",
    "ref": ""
   },
@@ -3602,7 +3632,7 @@
    "batch": "I",
    "priority": "C",
    "name": "vfx.2",
-   "kind": "single",
+   "kind": "sheet",
    "target": "res://assets/sprites/env_4v/2.png",
    "fallback": "",
    "look": "VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row)",
@@ -3610,15 +3640,20 @@
     64,
     64
    ],
-   "cols": 1,
+   "cols": 6,
    "rows": 1,
-   "states": [],
-   "glow": true,
+   "states": [
+    {
+     "name": "burst",
+     "frames": 6
+    }
+   ],
+   "glow": false,
    "pivot": [
     32,
     32
    ],
-   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "integration": "ActionJuice / Canopy B strip fallback",
    "accept": "",
    "ref": ""
   },
@@ -3628,7 +3663,7 @@
    "batch": "I",
    "priority": "C",
    "name": "vfx.3",
-   "kind": "single",
+   "kind": "sheet",
    "target": "res://assets/sprites/env_4v/3.png",
    "fallback": "",
    "look": "VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row)",
@@ -3636,15 +3671,20 @@
     64,
     64
    ],
-   "cols": 1,
+   "cols": 6,
    "rows": 1,
-   "states": [],
-   "glow": true,
+   "states": [
+    {
+     "name": "burst",
+     "frames": 6
+    }
+   ],
+   "glow": false,
    "pivot": [
     32,
     32
    ],
-   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "integration": "ActionJuice / Canopy B strip fallback",
    "accept": "",
    "ref": ""
   },
@@ -3654,7 +3694,7 @@
    "batch": "I",
    "priority": "C",
    "name": "vfx.4",
-   "kind": "single",
+   "kind": "sheet",
    "target": "res://assets/sprites/env_4v/4.png",
    "fallback": "",
    "look": "VFX one-shot sheet: ore sparks, wood chips, plant bits, bubbles (6 frames in a row)",
@@ -3662,15 +3702,20 @@
     64,
     64
    ],
-   "cols": 1,
+   "cols": 6,
    "rows": 1,
-   "states": [],
-   "glow": true,
+   "states": [
+    {
+     "name": "burst",
+     "frames": 6
+    }
+   ],
+   "glow": false,
    "pivot": [
     32,
     32
    ],
-   "integration": "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)",
+   "integration": "ActionJuice / Canopy B strip fallback",
    "accept": "",
    "ref": ""
   }

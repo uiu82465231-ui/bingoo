@@ -1082,7 +1082,7 @@ func _tick_mining(delta: float) -> void:
 		_spawn_spark(spark_pos)
 		var is_violet := mining_node.item_id == "ore_violet"
 		var spark_col := Color(0.75, 0.45, 1.0, 0.9) if is_violet else Color(0.30, 0.96, 1.0, 0.9)
-		ActionJuice.spawn_burst(self, spark_pos, spark_col, 10, 2.6, 0.13, 0.35)
+		ActionJuice.spawn_burst(self, spark_pos, spark_col, 10, 2.6, 0.13, 0.35, 1)
 		SfxSynthScript.play_tone(self, &"ore_hit")
 		if res == "":
 			var item := String(_db.ore_node(mining.node_id).item_id)

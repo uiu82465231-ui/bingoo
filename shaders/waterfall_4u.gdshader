@@ -24,8 +24,12 @@ void fragment() {
 	float s = smoothstep(0.55, 0.95, streak);
 	float core = 1.0 - abs(uv.x - 0.5) * 2.0;
 	vec4 c = mix(water_deep, water_light, clamp(s * 0.8 + core * 0.25, 0.0, 1.0));
-	float edge = smoothstep(0.0, 0.12, uv.x) * smoothstep(1.0, 0.88, uv.x);
-	float bottom = smoothstep(0.82, 1.0, uv.y);
+	float edge = smoothstep(0.0, 0.12, uv.x) * (1.0 - smoothstep(0.88, 1.0, uv.x));
+	float gap = step(.8, hash11(col)) * step(.48, streak);
+	c.rgb *= 1.0 - .24*gap;
+	float crest = .90 + .04*sin(uv.x*32.0 + floor(TIME*12.)*.65);
+	float bottom = smoothstep(crest-.06, crest+.04, uv.y);
+	c.rgb += foam.rgb * .25 * step(.92, streak) * step(.5, core);
 	c = mix(c, foam, bottom * (0.6 + 0.4 * s));
 	ALBEDO = c.rgb;
 	ALPHA = c.a * edge;

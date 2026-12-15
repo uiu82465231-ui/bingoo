@@ -139,6 +139,13 @@ def slots():
         for i in range(1, n + 1):
             sid = pattern % i
             fname = sid.split(".", 1)[1].replace(".", "_")
+            if sid.startswith(("env.cave.", "vfx.")):
+                effect = sid.startswith("vfx.")
+                state = ("burst", 6) if effect else ("props", 4)
+                use = "ActionJuice" if effect else "CanopyCave"
+                out.append(sheet(sid, batch, prio, sid, "res://assets/sprites/env_4v/%s.png" % fname, "",
+                                 look, [state], size, pivot, use + " / Canopy B strip fallback", glow=False))
+                continue
             out.append(single(sid, batch, prio, sid, "res://assets/sprites/env_4v/%s.png" % fname, "", look, size, pivot,
                 "ForestProp / controller dressing (opt-in by slot id; old decor stays until the slot is filled)"))
     return out

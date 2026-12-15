@@ -195,6 +195,11 @@ func _build_layer(lid: String) -> void:
 	# 3. Room lighting, atmospheric labels & safe rest alcoves
 	for rm: Dictionary in spec.rooms:
 		var rc := (rm.rect as Rect2).get_center()
+		var bounds: Rect2 = rm.rect
+		for j in 4:
+			var margin := bounds.size * Vector2(.35 if j%2 else -.35, .29 if j>=2 else -.29)
+			var spot := rc + margin
+			CanopyCave.fringe(layer_root, Vector3(spot.x, y+.02, spot.y), level, j)
 		var lt := OmniLight3D.new()
 		lt.position = Vector3(rc.x, y + 2.8, rc.y)
 		lt.light_color = Color(0.45, 1.0, 0.85) if bool(rm.safe_zone) else acol
@@ -244,6 +249,8 @@ func _build_layer(lid: String) -> void:
 		var vent := Node3D.new()
 		vent.position = vp
 		layer_root.add_child(vent)
+		CanopyCave.fringe(vent, Vector3.ZERO, 0, 2)
+		CanopyCave.bubbles(vent, Vector3.UP * .72)
 		var vlight := OmniLight3D.new()
 		vlight.position = Vector3(0.0, 0.9, 0.0)
 		vlight.light_color = Color(0.36, 0.98, 1.0)
@@ -513,7 +520,10 @@ func _build_waterfall(wf: Dictionary, y: float) -> void:
 		bm.size = Vector3(layer_w, 1.5, 1.1 + float(i) * 0.15)
 		rock.mesh = bm
 		rock.position = Vector3(fall_pos.x, y + 0.75 + float(i) * 1.5, fall_pos.z - 0.7 - float(i) * 0.12)
-		rock.material_override = stone if i % 2 == 0 else stone_dark
+		rock.material_override = CanopyCave.rock(stone if i % 2 == 0 else stone_dark, 1, true)
+		for side in [-1,1]:
+			var lip := Vector3(fall_pos.x + side*(fw*.5+.42), y+1.5*i, fall_pos.z+.13)
+			CanopyCave.fringe(root, lip, 2 if i%2 else 3, i)
 		root.add_child(rock)
 	# The falling water and its foam base.
 	var fall := MeshInstance3D.new()
@@ -527,6 +537,9 @@ func _build_waterfall(wf: Dictionary, y: float) -> void:
 	fall.material_override = smat
 	root.add_child(fall)
 	var pool: Rect2 = wf.pool
+	for j in 4:
+		for x in [pool.position.x, pool.end.x]:
+			CanopyCave.fringe(root,Vector3(x,y+.04,pool.position.y+pool.size.y*(j+.5)/4.0), 3 if j%2 else 2,j)
 	var pm := MeshInstance3D.new()
 	pm.name = "LowerPool"
 	var plane := PlaneMesh.new()
@@ -958,6 +971,15 @@ func _tick_creatures(delta: float) -> void:
 			if mv2.length() > 0.08:
 				pos += mv2.normalized() * minf(mv2.length(), spd * 0.65 * delta)
 				spr.flip_h = mv2.x < 0.0
+		if SpriteManifest.study_id() == "B":
+			var motion := pos - node.position
+			var row := CanopyFacing.heading(spr, motion)
+			var step := fposmod(float(spr.get_meta("stride", 0.0)) + motion.length(), 1.0)
+			spr.set_meta("stride",step)
+			var cell := CanopyFacing.frame("turn_"+c.species, int(step*4), row, 4, Vector2i(96,96))
+			if cell:
+				spr.texture = cell
+				spr.flip_h = false
 		# Keep inside walkable rooms so creatures never clip into bedrock
 		var spec: Dictionary = host.state.ug.current_spec()
 		if not CaveGenerator.room_at(spec, pos).is_empty():
