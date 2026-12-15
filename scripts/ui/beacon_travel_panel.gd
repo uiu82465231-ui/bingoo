@@ -27,7 +27,7 @@ func setup(p_host, p_ctl) -> void:
 	layer = 50
 	visible = false
 	_build()
-	preload("res://scripts/art/canopy_skin.gd").install(self)
+	CanopyUi.install(self)
 
 
 func _style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -40,7 +40,7 @@ func _style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.content_margin_right = 14
 	sb.content_margin_top = 10
 	sb.content_margin_bottom = 10
-	return preload("res://scripts/art/canopy_skin.gd").apply(sb)
+	return CanopyUi.apply(sb)
 
 
 func _build() -> void:

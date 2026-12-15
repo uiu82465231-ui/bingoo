@@ -12,7 +12,7 @@ extends CanvasLayer
 const TABS := ["journal", "factions", "atlas", "defense"]
 const TAB_NAMES := {"journal": "Journal [F2]", "factions": "Factions [F4]", "atlas": "Atlas", "defense": "Defense"}
 const STATUS_COL := {"AVAILABLE": Color(0.9, 0.9, 0.6), "ACCEPTED": Color(0.7, 0.85, 1.0), "IN_PROGRESS": Color(0.6, 0.9, 1.0),
-	"COMPLETED": Color(0.5, 1.0, 0.6), "CLAIMED": Color(0.55, 0.6, 0.65), "FAILED": Color(1.0, 0.5, 0.45), "LOCKED": Color(0.45, 0.45, 0.5)}
+	"COMPLETED": Color(0.5, 1.0, 0.6), "CLAIMED": Color(0.55, 0.6, 0.65), "FAILED": Color(1.0, 0.5, 0.45), "LOCKED": Color(0.58, 0.6, 0.68)}
 
 var host   # ForestLanding
 var cdb: CivDB
@@ -42,7 +42,7 @@ func setup(p_host) -> void:
 	visible = false
 	_build()
 	_build_tracker()
-	preload("res://scripts/art/canopy_skin.gd").install(self)
+	CanopyUi.install(self)
 
 
 func _style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -55,7 +55,7 @@ func _style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.content_margin_right = 10
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
-	return preload("res://scripts/art/canopy_skin.gd").apply(sb)
+	return CanopyUi.apply(sb)
 
 
 func _build() -> void:

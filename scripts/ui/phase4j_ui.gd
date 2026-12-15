@@ -68,7 +68,7 @@ func setup(p_host) -> void:
 	host = p_host
 	layer = 18
 	_build_shell()
-	preload("res://scripts/art/canopy_skin.gd").install(self)
+	CanopyUi.install(self)
 	visible = false
 
 
@@ -214,7 +214,7 @@ func _build_shell() -> void:
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(8)
 	sb.set_content_margin_all(14)
-	_frame.add_theme_stylebox_override("panel", preload("res://scripts/art/canopy_skin.gd").apply(sb))
+	_frame.add_theme_stylebox_override("panel", CanopyUi.apply(sb))
 	root.add_child(_frame)
 
 	var outer := VBoxContainer.new()
@@ -263,7 +263,7 @@ func _build_shell() -> void:
 
 func _styled_button(text: String, bg: Color, border: Color, font_sz := 13) -> Button:
 	var b := Button.new()
-	preload("res://scripts/art/canopy_skin.gd").focus(b)
+	CanopyUi.focus(b)
 	b.text = text
 	b.add_theme_font_size_override("font_size", font_sz)
 	b.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
@@ -276,7 +276,7 @@ func _styled_button(text: String, bg: Color, border: Color, font_sz := 13) -> Bu
 	sb.content_margin_right = 10
 	sb.content_margin_top = 5
 	sb.content_margin_bottom = 5
-	b.add_theme_stylebox_override("normal", preload("res://scripts/art/canopy_skin.gd").apply(sb))
+	b.add_theme_stylebox_override("normal", CanopyUi.apply(sb))
 	var hb := sb.duplicate() as StyleBoxFlat
 	hb.bg_color = sb.bg_color.lightened(0.16)
 	b.add_theme_stylebox_override("hover", hb)
@@ -301,7 +301,7 @@ func _card_style(bg := Color(0.055, 0.082, 0.145, 0.92), border := Color(0.28, 0
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(5)
 	sb.set_content_margin_all(8)
-	return preload("res://scripts/art/canopy_skin.gd").apply(sb)
+	return CanopyUi.apply(sb)
 
 
 # --- Refresh Dispatcher ----------------------------------------------------
@@ -323,7 +323,7 @@ func refresh() -> void:
 		sb.content_margin_right = 12
 		sb.content_margin_top = 6
 		sb.content_margin_bottom = 6
-		b.add_theme_stylebox_override("normal", preload("res://scripts/art/canopy_skin.gd").apply(sb))
+		b.add_theme_stylebox_override("normal", CanopyUi.apply(sb))
 	for c in _body_host.get_children():
 		c.queue_free()
 	match active_tab:
