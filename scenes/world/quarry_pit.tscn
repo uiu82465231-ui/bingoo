@@ -12,6 +12,7 @@ size = Vector3(5, 1.4, 1)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_cyv05"]
 render_priority = 0
 shader = ExtResource("1_qypd6")
+shader_parameter/canopy = null
 shader_parameter/sand = Color(0.16, 0.21, 0.31, 1)
 shader_parameter/sand_dark = Color(0.08, 0.11, 0.18, 1)
 shader_parameter/moss = Color(0.17, 0.4, 0.32, 1)
@@ -46,13 +47,13 @@ subdivide_width = 9
 subdivide_depth = 1
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_oju3w"]
-size = Vector3(1, 1.4, 3.6)
+size = Vector3(1, 1.4, 12)
 
 [sub_resource type="BoxMesh" id="BoxMesh_ujle2"]
 material = SubResource("ShaderMaterial_cyv05")
-size = Vector3(1, 1.4, 3.6)
+size = Vector3(1, 1.4, 12)
 subdivide_width = 1
-subdivide_depth = 4
+subdivide_depth = 12
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_llamg"]
 size = Vector3(1, 1.4, 4.4)
@@ -112,32 +113,32 @@ albedo_texture = SubResource("ImageTexture_qsh2s")
 size = Vector2(1.7, 1.2)
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_6rakn"]
-height = 1.0
+height = 1.3
 radius = 0.55
 
-[node name="QuarryPit" type="Node3D" unique_id=1604885518]
+[node name="QuarryPit" type="Node3D" unique_id=338436825]
 
-[node name="WallNorthWest" type="StaticBody3D" parent="." unique_id=135076105 groups=["world"]]
+[node name="WallNorthWest" type="StaticBody3D" parent="." unique_id=377367531 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.7, -1.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthWest" unique_id=494293643]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthWest" unique_id=432685038]
 shape = SubResource("BoxShape3D_78f5q")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallNorthWest" unique_id=794519722]
+[node name="Mesh" type="MeshInstance3D" parent="WallNorthWest" unique_id=391609165]
 mesh = SubResource("BoxMesh_rqncf")
 
-[node name="WallNorthEast" type="StaticBody3D" parent="." unique_id=349892939 groups=["world"]]
+[node name="WallNorthEast" type="StaticBody3D" parent="." unique_id=1207646003 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0.7, -1.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthEast" unique_id=720057538]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthEast" unique_id=1456019624]
 shape = SubResource("BoxShape3D_6mt6v")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallNorthEast" unique_id=270662313]
+[node name="Mesh" type="MeshInstance3D" parent="WallNorthEast" unique_id=1392492464]
 mesh = SubResource("BoxMesh_h7j6r")
 
-[node name="HollowSign" type="Label3D" parent="." unique_id=316870669]
+[node name="HollowSign" type="Label3D" parent="." unique_id=1864095000]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 1.9, -0.7)
 pixel_size = 0.0055
 billboard = 1
@@ -147,84 +148,74 @@ modulate = Color(1, 0.8, 0.4, 1)
 text = "HOLLOW ^"
 font_size = 44
 
-[node name="WallSouth" type="StaticBody3D" parent="." unique_id=1232822848 groups=["world"]]
+[node name="WallSouth" type="StaticBody3D" parent="." unique_id=124291601 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0.7, 11.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallSouth" unique_id=320392288]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallSouth" unique_id=1861292216]
 shape = SubResource("BoxShape3D_0h6fd")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallSouth" unique_id=210472145]
+[node name="Mesh" type="MeshInstance3D" parent="WallSouth" unique_id=715483783]
 mesh = SubResource("BoxMesh_cc5le")
 
-[node name="WallEastNorth" type="StaticBody3D" parent="." unique_id=510599947 groups=["world"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.7, 0.8)
+[node name="WallEast" type="StaticBody3D" parent="." unique_id=1940003294 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.7, 5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEastNorth" unique_id=2067171355]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEast" unique_id=749656787]
 shape = SubResource("BoxShape3D_oju3w")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallEastNorth" unique_id=642870936]
+[node name="Mesh" type="MeshInstance3D" parent="WallEast" unique_id=541017285]
 mesh = SubResource("BoxMesh_ujle2")
 
-[node name="WallEastSouth" type="StaticBody3D" parent="." unique_id=510599948 groups=["world"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.7, 9.2)
-collision_mask = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEastSouth" unique_id=2067171356]
-shape = SubResource("BoxShape3D_oju3w")
-
-[node name="Mesh" type="MeshInstance3D" parent="WallEastSouth" unique_id=642870937]
-mesh = SubResource("BoxMesh_ujle2")
-
-[node name="WallWestNorth" type="StaticBody3D" parent="." unique_id=1780263540 groups=["world"]]
+[node name="WallWestNorth" type="StaticBody3D" parent="." unique_id=1717009832 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 0.7, 1.2)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWestNorth" unique_id=1727813832]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWestNorth" unique_id=612982688]
 shape = SubResource("BoxShape3D_llamg")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallWestNorth" unique_id=939051178]
+[node name="Mesh" type="MeshInstance3D" parent="WallWestNorth" unique_id=237397962]
 mesh = SubResource("BoxMesh_waal1")
 
-[node name="WallWestSouth" type="StaticBody3D" parent="." unique_id=1000630965 groups=["world"]]
+[node name="WallWestSouth" type="StaticBody3D" parent="." unique_id=1532702336 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 0.7, 8.8)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWestSouth" unique_id=944022718]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWestSouth" unique_id=1942123727]
 shape = SubResource("BoxShape3D_m6pkv")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallWestSouth" unique_id=1101843438]
+[node name="Mesh" type="MeshInstance3D" parent="WallWestSouth" unique_id=1410308830]
 mesh = SubResource("BoxMesh_1ox7k")
 
-[node name="BoulderA" type="StaticBody3D" parent="." unique_id=603686664 groups=["world"]]
+[node name="BoulderA" type="StaticBody3D" parent="." unique_id=99445100 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 0.6, 2)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderA" unique_id=90717067]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderA" unique_id=996978617]
 shape = SubResource("BoxShape3D_w8cgi")
 
-[node name="Mesh" type="MeshInstance3D" parent="BoulderA" unique_id=1350042853]
+[node name="Mesh" type="MeshInstance3D" parent="BoulderA" unique_id=197594241]
 mesh = SubResource("BoxMesh_5seb6")
 
-[node name="BoulderB" type="StaticBody3D" parent="." unique_id=489965302 groups=["world"]]
+[node name="BoulderB" type="StaticBody3D" parent="." unique_id=238279160 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.6, 0.5, 9.2)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderB" unique_id=803456660]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderB" unique_id=916812374]
 shape = SubResource("BoxShape3D_8q8cg")
 
-[node name="Mesh" type="MeshInstance3D" parent="BoulderB" unique_id=1101977529]
+[node name="Mesh" type="MeshInstance3D" parent="BoulderB" unique_id=240065363]
 mesh = SubResource("BoxMesh_4ba7u")
 
-[node name="QuarryCyanA" type="Node3D" parent="." unique_id=2008717849 groups=["ore_nodes"]]
+[node name="QuarryCyanA" type="Node3D" parent="." unique_id=1073552022 groups=["ore_nodes"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 6.6)
 script = ExtResource("1_1n5ms")
 kind = "ore"
 target_id = "quarry_cyan_a"
 needs_facing = true
 
-[node name="Prop" type="Node3D" parent="QuarryCyanA" unique_id=951200287]
+[node name="Prop" type="Node3D" parent="QuarryCyanA" unique_id=1530229999]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
 script = ExtResource("2_qypd6")
 pixel_size = 0.01131622641509434
@@ -233,27 +224,27 @@ smooth_alpha = true
 custom_pivot_px = Vector2(52, 108)
 glow_texture = ExtResource("5_rqncf")
 
-[node name="ContactShadow" type="MeshInstance3D" parent="QuarryCyanA" unique_id=14163088]
+[node name="ContactShadow" type="MeshInstance3D" parent="QuarryCyanA" unique_id=261487894]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, -0.1)
 material_override = SubResource("StandardMaterial3D_wvy1h")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_8p7le")
 
-[node name="Glow" type="OmniLight3D" parent="QuarryCyanA" unique_id=935751890]
+[node name="Glow" type="OmniLight3D" parent="QuarryCyanA" unique_id=441563427]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0.2)
 light_color = Color(0.3, 1, 0.9, 1)
 light_energy = 1.1
 omni_range = 4.0
 
-[node name="Body" type="StaticBody3D" parent="QuarryCyanA" unique_id=1046007483 groups=["world"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
+[node name="Body" type="StaticBody3D" parent="QuarryCyanA" unique_id=76503103 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="QuarryCyanA/Body" unique_id=1169402332]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+[node name="CollisionShape3D" type="CollisionShape3D" parent="QuarryCyanA/Body" unique_id=900294357]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 shape = SubResource("CylinderShape3D_6rakn")
 
-[node name="Sign" type="Label3D" parent="." unique_id=1216230034]
+[node name="Sign" type="Label3D" parent="." unique_id=1814032280]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 2.2, 6.2)
 pixel_size = 0.0055
 billboard = 1
@@ -263,7 +254,7 @@ modulate = Color(0.5, 1, 0.95, 1)
 text = "CYAN QUARRY"
 font_size = 44
 
-[node name="PitLight" type="OmniLight3D" parent="." unique_id=609862929]
+[node name="PitLight" type="OmniLight3D" parent="." unique_id=450469474]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 3, 5)
 light_color = Color(0.75, 0.85, 1, 1)
 light_energy = 0.7

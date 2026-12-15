@@ -213,6 +213,9 @@ func _paint(s: Sprite3D) -> void:
 			cargo_sprite = s
 		width = 1.42 if slot == "pad" else 1.66
 		slot = "dock_" + slot
+	var old_size := s.texture.get_size()
+	var old_h := s.pixel_size * old_size.y
+	var old_off_y := s.offset.y
 	var tex := SpriteManifest.study_texture(slot)
 	if not tex:
 		return
@@ -220,6 +223,11 @@ func _paint(s: Sprite3D) -> void:
 	s.layers = 1
 	s.pixel_size = width/tex.get_width()
 	s.offset = Vector2(0,tex.get_height()*.44)
+	if not (s.get_parent() is ForestProp):
+		if s.has_meta("ground_y"):
+			s.position.y = float(s.get_meta("ground_y")) - 0.04
+		elif is_zero_approx(old_off_y) and s.position.y > 0.25:
+			s.position.y = maxf(-0.04, s.position.y - old_h * 0.44)
 	s.shaded = false
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 

@@ -182,6 +182,16 @@ func _refresh_textures() -> void:
 			px_size = 0.015
 			spr_y = 0.62
 
+	if _solid_radius <= 0.0 and node_type in ["tree", "rock", "vein"]:
+		if node_type == "tree":
+			_solid_radius = 0.40
+			_depleted_radius = 0.24
+			_solid_height = 1.9
+		else:
+			_solid_radius = 0.38
+			_depleted_radius = 0.16
+			_solid_height = 1.4
+
 	_base_spr_pos = Vector3(0.0, spr_y, 0.0)
 	if _sprite != null:
 		_sprite.pixel_size = px_size

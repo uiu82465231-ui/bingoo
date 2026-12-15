@@ -14,6 +14,7 @@ const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 @export var autosave := true
 @export var enemy_ai_enabled := true
 @export var hide_os_cursor := true
+@export var show_title_on_boot := true
 
 var state: GameState1B
 var saver: SaveService
@@ -31,6 +32,8 @@ var mining_node: OreNode
 var _pod_action: MiningAction          # Phase 4N timed pod harvest
 var planet_ctl: PlanetController       # Phase 4N living planet (weather, light, hints)
 var menu_ui: MainMenuOverlay           # Phase 4Q Main Menu, Settings, Story & Tips
+var title_screen: TitleScreen          # Sprint 1 Minecraft-style Title Screen
+var occlusion_ctl: OcclusionFadeController # Sprint 1 Universal Camera-to-Player Occlusion Fade
 var music: MusicDirector4V             # Phase 4V music contexts + biome ambience (Music / Ambient buses)
 var _pod_target: Interactable
 var last_safe_position := Vector3.ZERO
@@ -328,6 +331,15 @@ func _ready() -> void:
 	menu_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(menu_ui)
 	menu_ui.setup(self)
+	title_screen = TitleScreen.new()
+	title_screen.name = "TitleScreen"
+	title_screen.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(title_screen)
+	title_screen.setup(self)
+	occlusion_ctl = OcclusionFadeController.new()
+	occlusion_ctl.name = "OcclusionFadeCtl"
+	add_child(occlusion_ctl)
+	occlusion_ctl.setup(self)
 	music = MusicDirector4V.new()
 	music.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(music)
@@ -339,7 +351,10 @@ func _ready() -> void:
 			return ug_ctl.water_at(wp) if ug_ctl else state.cave.water_at(wp)
 		return state.frontier.water_at(wp)
 	_load_build_info()
-	if load_save_on_start and saver.has_save():
+	if _should_show_title_on_boot():
+		_apply_world()
+		title_screen.open("main")
+	elif load_save_on_start and saver.has_save():
 		_boot_load_pending = true
 	else:
 		_apply_world()
@@ -495,6 +510,20 @@ func load_game(at_boot := false) -> SaveService.Status:
 	return load_status
 
 
+func _should_show_title_on_boot() -> bool:
+	if not show_title_on_boot:
+		return false
+	if DisplayServer.get_name().to_lower().contains("headless"):
+		return false
+	if OS.get_cmdline_args().has("--no-title") or SpriteManifest.review_id() != "":
+		return false
+	if OS.has_feature("web"):
+		var q: Variant = JavaScriptBridge.eval("window.location.search || ''", true)
+		if q is String and (String(q).contains("notitle=1") or String(q).contains("noenemy")):
+			return false
+	return true
+
+
 ## F9. A rejected file is moved aside (".rejected"), never silently deleted.
 func new_game(confirm := false, difficulty := "standard") -> void:
 	var fresh := GameState1B.new(_db)
@@ -510,6 +539,44 @@ func new_game(confirm := false, difficulty := "standard") -> void:
 	state = fresh
 	_apply_world()
 	hud.show_toast("New game" if difficulty == "standard" else "New HARDCORE game: pets left down are lost", 2.5)
+
+
+## Sprint 1: starts a new world with Difficulty, World Seed (blank = random), and Safe Random Spawn.
+func start_new_world(difficulty := "standard", seed_text := "", world_name := "Verdant Moon", confirm := true) -> Vector3:
+	var seed_val := SafeSpawn.parse_seed(seed_text)
+	var thorns := get_tree().get_nodes_in_group("thorns") if is_inside_tree() else []
+	var extra_avoid: Array = []
+	for pt: Vector3 in _enemy_patrol:
+		extra_avoid.append(pt)
+	if is_inside_tree():
+		for n in get_tree().get_nodes_in_group("ore_nodes"):
+			if n is Node3D and (n as Node).can_process():
+				extra_avoid.append((n as Node3D).global_position)
+		for n in get_tree().get_nodes_in_group("harvest_nodes"):
+			if n is Node3D and (n as Node).can_process():
+				extra_avoid.append((n as Node3D).global_position)
+	var spawn_pos := SafeSpawn.pick_safe_spawn(seed_val, get_world_3d() if is_inside_tree() else null, thorns, extra_avoid)
+	var fresh := GameState1B.new(_db)
+	fresh.p2.difficulty = difficulty if difficulty in ["explorer", "standard", "hardcore"] else "standard"
+	fresh.exp4q.world_seed = seed_val
+	var clean_world := world_name.strip_edges()
+	fresh.exp4q.world_name = clean_world if clean_world != "" else "Verdant Moon"
+	fresh.frontier.world_seed = seed_val
+	fresh.planet.world_seed = seed_val
+	fresh.ug.world_seed = seed_val
+	fresh.checkpoint_position = spawn_pos
+	fresh.location = "ship" if (interior != null and interior.on_ship(spawn_pos)) else "planet"
+	if not saver.save(fresh, save_locked, confirm):
+		if saver.last_status == SaveService.Status.CONFLICT:
+			_conflict_action = "new"
+		hud.show_toast("Save failed: %s" % saver.last_error, 5.0)
+		return spawn.global_position
+	_conflict_action = ""
+	save_locked = false
+	state = fresh
+	_apply_world()
+	hud.show_toast("New World: %s (%s · Seed %d)" % [fresh.exp4q.world_name, fresh.p2.difficulty.capitalize(), seed_val], 3.0)
+	return spawn_pos
 
 
 ## Chunk streaming distance to `area`: the nearest of the explorer (who
@@ -1475,6 +1542,8 @@ func release_pause(source: StringName) -> void:
 ## 4W-05D D3: the control tree of the modal that currently owns the keyboard (the Esc menu above any ordinary panel, then the
 ## ordinary panels). Null when no modal with focusable controls is open (Star Map and lost focus are driven by their own keys).
 func _active_modal_root() -> Node:
+	if title_screen != null and title_screen.is_open:
+		return title_screen.focus_root()
 	if menu_ui != null and menu_ui.is_open:
 		return menu_ui.focus_root()
 	if phase2b != null and phase2b.map_open:
@@ -1615,6 +1684,8 @@ func is_gameplay_input_blocked() -> bool:
 func explicit_pause() -> bool:
 	if not _pause_owners.is_empty() or focus_lost:
 		return true
+	if title_screen != null and title_screen.is_open:
+		return true
 	if menu_ui != null and menu_ui.is_open:
 		return true
 	return phase2b != null and phase2b.map_open
@@ -1647,6 +1718,12 @@ func _move_input() -> Vector2:
 
 
 func _handle_input() -> void:
+	if title_screen != null and title_screen.is_open:
+		player.clear_orders()
+		if _pressed(&"star_map_close"):
+			title_screen.escape_layer()
+		_sim_actions.clear()
+		return
 	if menu_ui and menu_ui.is_open:
 		player.clear_orders()
 		if _pressed(&"star_map_close"):

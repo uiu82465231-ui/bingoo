@@ -330,7 +330,7 @@ func _render_new_game() -> void:
 	_content.add_child(_mk_label("NEW GAME SETUP", 15, Color(1.0, 0.82, 0.44)))
 	_add_field("Explorer Name:", _ng_player, func(t: String) -> void: _ng_player = t)
 	_add_field("World Name:", _ng_world, func(t: String) -> void: _ng_world = t)
-	_add_field("World Seed (integer):", _ng_seed, func(t: String) -> void: _ng_seed = t)
+	_add_field("World Seed (blank = random):", _ng_seed, func(t: String) -> void: _ng_seed = t)
 
 	var drow := HBoxContainer.new()
 	drow.add_theme_constant_override("separation", 6)
@@ -374,17 +374,14 @@ func _render_new_game() -> void:
 func _launch_new_game() -> void:
 	if host == null:
 		return
-	host.new_game(true, _ng_diff)
-	if host.state and host.state.exp4q:
-		host.state.exp4q.player_name = _ng_player.strip_edges() if _ng_player.strip_edges() != "" else "Explorer"
-		host.state.exp4q.world_name = _ng_world.strip_edges() if _ng_world.strip_edges() != "" else "Verdant Moon"
-		var seed_val := int(_ng_seed) if _ng_seed.is_valid_int() else 4201
-		host.state.exp4q.world_seed = seed_val
-		if host.state.frontier:
-			host.state.frontier.world_seed = seed_val
-		if host.state.planet:
-			host.state.planet.world_seed = seed_val
-		host.saver.save(host.state, false, true)
+	var pname := _ng_player.strip_edges() if _ng_player.strip_edges() != "" else "Explorer"
+	if host.has_method("start_new_world"):
+		host.start_new_world(_ng_diff, _ng_seed, _ng_world, true)
+		if host.state and host.state.exp4q:
+			host.state.exp4q.player_name = pname
+			host.saver.save(host.state, false, true)
+	else:
+		host.new_game(true, _ng_diff)
 	close()
 
 

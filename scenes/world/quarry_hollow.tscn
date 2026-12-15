@@ -29,6 +29,7 @@ size = Vector3(3.2, 1.4, 1)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_cyv05"]
 render_priority = 0
 shader = ExtResource("1_1ko07")
+shader_parameter/canopy = null
 shader_parameter/sand = Color(0.16, 0.21, 0.31, 1)
 shader_parameter/sand_dark = Color(0.08, 0.11, 0.18, 1)
 shader_parameter/moss = Color(0.17, 0.4, 0.32, 1)
@@ -111,7 +112,7 @@ albedo_texture = SubResource("ImageTexture_qsh2s")
 size = Vector2(1.7, 1.2)
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_lq7o7"]
-height = 1.0
+height = 1.3
 radius = 0.55
 
 [sub_resource type="BoxMesh" id="BoxMesh_pdabm"]
@@ -182,29 +183,29 @@ roughness = 0.95
 [sub_resource type="PlaneMesh" id="PlaneMesh_weo3l"]
 size = Vector2(1.4, 1.2)
 
-[node name="QuarryHollow" type="Node3D" unique_id=488504014]
+[node name="QuarryHollow" type="Node3D" unique_id=1551519750]
 
-[node name="WallNorthWest" type="StaticBody3D" parent="." unique_id=834742466 groups=["world"]]
+[node name="WallNorthWest" type="StaticBody3D" parent="." unique_id=144635048 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.6, 0.7, -19.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthWest" unique_id=120014263]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthWest" unique_id=755242890]
 shape = SubResource("BoxShape3D_pwb5g")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallNorthWest" unique_id=1034630823]
+[node name="Mesh" type="MeshInstance3D" parent="WallNorthWest" unique_id=207156907]
 mesh = SubResource("BoxMesh_mf0o4")
 
-[node name="WallNorthEast" type="StaticBody3D" parent="." unique_id=1686773367 groups=["world"]]
+[node name="WallNorthEast" type="StaticBody3D" parent="." unique_id=1871312366 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.4, 0.7, -19.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthEast" unique_id=484699002]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorthEast" unique_id=1520324083]
 shape = SubResource("BoxShape3D_ge0uj")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallNorthEast" unique_id=10158141]
+[node name="Mesh" type="MeshInstance3D" parent="WallNorthEast" unique_id=1073677330]
 mesh = SubResource("BoxMesh_q5vse")
 
-[node name="RootForestSign" type="Label3D" parent="." unique_id=1133585630]
+[node name="RootForestSign" type="Label3D" parent="." unique_id=497411654]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 2, -18.65)
 pixel_size = 0.0055
 billboard = 1
@@ -214,47 +215,47 @@ modulate = Color(0.55, 0.96, 0.84, 1)
 text = "GIANT ROOT FOREST ^"
 font_size = 44
 
-[node name="WallWest" type="StaticBody3D" parent="." unique_id=1499938844 groups=["world"]]
+[node name="WallWest" type="StaticBody3D" parent="." unique_id=1242458911 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 0.7, -10.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWest" unique_id=2034155554]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWest" unique_id=1688326254]
 shape = SubResource("BoxShape3D_xvu10")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallWest" unique_id=1174742640]
+[node name="Mesh" type="MeshInstance3D" parent="WallWest" unique_id=968477994]
 mesh = SubResource("BoxMesh_au55y")
 
-[node name="WallEast" type="StaticBody3D" parent="." unique_id=481008641 groups=["world"]]
+[node name="WallEast" type="StaticBody3D" parent="." unique_id=1500357915 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.7, -10.5)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEast" unique_id=1110028461]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEast" unique_id=884468670]
 shape = SubResource("BoxShape3D_2d0fv")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallEast" unique_id=1051794749]
+[node name="Mesh" type="MeshInstance3D" parent="WallEast" unique_id=1621972808]
 mesh = SubResource("BoxMesh_tmgt5")
 
-[node name="BoulderA" type="StaticBody3D" parent="." unique_id=1300469790 groups=["world"]]
+[node name="BoulderA" type="StaticBody3D" parent="." unique_id=1195038279 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.6, 0.5, -9.4)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderA" unique_id=23365848]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderA" unique_id=186895666]
 shape = SubResource("BoxShape3D_bh1eo")
 
-[node name="Mesh" type="MeshInstance3D" parent="BoulderA" unique_id=622149441]
+[node name="Mesh" type="MeshInstance3D" parent="BoulderA" unique_id=1549132478]
 mesh = SubResource("BoxMesh_eikla")
 
-[node name="BoulderB" type="StaticBody3D" parent="." unique_id=1529344929 groups=["world"]]
+[node name="BoulderB" type="StaticBody3D" parent="." unique_id=1964090201 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0.6, -9.6)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderB" unique_id=81679370]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BoulderB" unique_id=1948605142]
 shape = SubResource("BoxShape3D_wopn0")
 
-[node name="Mesh" type="MeshInstance3D" parent="BoulderB" unique_id=778100790]
+[node name="Mesh" type="MeshInstance3D" parent="BoulderB" unique_id=657605643]
 mesh = SubResource("BoxMesh_oaas0")
 
-[node name="HollowCyanVein" type="Node3D" parent="." unique_id=471273898 groups=["ore_nodes"]]
+[node name="HollowCyanVein" type="Node3D" parent="." unique_id=1123697329 groups=["ore_nodes"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -7)
 script = ExtResource("1_2box8")
 kind = "ore"
@@ -262,7 +263,7 @@ target_id = "hollow_cyan_vein"
 needs_facing = true
 metadata/scan_site = "hollow_cyan_vein"
 
-[node name="Prop" type="Node3D" parent="HollowCyanVein" unique_id=1736437095]
+[node name="Prop" type="Node3D" parent="HollowCyanVein" unique_id=294663144]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
 script = ExtResource("2_1ko07")
 pixel_size = 0.01065056603773585
@@ -271,53 +272,53 @@ smooth_alpha = true
 custom_pivot_px = Vector2(52, 108)
 glow_texture = ExtResource("5_anyyb")
 
-[node name="ContactShadow" type="MeshInstance3D" parent="HollowCyanVein" unique_id=1386574136]
+[node name="ContactShadow" type="MeshInstance3D" parent="HollowCyanVein" unique_id=1736243764]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, -0.1)
 material_override = SubResource("StandardMaterial3D_yrmvj")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_p1tdj")
 
-[node name="Glow" type="OmniLight3D" parent="HollowCyanVein" unique_id=876623105]
+[node name="Glow" type="OmniLight3D" parent="HollowCyanVein" unique_id=508424576]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0.2)
 light_color = Color(0.3, 1, 0.9, 1)
 light_energy = 1.1
 omni_range = 4.0
 
-[node name="Body" type="StaticBody3D" parent="HollowCyanVein" unique_id=1478148915 groups=["world"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
+[node name="Body" type="StaticBody3D" parent="HollowCyanVein" unique_id=1162669036 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="HollowCyanVein/Body" unique_id=1219130795]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HollowCyanVein/Body" unique_id=1136677298]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 shape = SubResource("CylinderShape3D_lq7o7")
 
-[node name="Rubble" type="Node3D" parent="HollowCyanVein" unique_id=1379485721]
+[node name="Rubble" type="Node3D" parent="HollowCyanVein" unique_id=1715338519]
 
-[node name="Stone0" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=1378740141]
+[node name="Stone0" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=99075857]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.12, 0.2)
 
-[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone0" unique_id=1671867236]
+[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone0" unique_id=1315221682]
 mesh = SubResource("BoxMesh_pdabm")
 
-[node name="Stone1" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=1619360129]
+[node name="Stone1" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=1103429955]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.2, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone1" unique_id=367070534]
+[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone1" unique_id=1975757244]
 mesh = SubResource("BoxMesh_1d1hg")
 
-[node name="Stone2" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=869519067]
+[node name="Stone2" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=140751973]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.12, -0.2)
 
-[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone2" unique_id=299731740]
+[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone2" unique_id=1567021233]
 mesh = SubResource("BoxMesh_x51w5")
 
-[node name="Stone3" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=617403972]
+[node name="Stone3" type="Node3D" parent="HollowCyanVein/Rubble" unique_id=658441247]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0.2, 0.2)
 
-[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone3" unique_id=1668961701]
+[node name="Mesh" type="MeshInstance3D" parent="HollowCyanVein/Rubble/Stone3" unique_id=782209638]
 mesh = SubResource("BoxMesh_5dnj6")
 
-[node name="Sign" type="Label3D" parent="HollowCyanVein" unique_id=1153401267]
+[node name="Sign" type="Label3D" parent="HollowCyanVein" unique_id=463505130]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -0.4)
 pixel_size = 0.0055
 billboard = 1
@@ -327,13 +328,13 @@ modulate = Color(0.6, 0.7, 0.8, 1)
 text = "??"
 font_size = 44
 
-[node name="HollowLight" type="OmniLight3D" parent="." unique_id=1089817813]
+[node name="HollowLight" type="OmniLight3D" parent="." unique_id=2141755036]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 3, -10.5)
 light_color = Color(0.62, 0.78, 0.96, 1)
 light_energy = 0.65
 omni_range = 9.0
 
-[node name="RidgeCrownE" type="Node3D" parent="." unique_id=2079155870]
+[node name="RidgeCrownE" type="Node3D" parent="." unique_id=926011184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, -17.6)
 script = ExtResource("2_1ko07")
 pixel_size = 0.01005200816392641
@@ -342,7 +343,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(92, 200)
 glow_texture = ExtResource("7_oru2a")
 
-[node name="RidgeCrownW" type="Node3D" parent="." unique_id=460011861]
+[node name="RidgeCrownW" type="Node3D" parent="." unique_id=1773672271]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, -17.4)
 script = ExtResource("2_1ko07")
 pixel_size = 0.00935876622158666
@@ -352,7 +353,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(92, 200)
 glow_texture = ExtResource("9_mf0o4")
 
-[node name="RidgeTreeMidW" type="Node3D" parent="." unique_id=179751360]
+[node name="RidgeTreeMidW" type="Node3D" parent="." unique_id=723455254]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.8, 0, -13.2)
 script = ExtResource("2_1ko07")
 pixel_size = 0.008665524279246906
@@ -361,7 +362,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(92, 200)
 glow_texture = ExtResource("11_q5vse")
 
-[node name="RidgeTreeMidE" type="Node3D" parent="." unique_id=1114458572]
+[node name="RidgeTreeMidE" type="Node3D" parent="." unique_id=1752914415]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.2, 0, -13.5)
 script = ExtResource("2_1ko07")
 pixel_size = 0.009012145250416782
@@ -371,7 +372,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(92, 200)
 glow_texture = ExtResource("9_mf0o4")
 
-[node name="RidgeProp13" type="Node3D" parent="." unique_id=919911548]
+[node name="RidgeProp13" type="Node3D" parent="." unique_id=1414913421]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.1, 0, -11.4)
 script = ExtResource("2_1ko07")
 pixel_size = 0.0064005355193609914
@@ -379,7 +380,7 @@ custom_texture = ExtResource("12_xvu10")
 smooth_alpha = true
 custom_pivot_px = Vector2(55, 112)
 
-[node name="RidgeProp14" type="Node3D" parent="." unique_id=245135170]
+[node name="RidgeProp14" type="Node3D" parent="." unique_id=1534836532]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.9, 0, -11.5)
 script = ExtResource("2_1ko07")
 pixel_size = 0.006095748113677134
@@ -388,7 +389,7 @@ custom_texture = ExtResource("12_xvu10")
 smooth_alpha = true
 custom_pivot_px = Vector2(55, 112)
 
-[node name="RidgeProp15" type="Node3D" parent="." unique_id=105386951]
+[node name="RidgeProp15" type="Node3D" parent="." unique_id=1079654214]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.3, 0, -15.6)
 script = ExtResource("2_1ko07")
 pixel_size = 0.007413216254375096
@@ -396,7 +397,7 @@ custom_texture = ExtResource("13_au55y")
 smooth_alpha = true
 custom_pivot_px = Vector2(60, 58)
 
-[node name="RidgeProp16" type="Node3D" parent="." unique_id=2133831164]
+[node name="RidgeProp16" type="Node3D" parent="." unique_id=344092118]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.6, 0, -16.1)
 script = ExtResource("2_1ko07")
 pixel_size = 0.007983463658557795
@@ -405,7 +406,7 @@ custom_texture = ExtResource("13_au55y")
 smooth_alpha = true
 custom_pivot_px = Vector2(60, 58)
 
-[node name="RidgeProp17" type="Node3D" parent="." unique_id=852485445]
+[node name="RidgeProp17" type="Node3D" parent="." unique_id=1334002434]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.6, 0, -14.8)
 script = ExtResource("2_1ko07")
 pixel_size = 0.0076603234628542655
@@ -414,7 +415,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(51, 68)
 glow_texture = ExtResource("9_jtbpe")
 
-[node name="RidgeProp18" type="Node3D" parent="." unique_id=1977453618]
+[node name="RidgeProp18" type="Node3D" parent="." unique_id=794394144]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.3, 0, -14.4)
 script = ExtResource("2_1ko07")
 pixel_size = 0.0068300086819155165
@@ -424,7 +425,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(46, 84)
 glow_texture = ExtResource("17_tmgt5")
 
-[node name="RidgeProp19" type="Node3D" parent="." unique_id=2082757165]
+[node name="RidgeProp19" type="Node3D" parent="." unique_id=1451041074]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -17.8)
 script = ExtResource("2_1ko07")
 pixel_size = 0.008053160563513458
@@ -433,7 +434,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(51, 68)
 glow_texture = ExtResource("9_jtbpe")
 
-[node name="RidgeProp20" type="Node3D" parent="." unique_id=99734499]
+[node name="RidgeProp20" type="Node3D" parent="." unique_id=902803696]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.4, 0, -16.8)
 script = ExtResource("2_1ko07")
 pixel_size = 0.006076698900821894
@@ -442,7 +443,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(36, 60)
 glow_texture = ExtResource("19_eikla")
 
-[node name="RidgeProp21" type="Node3D" parent="." unique_id=1683392486]
+[node name="RidgeProp21" type="Node3D" parent="." unique_id=453536548]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.5, 0, -16.9)
 script = ExtResource("2_1ko07")
 pixel_size = 0.006076698900821894
@@ -452,7 +453,7 @@ smooth_alpha = true
 custom_pivot_px = Vector2(36, 60)
 glow_texture = ExtResource("19_eikla")
 
-[node name="RidgeLampEntry" type="Node3D" parent="." unique_id=1616714179]
+[node name="RidgeLampEntry" type="Node3D" parent="." unique_id=896223536]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.3, 0, -11.3)
 script = ExtResource("2_1ko07")
 pixel_size = 0.007856742013183862
@@ -461,13 +462,13 @@ smooth_alpha = true
 custom_pivot_px = Vector2(22, 104)
 glow_texture = ExtResource("21_oaas0")
 
-[node name="RidgeLampEntryGlow" type="OmniLight3D" parent="." unique_id=1807614204]
+[node name="RidgeLampEntryGlow" type="OmniLight3D" parent="." unique_id=1091641754]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.3, 1.2, -11.3)
 light_color = Color(1, 0.65, 0.24, 1)
 light_energy = 1.35
 omni_range = 5.2
 
-[node name="RidgeLampNorth" type="Node3D" parent="." unique_id=1148289608]
+[node name="RidgeLampNorth" type="Node3D" parent="." unique_id=992813248]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.5, 0, -15.8)
 script = ExtResource("2_1ko07")
 pixel_size = 0.007856742013183862
@@ -477,43 +478,43 @@ smooth_alpha = true
 custom_pivot_px = Vector2(22, 104)
 glow_texture = ExtResource("21_oaas0")
 
-[node name="RidgeLampNorthGlow" type="OmniLight3D" parent="." unique_id=499651466]
+[node name="RidgeLampNorthGlow" type="OmniLight3D" parent="." unique_id=1264401544]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.5, 1.2, -15.8)
 light_color = Color(1, 0.65, 0.24, 1)
 light_energy = 1.35
 omni_range = 5.2
 
-[node name="RidgeCupsGlow" type="OmniLight3D" parent="." unique_id=347125543]
+[node name="RidgeCupsGlow" type="OmniLight3D" parent="." unique_id=1000897014]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0.9, -17.4)
 light_color = Color(0.36, 0.95, 0.84, 1)
 light_energy = 0.95
 omni_range = 4.5
 
-[node name="RidgeStep27" type="MeshInstance3D" parent="." unique_id=948356789]
+[node name="RidgeStep27" type="MeshInstance3D" parent="." unique_id=657098887]
 transform = Transform3D(0.9945219, 0, 0.104528464, 0, 1, 0, -0.104528464, 0, 0.9945219, 31.75, 0.015, -9.6)
 material_override = SubResource("StandardMaterial3D_c3ldm")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_rn7hx")
 
-[node name="RidgeStep28" type="MeshInstance3D" parent="." unique_id=264885475]
+[node name="RidgeStep28" type="MeshInstance3D" parent="." unique_id=370263297]
 transform = Transform3D(0.9945219, 0, 0.104528464, 0, 1, 0, -0.104528464, 0, 0.9945219, 31.75, 0.015, -11.8)
 material_override = SubResource("StandardMaterial3D_hqywm")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_dltoy")
 
-[node name="RidgeStep29" type="MeshInstance3D" parent="." unique_id=362996163]
+[node name="RidgeStep29" type="MeshInstance3D" parent="." unique_id=902837254]
 transform = Transform3D(0.9945219, 0, 0.104528464, 0, 1, 0, -0.104528464, 0, 0.9945219, 32.25, 0.015, -14)
 material_override = SubResource("StandardMaterial3D_ls8db")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_j8lxi")
 
-[node name="RidgeStep30" type="MeshInstance3D" parent="." unique_id=290449355]
+[node name="RidgeStep30" type="MeshInstance3D" parent="." unique_id=1196246436]
 transform = Transform3D(0.9945219, 0, 0.104528464, 0, 1, 0, -0.104528464, 0, 0.9945219, 32.25, 0.015, -16)
 material_override = SubResource("StandardMaterial3D_j1r6x")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_weo3l")
 
-[node name="RidgeSign" type="Label3D" parent="." unique_id=1227974604]
+[node name="RidgeSign" type="Label3D" parent="." unique_id=1277587039]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 1.6, -17)
 pixel_size = 0.0055
 billboard = 1

@@ -158,14 +158,30 @@ func _sync_layer_visibility() -> void:
 	var underground := in_cave()
 	var on_l1 := in_l1()
 	if surface_root:
-		surface_root.visible = home and not underground
-		surface_root.process_mode = Node.PROCESS_MODE_INHERIT if (home and not underground) else Node.PROCESS_MODE_DISABLED
+		var surf_vis := home and not underground
+		surface_root.visible = surf_vis
+		surface_root.process_mode = Node.PROCESS_MODE_INHERIT if surf_vis else Node.PROCESS_MODE_DISABLED
+		_set_harvest_bodies_enabled(surface_root, surf_vis)
 	if cave_root:
 		cave_root.visible = on_l1
 		cave_root.process_mode = Node.PROCESS_MODE_INHERIT if on_l1 else Node.PROCESS_MODE_DISABLED
+		_set_harvest_bodies_enabled(cave_root, on_l1)
 	if loot_root:
 		loot_root.visible = home
 		loot_root.process_mode = Node.PROCESS_MODE_INHERIT if home else Node.PROCESS_MODE_DISABLED
+
+
+func _set_harvest_bodies_enabled(root_node: Node3D, active: bool) -> void:
+	for ch in root_node.get_children():
+		if ch is HarvestNode:
+			var hn := ch as HarvestNode
+			if hn._body != null and is_instance_valid(hn._body):
+				if not active:
+					hn._body.collision_layer = 0
+				else:
+					var intact := hn._last_charges > 0
+					var r := hn._solid_radius if intact else hn._depleted_radius
+					hn._body.collision_layer = 1 if r > 0.05 else 0
 
 
 func is_harvesting() -> bool:

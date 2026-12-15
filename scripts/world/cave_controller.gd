@@ -70,14 +70,28 @@ func _build_surface_mouth() -> void:
 	var arch_mat := StandardMaterial3D.new()
 	arch_mat.albedo_color = Color(0.11, 0.12, 0.19)
 	arch_mat.roughness = 0.92
+	var mouth_pillars := Node3D.new()
+	mouth_pillars.name = "MouthPillars"
+	mouth_root.add_child(mouth_pillars)
 	for side in [-1.55, 1.55]:
+		var pbody := StaticBody3D.new()
+		pbody.name = "PillarSolid_%s" % ("W" if side < 0.0 else "E")
+		pbody.collision_layer = 1
+		pbody.collision_mask = 0
+		pbody.position = Vector3(side, 1.15, -0.35)
+		pbody.add_to_group("world")
+		var pcs := CollisionShape3D.new()
+		var pbx := BoxShape3D.new()
+		pbx.size = Vector3(1.1, 2.3, 1.3)
+		pcs.shape = pbx
+		pbody.add_child(pcs)
 		var pillar := MeshInstance3D.new()
 		var pm := BoxMesh.new()
 		pm.size = Vector3(1.1, 2.3, 1.3)
 		pillar.mesh = pm
-		pillar.position = Vector3(side, 1.15, -0.35)
 		pillar.material_override = arch_mat
-		mouth_root.add_child(pillar)
+		pbody.add_child(pillar)
+		mouth_pillars.add_child(pbody)
 	var lintel := MeshInstance3D.new()
 	var lm := BoxMesh.new()
 	lm.size = Vector3(4.2, 0.9, 1.45)
@@ -223,6 +237,7 @@ func _build_underground_cavern() -> void:
 			var sb := StaticBody3D.new()
 			sb.name = "CavePropSolid"
 			sb.collision_layer = 1
+			sb.collision_mask = 0
 			sb.position = Vector3(dpos.x, y + 0.9, dpos.z)
 			var cs2 := CollisionShape3D.new()
 			var cyl := CylinderShape3D.new()
@@ -231,6 +246,19 @@ func _build_underground_cavern() -> void:
 			cs2.shape = cyl
 			sb.add_child(cs2)
 			cavern_root.add_child(sb)
+		elif dfname.begins_with("rock_basalt_low"):
+			var sb_low := StaticBody3D.new()
+			sb_low.name = "CavePropSolid"
+			sb_low.collision_layer = 1
+			sb_low.collision_mask = 0
+			sb_low.position = Vector3(dpos.x, y + 0.5, dpos.z)
+			var cs_low := CollisionShape3D.new()
+			var cyl_low := CylinderShape3D.new()
+			cyl_low.radius = 0.34
+			cyl_low.height = 1.0
+			cs_low.shape = cyl_low
+			sb_low.add_child(cs_low)
+			cavern_root.add_child(sb_low)
 
 	var lights := [
 		[Vector3(0.0, y + 2.6, 3.6), Color(0.45, 0.95, 0.85), 9.0, 1.8],
@@ -307,20 +335,40 @@ func _build_underground_cavern() -> void:
 			fname = "ore_violet_spikes.png"; gname = "ore_violet_spikes_glow.png"; lcol = Color(0.78, 0.45, 1.0)
 		elif iid == "ancient_alloy":
 			fname = "uw_ancient_alloy.png"; gname = "uw_ancient_alloy_glow.png"; lcol = Color(1.0, 0.80, 0.36)
+		var vtex := _tex(fname)
+		var vgtex := _tex(gname)
+		var voff := Vector2(0.0, float(vtex.get_height()) * 0.46) if vtex != null else Vector2.ZERO
 		var spr := Sprite3D.new()
-		spr.texture = _tex(fname)
-		spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		spr.texture = vtex
+		spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		spr.pixel_size = 0.018
-		spr.position = Vector3(0.0, 0.65, 0.0)
+		spr.offset = voff
+		spr.position = Vector3(0.0, -0.04, 0.0)
+		spr.set_meta("ground_y", 0.0)
 		spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		vroot.add_child(spr)
 		var gl := Sprite3D.new()
-		gl.texture = _tex(gname)
-		gl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		gl.texture = vgtex
+		gl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		gl.pixel_size = 0.018
-		gl.position = Vector3(0.0, 0.65, 0.02)
+		gl.offset = voff
+		gl.position = Vector3(0.0, -0.04, 0.02)
+		gl.set_meta("ground_y", 0.0)
 		gl.shaded = false
 		vroot.add_child(gl)
+		var vbody := StaticBody3D.new()
+		vbody.name = "VeinSolid"
+		vbody.collision_layer = 1
+		vbody.collision_mask = 0
+		vbody.add_to_group("world")
+		var vcs := CollisionShape3D.new()
+		var vcyl := CylinderShape3D.new()
+		vcyl.radius = 0.45
+		vcyl.height = 1.3
+		vcs.shape = vcyl
+		vcs.position = Vector3(0.0, 0.65, 0.0)
+		vbody.add_child(vcs)
+		vroot.add_child(vbody)
 		var vl := OmniLight3D.new()
 		vl.position = Vector3(0.0, 0.95, 0.0)
 		vl.light_color = lcol

@@ -100,6 +100,7 @@ const SUITES := [
 	"res://tests/unit/test_pod_placement_4x.gd",
 	"res://tests/integration/test_canopy_collision_fade.gd",
 	"res://tests/integration/test_canopy_ui_screens.gd",
+	"res://tests/integration/test_sprint1_title_physics_fade.gd",
 ]
 
 var passed := 0

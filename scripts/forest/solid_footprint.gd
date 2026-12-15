@@ -22,6 +22,10 @@ const SOLID := {
 	"camp_dome_tent": {"r": 0.80, "h": 1.4},
 	"camp_campfire": {"r": 0.32, "h": 1.0},
 	"giant_root": {"r": 0.32, "h": 1.0},
+	"ore_cyan_crystal": {"r": 0.44, "h": 1.3},
+	"ore_violet_spikes": {"r": 0.44, "h": 1.3},
+	"spore_crystal": {"r": 0.44, "h": 1.3},
+	"drop_crate": {"r": 0.45, "h": 1.1},
 }
 
 ## Tall visuals that may hide the explorer: they fade through ForestProp's existing occlude_fade (trees + spires already carry the flag).

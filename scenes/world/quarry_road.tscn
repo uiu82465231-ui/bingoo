@@ -12,6 +12,7 @@ size = Vector3(7, 1.4, 1)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_cyv05"]
 render_priority = 0
 shader = ExtResource("1_dicke")
+shader_parameter/canopy = null
 shader_parameter/sand = Color(0.16, 0.21, 0.31, 1)
 shader_parameter/sand_dark = Color(0.08, 0.11, 0.18, 1)
 shader_parameter/moss = Color(0.17, 0.4, 0.32, 1)
@@ -55,41 +56,41 @@ size = Vector3(7, 0.02, 1)
 material = SubResource("ShaderMaterial_jkvx1")
 size = Vector3(7, 0.02, 1)
 
-[node name="QuarryRoad" type="Node3D" unique_id=980903431]
+[node name="QuarryRoad" type="Node3D" unique_id=2075885577]
 
-[node name="WallNorth" type="StaticBody3D" parent="." unique_id=451234478 groups=["world"]]
+[node name="WallNorth" type="StaticBody3D" parent="." unique_id=1069306737 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 0.7, 2.9)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=1129661074]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=1753681793]
 shape = SubResource("BoxShape3D_0osgv")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallNorth" unique_id=1681228021]
+[node name="Mesh" type="MeshInstance3D" parent="WallNorth" unique_id=201222156]
 mesh = SubResource("BoxMesh_2g4nv")
 
-[node name="WallSouth" type="StaticBody3D" parent="." unique_id=1443597997 groups=["world"]]
+[node name="WallSouth" type="StaticBody3D" parent="." unique_id=1626282318 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 0.7, 7.1)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallSouth" unique_id=269914269]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallSouth" unique_id=2092555897]
 shape = SubResource("BoxShape3D_1ix8j")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallSouth" unique_id=2090970292]
+[node name="Mesh" type="MeshInstance3D" parent="WallSouth" unique_id=1489561147]
 mesh = SubResource("BoxMesh_gpqje")
 
-[node name="CapNorth" type="Node3D" parent="." unique_id=755695709]
+[node name="CapNorth" type="Node3D" parent="." unique_id=1658012962]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 1.41, 2.9)
 
-[node name="Mesh" type="MeshInstance3D" parent="CapNorth" unique_id=1827485843]
+[node name="Mesh" type="MeshInstance3D" parent="CapNorth" unique_id=68660097]
 mesh = SubResource("BoxMesh_5e48o")
 
-[node name="CapSouth" type="Node3D" parent="." unique_id=1545345841]
+[node name="CapSouth" type="Node3D" parent="." unique_id=54658775]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 1.41, 7.1)
 
-[node name="Mesh" type="MeshInstance3D" parent="CapSouth" unique_id=1937795963]
+[node name="Mesh" type="MeshInstance3D" parent="CapSouth" unique_id=880952063]
 mesh = SubResource("BoxMesh_yuohp")
 
-[node name="LanternRoad" type="Node3D" parent="." unique_id=829870586]
+[node name="LanternRoad" type="Node3D" parent="." unique_id=1015163013]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 0, 6.2999997)
 script = ExtResource("2_dicke")
 pixel_size = 0.00818410626373319
@@ -98,13 +99,13 @@ smooth_alpha = true
 custom_pivot_px = Vector2(22, 104)
 glow_texture = ExtResource("5_cyv05")
 
-[node name="LanternRoadLight" type="OmniLight3D" parent="." unique_id=665369851]
+[node name="LanternRoadLight" type="OmniLight3D" parent="." unique_id=1048104855]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 1.3, 6.2999997)
 light_color = Color(1, 0.659, 0.22, 1)
 light_energy = 0.9
 omni_range = 4.0
 
-[node name="RoadSign" type="Label3D" parent="." unique_id=1051581384]
+[node name="RoadSign" type="Label3D" parent="." unique_id=1300542562]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 1.9, 3.8000002)
 pixel_size = 0.0055
 billboard = 1

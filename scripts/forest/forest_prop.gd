@@ -52,6 +52,8 @@ extends Node3D
 var glow: Sprite3D
 var sprite: Sprite3D
 var _occlude_alpha := 1.0
+var _external_occluded := false
+var _external_min_alpha := 0.28
 var _cached_player: Node3D
 
 
@@ -83,6 +85,7 @@ func _ready() -> void:
 			add_child(trunk)
 		else:
 			_apply_footprint(fn)
+		call_deferred("_ground_snap_runtime")
 
 
 ## Tall painted props (SolidFootprint.OCCLUDERS, >= 1.2 m on screen) switch on the existing occlude_fade. The default zone (3.6 m deep,
@@ -149,33 +152,80 @@ func _tex_for_size() -> Texture2D:
 	return null
 
 
-func _process(delta: float) -> void:
-	if not occlude_fade or sprite == null or Engine.is_editor_hint():
+func set_external_occlude(active: bool, min_alpha := 0.28) -> void:
+	_external_occluded = active
+	_external_min_alpha = min_alpha
+	if not Engine.is_editor_hint() and (active or occlude_fade or _occlude_alpha < 0.999):
+		set_process(true)
+
+
+func _ground_snap_runtime() -> void:
+	if Engine.is_editor_hint() or not is_inside_tree() or not upright or not is_visible_in_tree():
 		return
-	if _cached_player == null or not is_instance_valid(_cached_player):
-		var sc := get_tree().current_scene
-		if sc:
-			_cached_player = sc.get_node_or_null("Player") as Node3D
-		if _cached_player == null:
-			return
-	var pp := _cached_player.global_position
-	var tp := global_position
-	var cam := get_viewport().get_camera_3d() if get_viewport() else null
-	var behind := false
-	if cam != null:
-		var fwd := -cam.global_basis.z
-		fwd.y = 0.0
-		fwd = fwd.normalized() if fwd.length_squared() > 1e-4 else Vector3(0.0, 0.0, -1.0)
-		var right := cam.global_basis.x
-		right.y = 0.0
-		right = right.normalized() if right.length_squared() > 1e-4 else Vector3(1.0, 0.0, 0.0)
-		var rel := pp - tp
-		var depth_along := rel.dot(fwd)
-		var lateral := absf(rel.dot(right))
-		behind = depth_along > 0.25 and depth_along < occlude_depth and lateral < occlude_half_width
-	else:
-		behind = pp.z < tp.z - 0.25 and pp.z > tp.z - occlude_depth and absf(pp.x - tp.x) < occlude_half_width
-	var target := occlude_min_alpha if behind else 1.0
+	var ppath := String(get_path())
+	if ppath.contains("/Ship/") or ppath.contains("/SporeMoon/"):
+		return
+	var fn := custom_texture.resource_path.get_file().to_lower() if custom_texture else asset_key.get_file().to_lower()
+	var grounded_kind := false
+	for pre: String in ["tree_", "rock_basalt", "giant_root", "camp_", "crystal_spire", "ore_", "plant_", "canopy_tree", "gnarled_tree"]:
+		if fn.begins_with(pre) or asset_key.to_lower().contains(pre):
+			grounded_kind = true
+			break
+	if not grounded_kind:
+		return
+	var w3d := get_world_3d()
+	if w3d == null or w3d.direct_space_state == null:
+		return
+	var excl: Array[RID] = []
+	for ch in get_children():
+		if ch is CollisionObject3D:
+			excl.append((ch as CollisionObject3D).get_rid())
+	var gp := global_position
+	var q := PhysicsRayQueryParameters3D.create(gp + Vector3(0.0, 0.35, 0.0), gp + Vector3(0.0, -4.0, 0.0), 1, excl)
+	q.collide_with_areas = false
+	var hit := w3d.direct_space_state.intersect_ray(q)
+	if hit.is_empty() or (hit.normal as Vector3).y < 0.7:
+		return
+	var hy := float((hit.position as Vector3).y)
+	if gp.y > hy + 0.05:
+		var par := get_parent()
+		if par is SpriteMotion:
+			(par as Node3D).global_position.y = hy - 0.04
+			(par as SpriteMotion)._base_pos.y = (par as Node3D).position.y
+		else:
+			global_position.y = hy - 0.04
+
+
+func _process(delta: float) -> void:
+	if (not occlude_fade and not _external_occluded and _occlude_alpha >= 0.999) or sprite == null or Engine.is_editor_hint():
+		if not occlude_fade and not _external_occluded and _occlude_alpha >= 0.999:
+			set_process(false)
+		return
+	var behind := _external_occluded
+	if occlude_fade and not behind:
+		if _cached_player == null or not is_instance_valid(_cached_player):
+			var sc := get_tree().current_scene
+			if sc:
+				_cached_player = sc.get_node_or_null("Player") as Node3D
+		if _cached_player != null:
+			var pp := _cached_player.global_position
+			var tp := global_position
+			var cam := get_viewport().get_camera_3d() if get_viewport() else null
+			if cam != null:
+				var fwd := -cam.global_basis.z
+				fwd.y = 0.0
+				fwd = fwd.normalized() if fwd.length_squared() > 1e-4 else Vector3(0.0, 0.0, -1.0)
+				var right := cam.global_basis.x
+				right.y = 0.0
+				right = right.normalized() if right.length_squared() > 1e-4 else Vector3(1.0, 0.0, 0.0)
+				var rel := pp - tp
+				var depth_along := rel.dot(fwd)
+				var lateral := absf(rel.dot(right))
+				behind = depth_along > 0.25 and depth_along < occlude_depth and lateral < occlude_half_width
+			else:
+				behind = pp.z < tp.z - 0.25 and pp.z > tp.z - occlude_depth and absf(pp.x - tp.x) < occlude_half_width
+	var min_a := occlude_min_alpha if occlude_fade else _external_min_alpha
+	var target := min_a if behind else 1.0
 	if absf(_occlude_alpha - target) > 0.005:
 		_occlude_alpha = lerpf(_occlude_alpha, target, 1.0 - exp(-10.0 * delta))
 		if absf(_occlude_alpha - target) < 0.01:
@@ -184,6 +234,9 @@ func _process(delta: float) -> void:
 		_sync_cut_mode()
 		if glow and glow.visible:
 			glow.modulate = Color(glow_strength, glow_strength, glow_strength, _occlude_alpha)
+	elif not occlude_fade and not _external_occluded and target >= 0.999:
+		_occlude_alpha = 1.0
+		set_process(false)
 
 
 ## A cut-out (DISCARD) sprite drops every pixel under alpha 0.5, so it would vanish instead of fading: while faded it blends with a depth

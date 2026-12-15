@@ -103,20 +103,45 @@ static func _ramp(parent: Node3D, nm: String, a: Vector3, b: Vector3, width: flo
 
 static func _sprite(ctl, parent: Node3D, kind: String, pos: Vector3) -> void:
 	var row: Array = SPRITES.get(kind, SPRITES.tree)
+	if kind in ["tree", "root_arch", "crystal_spire", "spore_crystal"]:
+		var body := StaticBody3D.new()
+		body.name = "PropSolid"
+		body.collision_layer = 1
+		body.collision_mask = 0
+		body.add_to_group("world")
+		body.position = pos + Vector3(0.0, 0.8, 0.0)
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = 0.38
+		cyl.height = 1.6
+		cs.shape = cyl
+		body.add_child(cs)
+		parent.add_child(body)
+	var tex: Texture2D = ctl._tex(String(row[0]))
 	var spr := Sprite3D.new()
-	spr.texture = ctl._tex(String(row[0]))
-	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	spr.texture = tex
 	spr.pixel_size = float(row[2])
 	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	spr.position = pos + Vector3(0.0, float(row[3]), 0.0)
+	if kind == "pond_lily":
+		spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		spr.position = pos + Vector3(0.0, float(row[3]), 0.0)
+	else:
+		spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		if tex != null:
+			spr.offset = Vector2(0.0, float(tex.get_height()) * 0.46)
+		spr.position = pos + Vector3(0.0, -0.04, 0.0)
+		spr.set_meta("ground_y", pos.y)
 	parent.add_child(spr)
 	if String(row[1]) != "":
 		var gl := Sprite3D.new()
 		gl.texture = ctl._tex(String(row[1]))
-		gl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		gl.billboard = spr.billboard
 		gl.pixel_size = float(row[2])
+		gl.offset = spr.offset
 		gl.shaded = false
-		gl.position = pos + Vector3(0.0, float(row[3]), 0.02)
+		gl.position = spr.position + Vector3(0.0, 0.0, 0.02)
+		if kind != "pond_lily":
+			gl.set_meta("ground_y", pos.y)
 		parent.add_child(gl)
 	# Contact shadow under every standing sprite.
 	var sh := MeshInstance3D.new()

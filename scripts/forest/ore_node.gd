@@ -30,6 +30,22 @@ func _ready() -> void:
 	_facet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_facet)
 	needs_facing = true
+	if get_node_or_null("Body") == null:
+		var body := StaticBody3D.new()
+		body.name = "Body"
+		body.position = Vector3(0.0, 0.0, -0.1)
+		body.collision_layer = 1
+		body.collision_mask = 0
+		body.add_to_group("world", true)
+		var cs := CollisionShape3D.new()
+		cs.name = "CollisionShape3D"
+		var cyl := CylinderShape3D.new()
+		cyl.radius = 0.48
+		cyl.height = 1.3
+		cs.shape = cyl
+		cs.position.y = 0.65
+		body.add_child(cs)
+		add_child(body)
 	if glow:
 		_base_energy = maxf(glow.light_energy, 0.5)
 	_pulse_t = fmod(absf(global_position.x * 1.3 + global_position.z * 0.7), 6.28)

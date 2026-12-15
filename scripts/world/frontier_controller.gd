@@ -16,6 +16,7 @@ const LOAD_RADIUS_CHUNKS := 1        # 3x3 neighborhood (strictly <= 9 active ch
 const UNLOAD_RADIUS_CHUNKS := 1      # Unload immediately outside 3x3 window
 const SEPARATION_M := 1.2
 const MAX_WILDLIFE_TOTAL := 10       # Strict global cap across all resident chunks
+const GROUND_SINK := 0.04
 
 const BIOME_COLORS := {
 	"giant_root_forest": Color(0.11, 0.16, 0.21),
@@ -446,11 +447,18 @@ func _load_chunk(cx: int, cz: int) -> void:
 		elif pkind == "rock_outcrop":
 			col_r = 0.38
 			col_h = 1.6
+		elif pkind == "spore_crystal":
+			col_r = 0.42
+			col_h = 1.3
+		elif pkind in ["rock_low", "shore_rock"]:
+			col_r = 0.34
+			col_h = 1.0
 		var on_road_corridor := bool(spec.has_road) and absf(ppos.z - 5.0) < 2.2
 		if col_r > 0.0 and not on_road_corridor:
 			var trunk := StaticBody3D.new()
 			trunk.name = "PropSolid"
 			trunk.collision_layer = 1
+			trunk.collision_mask = 0
 			trunk.position = ppos + Vector3.UP * (col_h * 0.5)
 			var collider := CollisionShape3D.new()
 			var shape := CylinderShape3D.new()
@@ -459,19 +467,31 @@ func _load_chunk(cx: int, cz: int) -> void:
 			collider.shape = shape
 			trunk.add_child(collider)
 			root.add_child(trunk)
+		var tex := _tex(fname)
+		var gtex := _tex(gname) if gname != "" else null
 		var spr := Sprite3D.new()
-		spr.texture = _tex(fname)
-		spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		spr.texture = tex
 		spr.pixel_size = psize
-		spr.position = ppos + Vector3(0.0, py, 0.0)
 		spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		if pkind == "pond_lily":
+			spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			spr.position = ppos + Vector3(0.0, py, 0.0)
+		else:
+			spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			if tex != null:
+				spr.offset = Vector2(0.0, float(tex.get_height()) * 0.46)
+			spr.position = ppos + Vector3(0.0, -GROUND_SINK, 0.0)
+			spr.set_meta("ground_y", ppos.y)
 		root.add_child(spr)
 		if gname != "":
 			var gl := Sprite3D.new()
-			gl.texture = _tex(gname)
-			gl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			gl.texture = gtex
+			gl.billboard = spr.billboard
 			gl.pixel_size = psize
-			gl.position = ppos + Vector3(0.0, py, 0.02)
+			gl.offset = spr.offset
+			gl.position = spr.position + Vector3(0.0, 0.0, 0.02)
+			if pkind != "pond_lily":
+				gl.set_meta("ground_y", ppos.y)
 			gl.shaded = false
 			root.add_child(gl)
 
@@ -491,20 +511,42 @@ func _load_chunk(cx: int, cz: int) -> void:
 			nfname = "ore_violet_spikes.png"; ngname = "ore_violet_spikes_glow.png"
 		elif iid == "fruit_forest" or iid == "wetland_pollen":
 			nfname = "plant_cups.png"; ngname = "plant_cups_glow.png"
+		var ntex := _tex(nfname)
+		var ngtex := _tex(ngname)
+		var noff := Vector2(0.0, float(ntex.get_height()) * 0.46) if ntex != null else Vector2.ZERO
 		var nspr := Sprite3D.new()
-		nspr.texture = _tex(nfname)
-		nspr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		nspr.texture = ntex
+		nspr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		nspr.pixel_size = 0.017
-		nspr.position = Vector3(0.0, 0.65, 0.0)
+		nspr.offset = noff
+		nspr.position = Vector3(0.0, -GROUND_SINK, 0.0)
+		nspr.set_meta("ground_y", 0.0)
 		nspr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		nroot.add_child(nspr)
 		var ngl := Sprite3D.new()
-		ngl.texture = _tex(ngname)
-		ngl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		ngl.texture = ngtex
+		ngl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		ngl.pixel_size = 0.017
-		ngl.position = Vector3(0.0, 0.65, 0.02)
+		ngl.offset = noff
+		ngl.position = Vector3(0.0, -GROUND_SINK, 0.02)
+		ngl.set_meta("ground_y", 0.0)
 		ngl.shaded = false
 		nroot.add_child(ngl)
+
+		if String(nd.kind) == "frontier_ore":
+			var obody := StaticBody3D.new()
+			obody.name = "OreSolid"
+			obody.collision_layer = 1
+			obody.collision_mask = 0
+			obody.add_to_group("world")
+			var ocs := CollisionShape3D.new()
+			var ocyl := CylinderShape3D.new()
+			ocyl.radius = 0.45
+			ocyl.height = 1.3
+			ocs.shape = ocyl
+			ocs.position = Vector3(0.0, 0.65, 0.0)
+			obody.add_child(ocs)
+			nroot.add_child(obody)
 
 		var it := Interactable.new()
 		it.name = "Use"
