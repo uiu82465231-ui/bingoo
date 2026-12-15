@@ -2776,7 +2776,7 @@
    "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
-    "animated": false,
+    "animated": true,
     "frames": 4,
     "states": {
      "props": 4
@@ -2787,6 +2787,7 @@
    "fallback": null,
    "notes": [
     "sheet 4x1 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "The props row indexes four static alternatives. Select one cell at placement time.",
     "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
@@ -2804,7 +2805,7 @@
    "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
-    "animated": false,
+    "animated": true,
     "frames": 4,
     "states": {
      "props": 4
@@ -2815,6 +2816,7 @@
    "fallback": null,
    "notes": [
     "sheet 4x1 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "The props row indexes four static alternatives. Select one cell at placement time.",
     "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
@@ -2832,7 +2834,7 @@
    "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
-    "animated": false,
+    "animated": true,
     "frames": 4,
     "states": {
      "props": 4
@@ -2843,6 +2845,7 @@
    "fallback": null,
    "notes": [
     "sheet 4x1 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "The props row indexes four static alternatives. Select one cell at placement time.",
     "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
@@ -2860,7 +2863,7 @@
    "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
-    "animated": false,
+    "animated": true,
     "frames": 4,
     "states": {
      "props": 4
@@ -2871,6 +2874,7 @@
    "fallback": null,
    "notes": [
     "sheet 4x1 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "The props row indexes four static alternatives. Select one cell at placement time.",
     "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },
@@ -2888,7 +2892,7 @@
    "pivot_or_anchor": "[64, 120] px in the 128x128 frame (foot / grip point)",
    "pixel_size_m": null,
    "animated": {
-    "animated": false,
+    "animated": true,
     "frames": 4,
     "states": {
      "props": 4
@@ -2899,6 +2903,7 @@
    "fallback": null,
    "notes": [
     "sheet 4x1 frames of 128x128 px, rows in the listed state order; unused cells fully transparent",
+    "The props row indexes four static alternatives. Select one cell at placement time.",
     "One horizontal strip. Canopy B supplies a fallback if no matching target is installed."
    ]
   },

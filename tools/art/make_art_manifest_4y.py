@@ -102,6 +102,8 @@ def notes_of(s, wired):
     if sid.startswith("guardian."):
         n.append("part of a 6-pose set (idle_01, idle_02, telegraph, attack, enraged, defeated): GuardianBoss uses the slot art only when all six exist")
     if sid.startswith("env.cave.") or sid.startswith("vfx."):
+        if sid.startswith("env.cave."):
+            n.append("The props row indexes four static alternatives. Select one cell at placement time.")
         n.append("One horizontal strip. Canopy B supplies a fallback if no matching target is installed.")
         return n
     if sid.startswith("env.") or sid.startswith("ship.") or sid.startswith("industry.") or sid.startswith("ui.") or sid.startswith("vfx."):
@@ -140,7 +142,7 @@ def build():
             "grid": "%dx%d" % (cols, rows),
             "pivot_or_anchor": "[%d, %d] px in the %dx%d frame (foot / grip point)" % (s["pivot"][0], s["pivot"][1], fw, fh),
             "pixel_size_m": s["pixel_size"],
-            "animated": {"animated": bool(states) and not sid.startswith("env.cave."), "frames": frames, "states": states},
+            "animated": {"animated": bool(states), "frames": frames, "states": states},
             "batch": s["batch"],
             "priority": s["priority"],
             "fallback": s["fallback"] or None,
