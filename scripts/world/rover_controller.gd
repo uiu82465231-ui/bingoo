@@ -69,6 +69,7 @@ var cargo_point: Interactable
 var sign_label: Label3D
 var beacon_mat: StandardMaterial3D
 var paint_mat: StandardMaterial3D
+var _cargo_cases: Array[Node3D] = []
 var driving := false
 var speed := 0.0
 var resident := {}
@@ -206,6 +207,21 @@ func _fit_canopy_rack(vis: Node3D) -> void:
 			trim.rotation.z = PI*.5
 	for j in 4:
 		_mesh(vis,"Slat", BoxMesh.new(),Vector3(1.15,.045,.075),Vector3(0,.96,-1.14+j*.22),metal)
+	# Each visible case represents one occupied stack, up to the two rack bays.
+	var ceramic := _mat(Color("ffe2af"))
+	for side in [-1, 1]:
+		var crate := Node3D.new()
+		crate.name = "PortCase" if side < 0 else "StarboardCase"
+		crate.position = Vector3(side * 0.29, 1.16, -0.79)
+		crate.visible = false
+		vis.add_child(crate)
+		_cargo_cases.append(crate)
+		_mesh(crate, "Case", BoxMesh.new(), Vector3(0.52, 0.35, 0.72), Vector3.ZERO, metal)
+		_mesh(crate, "Lid", BoxMesh.new(), Vector3(0.54, 0.08, 0.74), Vector3.UP * 0.18, ceramic)
+		_mesh(crate, "Strap", BoxMesh.new(), Vector3(0.12, 0.45, 0.76), Vector3.UP * 0.01, enamel)
+		_mesh(crate, "Latch", BoxMesh.new(), Vector3(0.16, 0.09, 0.03), Vector3(0, 0.07, -0.39), lamp)
+		_mesh(vis, "Fender", BoxMesh.new(), Vector3(0.28, 0.1, 0.86), Vector3(side * 0.84, 0.76, 0.85), enamel)
+		_mesh(vis, "RoofStripe", BoxMesh.new(), Vector3(0.1, 0.04, 1.06), Vector3(side * 0.48, 1.36, 0.35), ceramic)
 
 
 func _mat(c: Color, emission := Color.BLACK, energy := 0.0, alpha := false) -> StandardMaterial3D:
@@ -354,6 +370,8 @@ func _refresh() -> void:
 			if ore.has_meta("scan_site") and host.drone_ctl:
 				host.drone_ctl.style_site(ore)
 	var rv := rover()
+	for i in _cargo_cases.size():
+		_cargo_cases[i].visible = rv.unlocked and i < rv.cargo.stacks.size()
 	seat.enabled = not driving
 	cargo_point.enabled = not driving and rv.unlocked
 	if rv.unlocked:

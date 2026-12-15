@@ -28,6 +28,7 @@ var _guardian_sig := ""
 var guardian_summary: Dictionary = {}
 var _prompt: Label
 var _status: Label
+var suit_details: VBoxContainer
 var _hp: ProgressBar
 var _light: ProgressBar
 var _light_label: Label
@@ -81,22 +82,28 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	panel.add_child(v)
-	_label(v, "STARLiT · Explorer Suit", 15, MINT)
-	_hp = _bar(v, Color(0.94, 0.42, 0.36))
-	_light_label = _label(v, "Flashlight", 14)
-	_light = _bar(v, AMBER)
+	# The field overlay replaces the suit rows only. Keep weather and recovery
+	# in the status stack so their real height also positions the dive gauges.
+	suit_details = VBoxContainer.new()
+	suit_details.name = "SuitDetails"
+	suit_details.add_theme_constant_override("separation", 3)
+	v.add_child(suit_details)
+	_label(suit_details, "STARLiT · Explorer Suit", 15, MINT)
+	_hp = _bar(suit_details, Color(0.94, 0.42, 0.36))
+	_light_label = _label(suit_details, "Flashlight", 14)
+	_light = _bar(suit_details, AMBER)
 	_needs_row = HBoxContainer.new()
 	_needs_row.name = "NeedsRow"
 	_needs_row.add_theme_constant_override("separation", 6)
-	v.add_child(_needs_row)
+	suit_details.add_child(_needs_row)
 	_label(_needs_row, "Food", 11, Color(0.75, 0.96, 0.70))
 	_hunger = _bar(_needs_row, Color(0.55, 0.92, 0.50))
 	_hunger.custom_minimum_size = Vector2(72, 8)
 	_label(_needs_row, "H2O", 11, Color(0.55, 0.88, 1.0))
 	_thirst = _bar(_needs_row, Color(0.32, 0.84, 1.0))
 	_thirst.custom_minimum_size = Vector2(72, 8)
-	_pet = _label(v, "Lumen", 14, MINT)
-	_station = _label(v, "Station", 13)
+	_pet = _label(suit_details, "Lumen", 14, MINT)
+	_station = _label(suit_details, "Station", 13)
 	_weather = _label(v, "", 13, Color(0.62, 0.92, 1.0))
 	_weather.name = "WeatherLine"
 	_weather.visible = false

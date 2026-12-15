@@ -306,10 +306,14 @@ func _mine_and_load() -> void:
 	await _press(&"interact")
 	t.check(st().rover.cargo.count("ore_cyan") == 3 and st().bag.count("ore_cyan") == 0
 		and scene.hud.toast_text().contains("Loaded 3 Cyan ore"), "E: 3 cyan into the cargo, toast shows the amount", scene.hud.toast_text())
+	if SpriteManifest.study_id() == "B":
+		t.check(body().get_node("Visual/PortCase").visible, "case appears on loading")
 	await _press(&"interact")
 	t.check(st().rover.cargo.count("ore_cyan") == 3 and scene.hud.toast_text().contains("No ore"), "second E moves nothing")
 	await _press(&"craft")
 	t.check(st().bag.count("ore_cyan") == 3 and st().rover.cargo.is_empty() and scene.hud.toast_text().contains("Took 3"), "C: cargo back into the bag")
+	if SpriteManifest.study_id() == "B":
+		t.check(not body().get_node("Visual/PortCase").visible, "case clears after unloading")
 	await _press(&"interact")
 	t.check(st().rover.cargo.count("ore_cyan") == 3, "and loaded again")
 
@@ -431,6 +435,8 @@ func _reload_parked_with_cargo() -> void:
 	await _frames(3)
 	t.check(st().rover.cargo.count("ore_violet") == 1 and body().global_position.distance_to(pos) < 0.05 and not V().driving,
 		"reload parked with cargo: rover and cargo kept")
+	if SpriteManifest.study_id() == "B":
+		t.check(body().get_node("Visual/PortCase").visible, "loaded case restored")
 
 
 func _write_rover(pos: Array, cp: Vector3) -> void:

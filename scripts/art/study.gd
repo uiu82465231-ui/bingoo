@@ -10,8 +10,6 @@ var detail := false
 var _bar_box: StyleBoxFlat
 var _pet_box: StyleBoxFlat
 var _pad_box: StyleBoxFlat
-var _last_weather := ""
-var _forecast := PackedStringArray()
 var small := false
 var signs: Array[Label3D] = []
 var hud: Hud1B
@@ -92,13 +90,17 @@ func setup(world: ForestLanding, variant: String, grade: ShaderMaterial) -> void
 	hud._objective.add_theme_color_override("font_color",accent)
 	hud.get_node("Root/RightStack/MinimapPanel").add_theme_stylebox_override("panel",_box(panel,accent.darkened(.56),6))
 	hud.get_node("Root/Help").add_theme_font_size_override("font_size",14)
+	for path in ["LeftStack/StatusPanel", "RightStack/InventoryPanel"]:
+		hud.get_node("Root/" + path).add_theme_stylebox_override("panel", _box(panel, ink, 7))
+	hud._weather.custom_minimum_size.x = 249
+	hud._weather.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_refresh()
 	get_viewport().size_changed.connect(_responsive)
 	_responsive()
 
 func _responsive() -> void:
-	_last_weather = ""
 	small = get_window().size.x < 1000
+	hud._weather.add_theme_font_size_override("font_size", 15 if small else 13)
 	hud._guardian_title.add_theme_font_size_override("font_size",16 if small else 14)
 	if host.civ_ui and host.civ_ui._tracker_label:
 		for key in ["normal_font_size", "bold_font_size"]:
@@ -318,10 +320,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _refresh() -> void:
-	hud.get_node("Root/LeftStack/StatusPanel").visible = detail
-	# The O2, depth, heat and gas panels must sit below the compact HUD.
-	hud.get_node("Root/LeftStack").position.y = 12 if detail else 162
-	hud.get_node("Root/RightStack/InventoryPanel").visible = detail
+	hud.suit_details.visible = detail
+	hud.get_node("Root/LeftStack").position = Vector2(12, 12) if detail else Vector2(16, 158)
 	hud._guardian_rows.visible = detail
 	hud._guardian_goal.visible = detail
 	hud.get_node("Root/Phase2BLine").visible = detail
@@ -336,10 +336,8 @@ func _process(_delta: float) -> void:
 		var boss := host.guardian_ctl.active_boss
 		nest_ring.visible = not (boss and boss.guardian_id == "vespara" and boss.is_engaged())
 		if route_line.visible:
-			var base_y := 196.0 + 19.0 * maxf(0.0, _forecast.size()-1)
-			if detail or hud._ug_panel.visible:
-				base_y = hud.get_node("Root/LeftStack").get_rect().end.y + 8
-			route_line.position.y = base_y
+			var stack := hud.get_node("Root/LeftStack") as VBoxContainer
+			route_line.position.y = stack.position.y + stack.get_combined_minimum_size().y + 8
 	hud._objective.self_modulate.a = 0.0 if hud._boss_panel.visible else 1.0
 	if not detail:
 		hud.get_node("Root/Phase2BLine").hide()
@@ -361,27 +359,6 @@ func _bar(rect: Rect2, bar: ProgressBar, hue: Color) -> void:
 	draw_rect(rect,ink)
 	rect.size.x *= bar.ratio
 	draw_rect(rect,hue)
-
-func _weather_lines(weather: String) -> PackedStringArray:
-	# The full HUD uses a newline before the forecast. Draw short reports on
-	# one line and wrap long effects within the width of the status card.
-	var lines := PackedStringArray()
-	var px := 15 if small else 13
-	var compact := weather.replace("\n", " · ")
-	if font.get_string_size(compact, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= 243:
-		return PackedStringArray([compact])
-	for paragraph in weather.split("\n", false):
-		var row := ""
-		for word in paragraph.split(" ", false):
-			var next := word if row.is_empty() else row + " " + word
-			if not row.is_empty() and font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > 243:
-				lines.append(row)
-				row = word
-			else:
-				row = next
-		if not row.is_empty(): lines.append(row)
-	return lines
-
 
 func _draw() -> void:
 	if not host: return
@@ -406,15 +383,9 @@ func _draw() -> void:
 	if not pet.is_empty(): draw_texture_rect(pet[0][0],Rect2(24,117,38,38),false)
 	var job := String({"following":"FOLLOW","working":"WORK","in_pod":"RESCUE"}.get(host.state.pet_status,host.state.pet_status.to_upper()))
 	_text(66,142,"Lumen   /   "+job,14,accent)
-	if host.state.flashlight_charge <= 0.0 and not hud._dive_panel.visible and not hud._ug_panel.visible:
-		_text(26,174,"Lamp empty  [Q] Cell",14,accent)
-	elif hud._weather.visible and not hud._dive_panel.visible and not hud._ug_panel.visible:
-		if _last_weather != hud._weather.text:
-			_last_weather = hud._weather.text
-			_forecast = _weather_lines(_last_weather)
-		draw_style_box(_pet_box, Rect2(16, 158, 263, 8 + 19 * _forecast.size()))
-		for i in _forecast.size():
-			_text(26, 176 + 19 * i, _forecast[i], 13, PAPER)
+	if host.state.flashlight_charge <= 0.0:
+		draw_rect(Rect2(85, 57, 174, 17), panel)
+		_text(86, 70, "Lamp empty  [Q] Cell", 11, accent)
 	_text(23,size.y-48,"F7   Details",14,PAPER)
 	if not rich and host.state.pet_status == "ship" and host.menu_ui._banner_panel.visible and host.player.global_position.distance_to(host.pet_pad.global_position) < 5:
 		var cam := host.player.camera

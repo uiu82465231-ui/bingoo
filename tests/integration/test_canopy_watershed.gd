@@ -30,6 +30,27 @@ func run(t) -> void:
 	w.outpost_ctl.exit_build_mode()
 	await t.physics_frames(4)
 	t.check(not build.visible and tip.visible and tip.get_global_rect().end.y < bar.get_global_rect().position.y, "wrapped tip returns above quickbar after build")
+	for card in [w.hud.find_child("StatusPanel", true, false), w.hud.find_child("InventoryPanel", true, false)]:
+		var area: Rect2 = card.get_global_rect()
+		t.check(card.is_visible_in_tree() and not area.intersects(tip.get_global_rect()) and
+			not area.intersects(bar.get_global_rect()), "%s stays visible beside the active field tip" % card.name)
+	for kind in ["pod", "beacon"]:
+		var marker := FieldMarker.new()
+		marker.kind = kind
+		w.field_markers.add_child(marker)
+		var id := "rescue_closed" if kind == "pod" else "rescue_beacon"
+		t.check(marker.prop.sprite.texture != null and marker.prop.sprite.texture == SpriteManifest.study_texture(id),
+			"rescue marker " + kind)
+		marker.update_prompt(true, 0.1)
+		t.check(not marker.label.visible and marker.interact_prompt.is_prompt_visible() and
+			marker.interact_prompt.base_height == marker.label.position.y, "action replaces name above " + kind)
+		marker.update_prompt(false, 0.1)
+		t.check(marker.label.visible and not marker.interact_prompt.is_prompt_visible(), "restore name for " + kind)
+		marker.queue_free()
+	var shell := FieldMarker.make_open_pod_shell()
+	w.field_markers.add_child(shell)
+	t.check(shell.get_node("Prop/Sprite").texture == SpriteManifest.study_texture("rescue_open"), "released pod stays open")
+	shell.queue_free()
 	var kit := ResourceLoader.list_directory("res://assets/sprites/studies/B")
 	var n_icons := 0
 	for file in kit:

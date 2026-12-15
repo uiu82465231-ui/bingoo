@@ -250,21 +250,9 @@ def gear():
     for wt in ['soft_sediment','basalt_wall','crystalline_barrier','ancient_root_barrier','reinforced_alien_wall']:
         for cracked in [False,True]: strata(wt,cracked)
     for pose in ['idle','telegraph','attack','defeated','shield']: sentinel(pose)
-    p.new(192,160)
-    for x in [35,157]:
-        for y in [41,91]:
-            line(ink,96,68,x,y,w=13)
-            line(steel,96,68,x,y,w=8)
-            plate(x,y,31,13,slate,sea)
-            oval(x,y,25,8,glass)
-            oval(x,y,19,5,mint)
-            oval(x,y,16,4,ink)
-            plate(x,y,7,6,orange,gold)
-    plate(96,66,36,28,slate,shell)
-    socket(96,77,21,glass)
-    star(96,77,mint)
-    for x in [71,116]: box(x,57,6,14,orange,1)
-    finish('wild_drone_hd')
+    from paint_recovery import survey_drone
+    for phase in range(4):
+        survey_drone(phase)
 
 
 def reef():

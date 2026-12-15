@@ -29,11 +29,24 @@ func run(t) -> void:
 	t.check(scene.save_path == "user://test_saves/canopy_b.json", "art selection preserves the supplied test path")
 	t.check(scene.pet._flight.size() == 56, "Lumen seven actions, eight headings")
 	var layer = scene.hud.get_node("Root/FieldStudy")
-	var calm: PackedStringArray = layer._weather_lines("Misty dawn · Spore season d1\nCalm")
-	t.check(" ".join(calm).contains("d1 · Calm") or calm.size() == 2, "day number and weather stay separate")
+	var weather := scene.hud._weather
+	var bag := scene.hud.find_child("InventoryPanel", true, false) as Control
 	var forecast := "Misty dawn · Spore season d1\nSpore wind · 1m 24s left · moths carry pollen to marsh pods"
-	var rows: PackedStringArray = layer._weather_lines(forecast)
-	t.check(rows.size() > 1 and " ".join(rows) == forecast.replace("\n", " "), "long weather effects wrap without loss")
+	# Measure the real Label with a long forecast before the next planet tick.
+	var original := weather.text
+	weather.text = forecast
+	t.check(weather.get_line_count() > 2 and weather.text == forecast, "long weather effects wrap without loss")
+	weather.text = original
+	for details in [false, true, false]:
+		layer.detail = details
+		layer._refresh()
+		await t.physics_frames(4)
+		t.check(weather.is_visible_in_tree() and weather.text.contains("d1") and bag.is_visible_in_tree(),
+			"weather, day and bag stay visible with F7 detail %s" % details)
+		for card in [weather, bag]:
+			var area: Rect2 = card.get_global_rect()
+			t.check(not area.intersects(scene.menu_ui._qb_panel.get_global_rect()) and
+				not area.intersects(scene.menu_ui._tip_panel.get_global_rect()), "%s clears quickbar and field tips" % card.name)
 	var v := scene.player.visual
 	var camera := scene.player.camera.global_basis
 	for i in 8:

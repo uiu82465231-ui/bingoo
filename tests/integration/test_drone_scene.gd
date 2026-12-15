@@ -139,6 +139,13 @@ func _fly_and_scan() -> void:
 	t.check(scene._prompt_text().begins_with("DRONE") and scene._prompt_text().contains("[G] Recall") and not scene._prompt_text().contains("[E] Scan"),
 		"HUD: energy, range, fly and recall (no scan out of range)", scene._prompt_text())
 	t.check(D().hud_line.text.contains("Scanner signal"), "scanner signal shown", D().hud_line.text)
+	if SpriteManifest.study_id() == "B":
+		var rotor := D().body.get_node("Visual/DroneSprite/Sprite") as Sprite3D
+		var frames := {}
+		for step in 12:
+			await t.physics_frames(1)
+			frames[rotor.texture] = true
+		t.check(frames.size() == 4, "four survey rotor phases in flight")
 	var seen := {}
 	var pin_before := st().drone.pin
 	var ok := false
