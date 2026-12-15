@@ -117,8 +117,14 @@ func _set_chunk_offset(rec: Dictionary, offset: Vector3) -> void:
 		for ch in floor_body.get_children():
 			if ch is MeshInstance3D:
 				(ch as MeshInstance3D).material_override = gm
-	# Physics bodies moved by their parent: drop the interpolated previous transform.
+	# Physics bodies moved by their parent: drop the interpolated previous transform
+	# and flush transforms synchronously so same-frame raycasts see the moved floor immediately.
 	root.reset_physics_interpolation()
+	root.force_update_transform()
+	for sb in root.find_children("*", "StaticBody3D", true, false):
+		var body := sb as StaticBody3D
+		body.force_update_transform()
+		PhysicsServer3D.body_set_state(body.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, body.global_transform)
 
 
 ## Image offset a resident chunk is drawn at (ZERO when canonical or not resident).

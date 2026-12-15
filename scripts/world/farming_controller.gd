@@ -166,7 +166,7 @@ func _water_rects() -> Array:
 func _update_fixed() -> void:
 	var ok := surface_ok()
 	if galley_node != null:
-		var galley_on := ok and host.state.planet_id == Phase2BState.HOME
+		var galley_on: bool = ok and host.state.planet_id == Phase2BState.HOME
 		galley_it.enabled = galley_on
 	if water_node == null:
 		return

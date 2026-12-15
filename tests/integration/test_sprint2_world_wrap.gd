@@ -479,6 +479,10 @@ func _test_followers_shift() -> void:
 	dr.body.global_position = base + Vector3(-3.0, 3.0, 1.0)
 	dr.launch_point = base + Vector3(-2.0, 0, 0)
 	# Parked rover close by, and its saved (canonical) position.
+	state.survey.started = true
+	for pid in state.survey.part_ids():
+		state.survey.parts[String(pid)] = true
+	state.survey.repaired = true
 	state.rover.unlocked = true
 	var rv_pos_state := state.rover.position
 	var rv_body := rv.body.global_position
@@ -548,6 +552,10 @@ func _test_followers_shift() -> void:
 
 func _test_rover_drive_across() -> void:
 	var rv := scene.rover_ctl
+	state.survey.started = true
+	for pid in state.survey.part_ids():
+		state.survey.parts[String(pid)] = true
+	state.survey.repaired = true
 	state.rover.unlocked = true
 	var cands: Array = []
 	for l in _x_lanes(true):
@@ -713,7 +721,7 @@ func _test_save_reload_near_seam() -> void:
 	t.check(int(r.wraps) == 1 and (r.end as Vector3).x < WorldWrap.MIN_X + 6.0, "S2 save: walked across after reload", str(r.end))
 	await t.physics_frames(4)
 	var west_pos := player.global_position
-	t.check(scene.save_game(), "S2 save: saved just past the seam on the west edge")
+	t.check(scene.save_game(), "S2 save: saved just past the seam on the west edge", "locked=%s down=%s err=%s" % [scene.save_locked, player.is_down, scene.saver.last_error])
 	var data: Dictionary = SaveService.new(SAVE).read().data
 	var cp: Array = data.get("checkpoint_position", []) if data.get("checkpoint_position", []) is Array else []
 	t.check(WorldWrap.is_canonical(state.checkpoint_position), "S2 save: written checkpoint is canonical (west edge)", str(state.checkpoint_position))

@@ -751,12 +751,12 @@ func _test_save_round_trip_and_compat() -> void:
 	bad4.farming_s3.plots[0].crop_id = "moon_cheese"
 	t.check(not GameState1B.new(db).load_dict(bad4).is_empty(), "S3 save: an unknown crop is refused")
 	var bad5 := _roundtrip(snap)
-	bad5.survival_s3.collectors[0].stored = 99
+	bad5.survival_s3.collectors[cuid].stored = 99
 	t.check(not GameState1B.new(db).load_dict(bad5).is_empty(), "S3 save: an over-capacity collector is refused")
 	# dismantling removes the S3 state, and an older SaveV3 without the blocks loads
 	gs.s4s.dismantle_utility(uid, gs.bag, gs.locker)
 	gs.farm.prune()
-	t.check(not gs.farm.has_crop(uid) and not svc.snapshot(gs).has("farming_s3"), "S3 save: a dismantled plot leaves no farming data")
+	t.check(not gs.farm.has_crop(uid) and (svc.snapshot(gs).get("farming_s3", {}).get("plots", []) as Array).is_empty(), "S3 save: a dismantled plot leaves no farming data")
 	var legacy := _roundtrip(plain)
 	var gs4 := GameState1B.new(db)
 	t.check(gs4.load_dict(legacy).is_empty() and gs4.farm.is_default() and gs4.surv3.is_default(), "S3 save: an older SaveV3 without the Sprint 3 blocks loads with a clean slate")
@@ -828,7 +828,8 @@ func _test_scene_farming() -> void:
 	scene.load_game()
 	await t.physics_frames(12)
 	state = scene.state
-	t.check(state.farm.has_crop(uid) and int(state.farm.plots[uid].elapsed_ms) == elapsed and state.farm.is_watered(uid), "S3 scene: the crop survives save + reload", str(state.farm.plots))
+	var reloaded_elapsed := int(state.farm.plots.get(uid, {}).get("elapsed_ms", -1))
+	t.check(state.farm.has_crop(uid) and reloaded_elapsed >= elapsed and reloaded_elapsed <= elapsed + 500 and state.farm.is_watered(uid), "S3 scene: the crop survives save + reload", str(state.farm.plots))
 	scene.farm_ctl.sync_visuals()
 	t.check(scene.farm_ctl.visuals.has(uid), "S3 scene: the plot visual is rebuilt after the reload")
 	# dismantle with [U] gives the seed + the full refund

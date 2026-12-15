@@ -180,21 +180,24 @@ func tick_ms(dt_ms: int, raining := false) -> void:
 		var c := _data.crop(cid)
 		if c.is_empty():
 			continue
-		if raining and bool(_data.farm_cfg("rain_waters", true)):
+		var rain_wet := raining and bool(_data.farm_cfg("rain_waters", true))
+		if rain_wet:
 			r.water_ms = int(c.water_hold_ms)
 		var g := int(c.grow_ms)
 		if int(r.elapsed_ms) >= g:
-			r.water_ms = maxi(0, int(r.water_ms) - dt_ms)
+			if not rain_wet:
+				r.water_ms = maxi(0, int(r.water_ms) - dt_ms)
 			continue
 		var dry := int(c.get("dry_rate_pm", 0))
-		var wet_ms := mini(dt_ms, int(r.water_ms))
+		var wet_ms := dt_ms if rain_wet else mini(dt_ms, int(r.water_ms))
 		# the watered part of the step grows at full speed, the rest at the crop's dry rate (permille * ms)
 		var acc := int(_rem.get(uid, 0)) + wet_ms * 1000 + (dt_ms - wet_ms) * dry
 		@warning_ignore("integer_division")
 		var gain := acc / 1000
 		_rem[uid] = acc - gain * 1000
 		r.elapsed_ms = mini(g, int(r.elapsed_ms) + gain)
-		r.water_ms = maxi(0, int(r.water_ms) - dt_ms)
+		if not rain_wet:
+			r.water_ms = maxi(0, int(r.water_ms) - dt_ms)
 
 
 # --- actions (all-or-nothing: a refusal changes nothing) -------------------------------------------------------

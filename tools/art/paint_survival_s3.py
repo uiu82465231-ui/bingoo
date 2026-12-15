@@ -190,6 +190,14 @@ def roast(d, s):
         poly(d, s, [(x - 3, 20), (x, 10), (x + 3, 20)], (92, 170, 80, 255))
 
 
+def antitoxin(d, s):
+    rect(d, s, (20, 6, 28, 12), (140, 100, 64, 255), r=2)
+    ell(d, s, (12, 14, 36, 42), (46, 178, 152, 255))
+    ell(d, s, (16, 22, 32, 38), (92, 242, 214, 255), outline=(92, 242, 214, 255), w=0.2)
+    line(d, s, [(24, 20), (24, 32)], (245, 255, 250, 255), 2.4)
+    line(d, s, [(18, 26), (30, 26)], (245, 255, 250, 255), 2.4)
+
+
 ICONS = {
     "seed_sungrain": seed((250, 190, 60, 255)), "seed_glowroot": seed((84, 220, 196, 255)),
     "seed_dewberry": seed((90, 130, 240, 255)), "seed_emberpepper": seed((236, 70, 50, 255)),
@@ -197,7 +205,7 @@ ICONS = {
     "sungrain": sungrain, "glowroot": glowroot, "dewberry": dewberry, "emberpepper": emberpepper, "starleaf": starleaf,
     "water_raw": water_raw, "alien_meat_raw": meat, "alien_hide": hide, "alien_venom_gland": gland, "bio_core": core,
     "grilled_skewer": skewer, "glowroot_stew": stew, "dewberry_tonic": tonic, "emberpepper_curry": curry,
-    "hearty_broth": broth, "starleaf_tea": tea, "mossback_roast": roast,
+    "hearty_broth": broth, "starleaf_tea": tea, "mossback_roast": roast, "antitoxin_draught": antitoxin,
 }
 
 
