@@ -44,6 +44,7 @@ const QUARRY_ORE := Vector3(33.0, 0.0, 6.6)
 # x 32.5..35.5, east of boulder A), streamed as its own chunk; the hidden cyan vein the drone scans.
 const HOLLOW := Rect2(28.0, -19.0, 8.0, 17.0)            # x 28..36, z -11..-2
 const PIT_GAP_X := Vector2(32.5, 35.5)
+const FRONTIER_GATE_GAP_Z := Vector2(2.6, 7.4)    # east wall opening of the pit onto the Frontier Gate (FrontierState.GATE_POS z 5)
 const HOLLOW_VEIN := Vector3(32.0, 0.0, -7.0)
 const DRONE_CRADLE := Vector3(1.6, 0.0, 7.6)
 const ShipVisual := preload("res://scripts/forest/ship_visual_builder.gd")
@@ -1999,7 +2000,11 @@ func _quarry_pit() -> void:
 	_box(chunk, "WallNorthEast", Vector3(PIT_GAP_X.y + wb * 0.5, 0.7, r.position.y - 0.5), Vector3(wb, 1.4, 1.0), mats.rock)
 	_label(chunk, "HollowSign", "HOLLOW ^", Vector3((PIT_GAP_X.x + PIT_GAP_X.y) * 0.5, 1.9, r.position.y + 0.3), Color(1.0, 0.8, 0.4))
 	_box(chunk, "WallSouth", Vector3(cx, 0.7, r.end.y + 0.5), Vector3(r.size.x + 1.0, 1.4, 1.0), mats.rock)
-	_box(chunk, "WallEast", Vector3(r.end.x + 0.5, 0.7, cz), Vector3(1.0, 1.4, r.size.y), mats.rock)
+	# East wall split around the Frontier Gate opening: the walk / drive east into Frontier chunk (0, 0) passes here.
+	var gn := FRONTIER_GATE_GAP_Z.x - r.position.y
+	var gs := r.end.y - FRONTIER_GATE_GAP_Z.y
+	_box(chunk, "WallEastNorth", Vector3(r.end.x + 0.5, 0.7, r.position.y + gn * 0.5), Vector3(1.0, 1.4, gn), mats.rock)
+	_box(chunk, "WallEastSouth", Vector3(r.end.x + 0.5, 0.7, FRONTIER_GATE_GAP_Z.y + gs * 0.5), Vector3(1.0, 1.4, gs), mats.rock)
 	var wn := EAST_GAP_Z.x - r.position.y
 	var ws := r.end.y - EAST_GAP_Z.y
 	_box(chunk, "WallWestNorth", Vector3(r.position.x + 0.5, 0.7, r.position.y + wn * 0.5), Vector3(1.0, 1.4, wn), mats.rock)

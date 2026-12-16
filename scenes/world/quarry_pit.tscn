@@ -47,13 +47,13 @@ subdivide_width = 9
 subdivide_depth = 1
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_oju3w"]
-size = Vector3(1, 1.4, 12)
+size = Vector3(1, 1.4, 3.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_ujle2"]
 material = SubResource("ShaderMaterial_cyv05")
-size = Vector3(1, 1.4, 12)
+size = Vector3(1, 1.4, 3.6)
 subdivide_width = 1
-subdivide_depth = 12
+subdivide_depth = 4
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_llamg"]
 size = Vector3(1, 1.4, 4.4)
@@ -158,14 +158,24 @@ shape = SubResource("BoxShape3D_0h6fd")
 [node name="Mesh" type="MeshInstance3D" parent="WallSouth" unique_id=715483783]
 mesh = SubResource("BoxMesh_cc5le")
 
-[node name="WallEast" type="StaticBody3D" parent="." unique_id=1940003294 groups=["world"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.7, 5)
+[node name="WallEastNorth" type="StaticBody3D" parent="." unique_id=1940003294 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.7, 0.8)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEast" unique_id=749656787]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEastNorth" unique_id=749656787]
 shape = SubResource("BoxShape3D_oju3w")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallEast" unique_id=541017285]
+[node name="Mesh" type="MeshInstance3D" parent="WallEastNorth" unique_id=541017285]
+mesh = SubResource("BoxMesh_ujle2")
+
+[node name="WallEastSouth" type="StaticBody3D" parent="." unique_id=1940003295 groups=["world"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.7, 9.2)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEastSouth" unique_id=749656788]
+shape = SubResource("BoxShape3D_oju3w")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallEastSouth" unique_id=541017286]
 mesh = SubResource("BoxMesh_ujle2")
 
 [node name="WallWestNorth" type="StaticBody3D" parent="." unique_id=1717009832 groups=["world"]]
