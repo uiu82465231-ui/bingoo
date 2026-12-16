@@ -45,7 +45,8 @@ func _fauna_fizzle(t) -> void:
 		if String(def.get("temperament", "")) != "hostile":
 			continue
 		var brain := FaunaBrainS3.new(def, Vector3.ZERO)
-		var tgt := Vector3(6.0, 0.0, 0.0)
+		# close = inside its daytime sense range (Sprint 3: an Umbra Stalker by day only notices within 30% of its 12 m aggro)
+		var tgt := Vector3(minf(6.0, brain.aggro_range(false) * 0.8), 0.0, 0.0)
 		var pos := Vector3.ZERO
 		var guard := 0
 		while brain.state != FaunaBrainS3.S.TELEGRAPH and guard < 1200:

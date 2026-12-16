@@ -518,6 +518,7 @@ func _stub_world() -> Dictionary:
 	host.state = _gs()
 	host._db = ContentDB.load_default()
 	host.state.frontier.ensure_seed()
+	host.state.location = "planet"   # the stub explorer stands on the planet (Sprint 4: fauna ignore an explorer aboard the ship)
 	t.root.add_child(host)
 	t.current_scene = host
 	var world := Node3D.new()
