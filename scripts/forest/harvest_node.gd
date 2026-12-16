@@ -31,6 +31,9 @@ var _depleted_radius := 0.0
 var _solid_height := 1.6
 var _glow_color := Color(0.36, 0.96, 0.86)
 var _base_energy := 0.75
+## Sprint 5: trees, rocks and veins are 3D stylized models (WorldMeshBuilderS5); the sprite stays only for flora.
+var _model: Node3D
+var _leftover: MeshInstance3D
 
 
 func _ready() -> void:
@@ -217,6 +220,7 @@ func _build_visuals() -> void:
 	add_child(_light)
 
 	_refresh_textures()
+	_build_model()
 
 	var shadow_r := 0.80 if node_type == "tree" else (0.72 if node_type == "rock" else 0.54)
 	add_child(ClickFeedbackScript.make_contact_shadow(shadow_r, shadow_r * 0.68))
@@ -236,6 +240,58 @@ func _build_visuals() -> void:
 		add_child(_body)
 
 
+## Sprint 5: the 3D model variant for this node (empty = keep the flora sprite).
+func model_variant() -> String:
+	if node_type == "tree":
+		return "tree_wetland" if item_id == "lumina_sap" else "tree_root"
+	if node_type == "rock":
+		return "boulder"
+	if node_type == "vein":
+		match item_id:
+			"crystal_fragment":
+				return "crystal"
+			"cavern_prism", "ore_violet", "deep_cavern_prism":
+				return "ore_violet"
+			_:
+				return "ore_cyan"
+	return ""
+
+
+func _build_model() -> void:
+	var v := model_variant()
+	if v == "" or _model != null:
+		return
+	_model = Node3D.new()
+	_model.name = "Model"
+	_model.rotation.y = fposmod(float(target_id.hash() % 6283) / 1000.0, TAU)
+	_model.scale = Vector3.ONE * (0.92 if node_type == "tree" else 1.0)
+	add_child(_model)
+	if node_type == "tree":
+		var parts := WorldMeshBuilderS5.tree_parts(v)
+		var tmi := MeshInstance3D.new()
+		tmi.name = "Trunk"
+		tmi.mesh = parts.trunk
+		_model.add_child(tmi)
+		var cmi := MeshInstance3D.new()
+		cmi.name = "Canopy"
+		cmi.mesh = parts.canopy
+		_model.add_child(cmi)
+	else:
+		var rmi := MeshInstance3D.new()
+		rmi.name = "Rock"
+		rmi.mesh = WorldMeshBuilderS5.mesh(v)
+		_model.add_child(rmi)
+	_leftover = MeshInstance3D.new()
+	_leftover.name = "Stump" if node_type == "tree" else "Rubble"
+	_leftover.mesh = WorldMeshBuilderS5.mesh("stump" if node_type == "tree" else "rubble")
+	_leftover.rotation.y = _model.rotation.y
+	_leftover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_leftover.visible = false
+	add_child(_leftover)
+	if _sprite != null:
+		_sprite.visible = false
+
+
 func _process(delta: float) -> void:
 	if _light != null and _light.visible:
 		_pulse_t += delta
@@ -244,8 +300,12 @@ func _process(delta: float) -> void:
 		_shake_t = maxf(0.0, _shake_t - delta)
 		var amp := 0.09 * (_shake_t / 0.22)
 		_sprite.position = _base_spr_pos + Vector3(sin(_shake_t * 58.0) * amp, 0.0, 0.0)
+		if _model != null:
+			_model.position = Vector3(sin(_shake_t * 58.0) * amp, 0.0, cos(_shake_t * 41.0) * amp * 0.5)
 		if _shake_t <= 0.0:
 			_sprite.position = _base_spr_pos
+			if _model != null:
+				_model.position = Vector3.ZERO
 
 
 func aim_center() -> Vector3:
@@ -328,6 +388,11 @@ func show_state(charges: int, tool_ok := true, req_reason := "") -> void:
 				else:
 					_sprite.scale = Vector3(0.55, 0.45, 0.55)
 					_sprite.modulate = Color(0.36, 0.38, 0.44, 0.55)
+		if _model != null:
+			_model.visible = intact
+			_leftover.visible = not intact
+			if _sprite != null:
+				_sprite.visible = false
 		if _light != null:
 			_light.visible = intact
 		if _body != null and _col != null:

@@ -2046,6 +2046,8 @@ func _update_interaction() -> void:
 		to.y = 0.0
 		if to.length() > 0.05:
 			d *= 1.0 - 0.4 * maxf(0.0, player.aim_dir.dot(to.normalized()))
+		if it.kind == "destructible_s5":
+			d += 0.6   # Sprint 5: a dedicated resource node / station beside a 3D tree or rock keeps E when about as close
 		var key := _interact_tie_key(it)
 		if it.kind == "discovery_4t" or it.kind == "discovery_4q":
 			if d < disc_d - 0.0005 or (absf(d - disc_d) <= 0.0005 and (disc_key == "" or key < disc_key)):
@@ -2068,7 +2070,7 @@ func _update_interaction() -> void:
 const FIELD_RESOURCE_KINDS := ["ore", "frontier_ore", "frontier_gather", "cave_vein", "harvest_node", "uw_resource",
 	"reed", "tree", "giant_tree", "crystal_spire", "spore_crystal", "wetland_pollen", "rock_low", "rock_outcrop",
 	"flora_fins", "flora_fibers", "flora_cups", "creature_loot", "nest_drop", "destructible_wall",
-	"creature_nest", "crystal_mist"]
+	"creature_nest", "crystal_mist", "destructible_s5"]
 
 
 ## Mineable / harvestable points (by class first, then by kind for plain Interactables).
@@ -2723,6 +2725,7 @@ func debug_state() -> Dictionary:
 		"ug_rt": ug_ctl.debug() if ug_ctl else {},
 		"resources_4j": state.res4j.to_dict(),
 		"harvest_rt": harvest_ctl.debug() if harvest_ctl else {},
+		"world_s5": frontier_ctl.s5_debug() if frontier_ctl else {},
 		"phase4j_ui": phase4j_ui.debug() if phase4j_ui else {},
 		"locked_target": (player.click_orders.target.name if (player.click_orders and player.click_orders.has_locked_target()) else ""),
 		"enemy_screen": _v2(cam.unproject_position(enemy.global_position + Vector3.UP * 0.7)) if (enemy and is_instance_valid(enemy)) else [],

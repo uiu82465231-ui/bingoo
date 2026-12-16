@@ -44,6 +44,10 @@ var _bal_loads := -1
 var _bal_unloads := -1
 ## Sprint 3: hostile / neutral alien fauna (own spawn list and cap, see FaunaControllerS3).
 var fauna_s3: FaunaControllerS3
+## Sprint 5: 3D destructible props / scenery built per chunk (counts for diagnostics) and the dest5 revision last synced.
+var s5_props_built := 0
+var s5_decor_built := 0
+var _s5_rev := -1
 
 
 func setup(p_host) -> void:
@@ -232,6 +236,7 @@ func clear_all_chunks() -> void:
 
 func apply_world() -> void:
 	clear_all_chunks()
+	_s5_rev = -1
 	_entered_toast_shown = host.state.frontier.world_seed > 0
 	var surface_vis: bool = on_home() and not host.state.cave.in_cave and not host.state.in_dungeon()
 	if gate_root:
@@ -267,6 +272,8 @@ func tick(delta: float) -> void:
 		return
 	if in_cave:
 		return
+	if host.state.dest5 != null and host.state.dest5.rev != _s5_rev:
+		sync_all_s5()
 
 	var p: Vector3 = host.player.global_position
 	var sp := p
@@ -361,6 +368,12 @@ func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 	var floor_rects: Array = spec.get("floor_rects", [])
 	if floor_rects.is_empty():
 		return
+	# Sprint 5: stable prop indices for the DestructibleWorldS5 keys ("cx:cz:idx"), taken before any filtering below.
+	var gen_spec: Dictionary = spec
+	var src_props: Array = spec.get("props", [])
+	for pi in src_props.size():
+		var pdict: Dictionary = src_props[pi]
+		pdict["s5_idx"] = pi
 	# Phase 4T: the chunk's terrain feature (seeded; suppressed over old bases). Its extra resource
 	# nodes join the chunk's node list (same harvest rules, own ids); decorative props inside its
 	# footprint are hidden (landmarks never are).
@@ -441,10 +454,18 @@ func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 		plight.light_energy = 0.85
 		root.add_child(plight)
 
-	# 4. Rich biome-distinct props, shoreline rocks, reeds, floating lilies & landmarks
+	# 4. Rich biome-distinct props, shoreline rocks, reeds, floating lilies & landmarks.
+	# Sprint 5: trees, rocks, outcrops and crystal spires are 3D choppable / minable models (DestructiblePropS5), not sprites.
+	var s5_props := {}
 	for pr in spec.props:
 		var pkind := String(pr.kind)
 		var ppos: Vector3 = pr.position
+		var s5k := DestructibleWorldS5.legacy_kind(pkind)
+		if s5k != "":
+			var s5_key := DestructibleWorldS5.make_key(cx, cz, int(pr.get("s5_idx", 0)))
+			var road_c := bool(spec.has_road) and absf(ppos.z - 5.0) < 2.2
+			_add_s5_prop(root, s5_props, s5_key, s5k, ppos, _s5_yaw(s5_key), 0.92 + 0.16 * _s5_unit(s5_key, 7), not road_c)
+			continue
 		var fname := "tree_crescent_a.png"
 		var gname := "tree_crescent_a_glow.png"
 		var psize := 0.021
@@ -626,6 +647,21 @@ func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 			var chk: Dictionary = host.state.res4j.check_tool_requirement(hiid)
 			hn.show_state(left, bool(chk.ok), String(chk.get("reason", "")))
 
+	# 5c. Sprint 5 density: extra 3D groves, undergrowth, boulders, ore outcrops, mushroom rings, terraced hills and stone
+	# arches (deterministic per chunk; DestructibleWorldS5.scatter keeps trails, ponds, the cave mouth, clearings and bases clear).
+	for sc in DestructibleWorldS5.scatter(gen_spec, host.state.frontier.world_seed, _s5_avoid(feature, cx, cz)):
+		var sk := String(sc.kind)
+		var spos: Vector3 = sc.position
+		if DestructibleWorldS5.is_destructible(sk):
+			_add_s5_prop(root, s5_props, DestructibleWorldS5.make_key(cx, cz, int(sc.idx)), sk, spos, float(sc.yaw), float(sc.scale), true)
+		else:
+			var deco := DestructiblePropS5.build_decor(sk, float(sc.yaw), float(sc.scale))
+			deco.name = "DecorS5_%d" % int(sc.idx)
+			deco.position = spos
+			deco.set_meta("s5_kind", sk)
+			root.add_child(deco)
+			s5_decor_built += 1
+
 	# 6. Chunk-owned bounded Frontier Wildlife (strictly capped, freed on chunk unload -> zero duplication!)
 	# Phase 4N: which animals fill the global cap is decided by _rebalance_wildlife() from the
 	# resident set and the stream centre only (not the order chunks loaded in), so walking back
@@ -635,10 +671,11 @@ func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 	if not feature.is_empty():
 		feat_nodes = FeatureBuilder4T.build(self, root, feature, host.state.exp4t)
 	var rec := {"root": root, "spec": spec, "node_vis": node_vis, "creatures": creatures, "feature": feature, "feature_nodes": feat_nodes,
-		"offset": offset}
+		"offset": offset, "s5_props": s5_props}
 	resident[k] = rec
 	loads += 1
 	_sync_chunk_nodes(rec)
+	_sync_s5(rec, true)
 
 
 func _spawn_wildlife(parent: Node3D, wspec: Dictionary) -> Dictionary:
@@ -1008,6 +1045,89 @@ func wildlife_summary() -> Array[Dictionary]:
 					"pos": [snappedf(node.position.x, 0.05), snappedf(node.position.y, 0.05), snappedf(node.position.z, 0.05)],
 				})
 	return out
+
+
+# --- Sprint 5: 3D destructible props ------------------------------------------------------------------------
+
+func _add_s5_prop(root: Node3D, into: Dictionary, key: String, s5k: String, pos: Vector3, yaw: float, scl: float, solid: bool) -> void:
+	var dp := DestructiblePropS5.new()
+	dp.setup_prop(key, s5k, yaw, scl, solid)
+	dp.name = "S5_" + key.replace(":", "_").replace("-", "m")
+	dp.position = Vector3(pos.x, 0.0, pos.z)
+	root.add_child(dp)
+	into[key] = dp
+	s5_props_built += 1
+
+
+static func _s5_unit(key: String, salt: int) -> float:
+	return float(absi(("%s#%d" % [key, salt]).hash()) % 10000) / 10000.0
+
+
+static func _s5_yaw(key: String) -> float:
+	return _s5_unit(key, 3) * TAU
+
+
+## Keep-out shapes for the scatter: the 4T feature footprint and the explorer's own structures / utilities in this chunk.
+func _s5_avoid(feature: Dictionary, cx: int, cz: int) -> Array:
+	var out: Array = []
+	if not feature.is_empty():
+		out.append((feature.rect as Rect2).grow(0.6))
+	var crect := FrontierState.chunk_rect(cx, cz).grow(4.0)
+	if host.state.outpost != null:
+		for sid in host.state.outpost.structures:
+			var st: Dictionary = host.state.outpost.structures[sid]
+			var sp: Variant = st.get("position")
+			if sp is Vector3 and crect.has_point(Vector2((sp as Vector3).x, (sp as Vector3).z)):
+				out.append({"x": (sp as Vector3).x, "z": (sp as Vector3).z, "r": 2.2})
+	if host.state.s4s != null:
+		for u in host.state.s4s.placed_utilities:
+			var up: Variant = (u as Dictionary).get("pos")
+			if up is Array and (up as Array).size() == 3 and crect.has_point(Vector2(float(up[0]), float(up[2]))):
+				out.append({"x": float(up[0]), "z": float(up[2]), "r": 1.8})
+	return out
+
+
+## Shows every Sprint 5 prop of a resident chunk as intact / felled (with stump) / mined from DestructibleWorldS5.
+func _sync_s5(rec: Dictionary, force := false) -> void:
+	var d5: DestructibleWorldS5 = host.state.dest5
+	if d5 == null:
+		return
+	var props: Dictionary = rec.get("s5_props", {})
+	for key in props:
+		var dp: DestructiblePropS5 = props[key]
+		if is_instance_valid(dp):
+			var was := dp.felled
+			var now := d5.is_cleared(String(key))
+			var stump := d5.has_stump(String(key))
+			if force or was != now or dp.stump_visible != stump:
+				dp.show_state(now, stump)
+
+
+func sync_all_s5() -> void:
+	if host == null or host.state == null or host.state.dest5 == null:
+		return
+	_s5_rev = host.state.dest5.rev
+	for k in resident:
+		_sync_s5(resident[k])
+
+
+## Sprint 5 diagnostics: built counts and the resident 3D props / scenery.
+func s5_debug() -> Dictionary:
+	var props := 0
+	var felled := 0
+	var decor := 0
+	for k in resident:
+		var rec: Dictionary = resident[k]
+		for key in rec.get("s5_props", {}):
+			props += 1
+			var dp: DestructiblePropS5 = rec.s5_props[key]
+			if is_instance_valid(dp) and dp.felled:
+				felled += 1
+		if is_instance_valid(rec.root):
+			for ch in (rec.root as Node3D).get_children():
+				if String(ch.name).begins_with("DecorS5_"):
+					decor += 1
+	return {"resident_props": props, "felled": felled, "decor": decor, "built_props": s5_props_built, "built_decor": s5_decor_built}
 
 
 func _sync_chunk_nodes(rec: Dictionary) -> void:

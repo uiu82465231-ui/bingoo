@@ -2,7 +2,8 @@ class_name OcclusionFadeController
 extends Node
 ## Universal Camera-to-Player Occlusion Fade Controller.
 ## Casts multi-point checks from the active Camera3D to 3 heights on the Explorer
-## (feet, torso, head) and smoothly fades ANY tall ForestProp, Sprite3D, or MeshInstance3D
+## (feet, torso, head) and smoothly fades ANY tall ForestProp, Sprite3D, or MeshInstance3D (Sprint 5: the 3D tree
+## trunks / canopies, rocks, hills and arches of WorldMeshBuilderS5 too; their fade material is made on the first fade)
 ## between the camera and the Explorer to ~0.28 alpha (~0.12s lerp with hysteresis).
 ## Visual-only: never modifies Layer-1/2/3 colliders or ShipInterior P1-B hull fade.
 
@@ -133,7 +134,7 @@ func _collect_recursive(n: Node, in_fp: bool, old_spr: Dictionary, old_mesh: Dic
 					"hold": 0.0,
 					"occluded": false,
 					"orig_override": mi.material_override,
-					"fade_mat": _make_fade_material(mi),
+					"fade_mat": null,   # Sprint 5: built on the first fade (dense 3D chunks register hundreds of meshes)
 				})
 	for ch in n.get_children():
 		_collect_recursive(ch, false, old_spr, old_mesh, seen_spr)
@@ -413,6 +414,8 @@ func _set_mesh_alpha(rec: Dictionary, a: float) -> void:
 	if a >= 0.995:
 		mi.material_override = rec.orig_override
 	else:
+		if rec.fade_mat == null:
+			rec.fade_mat = _make_fade_material(mi)
 		var fm := rec.fade_mat as StandardMaterial3D
 		fm.albedo_color.a = a
 		mi.material_override = fm

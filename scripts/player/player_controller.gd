@@ -401,7 +401,7 @@ func _has_ground_support(foot_pos: Vector3) -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(support).is_empty()
 
 
-const LOCKABLE_RESOURCE_KINDS := ["ore", "frontier_ore", "cave_vein", "uw_resource", "frontier_gather", "wetland_pollen", "route_fruit", "harvest_node", "creature_loot", "destructible_wall"]
+const LOCKABLE_RESOURCE_KINDS := ["ore", "frontier_ore", "cave_vein", "uw_resource", "frontier_gather", "wetland_pollen", "route_fruit", "harvest_node", "creature_loot", "destructible_wall", "destructible_s5"]
 
 func _pick_mineral(screen_pos: Vector2, hit: Dictionary) -> Interactable:
 	var hit_col = hit.get("collider")

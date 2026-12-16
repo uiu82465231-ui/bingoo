@@ -74,8 +74,8 @@ func run() -> void:
 	var frontier_prop_solid := false
 	for k in scene.frontier_ctl.resident:
 		var r: Node3D = scene.frontier_ctl.resident[k].root
-		for ch in r.get_children():
-			if ch is StaticBody3D and ch.name == "PropSolid":
+		for ch in r.find_children("PropSolid", "StaticBody3D", true, false):   # Sprint 5: under the 3D prop
+			if ch is StaticBody3D and ch.name == "PropSolid" and (ch as StaticBody3D).collision_layer == 1:
 				frontier_prop_solid = true
 				break
 	check(frontier_prop_solid, "Frontier trees/spires/outcrops spawn solid colliders")

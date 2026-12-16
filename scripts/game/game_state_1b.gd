@@ -128,6 +128,8 @@ var beacons4u: BeaconState4U
 ## both optional strict SaveV3 blocks (farming_state.gd, survival_s3.gd; data survival_s3.json).
 var farm: FarmingState
 var surv3: SurvivalS3
+## Sprint 5: chopped / mined 3D world props, stumps and regrowth timers ("destructible_s5", optional strict SaveV3 block).
+var dest5: DestructibleWorldS5
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -226,6 +228,7 @@ func reset_new_game() -> void:
 	beacons4u = BeaconState4U.new(self)
 	farm = FarmingState.new(self)
 	surv3 = SurvivalS3.new(self)
+	dest5 = DestructibleWorldS5.new()
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -292,6 +295,8 @@ func tick(delta: float) -> Dictionary:
 		if planet_id == Phase2BState.HOME:
 			farm.tick_ms(dt_ms_4r, wet)
 		surv3.tick_ms(dt_ms_4r, wet)
+	if dest5 != null and planet_id == Phase2BState.HOME:
+		dest5.tick_ms(dt_ms_4r)
 	planet.tick(delta, planet_id == Phase2BState.HOME)
 	outpost.tick(delta, planet_id == Phase2BState.HOME)
 	ind.tick(delta, planet_id == Phase2BState.HOME)
@@ -1206,6 +1211,16 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append(sv_err)
 			else:
 				s.surv3.load_dict(d.survival_s3)
+	# Sprint 5 chopped / mined world props (optional; strict; SaveV3 only).
+	if d.has("destructible_s5"):
+		if save_version != 3:
+			errs.append("destructible_s5 block requires SaveV3")
+		else:
+			var d5_err := DestructibleWorldS5.validate_dict(d.destructible_s5)
+			if d5_err != "":
+				errs.append(d5_err)
+			else:
+				s.dest5.load_dict(d.destructible_s5)
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -1226,7 +1241,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "max_hp_normalized_from", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u", "farm", "surv3"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u", "farm", "surv3", "dest5"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self

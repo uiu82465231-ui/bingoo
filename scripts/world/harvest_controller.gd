@@ -67,6 +67,9 @@ var world_nodes: Dictionary = {}      # node_id -> HarvestNode
 var loot_nodes: Dictionary = {}       # loot_id -> Interactable
 var active_action: MiningAction
 var active_node: HarvestNode
+## Sprint 5: the 3D tree / rock being chopped or mined (DestructibleWorldS5 rules, one hit per swing).
+var active_prop: DestructiblePropS5
+var chops := 0                        # swings that landed on Sprint 5 props (diagnostics)
 var _t := 0.0
 
 
@@ -193,6 +196,7 @@ func cancel_harvest(show_msg := false) -> void:
 		active_action.cancel()
 		active_action = null
 	active_node = null
+	active_prop = null
 	if host != null and host.player != null and not host.dying and host.mining == null:
 		host.player.movement_locked = false
 		host.player.visual.set_override(&"")
@@ -237,6 +241,9 @@ func tick(delta: float) -> void:
 
 func _tick_harvest(delta: float) -> void:
 	if active_action == null:
+		return
+	if active_prop != null:
+		_tick_chop(delta)
 		return
 	var hurt: bool = host.player.hp < host._last_hp
 	var out_of_range := active_node == null or not is_instance_valid(active_node) \
@@ -433,6 +440,8 @@ func _tick_loot_visuals() -> void:
 func prompt_for(it: Interactable) -> String:
 	if it == null:
 		return ""
+	if it is DestructiblePropS5:
+		return prop_prompt(it as DestructiblePropS5)
 	if it is HarvestNode:
 		var hn := it as HarvestNode
 		var res4j: HarvestState = host.state.res4j
@@ -453,6 +462,9 @@ func prompt_for(it: Interactable) -> String:
 func interact(it: Interactable) -> bool:
 	if it == null:
 		return false
+	if it is DestructiblePropS5:
+		start_chop(it as DestructiblePropS5)
+		return true
 	if it is HarvestNode:
 		start_harvest(it as HarvestNode)
 		return true
@@ -498,3 +510,115 @@ func _impact_sound(hn) -> StringName:
 	if nt in ["rock", "vein"]:
 		return &"ore_hit"
 	return &"hit_organic"
+
+
+# --- Sprint 5: chop / mine the 3D world props (DestructibleWorldS5) -----------------------------------------------------
+
+func prop_prompt(p: DestructiblePropS5) -> String:
+	var d5: DestructibleWorldS5 = host.state.dest5
+	if d5.is_cleared(p.target_id):
+		return "[E / LMB] Clear stump (+1 Alien Wood)" if d5.has_stump(p.target_id) else ""
+	var chk := DestructibleWorldS5.can_hit(p.s5_kind, host.state.res4j)
+	if not bool(chk.ok):
+		return "%s — %s" % [p.display_name, String(chk.reason)]
+	return "[E / LMB] %s %s (%d/%d)" % [p.action_verb(), p.display_name, d5.hits_done(p.target_id), DestructibleWorldS5.hits_needed(p.s5_kind)]
+
+
+## Starts one swing at a Sprint 5 prop (or clears its stump at once). Returns true when something started.
+func start_chop(p: DestructiblePropS5) -> bool:
+	if p == null or active_action != null or host.mining != null:
+		return false
+	var d5: DestructibleWorldS5 = host.state.dest5
+	if d5.is_cleared(p.target_id):
+		if not d5.has_stump(p.target_id):
+			return false
+		var cr := d5.clear_stump(p.target_id, host.state.bag, host.state.locker)
+		if bool(cr.ok):
+			p.show_state(true, false)
+			ActionJuiceScript.spawn_burst(host, p.global_position + Vector3(0.0, 0.3, 0.0), Color(0.72, 0.52, 0.32, 0.92), 10, 2.0, 0.1, 0.32, 2)
+			ActionJuiceScript.spawn_floating_text(host, p.global_position + Vector3(0.0, 0.8, 0.0), "+1 Alien Wood", Color(0.86, 0.66, 0.42))
+			SfxSynthScript.play_tone(self, &"hit_wood")
+			_clear_lock(p)
+			host._autosave("stump_s5")
+		return true
+	var chk := DestructibleWorldS5.can_hit(p.s5_kind, host.state.res4j)
+	if not bool(chk.ok):
+		host.hud.show_toast(String(chk.reason), 2.4)
+		if String(chk.reason).begins_with("Requires Tier") and host.state.exp4q != null:
+			host.state.exp4q.trigger_tip("tier_locked")
+		return false
+	var res4j: HarvestState = host.state.res4j
+	var dur_ms := clampf(res4j.harvest_duration_ms(p.item_id) * 0.6, 360.0, 900.0)
+	if host.state.guardian4r != null:
+		var spd: float = float(host.state.guardian4r.mining_speed_mult()) if p.prop_class in ["rock", "ore"] else float(host.state.guardian4r.harvest_speed_mult())
+		dur_ms = maxf(240.0, dur_ms / maxf(1.0, spd))
+	active_action = MiningAction.new(p.target_id, maxf(140.0, dur_ms * 0.52), dur_ms)
+	active_prop = p
+	host.player.movement_locked = true
+	host.player.velocity = Vector3.ZERO
+	host.player.visual.set_tool(res4j.best_tool_id(p.required_tool), p.required_tool)
+	host.player.visual.set_override(&"mine")
+	return true
+
+
+func _tick_chop(delta: float) -> void:
+	var p := active_prop
+	var hurt: bool = host.player.hp < host._last_hp
+	var out_of_range := p == null or not is_instance_valid(p) or p.distance_from(host.player.global_position) > p.range_m + 0.55
+	var moving: bool = (host._move_input().length() > 0.3) or (host.player.click_orders != null and host.player.click_orders.has_move_order)
+	if (hurt or out_of_range or moving) and active_action.cancel():
+		cancel_harvest(true)
+		return
+	var r := active_action.tick(delta)
+	if r == MiningAction.Result.HIT and p != null and is_instance_valid(p):
+		apply_prop_hit(p)
+	if active_action != null and active_action.finished:
+		cancel_harvest(false)
+
+
+## One landed swing on a Sprint 5 prop: rules, feedback (shake, chips, sound, floating text), drops, fall, wild seeds, autosave.
+func apply_prop_hit(p: DestructiblePropS5) -> Dictionary:
+	var d5: DestructibleWorldS5 = host.state.dest5
+	var res := d5.hit(p.target_id, p.s5_kind, host.state.bag, host.state.locker, host.state.res4j)
+	if not bool(res.ok):
+		host.hud.show_toast(String(res.reason), 2.0)
+		return res
+	chops += 1
+	p.play_hit_shake()
+	var burst_pos := p.aim_center() + Vector3(0.0, 0.05, 0.25)
+	var chip := Color(0.70, 0.50, 0.30, 0.94) if p.prop_class in ["tree", "bush"] else Color(0.62, 0.62, 0.70, 0.94)
+	if p.prop_class == "ore":
+		chip = _burst_color_for(p.item_id)
+	ActionJuiceScript.spawn_burst(host, burst_pos, chip, 12, 2.6, 0.12, 0.38, 2 if p.prop_class == "tree" else 1)
+	SfxSynthScript.play_tone(self, _impact_sound(p))
+	if not bool(res.broke):
+		var step := "%s %d/%d" % [p.action_verb(), int(res.hits), int(res.need)]
+		ActionJuiceScript.spawn_floating_text(host, burst_pos + Vector3(0.0, 0.35, 0.0), step, chip.lightened(0.2))
+		return res
+	p.show_state(true, d5.has_stump(p.target_id), true)
+	var bits: PackedStringArray = []
+	for iid: String in res.gave:
+		bits.append("+%d %s" % [int(res.gave[iid]), _item_name(iid)])
+		host.state.res4j.discover_resource(iid)
+	for iid: String in res.to_locker:
+		bits.append("%d %s → ship locker" % [int(res.to_locker[iid]), _item_name(iid)])
+		host.state.res4j.discover_resource(iid)
+	var msg := ", ".join(bits)
+	ActionJuiceScript.spawn_floating_text(host, burst_pos + Vector3(0.0, 0.5, 0.0), msg, chip.lightened(0.3))
+	ActionJuiceScript.spawn_burst(host, p.global_position + Vector3(0.0, 0.4, 0.0), chip, 18, 3.2, 0.14, 0.5, 2)
+	host.hud.show_toast("%s %s: %s" % ["Felled" if p.prop_class == "tree" else ("Cut" if p.prop_class == "bush" else "Broke"), p.display_name, msg], 2.2)
+	var seed_src := String(res.get("seed_src", ""))
+	if seed_src != "" and host.get("farm_ctl") != null:
+		host.farm_ctl.on_foraged(p.target_id, seed_src, 0)   # Sprint 3 wild seeds from felled trees / bushes
+	_clear_lock(p)
+	host._autosave("chop_s5")
+	return res
+
+
+func _clear_lock(p: DestructiblePropS5) -> void:
+	if host.player.click_orders and host.player.click_orders.target == p and not p.enabled:
+		host.player.click_orders.clear_target()
+
+
+func _item_name(iid: String) -> String:
+	return String(host._db.item(iid).get("name", iid))

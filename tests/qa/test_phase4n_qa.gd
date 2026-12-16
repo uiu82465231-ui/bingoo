@@ -349,8 +349,8 @@ func _owner_spots() -> void:
 		var root_n: Node = scene.frontier_ctl.resident[k].get("root")
 		if root_n == null:
 			continue
-		for c in root_n.get_children():
-			if c is StaticBody3D and c.name.begins_with("PropSolid"):
+		for c in root_n.find_children("PropSolid*", "StaticBody3D", true, false):   # Sprint 5: trunks live under their 3D prop
+			if c is StaticBody3D and c.name.begins_with("PropSolid") and (c as StaticBody3D).collision_layer == 1:
 				var shape := ((c as StaticBody3D).get_child(0) as CollisionShape3D).shape as CylinderShape3D
 				var d: float = (c as Node3D).global_position.distance_to(scene.player.global_position)
 				if shape and d < best and not scene.state.frontier.water_at((c as Node3D).global_position):
