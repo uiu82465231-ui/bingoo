@@ -351,7 +351,16 @@ func _test_frontier_models() -> void:
 	t.check(models >= 15, "S5 frontier: the first three chunks carry dense 3D choppable models (%d)" % models)
 	t.check(floating == 0, "S5 frontier: every 3D model / scenery piece stands on the ground (%d off)" % floating)
 	var dbg: Dictionary = scene.frontier_ctl.s5_debug()
-	t.check(int(dbg.resident_props) >= models and int(dbg.decor) == decor, "S5 frontier: diagnostics count the resident props and scenery", str(dbg))
+	# s5_debug covers every resident chunk (the whole 3x3 stream window), so its scenery count is compared with all of them
+	var resident_decor := 0
+	for k in scene.frontier_ctl.resident:
+		var rrec: Dictionary = scene.frontier_ctl.resident[k]
+		if is_instance_valid(rrec.root):
+			for ch in (rrec.root as Node3D).get_children():
+				if String(ch.name).begins_with("DecorS5_"):
+					resident_decor += 1
+	t.check(int(dbg.resident_props) >= models and int(dbg.decor) == resident_decor and resident_decor >= decor,
+		"S5 frontier: diagnostics count the resident props and scenery", "%s (window decor %d, first three chunks %d)" % [str(dbg), resident_decor, decor])
 	var hn_models := 0
 	for n in scene.get_tree().get_nodes_in_group("harvest_nodes"):
 		var hn := n as HarvestNode

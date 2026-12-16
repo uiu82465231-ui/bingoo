@@ -12,6 +12,20 @@ const VERSION := 1
 const SAVE_KEY := "destructible_s5"
 const MAX_ENTRIES := 60000
 const SCATTER_BASE_IDX := 100
+## Candidate spots tried per plan slot before the slot is skipped (deterministic hash sequence).
+const SCATTER_ATTEMPTS := 32
+## Pieces placed by their real footprint (`_place_footprint`): body disc radius `r` centred `back` m behind the origin (the mouth),
+## and the open ground the explorer needs `front` m before the mouth (the E point). Sizes at scale 1 (cave_mouth mesh + MouthHill boxes).
+const FOOTPRINTS := {"cave_hill": {"r": 3.6, "back": 2.2, "front": 1.5}}
+## Body-centre grid (per axis) searched for a footprint piece.
+const FOOTPRINT_GRID := 9
+## Open ground kept in front of every settlement entrance (CivDB `entrance`), plus the piece's clearance: the way in stays walkable
+## and [E] there reaches the explorer's mount / companion, never a tree on the doorstep.
+const SETTLEMENT_GATE_CLEAR_M := 4.0
+static var _settlement_gates: Array[Vector2] = []
+static var _settlement_gates_loaded := false
+## Frontier Gate approach + the owner's first steps north: x 28..42.5, z -20..14 (plus the kind's clearance on the east side).
+const GATE_ZONE := Rect2(28.0, -20.0, 14.5, 34.0)
 
 ## Destructible kinds. drops: guaranteed [item, count]; bonus: [item, count, permille]; seed_src: Sprint 3 wild-seed table source.
 const KINDS := {
@@ -298,6 +312,7 @@ static func scatter(spec: Dictionary, world_seed: int, avoid: Array = []) -> Arr
 	var s := world_seed if world_seed > 0 else FrontierState.DEFAULT_SEED
 	var rect: Rect2 = spec.rect
 	var biome := String(spec.get("biome", ""))
+	var has_road := bool(spec.get("has_road", false))
 	var taken: Array = []   # [Vector2, radius]
 	for pr in spec.get("props", []):
 		var pp: Vector3 = pr.position
@@ -314,15 +329,38 @@ static func scatter(spec: Dictionary, world_seed: int, avoid: Array = []) -> Arr
 			if wp is Vector3:
 				taken.append([Vector2((wp as Vector3).x, (wp as Vector3).z), 1.6])
 	var plan := _plan(biome, cx, cz, s)
-	for slot in plan.size():
+	# Largest footprint first (hills, arches, cave hills, then groves, then undergrowth): a big piece appended late in the plan
+	# would otherwise never find room once the small ones filled the chunk. The slot index (and so the key) stays the plan slot.
+	var order: Array = range(plan.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var ca := float(CLEARANCE.get(plan[a], 1.5))
+		var cb := float(CLEARANCE.get(plan[b], 1.5))
+		return ca > cb if ca != cb else a < b)
+	for slot: int in order:
 		var kind: String = plan[slot]
+		if FOOTPRINTS.has(kind):
+			var placed := _place_footprint(spec, kind, slot, s, taken, avoid)
+			if not placed.is_empty():
+				out.append(placed)
+			continue
 		var clear_r := float(CLEARANCE.get(kind, 1.5))
-		for attempt in 6:
+		var margin := minf(clear_r, 3.2)
+		var x_lo := rect.position.x + margin
+		var x_hi := rect.end.x - margin
+		var z_lo := rect.position.y + margin
+		var z_hi := rect.end.y - margin
+		# Candidates are drawn only from ground that can hold this kind: the trail band (and the Frontier Gate approach) are
+		# cut out of the sampled range up front, so a trail chunk does not burn every attempt on the trail.
+		var z_gap := Vector2.ZERO
+		if has_road:
+			z_gap = Vector2(1.4 - clear_r * 0.3, 8.6 + clear_r * 0.3)
+		var x_gap := Vector2.ZERO
+		if rect.position.y > GATE_ZONE.position.y and rect.end.y < GATE_ZONE.end.y:
+			x_gap = Vector2(GATE_ZONE.position.x, GATE_ZONE.end.x + clear_r)
+		for attempt in SCATTER_ATTEMPTS:
 			var u := _hash01(cx * 31 + slot, cz * 17 + attempt, s, 1301 + slot * 7 + attempt * 13)
 			var v := _hash01(cx * 13 + attempt, cz * 29 + slot, s, 1709 + slot * 11 + attempt * 5)
-			var margin := minf(clear_r, 3.2)
-			var p := Vector2(rect.position.x + margin + u * (rect.size.x - margin * 2.0),
-				rect.position.y + margin + v * (rect.size.y - margin * 2.0))
+			var p := Vector2(_span_pick(u, x_lo, x_hi, x_gap), _span_pick(v, z_lo, z_hi, z_gap))
 			p = Vector2(snappedf(p.x, 0.1), snappedf(p.y, 0.1))
 			if not _spot_ok(spec, p, clear_r, taken, avoid):
 				continue
@@ -331,7 +369,47 @@ static func scatter(spec: Dictionary, world_seed: int, avoid: Array = []) -> Arr
 			var scl := 0.86 + _hash01(cx - slot, cz + slot, s, 2311 + slot) * 0.30
 			out.append({"kind": kind, "idx": SCATTER_BASE_IDX + slot, "position": Vector3(p.x, 0.0, p.y), "yaw": yaw, "scale": scl})
 			break
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.idx) < int(b.idx))
 	return out
+
+
+## A piece whose body sits off its origin (the cave hill rises behind its mouth): placed by its real footprint. The body disc
+## (radius FOOTPRINTS.r x scale, `back` m behind the mouth along its facing) keeps the usual clearances; the mouth and the spot in
+## front of it, where the explorer presses E, stay on open chunk ground. Searched over a deterministic grid of body centres
+## (hash-offset start) and four facings, so the piece lands wherever the chunk has room for it. Returns {} when nothing fits.
+static func _place_footprint(spec: Dictionary, kind: String, slot: int, s: int, taken: Array, avoid: Array) -> Dictionary:
+	var fp: Dictionary = FOOTPRINTS[kind]
+	var cx := int(spec.get("cx", 0))
+	var cz := int(spec.get("cz", 0))
+	var rect: Rect2 = spec.rect
+	var yaw0 := _hash01(cx + slot, cz - slot, s, 2203 + slot) * TAU
+	var scl := 0.86 + _hash01(cx - slot, cz + slot, s, 2311 + slot) * 0.30
+	var r := float(fp.r) * scl
+	var back := float(fp.back) * scl
+	var front := float(fp.front) * scl
+	var n := FOOTPRINT_GRID
+	var lo := rect.position + Vector2.ONE * minf(r, 3.2)
+	var span := rect.size - Vector2.ONE * minf(r, 3.2) * 2.0
+	if span.x <= 0.0 or span.y <= 0.0:
+		return {}
+	var start := int(_hash01(cx, cz, s, 2417 + slot) * float(n * n))
+	for k in n * n:
+		var cell := (start + k * 7) % (n * n)   # 7 is coprime with FOOTPRINT_GRID^2: every cell once, in a seed-dependent order
+		var c := lo + Vector2(span.x * (float(cell % n) + 0.5) / float(n), span.y * (floorf(float(cell) / float(n)) + 0.5) / float(n))
+		c = Vector2(snappedf(c.x, 0.1), snappedf(c.y, 0.1))
+		if not _spot_ok(spec, c, r, taken, avoid):
+			continue
+		for turn in 4:
+			var yaw := fposmod(yaw0 + float(turn) * PI * 0.5, TAU)
+			var fwd := Vector2(sin(yaw), cos(yaw))   # Basis(UP, yaw) * (0, 0, 1): the way the mouth faces
+			var mouth := c + fwd * back
+			var stand := mouth + fwd * front
+			if not rect.grow(-0.6).has_point(mouth) or not _spot_ok(spec, stand, 0.6, taken, avoid):
+				continue
+			mouth = Vector2(snappedf(mouth.x, 0.1), snappedf(mouth.y, 0.1))
+			taken.append([c, r])
+			return {"kind": kind, "idx": SCATTER_BASE_IDX + slot, "position": Vector3(mouth.x, 0.0, mouth.y), "yaw": yaw, "scale": scl}
+	return {}
 
 
 ## The per-biome slot plan (deterministic; counts vary per chunk).
@@ -351,8 +429,7 @@ static func _plan(biome: String, cx: int, cz: int, s: int) -> Array[String]:
 				plan.append("mushroom_ring")
 			if (floori(h / 7.0)) % 4 == 0:
 				plan.append("hill_ridge")
-			if (floori(h / 13.0)) % 5 == 0:
-				plan.append("cave_hill")   # Sprint 6 (appended last: earlier slot keys never move)
+			plan.append("cave_hill")   # Sprint 6 (appended last: earlier slot keys never move); lands only where its footprint fits
 		"biolum_wetlands":
 			for i in 3 + h % 2:
 				plan.append("tree_wetland")
@@ -375,9 +452,20 @@ static func _plan(biome: String, cx: int, cz: int, s: int) -> Array[String]:
 				plan.append("hill_ridge")
 			if (floori(h / 11.0)) % 4 == 0:
 				plan.append("arch_stone")
-			if (floori(h / 13.0)) % 3 == 0:
-				plan.append("cave_hill")   # Sprint 6 (appended last: earlier slot keys never move)
+			plan.append("cave_hill")   # Sprint 6 (appended last: earlier slot keys never move); lands only where its footprint fits
 	return plan
+
+
+## Maps t in [0, 1] onto [lo, hi] with the open interval gap (x..y) cut out (an empty or non-overlapping gap is ignored).
+static func _span_pick(t: float, lo: float, hi: float, gap: Vector2) -> float:
+	var g0 := clampf(gap.x, lo, hi)
+	var g1 := clampf(gap.y, lo, hi)
+	var keep := (hi - lo) - (g1 - g0)
+	if g1 <= g0 or keep <= 0.0:
+		return lo + t * (hi - lo)
+	var d := t * keep
+	var left := g0 - lo
+	return lo + d if d < left else g1 + (d - left)
 
 
 static func _hash01(x: int, z: int, s: int, salt: int) -> float:
@@ -397,12 +485,9 @@ static func _spot_ok(spec: Dictionary, p: Vector2, clear_r: float, taken: Array,
 	var cave := Vector2(FrontierState.CAVE_ENTRANCE_POS.x, FrontierState.CAVE_ENTRANCE_POS.z)
 	if p.distance_to(cave) < 4.5 + clear_r:
 		return false
-	if p.x - clear_r < 42.5 and p.x > 28.0 and p.y > -20.0 and p.y < 14.0:   # Frontier Gate approach + the owner's first steps north
+	if p.x - clear_r < GATE_ZONE.end.x and p.x > GATE_ZONE.position.x and p.y > GATE_ZONE.position.y and p.y < GATE_ZONE.end.y:   # Frontier Gate approach + the owner's first steps north
 		return false
-	for off in [Vector2.ZERO, Vector2(clear_r + 1.0, 0.0), Vector2(-clear_r - 1.0, 0.0), Vector2(0.0, clear_r + 1.0), Vector2(0.0, -clear_r - 1.0)]:
-		var q: Vector2 = p + (off as Vector2)
-		if FrontierState.in_civ_clearing(Vector3(q.x, 0.0, q.y)):
-			return false
+	# (cheap spacing tests first; every test is independent, so the order only changes the cost, never the answer)
 	if bool(spec.get("is_partial", false)):
 		var inside := false
 		for fr in spec.get("floor_rects", []):
@@ -416,12 +501,38 @@ static func _spot_ok(spec: Dictionary, p: Vector2, clear_r: float, taken: Array,
 		var tp: Vector2 = t[0]
 		if p.distance_to(tp) < clear_r + float(t[1]) * 0.6:
 			return false
+	if in_avoid(p, clear_r, avoid):
+		return false
+	for g: Vector2 in settlement_gates():
+		if p.distance_to(g) < SETTLEMENT_GATE_CLEAR_M + clear_r:
+			return false
+	for off in [Vector2.ZERO, Vector2(clear_r + 1.0, 0.0), Vector2(-clear_r - 1.0, 0.0), Vector2(0.0, clear_r + 1.0), Vector2(0.0, -clear_r - 1.0)]:
+		var q: Vector2 = p + (off as Vector2)
+		if FrontierState.in_civ_clearing(Vector3(q.x, 0.0, q.y)):
+			return false
+	return true
+
+
+## Settlement entrances (x, z) from the civilization data, loaded once.
+static func settlement_gates() -> Array[Vector2]:
+	if not _settlement_gates_loaded:
+		_settlement_gates_loaded = true
+		var cdb := CivDB.load_default()
+		for sid in cdb.settlements():
+			var e: Variant = cdb.settlement(String(sid)).get("entrance")
+			if e is Array and (e as Array).size() >= 2:
+				_settlement_gates.append(Vector2(float(e[0]), float(e[1])))
+	return _settlement_gates
+
+
+## True when a piece of clearance `clear_r` at `p` (x, z) overlaps an extra keep-out shape (Rect2 or {x, z, r}).
+static func in_avoid(p: Vector2, clear_r: float, avoid: Array) -> bool:
 	for a in avoid:
 		if a is Rect2:
 			if (a as Rect2).grow(clear_r).has_point(p):
-				return false
+				return true
 		elif a is Dictionary:
 			var ad: Dictionary = a
 			if p.distance_to(Vector2(float(ad.get("x", 0.0)), float(ad.get("z", 0.0)))) < float(ad.get("r", 1.0)) + clear_r:
-				return false
-	return true
+				return true
+	return false

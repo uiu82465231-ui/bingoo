@@ -34,6 +34,8 @@ Deterministic per chunk and seed, keys from the plan slot (`idx` 100+). Per biom
 * Giant Root Forest: 4–6 trees (every 3rd a giant), 3 bushes, 1–2 mossy boulders, mushroom ring (50%), hill ridge (25%).
 * Bioluminescent Wetlands: 3–4 glowcap trees, 3 bushes, 1 rock, mushroom ring (70%).
 * Crystal Highlands: 2 shardpines, 2 rocks, 1 boulder, 1 ore outcrop (cyan / violet / crystal), hill ridge (40%), stone arch (25%).
+Placement: largest clearance first (hills / arches / cave hills, then trees, then undergrowth), up to 32 hashed candidate spots per
+slot drawn only from ground outside the trail band and the Frontier Gate approach; output stays ordered by slot index.
 Kept clear: the main trail corridor (z 1.4..8.6 on road chunks), ponds, the cave mouth, the Frontier Gate approach and the first
 steps north (x 28..42.5, z -20..14), civilization clearings (+ margin), partial core-edge chunks, every legacy prop / node /
 harvest node / wildlife anchor, the 4T feature footprint and the explorer's own structures and utilities. Shared meshes and

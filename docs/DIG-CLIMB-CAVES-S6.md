@@ -41,8 +41,11 @@
   hidden; jamb colliders, the dark void, label and `EnterCave` are unchanged. `MouthHill` boxes make the hill solid and climbable,
   except a box that a Frontier node / prop / wildlife anchor / 4T feature of the loaded seed stands in.
 * Underground layers: ascend shafts show a 3D ladder, descend shafts a 3D timbered mine shaft (`Shaft3D`).
-* Frontier: the S5 scatter adds natural `cave_hill` scenery (Giant Root Forest 20%, Crystal Highlands 33%, appended last so no older
-  key moves): the same 3D mouth, solid climbable rock, and E at the mouth goes down to L-1 with the way back at that mouth.
+* Frontier: the S5 scatter adds natural `cave_hill` scenery (a slot in every Giant Root Forest / Crystal Highlands chunk, appended
+  last so no older key moves): the same 3D mouth, solid climbable rock, and E at the mouth goes down to L-1 with the way back at that
+  mouth. A cave hill is placed by its real footprint (`DestructibleWorldS5.FOOTPRINTS`: a 3.6 m body disc 2.2 m behind the mouth,
+  open ground 1.5 m before it, x the piece's scale), searched over a deterministic 9x9 grid and four facings; it lands only in a
+  chunk with room for it (a handful per 13x13 chunks with the default seed) and is placed before the smaller scatter pieces.
 
 ## Landing 3D trees and rocks (`ForestProp`)
 Painted trees (`tree_*`, `canopy_tree*`, `gnarled_tree*`) and basalt rocks (`rock_basalt_*`) build a `Model3D` child at runtime
