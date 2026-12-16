@@ -383,30 +383,51 @@ func travel(to_uid: String) -> Dictionary:
 
 
 ## A floor spot beside `center` where the explorer's capsule fits; Vector3.INF when there is none.
+## A spot outside every Guardian arena wins over one inside: arriving must never wake a dormant Guardian (its encounter
+## would then block the next trip). A beacon built inside an arena still gets a spot there when nothing else fits.
 func safe_spot(center: Vector3) -> Vector3:
+	var inside_arena := Vector3.INF
+	for off: Vector3 in ARRIVE_OFFSETS:
+		var p := _free_spot(center, off)
+		if p == Vector3.INF:
+			continue
+		if not in_guardian_arena(p):
+			return p
+		if inside_arena == Vector3.INF:
+			inside_arena = p
+	return inside_arena
+
+
+static func in_guardian_arena(p: Vector3) -> bool:
+	for gid in GuardianController.ARENAS:
+		if (GuardianController.ARENAS[gid].rect as Rect2).has_point(Vector2(p.x, p.z)):
+			return true
+	return false
+
+
+## `center + off` as a standing spot (floor below, capsule clear of world and enemy bodies), or Vector3.INF.
+func _free_spot(center: Vector3, off: Vector3) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = host.player.get_world_3d().direct_space_state
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.32
 	shape.height = 1.7
-	for off: Vector3 in ARRIVE_OFFSETS:
-		var q := center + off
-		var rq := PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.5, q + Vector3.DOWN * 3.0, 1)
-		rq.exclude = [host.player.get_rid()]
-		var hit := space.intersect_ray(rq)
-		if hit.is_empty() or (hit.normal as Vector3).y < 0.75:
-			continue
-		var p: Vector3 = hit.position
-		if absf(p.y - center.y) > 1.2:
-			continue
-		var sq := PhysicsShapeQueryParameters3D.new()
-		sq.shape = shape
-		sq.transform = Transform3D(Basis(), p + Vector3(0, 0.05 + shape.height * 0.5, 0))
-		sq.collision_mask = 1 | 4
-		sq.exclude = [host.player.get_rid()]
-		if not space.intersect_shape(sq, 1).is_empty():
-			continue
-		return p + Vector3(0, 0.05, 0)
-	return Vector3.INF
+	var q := center + off
+	var rq := PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.5, q + Vector3.DOWN * 3.0, 1)
+	rq.exclude = [host.player.get_rid()]
+	var hit := space.intersect_ray(rq)
+	if hit.is_empty() or (hit.normal as Vector3).y < 0.75:
+		return Vector3.INF
+	var p: Vector3 = hit.position
+	if absf(p.y - center.y) > 1.2:
+		return Vector3.INF
+	var sq := PhysicsShapeQueryParameters3D.new()
+	sq.shape = shape
+	sq.transform = Transform3D(Basis(), p + Vector3(0, 0.05 + shape.height * 0.5, 0))
+	sq.collision_mask = 1 | 4
+	sq.exclude = [host.player.get_rid()]
+	if not space.intersect_shape(sq, 1).is_empty():
+		return Vector3.INF
+	return p + Vector3(0, 0.05, 0)
 
 
 func debug() -> Dictionary:
