@@ -22,6 +22,7 @@ func run(runner) -> void:
 	_test_rules()
 	_test_save_block()
 	_test_scatter()
+	_test_narrow_partial_rects()
 	await _boot()
 	scene.autosave = false
 	scene.save_path = S5_SAVE
@@ -218,6 +219,30 @@ func _test_save_block() -> void:
 
 
 # --- 4. scatter -------------------------------------------------------------------------------------------------------
+
+## Regression: Rect2.grow(-d) on a floor strip narrower than 2 d gave a negative-size Rect2 and an engine ERROR in has_point.
+func _test_narrow_partial_rects() -> void:
+	var chunk := Rect2(-704.0, 288.0, 16.0, 16.0)
+	for kind in ["cave_hill", "hill_ridge"]:
+		var cr: float = float(DestructibleWorldS5.CLEARANCE[kind])
+		var d: float = cr * 0.6 + 0.9
+		var narrow_w := Rect2(-704.0, 288.0, 4.0, 16.0)     # width 4 < 2 d
+		var narrow_h := Rect2(-704.0, 288.0, 16.0, 5.0)     # height 5 < 2 d
+		var wide := Rect2(-704.0, 288.0, 16.0, 16.0)
+		var p := Vector2(-696.0, 296.0)
+		for strip: Rect2 in [narrow_w, narrow_h]:
+			var spec := {"rect": chunk, "is_partial": true, "floor_rects": [strip]}
+			t.check(not DestructibleWorldS5._spot_ok(spec, p, cr, [], []), "S5 narrow strip %s rejects %s" % [str(strip.size), kind])
+			var sc := DestructibleWorldS5.scatter({"cx": -44, "cz": 18, "rect": chunk, "biome": "forest", "is_partial": true, "floor_rects": [strip], "props": []}, 12345)
+			for it: Dictionary in sc:
+				t.check(not (String(it.get("kind", "")) == kind), "S5 narrow strip scatter places no %s" % kind)
+		t.check(wide.size.x > 2.0 * d, "S5 wide strip is wide enough for %s" % kind)
+		var spec_ok := {"rect": chunk, "is_partial": true, "floor_rects": [wide]}
+		t.check(DestructibleWorldS5._spot_ok(spec_ok, p, cr, [], []), "S5 wide strip accepts %s" % kind)
+		# the chunk rect itself too narrow
+		var tiny := {"rect": Rect2(-704.0, 288.0, 1.0, 16.0)}
+		t.check(not DestructibleWorldS5._spot_ok(tiny, p, cr, [], []), "S5 over-shrunk chunk rect rejects %s" % kind)
+
 
 func _test_scatter() -> void:
 	var fs := FrontierState.new(ContentDB.load_default())

@@ -386,7 +386,8 @@ static func _hash01(x: int, z: int, s: int, salt: int) -> float:
 
 static func _spot_ok(spec: Dictionary, p: Vector2, clear_r: float, taken: Array, avoid: Array) -> bool:
 	var rect: Rect2 = spec.rect
-	if not rect.grow(-0.6).has_point(p):
+	var inner: Rect2 = rect.grow(-0.6)
+	if inner.size.x <= 0.0 or inner.size.y <= 0.0 or not inner.has_point(p):   # an over-shrunk Rect2 is invalid for has_point
 		return false
 	if bool(spec.get("has_road", false)) and p.y > 1.4 - clear_r * 0.3 and p.y < 8.6 + clear_r * 0.3:
 		return false
@@ -405,7 +406,8 @@ static func _spot_ok(spec: Dictionary, p: Vector2, clear_r: float, taken: Array,
 	if bool(spec.get("is_partial", false)):
 		var inside := false
 		for fr in spec.get("floor_rects", []):
-			if (fr as Rect2).grow(-(clear_r * 0.6 + 0.9)).has_point(p):
+			var shrunk: Rect2 = (fr as Rect2).grow(-(clear_r * 0.6 + 0.9))
+			if shrunk.size.x > 0.0 and shrunk.size.y > 0.0 and shrunk.has_point(p):
 				inside = true
 				break
 		if not inside:
