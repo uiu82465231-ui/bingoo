@@ -205,8 +205,12 @@ func _enter(s: S) -> void:
 		_tele.visible = false
 
 
+## The explorer's position as the copy nearest to this enemy: after a seam crossing (Sprint 2 toroidal overworld) the enemy is shifted with
+## the lattice but `home` / structure goals are canonical, so every vector below is measured on the shortest toroidal path.
 func _player_pos() -> Vector3:
-	return host.player.global_position if host != null and host.player != null else Vector3(1e6, 0, 1e6)
+	if host == null or host.player == null:
+		return Vector3(1e6, 0, 1e6)
+	return WorldWrap.nearest_image(global_position, host.player.global_position)
 
 
 func _player_ok() -> bool:
@@ -214,7 +218,7 @@ func _player_ok() -> bool:
 
 
 func _flat(a: Vector3, b: Vector3) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length()
+	return WorldWrap.wrapped_distance_xz(a, b)
 
 
 func _physics_process(delta: float) -> void:
@@ -234,7 +238,7 @@ func _physics_process(delta: float) -> void:
 	if structure_target.is_valid() and (pd > 6.0 or not _player_ok()):
 		var st: Dictionary = structure_target.call(pos)
 		if not st.is_empty():
-			goal = st.pos
+			goal = WorldWrap.nearest_image(pos, st.pos)
 			_target_sid = String(st.sid)
 	var gd := _flat(pos, goal)
 	var player_tgt := _target_sid == ""
@@ -292,7 +296,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _step_to(pos: Vector3, goal: Vector3, spd: float, delta: float, stop_at: float) -> Vector3:
-	var to := Vector3(goal.x - pos.x, 0.0, goal.z - pos.z)
+	var wd := WorldWrap.wrapped_delta(pos, goal)
+	var to := Vector3(wd.x, 0.0, wd.z)
 	var d := to.length()
 	if d <= stop_at or d < 0.001:
 		return pos

@@ -516,7 +516,7 @@ func pin_text() -> String:
 	var dr := drone()
 	var q := dr.site_position(dr.pin)
 	var p: Vector3 = host.player.global_position
-	var d := Vector2(q.x - p.x, q.z - p.z)
+	var d := WorldWrap.wrapped_delta_xz(Vector2(p.x, p.z), Vector2(q.x, q.z))   # shortest way across the world seam
 	var dirs := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 	var ang := fposmod(atan2(d.x, -d.y), TAU)
 	var label: String = dirs[int(round(ang / (TAU / 8.0))) % 8]

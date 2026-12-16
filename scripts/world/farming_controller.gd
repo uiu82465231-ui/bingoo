@@ -576,16 +576,23 @@ func cook(recipe_id: String) -> Dictionary:
 		near_galley = Vector2(d.x, d.z).length() <= float(sdata().cook_cfg("galley_range_m", 1.8)) + 0.8 and absf(d.y) <= 1.6
 	if not near_stove and not near_galley:
 		return {"ok": false, "text": "Stand next to a Field Stove or the ship galley to cook."}
+	var rd: Dictionary = gs.db.recipe(recipe_id)
+	if rd.is_empty():
+		return {"ok": false, "text": "That is not a cooking recipe"}
+	var oid := String(rd.output.item_id)
+	var locker_before: int = gs.locker.count(oid)
 	var err: String = sv().cook(recipe_id, gs)
 	if err != "":
 		last_result = {"ok": false, "text": err}
 		return last_result
-	var rd: Dictionary = gs.db.recipe(recipe_id)
-	var oid := String(rd.output.item_id)
+	var to_locker: int = maxi(0, int(gs.locker.count(oid)) - locker_before)   # a full bag sends the dish to the ship locker (never lost)
 	gs.res4j.discover_resource(oid)
 	SfxSynth.play_tone(self, &"craft_done")
 	host._autosave("cook")
-	last_result = {"ok": true, "text": "Cooked %s ×%d · eat it from your inventory [I]" % [_item_name(oid), int(rd.output.count)], "output": oid}
+	var done_text := "Cooked %s ×%d · eat it from your inventory [I]" % [_item_name(oid), int(rd.output.count)]
+	if to_locker > 0:
+		done_text = "Cooked %s ×%d · bag full: %d went to the ship locker" % [_item_name(oid), int(rd.output.count), to_locker]
+	last_result = {"ok": true, "text": done_text, "output": oid, "to_locker": to_locker}
 	return last_result
 
 

@@ -112,6 +112,10 @@ func _wrapped_target() -> Dictionary:
 	if get_parent() is Node3D:
 		off = (get_parent() as Node3D).position
 	var ok: bool = not bool(player.get("is_down")) and not bool(player.get("in_vehicle")) and not bool(player.get("remote_control"))
+	# Sprint 4: an explorer aboard the ship (interior / deck) is safe: hostile fauna do not aggro, chase or shoot through the hull.
+	var gs: Variant = host.get("state") if host != null else null
+	if gs != null and String(gs.get("location")) == "ship":
+		ok = false
 	return {"ok": ok, "pos": (player as Node3D).global_position - off}
 
 

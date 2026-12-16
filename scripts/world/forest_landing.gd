@@ -1350,6 +1350,8 @@ func _on_player_downed() -> void:
 		ug_ctl.cancel_excavate(false)
 	if phase4j_ui:
 		phase4j_ui.close()
+	if farm_ctl and farm_ctl.panel:
+		farm_ctl.panel.close("downed")   # Sprint 4: a window open while a hazard downs the explorer must not keep its modal token
 	dying = true
 	_down_left = float(_db.tune("death.down_s", 1.2))
 	player.movement_locked = true

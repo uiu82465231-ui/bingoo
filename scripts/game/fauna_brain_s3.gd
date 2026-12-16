@@ -160,7 +160,12 @@ func think(delta: float, pos: Vector3, target: Vector3, target_ok: bool, night: 
 					_begin_telegraph(events, to_t, kind, night)
 		S.TELEGRAPH:
 			tele_left -= delta
-			if tele_left <= 0.0:
+			if not target_ok:
+				# the target went out of reach mid wind-up (boarded the ship, mounted a vehicle, downed): the attack fizzles, no bolt is fired
+				state = S.RECOVER
+				recover_left = float(attack.get("recover_s", 0.5))
+				cd = cooldown(night)
+			elif tele_left <= 0.0:
 				_resolve_telegraph(events, to_t, dist, dy, target_ok, kind, night)
 		S.STRIKE:
 			strike_left -= delta

@@ -505,7 +505,7 @@ func _mk_label(txt: String, sz: int, col: Color) -> Label:
 	return l
 
 
-func _styled_btn(txt: String, bg: Color, fg: Color, sz: int, _border: Color) -> Button:
+func _styled_btn(txt: String, bg: Color, _fg: Color, sz: int, _border: Color) -> Button:
 	var b := Button.new()
 	b.text = txt
 	b.custom_minimum_size = Vector2(0, 32)
