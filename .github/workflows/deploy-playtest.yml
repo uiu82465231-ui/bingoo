@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - playtest
+      - 'feat/starlit-s*'
   workflow_dispatch:
 
 # Cancel superseded runs so an older push can never overwrite a newer build.
