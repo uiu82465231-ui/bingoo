@@ -660,6 +660,10 @@ func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 			deco.position = spos
 			deco.set_meta("s5_kind", sk)
 			root.add_child(deco)
+			var cave_it := deco.get_node_or_null("EnterCave") as Interactable
+			if cave_it != null:   # Sprint 6: a natural cave; its mouth (canonical) is the way back up from L-1
+				cave_it.target_id = DestructibleWorldS5.make_key(cx, cz, int(sc.idx))
+				cave_it.set_meta("front", spos + Basis(Vector3.UP, float(sc.yaw)) * Vector3(0.0, 0.0, 1.5 * float(sc.scale)))
 			s5_decor_built += 1
 
 	# 6. Chunk-owned bounded Frontier Wildlife (strictly capped, freed on chunk unload -> zero duplication!)

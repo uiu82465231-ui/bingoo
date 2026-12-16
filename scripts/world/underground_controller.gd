@@ -348,6 +348,12 @@ func _spawn_shaft(nname: String, kind_s: String, target_layer: String, pos: Vect
 	spr.position = Vector3(0.0, 1.0, 0.0)
 	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	root_s.add_child(spr)
+	# Sprint 6: 3D shafts (WorldMeshBuilderS5): a ladder up to the layer above, a timbered mine shaft down to the next one.
+	var shaft3d := MeshInstance3D.new()
+	shaft3d.name = "Shaft3D"
+	shaft3d.mesh = WorldMeshBuilderS5.mesh("return_ladder" if kind_s in ["ug_ascend", "ug_shortcut"] else "mine_shaft")
+	root_s.add_child(shaft3d)
+	spr.visible = false
 
 	var lt := OmniLight3D.new()
 	lt.position = Vector3(0.0, 1.6, 0.0)

@@ -88,6 +88,8 @@ func _build() -> void:
 		body.collision_layer = 1 if solid else 0
 		body.collision_mask = 0
 		body.add_to_group("world")
+		if s5_kind in ["rock_outcrop", "boulder", "ore_cyan", "ore_violet", "crystal"]:
+			body.add_to_group("climbable")   # Sprint 6 freeform climbing
 		col = CollisionShape3D.new()
 		var cyl := CylinderShape3D.new()
 		cyl.radius = r
@@ -217,6 +219,7 @@ static func build_decor(p_kind: String, yaw: float, scl: float) -> Node3D:
 			hb.collision_layer = 1
 			hb.collision_mask = 0
 			hb.add_to_group("world")
+			hb.add_to_group("climbable")
 			var hc := CollisionShape3D.new()
 			hc.shape = WorldMeshBuilderS5.convex_shape(p_kind)
 			hb.add_child(hc)
@@ -229,6 +232,7 @@ static func build_decor(p_kind: String, yaw: float, scl: float) -> Node3D:
 				pb.collision_layer = 1
 				pb.collision_mask = 0
 				pb.add_to_group("world")
+				pb.add_to_group("climbable")
 				var pc := CollisionShape3D.new()
 				var cyl := CylinderShape3D.new()
 				cyl.radius = 0.5
@@ -237,6 +241,34 @@ static func build_decor(p_kind: String, yaw: float, scl: float) -> Node3D:
 				pc.position = Vector3(float(sx), 1.3, 0.0)
 				pb.add_child(pc)
 				root.add_child(pb)
+		"cave_hill":
+			# Sprint 6: a natural cave in a rock hill (the 3D cave mouth); E at its mouth climbs down to L-1 (DigControllerS6).
+			mi.name = "CaveHill"
+			mi.mesh = WorldMeshBuilderS5.mesh("cave_mouth")
+			var cb := StaticBody3D.new()
+			cb.name = "CaveHillSolid"
+			cb.collision_layer = 1
+			cb.collision_mask = 0
+			cb.add_to_group("world")
+			cb.add_to_group("climbable")
+			for box in [[Vector3(-1.55, 1.2, -0.35), Vector3(1.1, 2.4, 1.3)], [Vector3(1.55, 1.2, -0.35), Vector3(1.1, 2.4, 1.3)],
+					[Vector3(0.0, 1.5, -3.9), Vector3(4.4, 3.0, 2.0)], [Vector3(-2.05, 1.5, -1.9), Vector3(1.9, 3.0, 2.0)],
+					[Vector3(2.05, 1.5, -1.9), Vector3(1.9, 3.0, 2.0)], [Vector3(0.0, 2.75, -0.6), Vector3(3.2, 0.7, 1.0)]]:
+				var bc := CollisionShape3D.new()
+				var bs := BoxShape3D.new()
+				bs.size = box[1]
+				bc.shape = bs
+				bc.position = box[0]
+				cb.add_child(bc)
+			root.add_child(cb)
+			var it := Interactable.new()
+			it.name = "EnterCave"
+			it.kind = "cave_hill_s6"
+			it.prompt = "Enter the cave"
+			it.range_m = 2.4
+			it.needs_facing = false
+			it.position = Vector3(0.0, 0.0, 0.7)
+			root.add_child(it)
 		_:
 			mi.name = "MushroomRing"
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

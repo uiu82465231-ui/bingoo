@@ -125,6 +125,8 @@ var exploration_ctl: ExplorationController4T
 var beacon_ctl: BeaconController4U
 ## Sprint 3: farming, water, cooking (Farm Plots, collectors, Field Stove, galley, shore water).
 var farm_ctl: FarmingController
+## Sprint 6: ground digging, mine shafts and the L-1 return ladder (DigWorldS6 rules in state.dig6).
+var dig_ctl: DigControllerS6
 var utility_ctl: UtilityController4S
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
@@ -270,6 +272,13 @@ func _ready() -> void:
 	farm_ctl = FarmingController.new()
 	add_child(farm_ctl)
 	farm_ctl.setup(self)
+	dig_ctl = DigControllerS6.new()
+	add_child(dig_ctl)
+	dig_ctl.setup(self)
+	# Sprint 6: the landing's rock cliffs, ridges and rock walls are climbable (Shift + walk into them).
+	for b in find_children("*", "StaticBody3D", true, false):
+		if String(b.name) in CLIMBABLE_LANDING_BODIES:
+			b.add_to_group("climbable")
 	utility_ctl = UtilityController4S.new()
 	add_child(utility_ctl)
 	utility_ctl.setup(self)
@@ -744,6 +753,8 @@ func _apply_world() -> void:
 		beacon_ctl.apply_world()
 	if farm_ctl:
 		farm_ctl.apply_world()
+	if dig_ctl:
+		dig_ctl.apply_world()
 	if utility_ctl:
 		utility_ctl.apply_world()
 	if cave_ctl:
@@ -891,6 +902,8 @@ func _physics_process(delta: float) -> void:
 		beacon_ctl.tick(delta)
 	if farm_ctl:
 		farm_ctl.tick(delta)
+	if dig_ctl:
+		dig_ctl.tick(delta)
 	if utility_ctl:
 		utility_ctl.tick(delta)
 	if cave_ctl:
@@ -1875,7 +1888,12 @@ func _handle_input() -> void:
 		pass
 	elif _pressed(&"dismantle") and interact_target and outpost_ctl:
 		outpost_ctl.dismantle_target(interact_target)
-	drone_ctl.handle_input(_pressed)
+	# Sprint 6: G digs until the survey drone is set up (then G is the drone again); Shift+G always digs.
+	var shift_held := Input.is_physical_key_pressed(KEY_SHIFT) and not player.use_sim_input
+	if dig_ctl and (_sim_actions.has(&"dig") or dig_ctl.wants_g_dig(_pressed, shift_held)) and not is_gameplay_input_blocked():
+		dig_ctl.try_dig()
+	else:
+		drone_ctl.handle_input(_pressed)
 	if companion_ctl:
 		companion_ctl.handle_input(_pressed)
 	if _pressed(&"interact") and not rover_ctl.handle_interact_key() and not drone_ctl.handle_interact_key():
@@ -2066,6 +2084,10 @@ func _update_interaction() -> void:
 	survey_route.clear_confirm_if_away(interact_target)
 
 
+## Sprint 6: generated landing bodies that freeform climbing may grab (cliff faces, ridges, rock walls).
+const CLIMBABLE_LANDING_BODIES := ["Cliff", "Ridge", "RockE", "RockN", "RockW", "NorthEastRocks"]
+
+
 ## Field resources (picked by distance against discovery markers; everything else outranks a marker).
 const FIELD_RESOURCE_KINDS := ["ore", "frontier_ore", "frontier_gather", "cave_vein", "harvest_node", "uw_resource",
 	"reed", "tree", "giant_tree", "crystal_spire", "spore_crystal", "wetland_pollen", "rock_low", "rock_outcrop",
@@ -2115,6 +2137,8 @@ func _prompt_text() -> String:
 		return rover_ctl.drive_prompt()
 	if drone_ctl.flying():
 		return drone_ctl.drive_prompt()
+	if player.traverse == PlayerController.FREE_CLIMB:
+		return "Climbing · stamina %d%% · W/S up-down · A/D along · Space let go" % player.climb6.stamina_pct()
 	if mining != null or (harvest_ctl and harvest_ctl.is_harvesting()) or (ug_ctl and ug_ctl.is_excavating()):
 		return "Excavating..." if (ug_ctl and ug_ctl.is_excavating()) else ("Harvesting..." if (harvest_ctl and harvest_ctl.is_harvesting()) else "Mining...")
 	if _valid_interact_target() == null:
@@ -2169,6 +2193,10 @@ func _prompt_text() -> String:
 		var b_prompt := beacon_ctl.prompt_for(interact_target)
 		if b_prompt != "":
 			return b_prompt
+	if dig_ctl:
+		var dg_prompt := dig_ctl.prompt_for(interact_target)
+		if dg_prompt != "":
+			return dg_prompt
 	if farm_ctl:
 		var f_prompt := farm_ctl.prompt_for(interact_target)
 		if f_prompt != "":
@@ -2325,6 +2353,8 @@ func interact() -> void:
 	if industry_ctl and industry_ctl.interact(it):
 		return
 	if beacon_ctl and beacon_ctl.interact(it):
+		return
+	if dig_ctl and dig_ctl.interact(it):
 		return
 	if farm_ctl and farm_ctl.interact(it):
 		return
@@ -2716,6 +2746,8 @@ func debug_state() -> Dictionary:
 		"exploration_4t": exploration_ctl.debug() if exploration_ctl else {},
 		"beacons_4u": beacon_ctl.debug() if beacon_ctl else {},
 		"survival_s3": farm_ctl.debug() if farm_ctl else {},
+		"dig_s6": dig_ctl.debug() if dig_ctl else {},
+		"climb_s6": {"traverse": player.traverse, "stamina_pct": player.climb6.stamina_pct(), "climbs": player.climb6.climbs, "mantles": player.climb6.mantles},
 		"fauna_s3": frontier_ctl.fauna_s3.debug() if frontier_ctl and frontier_ctl.fauna_s3 else {},
 		"presentation_4u": _presentation_4u_debug(),
 		"presentation_4v": _presentation_4v_debug(),

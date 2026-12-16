@@ -130,6 +130,8 @@ var farm: FarmingState
 var surv3: SurvivalS3
 ## Sprint 5: chopped / mined 3D world props, stumps and regrowth timers ("destructible_s5", optional strict SaveV3 block).
 var dest5: DestructibleWorldS5
+## Sprint 6: dug pits, opened mine shafts and the shaft the explorer went down ("dig_s6", optional strict SaveV3 block).
+var dig6: DigWorldS6
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -229,6 +231,7 @@ func reset_new_game() -> void:
 	farm = FarmingState.new(self)
 	surv3 = SurvivalS3.new(self)
 	dest5 = DestructibleWorldS5.new()
+	dig6 = DigWorldS6.new()
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -1221,6 +1224,16 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append(d5_err)
 			else:
 				s.dest5.load_dict(d.destructible_s5)
+	# Sprint 6 dug pits / mine shafts (optional; strict; SaveV3 only).
+	if d.has("dig_s6"):
+		if save_version != 3:
+			errs.append("dig_s6 block requires SaveV3")
+		else:
+			var d6_err := DigWorldS6.validate_dict(d.dig_s6)
+			if d6_err != "":
+				errs.append(d6_err)
+			else:
+				s.dig6.load_dict(d.dig_s6)
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -1241,7 +1254,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "max_hp_normalized_from", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u", "farm", "surv3", "dest5"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u", "farm", "surv3", "dest5", "dig6"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self

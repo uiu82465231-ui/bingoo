@@ -30,6 +30,105 @@ func setup(p_host) -> void:
 func _ensure_mouth_built() -> void:
 	if mouth_root == null:
 		_build_surface_mouth()
+		_upgrade_mouth_3d()
+		_sync_mouth_hill()
+
+
+## Sprint 6: the cave mouth as a true 3D landmark (WorldMeshBuilderS5 "cave_mouth": stone jambs and lintel cut into a terraced rock
+## hill, a deep recessed dark tunnel, bioluminescent moss and two warm lanterns). The old box arch and flat flanking sprites are hidden;
+## the jamb colliders, the dark void, the light, the label and the EnterCave point stay exactly as they were.
+func _upgrade_mouth_3d() -> void:
+	if mouth_root == null or mouth_root.get_node_or_null("Mouth3D") != null:
+		return
+	for ch in mouth_root.get_children():
+		if ch is Sprite3D:
+			(ch as Sprite3D).visible = false
+		elif ch is MeshInstance3D and String(ch.name) != "Mouth3D" and (ch as MeshInstance3D).mesh is BoxMesh and (ch as MeshInstance3D).position.y > 2.0:
+			(ch as MeshInstance3D).visible = false   # the old box lintel
+	var pillars := mouth_root.get_node_or_null("MouthPillars")
+	if pillars != null:
+		for pb in pillars.get_children():
+			pb.add_to_group("climbable")
+			for m in pb.get_children():
+				if m is MeshInstance3D:
+					(m as MeshInstance3D).visible = false
+	var mi := MeshInstance3D.new()
+	mi.name = "Mouth3D"
+	mi.mesh = WorldMeshBuilderS5.mesh("cave_mouth")
+	mouth_root.add_child(mi)
+	for sx in [-2.35, 2.35]:
+		var lamp := OmniLight3D.new()
+		lamp.name = "MouthLantern"
+		lamp.position = Vector3(float(sx), 1.15, 0.6)
+		lamp.light_color = Color(1.0, 0.7, 0.34)
+		lamp.omni_range = 3.2
+		lamp.light_energy = 0.9
+		mouth_root.add_child(lamp)
+
+
+## Collision for the rock hill around the 3D mouth (climbable). A box is left out when a Frontier node, prop, wildlife anchor or 4T
+## feature of this world seed stands in it, so nothing reachable is ever walled in.
+const MOUTH_HILL_BOXES := [[Vector3(0.0, 1.5, -3.9), Vector3(4.4, 3.0, 2.0)], [Vector3(-2.05, 1.5, -1.9), Vector3(1.9, 3.0, 2.0)],
+	[Vector3(2.05, 1.5, -1.9), Vector3(1.9, 3.0, 2.0)]]
+
+
+func _sync_mouth_hill() -> void:
+	if mouth_root == null or host == null or host.state == null:
+		return
+	var old := mouth_root.get_node_or_null("MouthHill")
+	if old != null:
+		mouth_root.remove_child(old)
+		old.queue_free()
+	var blockers: Array[Vector2] = []
+	var feature_rects: Array[Rect2] = []
+	for c in [Vector2i(0, 0), Vector2i(0, -1)]:
+		var spec: Dictionary = host.state.frontier.generate_chunk_spec(c.x, c.y)
+		for group in ["nodes", "harvest_nodes", "props"]:
+			for n in spec.get(group, []):
+				var np: Vector3 = n.position
+				blockers.append(Vector2(np.x, np.z))
+		for w in spec.get("wildlife", []):
+			for fld in ["home", "anchor"]:
+				var wp: Variant = (w as Dictionary).get(fld)
+				if wp is Vector3:
+					blockers.append(Vector2((wp as Vector3).x, (wp as Vector3).z))
+		if host.state.exp4t != null:
+			var f: Dictionary = host.state.exp4t.feature_at(c.x, c.y)
+			if not f.is_empty():
+				feature_rects.append((f.rect as Rect2).grow(0.6))
+	var body := StaticBody3D.new()
+	body.name = "MouthHill"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.add_to_group("world")
+	body.add_to_group("climbable")
+	var base := mouth_root.global_position if mouth_root.is_inside_tree() else mouth_root.position
+	var n_shapes := 0
+	for b in MOUTH_HILL_BOXES:
+		var center: Vector3 = b[0]
+		var size: Vector3 = b[1]
+		var rect := Rect2(Vector2(base.x + center.x - size.x * 0.5, base.z + center.z - size.z * 0.5), Vector2(size.x, size.z)).grow(0.9)
+		var clear := true
+		for bp in blockers:
+			if rect.has_point(bp):
+				clear = false
+				break
+		for fr in feature_rects:
+			if fr.intersects(rect):
+				clear = false
+		if not clear:
+			continue
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = size
+		cs.shape = bx
+		cs.position = center
+		body.add_child(cs)
+		n_shapes += 1
+	if n_shapes == 0:
+		body.free()
+		return
+	mouth_root.add_child(body)
 
 
 func _ensure_cavern_built() -> void:
@@ -483,6 +582,7 @@ func apply_world() -> void:
 		_ensure_mouth_built()
 	if mouth_root:
 		mouth_root.visible = home and not underground
+		_sync_mouth_hill()   # Sprint 6: re-checked for the loaded world seed
 	if cavern_root:
 		cavern_root.visible = on_l1
 		cavern_root.process_mode = Node.PROCESS_MODE_INHERIT if on_l1 else Node.PROCESS_MODE_DISABLED

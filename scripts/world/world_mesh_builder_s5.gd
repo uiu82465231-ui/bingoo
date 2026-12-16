@@ -13,6 +13,11 @@ const GROUND_SINK := 0.12
 const TREE_VARIANTS := ["tree_root", "tree_giant", "tree_wetland", "tree_crystal"]
 const MESH_IDS := ["stump", "rubble", "bush", "rock", "boulder", "rock_outcrop", "ore_cyan", "ore_violet", "crystal",
 	"mushroom_ring", "hill_ridge", "arch_stone"]
+## Sprint 6: dig pits (two depths), the wooden mine shaft, the L-1 return ladder, the 3D cave mouth (also the Frontier cave hills).
+const S6_MESH_IDS := ["dig_pit", "dig_pit_deep", "mine_shaft", "return_ladder", "cave_mouth"]
+const WOOD := Color(0.50, 0.34, 0.20)
+const WOOD_DARK := Color(0.32, 0.21, 0.12)
+const SOIL := Color(0.30, 0.22, 0.16)
 
 const BARK := Color(0.40, 0.27, 0.19)
 const BARK_HI := Color(0.52, 0.36, 0.24)
@@ -63,6 +68,8 @@ static func tree_parts(variant: String) -> Dictionary:
 static func mesh(id: String) -> ArrayMesh:
 	if _cache.has(id):
 		return _cache[id]
+	if id == "cave_hill":
+		return mesh("cave_mouth")   # Frontier cave hills reuse the 3D cave mouth
 	var m: ArrayMesh
 	match id:
 		"stump":
@@ -89,6 +96,16 @@ static func mesh(id: String) -> ArrayMesh:
 			m = _build_hill()
 		"arch_stone":
 			m = _build_arch()
+		"dig_pit":
+			m = _build_pit(1)
+		"dig_pit_deep":
+			m = _build_pit(2)
+		"mine_shaft":
+			m = _build_mine_shaft()
+		"return_ladder":
+			m = _build_return_ladder()
+		"cave_mouth":
+			m = _build_cave_mouth()
 		_:
 			m = _build_rock(Vector3(0.5, 0.4, 0.5), false, 3)
 	_cache[id] = m
@@ -474,4 +491,134 @@ static func _build_arch() -> ArrayMesh:
 	for i in 4:
 		var x := -1.3 + 0.85 * float(i)
 		_crystal(g, Vector3(x, 2.3, 0.2), Vector3(0.0, -1.0, 0.25).normalized(), 0.05, 0.3, Color(0.45, 1.0, 0.86))
+	return _commit(st, g, true)
+
+
+# --- Sprint 6: dig pits, mine shaft, return ladder, cave mouth ----------------------------------------------------------
+
+## Axis-aligned faceted box (6 quads).
+static func _box(st: SurfaceTool, c: Vector3, size: Vector3, col: Color) -> void:
+	var h := size * 0.5
+	var p := [c + Vector3(-h.x, -h.y, -h.z), c + Vector3(h.x, -h.y, -h.z), c + Vector3(h.x, -h.y, h.z), c + Vector3(-h.x, -h.y, h.z),
+		c + Vector3(-h.x, h.y, -h.z), c + Vector3(h.x, h.y, -h.z), c + Vector3(h.x, h.y, h.z), c + Vector3(-h.x, h.y, h.z)]
+	_quad(st, p[0], p[1], p[2], p[3], col.darkened(0.25), c)
+	_quad(st, p[4], p[5], p[6], p[7], col.lightened(0.08), c)
+	_quad(st, p[0], p[1], p[5], p[4], col, c)
+	_quad(st, p[1], p[2], p[6], p[5], col.darkened(0.08), c)
+	_quad(st, p[2], p[3], p[7], p[6], col, c)
+	_quad(st, p[3], p[0], p[4], p[7], col.darkened(0.08), c)
+
+
+## A dug pit: a raised soil rim around a dark hole (the hole is drawn just above the terrain so it reads as depth).
+static func _build_pit(depth: int) -> ArrayMesh:
+	var st := _st()
+	var g := _st()
+	var rng := _rng(211 + depth)
+	var r_in := 0.42 + 0.14 * float(depth)
+	var r_mid := r_in + 0.22
+	var r_out := r_mid + 0.3
+	var rim_h := 0.08 + 0.05 * float(depth)
+	var inner := _ring(Vector3(0.0, 0.02, 0.0), r_in, r_in, 12, rng, 0.12)
+	var mid := PackedVector3Array()
+	var outer := PackedVector3Array()
+	for i in inner.size():
+		var d := Vector3(inner[i].x, 0.0, inner[i].z).normalized()
+		mid.append(d * r_mid * rng.randf_range(0.92, 1.08) + Vector3(0.0, rim_h, 0.0))
+		outer.append(d * r_out * rng.randf_range(0.92, 1.1) + Vector3(0.0, -GROUND_SINK, 0.0))
+	var c := Vector3(0.0, -0.3, 0.0)
+	var n := inner.size()
+	for i in n:
+		var j := (i + 1) % n
+		_quad(st, inner[i], inner[j], mid[j], mid[i], SOIL.lightened(0.06 * float(i % 2)), c)
+		_quad(st, mid[i], mid[j], outer[j], outer[i], SOIL.darkened(0.05 * float(i % 2)), c)
+	var hole_c := Vector3(0.0, 0.015, 0.0)
+	var dark := Color(0.06, 0.04, 0.035) if depth >= 2 else Color(0.11, 0.08, 0.06)
+	for i in n:
+		_tri(st, inner[i], inner[(i + 1) % n], hole_c, dark, Vector3(0.0, -1.0, 0.0))
+	for i in 3 + depth * 2:   # loose clods
+		var a := TAU * float(i) / float(3 + depth * 2) + rng.randf_range(-0.3, 0.3)
+		_blob(st, Vector3(cos(a), 0.0, sin(a)) * (r_out + 0.12) + Vector3(0.0, 0.02, 0.0), Vector3(0.11, 0.08, 0.1), 2, 5, rng, 0.2, SOIL.darkened(0.1), SOIL.lightened(0.1))
+	return _commit(st, g, false)
+
+
+## The wooden mine shaft that a 3rd dig opens: dark square hole, four posts with cross beams, a ladder and a warm lantern.
+static func _build_mine_shaft() -> ArrayMesh:
+	var st := _st()
+	var g := _st()
+	var rng := _rng(233)
+	var hole := [Vector3(-0.6, 0.02, -0.6), Vector3(0.6, 0.02, -0.6), Vector3(0.6, 0.02, 0.6), Vector3(-0.6, 0.02, 0.6)]
+	_quad(st, hole[0], hole[1], hole[2], hole[3], Color(0.02, 0.015, 0.02), Vector3(0.0, -1.0, 0.0))
+	for sx in [-1.0, 1.0]:   # collar planks
+		_box(st, Vector3(0.72 * sx, 0.03, 0.0), Vector3(0.22, 0.14, 1.66), WOOD_DARK)
+		_box(st, Vector3(0.0, 0.03, 0.72 * sx), Vector3(1.22, 0.14, 0.22), WOOD_DARK)
+	for px in [-0.72, 0.72]:
+		for pz in [-0.72, 0.72]:
+			_box(st, Vector3(px, 0.55 - GROUND_SINK * 0.5, pz), Vector3(0.14, 1.1 + GROUND_SINK, 0.14), WOOD)
+	_box(st, Vector3(0.0, 1.12, -0.72), Vector3(1.62, 0.14, 0.16), WOOD_DARK)
+	_box(st, Vector3(0.0, 1.12, 0.72), Vector3(1.62, 0.14, 0.16), WOOD_DARK)
+	_box(st, Vector3(0.0, 1.22, 0.0), Vector3(0.16, 0.12, 1.62), WOOD)
+	for sx in [-0.22, 0.22]:   # ladder rails out of the hole
+		_box(st, Vector3(sx, 0.35, -0.5), Vector3(0.06, 1.1, 0.06), WOOD.lightened(0.1))
+	for i in 4:
+		_box(st, Vector3(0.0, -0.05 + 0.26 * float(i), -0.5), Vector3(0.44, 0.05, 0.05), WOOD.lightened(0.15))
+	_box(st, Vector3(0.0, 1.0, 0.0), Vector3(0.04, 0.22, 0.04), WOOD_DARK)   # lantern hook
+	_blob(g, Vector3(0.0, 0.82, 0.0), Vector3(0.11, 0.15, 0.11), 3, 6, rng, 0.0, Color(1.0, 0.62, 0.22), Color(1.0, 0.86, 0.5))
+	return _commit(st, g, true)
+
+
+## The L-1 return ladder: two rails up to a glowing hatch of daylight.
+static func _build_return_ladder() -> ArrayMesh:
+	var st := _st()
+	var g := _st()
+	var rng := _rng(241)
+	for sx in [-0.26, 0.26]:
+		_box(st, Vector3(sx, 1.6 - GROUND_SINK * 0.5, 0.0), Vector3(0.07, 3.2 + GROUND_SINK, 0.07), WOOD)
+	for i in 11:
+		_box(st, Vector3(0.0, 0.2 + 0.28 * float(i), 0.0), Vector3(0.52, 0.05, 0.05), WOOD.lightened(0.12))
+	_box(st, Vector3(0.0, 3.25, 0.0), Vector3(1.3, 0.1, 1.3), WOOD_DARK)
+	_quad(g, Vector3(-0.5, 3.19, -0.5), Vector3(0.5, 3.19, -0.5), Vector3(0.5, 3.19, 0.5), Vector3(-0.5, 3.19, 0.5), Color(1.0, 0.92, 0.66), Vector3(0.0, 4.0, 0.0))
+	_blob(g, Vector3(0.45, 1.3, 0.0), Vector3(0.09, 0.12, 0.09), 3, 6, rng, 0.0, Color(1.0, 0.62, 0.22), Color(1.0, 0.86, 0.5))
+	return _commit(st, g, true)
+
+
+## A 3D cave mouth embedded in a terraced rock hill: two stone jambs (x +-1.55, matching the cave colliders), a mossy lintel, a deep
+## recessed dark tunnel, bioluminescent moss strips and two warm lanterns. The opening faces +z.
+static func _build_cave_mouth() -> ArrayMesh:
+	var st := _st()
+	var g := _st()
+	var rng := _rng(263)
+	# the hill the cave is cut into (behind the opening)
+	var tiers := [[3.0, 2.0, 0.0, 1.3], [2.3, 1.55, 1.3, 2.5], [1.5, 1.05, 2.5, 3.5]]
+	for ti in tiers.size():
+		var t: Array = tiers[ti]
+		var y0 := float(t[2]) - (GROUND_SINK if ti == 0 else 0.02)
+		var cz := -2.9 - 0.12 * float(ti)
+		var lo := _ring(Vector3(0.0, y0, cz), float(t[0]), float(t[1]), 11, rng, 0.06, 0.25)
+		var hi := PackedVector3Array()
+		for p in lo:
+			hi.append(Vector3(p.x * 0.88, float(t[3]), cz + (p.z - cz) * 0.88))
+		_band(st, lo, hi, BASALT.darkened(0.2), BASALT.darkened(0.05), true, MOSS.darkened(0.1 * float(ti)))
+	# stone jambs and lintel
+	for sx in [-1.0, 1.0]:
+		_trunk(st, Vector3(1.55 * sx, -GROUND_SINK, -0.35), 2.55, 0.68, 0.52, 3, 6, Vector3(-0.12 * sx, 0.0, 0.0), rng, BASALT.darkened(0.05), BASALT_HI, BASALT_HI)
+	_blob(st, Vector3(0.0, 2.55, -0.35), Vector3(2.3, 0.55, 0.85), 3, 9, rng, 0.12, BASALT, BASALT_HI)
+	_blob(st, Vector3(0.0, 2.95, -0.45), Vector3(1.5, 0.3, 0.6), 3, 7, rng, 0.12, MOSS.darkened(0.1), MOSS.lightened(0.1))
+	# recessed tunnel: dark walls going back into the hill
+	var tunnel := Color(0.035, 0.03, 0.06)
+	_quad(st, Vector3(-1.05, -0.02, -0.75), Vector3(1.05, -0.02, -0.75), Vector3(0.95, 2.05, -0.75), Vector3(-0.95, 2.05, -0.75), tunnel, Vector3(0.0, 1.0, 2.0))
+	_quad(st, Vector3(-0.85, -0.02, -2.9), Vector3(0.85, -0.02, -2.9), Vector3(0.75, 1.8, -2.9), Vector3(-0.75, 1.8, -2.9), Color(0.01, 0.01, 0.02), Vector3(0.0, 1.0, 0.0))
+	for sx in [-1.0, 1.0]:
+		_quad(st, Vector3(1.05 * sx, -0.02, -0.75), Vector3(0.85 * sx, -0.02, -2.9), Vector3(0.75 * sx, 1.8, -2.9), Vector3(0.95 * sx, 2.05, -0.75), tunnel.lightened(0.04), Vector3(0.0, 1.0, -1.8))
+	_quad(st, Vector3(-0.95, 2.05, -0.75), Vector3(0.95, 2.05, -0.75), Vector3(0.75, 1.8, -2.9), Vector3(-0.75, 1.8, -2.9), tunnel.darkened(0.2), Vector3(0.0, 0.0, -1.8))
+	# bioluminescent moss strips around the opening and on the hill
+	for i in 7:
+		var a := PI * (float(i) + 0.5) / 7.0
+		_crystal(g, Vector3(cos(a) * 1.25, 0.4 + sin(a) * 1.75, -0.1), Vector3(0.0, -1.0, 0.3).normalized(), 0.05, 0.28, Color(0.45, 1.0, 0.86))
+	for i in 5:
+		_blob(g, Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(0.8, 2.6), -1.6 - rng.randf_range(0.0, 1.2)), Vector3(0.12, 0.06, 0.12), 2, 5, rng, 0.0, Color(0.6, 0.45, 1.0), Color(0.75, 0.6, 1.0))
+	# warm lanterns on posts either side of the entrance
+	for sx in [-1.0, 1.0]:
+		_box(st, Vector3(2.35 * sx, 0.6 - GROUND_SINK * 0.5, 0.55), Vector3(0.1, 1.2 + GROUND_SINK, 0.1), WOOD_DARK)
+		_box(st, Vector3(2.35 * sx, 1.24, 0.55), Vector3(0.26, 0.06, 0.26), WOOD_DARK)
+		_blob(g, Vector3(2.35 * sx, 1.1, 0.55), Vector3(0.12, 0.15, 0.12), 3, 6, rng, 0.0, Color(1.0, 0.62, 0.22), Color(1.0, 0.88, 0.5))
 	return _commit(st, g, true)

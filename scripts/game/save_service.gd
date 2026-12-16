@@ -112,6 +112,8 @@ func snapshot(state: GameState1B) -> Dictionary:
 			body["survival_s3"] = sv
 	if state.dest5 != null and not state.dest5.is_default():
 		body["destructible_s5"] = state.dest5.to_dict()
+	if state.dig6 != null and not state.dig6.is_default():
+		body["dig_s6"] = state.dig6.to_dict()
 	body["phase2b"] = state.p2b.to_dict()
 	return body
 

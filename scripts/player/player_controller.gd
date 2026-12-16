@@ -92,6 +92,13 @@ var climb_s := 1.45
 var _climb_points: Array[Vector3] = []
 var _climb_lengths: Array[float] = []
 var _climb_t := 0.0
+## Sprint 6 freeform climbing ("free_climb" traverse): hold Shift (handbrake key) and walk into a steep climbable cliff to grab it;
+## W / S climb up / down, A / D move along the face, Space lets go; stamina (ClimbRulesS6) drains while hanging, the top edge mantles
+## onto the ledge. The Phase 3 fixed-path start_climb() ("climb" traverse) is unchanged.
+const FREE_CLIMB := "free_climb"
+var climb6 := ClimbRulesS6.new()
+var sim_climb_hold := false
+var _wall_n := Vector3.ZERO
 
 ## Phase 4A: aboard the rover. The body is hidden, not simulated and not
 ## collidable; the level keeps its position on the rover seat.
@@ -257,6 +264,12 @@ func _physics_process(delta: float) -> void:
 		_step_climb(delta)
 		_update_visual()
 		return
+	if traverse == FREE_CLIMB:
+		_pending_click = null
+		_step_free_climb(delta)
+		_sim_dash_request = false
+		_update_visual()
+		return
 	var float_y := water_float_y(global_position)
 	if diving:
 		traverse = "dive"
@@ -304,6 +317,12 @@ func _physics_process(delta: float) -> void:
 			want_shoot = false
 		else:
 			_shoot_needs_release = false
+	if traverse == "walk":
+		if is_on_floor():
+			climb6.rest(int(roundf(delta * 1000.0)))
+		if not want_dash and _try_free_climb():
+			_update_visual()
+			return
 	if is_diving:
 		# Underwater diving allows waterproof energy pulse firing (LMB vs Neravoss) & sprint swim (Space).
 		var hold_sprint := false
@@ -554,7 +573,7 @@ func _update_visual() -> void:
 		return
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.2
 	visual.track_aim(aim_dir, _camera_basis(), click_orders != null and click_orders.has_locked_target())
-	visual.set_traverse(traverse)
+	visual.set_traverse("climb" if traverse == FREE_CLIMB else traverse)
 	visual.update_state(_hit_left > 0.0, dash.is_active(), _shoot_anim_left > 0.0, moving)
 
 
@@ -867,6 +886,156 @@ func _step_climb(delta: float) -> void:
 	if _climb_t >= 1.0:
 		traverse = "walk"
 		reset_physics_interpolation()
+
+
+# --- Sprint 6 freeform climbing ----------------------------------------------------------------------------------------
+
+func is_free_climbing() -> bool:
+	return traverse == FREE_CLIMB
+
+
+func _climb_held() -> bool:
+	if use_sim_input:
+		return sim_climb_hold
+	return Input.is_action_pressed(&"handbrake") and not ui_modal_open
+
+
+func _is_climbable_collider(col: Object) -> bool:
+	var n := col as Node
+	var depth := 0
+	while n != null and depth < 5:
+		if n.is_in_group("climbable"):
+			return true
+		n = n.get_parent()
+		depth += 1
+	return false
+
+
+## Chest-height probe for a climbable wall in flat direction `dir`: {normal (flat, unit), top_y, collider} or {} when none.
+func probe_climb_wall(dir: Vector3) -> Dictionary:
+	var d := Vector3(dir.x, 0.0, dir.z)
+	if d.length_squared() < 0.0001 or not is_inside_tree():
+		return {}
+	d = d.normalized()
+	var space := get_world_3d().direct_space_state
+	var excl: Array[RID] = [get_rid()]
+	var from := global_position + Vector3(0.0, 0.9, 0.0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + d * 0.85, ShotResolver.LAYER_WORLD, excl)
+	q.collide_with_areas = false
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return {}
+	var n: Vector3 = hit.normal
+	var hp: Vector3 = hit.position
+	var nf := Vector3(n.x, 0.0, n.z)
+	if nf.length_squared() < 0.0001:
+		return {}
+	nf = nf.normalized()
+	var top_from := hp - nf * 0.3 + Vector3(0.0, ClimbRulesS6.MAX_WALL_H + 0.5, 0.0)
+	var tq := PhysicsRayQueryParameters3D.create(top_from, Vector3(top_from.x, global_position.y - 0.2, top_from.z), ShotResolver.LAYER_WORLD, excl)
+	tq.collide_with_areas = false
+	var top := space.intersect_ray(tq)
+	if top.is_empty():
+		return {}
+	var top_y := float((top.position as Vector3).y)
+	if not ClimbRulesS6.is_climbable(n, _is_climbable_collider(hit.collider), top_y - global_position.y):
+		return {}
+	return {"normal": nf, "top_y": top_y, "collider": hit.collider}
+
+
+func _try_free_climb() -> bool:
+	if not _climb_held() or _wish.length_squared() < 0.01 or not is_on_floor():
+		return false
+	var chk := climb6.can_start({"modal": ui_modal_open, "down": is_down, "locked": movement_locked, "vehicle": in_vehicle,
+		"remote": remote_control, "swimming": traverse != "walk", "fixed_climb": false})
+	if not bool(chk.ok):
+		return false
+	var probe := probe_climb_wall(_wish)
+	if probe.is_empty():
+		return false
+	_wall_n = probe.normal
+	traverse = FREE_CLIMB
+	climb6.on_start()
+	velocity = Vector3.ZERO
+	dash.reset()
+	if click_orders:
+		click_orders.cancel()
+	if visual:
+		visual.face_travel(-_wall_n, _camera_basis())
+	return true
+
+
+func _step_free_climb(delta: float) -> void:
+	var ms := int(roundf(delta * 1000.0))
+	if ui_modal_open or is_down or movement_locked or in_vehicle or remote_control:
+		end_free_climb(false)
+		return
+	var mi := Vector2.ZERO
+	var let_go := _sim_dash_request
+	if use_sim_input:
+		mi = sim_move
+	else:
+		mi = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+		let_go = let_go or Input.is_action_just_pressed(&"dash")
+	if let_go:
+		end_free_climb(true)
+		return
+	var n := _wall_n
+	var tangent := Vector3(-n.z, 0.0, n.x)
+	var cam_right := Vector3.RIGHT if use_sim_input else _camera_basis().x
+	if tangent.dot(Vector3(cam_right.x, 0.0, cam_right.z)) < 0.0:
+		tangent = -tangent
+	var up_in := -mi.y
+	velocity = Vector3.UP * up_in * ClimbRulesS6.CLIMB_SPEED + tangent * mi.x * ClimbRulesS6.SIDE_SPEED - n * 0.8
+	move_and_slide()
+	if not climb6.step(ms, mi.length() > 0.2, _climb_held()):
+		end_free_climb(false)
+		return
+	var probe := probe_climb_wall(-n)
+	if probe.is_empty():
+		if up_in > 0.1 and try_mantle(n):
+			return
+		end_free_climb(false)
+		return
+	_wall_n = probe.normal
+	if up_in < -0.1 and is_on_floor():
+		end_free_climb(false)
+
+
+## Top of the cliff: step onto the ledge behind the face when the explorer's body fits there (no clipping into Layer-1).
+func try_mantle(n: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var excl: Array[RID] = [get_rid()]
+	var over := global_position - n * 0.6
+	var q := PhysicsRayQueryParameters3D.create(over + Vector3(0.0, 2.2, 0.0), over + Vector3(0.0, -0.4, 0.0), ShotResolver.LAYER_WORLD, excl)
+	q.collide_with_areas = false
+	var hit := space.intersect_ray(q)
+	if hit.is_empty() or not ClimbRulesS6.is_floor_normal(hit.normal as Vector3):
+		return false
+	var land: Vector3 = (hit.position as Vector3) + Vector3(0.0, 0.03, 0.0)
+	var cs := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if cs != null and cs.shape != null:
+		var sq := PhysicsShapeQueryParameters3D.new()
+		sq.shape = cs.shape
+		sq.transform = Transform3D(cs.global_basis, land + (cs.global_position - global_position) + Vector3(0.0, 0.02, 0.0))
+		sq.collision_mask = ShotResolver.LAYER_WORLD
+		sq.exclude = excl
+		if not space.intersect_shape(sq, 1).is_empty():
+			return false
+	global_position = land
+	velocity = Vector3.ZERO
+	traverse = "walk"
+	climb6.on_mantle()
+	reset_physics_interpolation()
+	return true
+
+
+## Let go of the wall: normal gravity takes over, pushed a little off the face (a hop with Space).
+func end_free_climb(hop: bool) -> void:
+	if traverse != FREE_CLIMB:
+		return
+	traverse = "walk"
+	velocity = _wall_n * (2.4 if hop else 0.8) + (Vector3.UP * 1.6 if hop else Vector3.ZERO)
 
 
 func request_dash() -> void:

@@ -100,6 +100,8 @@ func _collect_recursive(n: Node, in_fp: bool, old_spr: Dictionary, old_mesh: Dic
 		_fp_list.append(fp)
 		# ForestProp manages its own Sprite + Glow via set_external_occlude; don't double-register its children.
 		for ch in fp.get_children():
+			if String(ch.name) == "Model3D":
+				continue   # Sprint 6: a ForestProp's 3D model follows the prop's own fade (ForestProp._sync_model_alpha)
 			_collect_recursive(ch, true, old_spr, old_mesh, seen_spr)
 		return
 	if not in_fp and n is Sprite3D:

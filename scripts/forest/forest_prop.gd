@@ -55,6 +55,12 @@ var _occlude_alpha := 1.0
 var _external_occluded := false
 var _external_min_alpha := 0.28
 var _cached_player: Node3D
+## Sprint 6: painted trees and basalt rocks are shown as WorldMeshBuilderS5 3D models at runtime (the sprite stays, hidden, so the
+## size, fade and footprint rules keep using it). The model follows this prop's occlusion alpha.
+var model3d: Node3D
+var model_variant := ""
+var _model_fade_mat: StandardMaterial3D
+var _model_alpha := 1.0
 
 
 func _ready() -> void:
@@ -86,6 +92,8 @@ func _ready() -> void:
 		else:
 			_apply_footprint(fn)
 		call_deferred("_ground_snap_runtime")
+	if not Engine.is_editor_hint():
+		_build_model3d()
 
 
 ## Tall painted props (SolidFootprint.OCCLUDERS, >= 1.2 m on screen) switch on the existing occlude_fade. The default zone (3.6 m deep,
@@ -232,10 +240,12 @@ func _process(delta: float) -> void:
 			_occlude_alpha = target   # settle exactly, so a restored prop is back to alpha 1.0 and its built cut-out mode
 		sprite.modulate = Color(tint.r, tint.g, tint.b, tint.a * _occlude_alpha)
 		_sync_cut_mode()
+		_sync_model_alpha()
 		if glow and glow.visible:
 			glow.modulate = Color(glow_strength, glow_strength, glow_strength, _occlude_alpha)
 	elif not occlude_fade and not _external_occluded and target >= 0.999:
 		_occlude_alpha = 1.0
+		_sync_model_alpha()
 		set_process(false)
 
 
@@ -249,6 +259,86 @@ func _sync_cut_mode() -> void:
 
 func current_occlude_alpha() -> float:
 	return _occlude_alpha
+
+
+## Sprint 6: which 3D model replaces this painted prop ("" = keep the sprite).
+static func model_variant_for(fname: String) -> String:
+	var f := fname.to_lower()
+	if f.begins_with("tree_giant") or f.begins_with("gnarled_tree"):
+		return "tree_giant"
+	if f.begins_with("tree_crescent_c"):
+		return "tree_wetland"
+	if f.begins_with("tree_") or f.begins_with("canopy_tree"):
+		return "tree_root"
+	if f.begins_with("rock_basalt_tall"):
+		return "rock_outcrop"
+	if f.begins_with("rock_basalt"):
+		return "boulder"
+	return ""
+
+
+func _build_model3d() -> void:
+	if model3d != null or sprite == null or not upright:
+		return
+	var ppath := String(get_path())
+	if ppath.contains("/Ship/") or ppath.contains("/SporeMoon/"):
+		return
+	var fn := custom_texture.resource_path.get_file() if custom_texture else asset_key.get_file()
+	model_variant = model_variant_for(fn)
+	if model_variant == "":
+		return
+	model3d = Node3D.new()
+	model3d.name = "Model3D"
+	model3d.rotation.y = float(absi(String(name).hash()) % 628) / 100.0
+	var is_tree := model_variant.begins_with("tree_")
+	# Size the model to the painted silhouette: trees ~3.4 m and rocks ~1 m tall at scale 1.
+	var target_h := _visual_height() / maxf(absf(scale.y), 0.01) * (0.82 if is_tree else 0.9)
+	var base_h := 3.4 if model_variant == "tree_root" else (4.3 if model_variant == "tree_giant" else (3.0 if is_tree else (1.75 if model_variant == "rock_outcrop" else 1.1)))
+	var k := clampf(target_h / base_h, 0.45, 1.9)
+	model3d.scale = Vector3.ONE * k
+	add_child(model3d)
+	if is_tree:
+		var parts := WorldMeshBuilderS5.tree_parts(model_variant)
+		var tmi := MeshInstance3D.new()
+		tmi.name = "Trunk"
+		tmi.mesh = parts.trunk
+		model3d.add_child(tmi)
+		var cmi := MeshInstance3D.new()
+		cmi.name = "Canopy"
+		cmi.mesh = parts.canopy
+		model3d.add_child(cmi)
+	else:
+		var rmi := MeshInstance3D.new()
+		rmi.name = "Rock"
+		rmi.mesh = WorldMeshBuilderS5.mesh(model_variant)
+		model3d.add_child(rmi)
+		var fpb := get_node_or_null("SolidFootprint")
+		if fpb != null:
+			fpb.add_to_group("climbable")   # Sprint 6: basalt rocks can be climbed (Shift + walk into them)
+	sprite.visible = false
+	if glow != null:
+		glow.visible = false
+
+
+## The 3D model carries the prop's occlusion alpha (one fade material per prop, made on the first fade).
+func _sync_model_alpha() -> void:
+	if model3d == null or absf(_model_alpha - _occlude_alpha) < 0.002:
+		return
+	_model_alpha = _occlude_alpha
+	var faded := _occlude_alpha < 0.995
+	if faded and _model_fade_mat == null:
+		_model_fade_mat = WorldMeshBuilderS5.body_material().duplicate() as StandardMaterial3D
+		_model_fade_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_model_fade_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	if faded:
+		_model_fade_mat.albedo_color = Color(1.0, 1.0, 1.0, _occlude_alpha)
+	for mi in model3d.get_children():
+		if mi is MeshInstance3D:
+			(mi as MeshInstance3D).material_override = _model_fade_mat if faded else null
+
+
+func model_alpha() -> float:
+	return _model_alpha
 
 
 func _rebuild() -> void:
@@ -318,3 +408,5 @@ func _rebuild_glow() -> void:
 	glow.render_priority = 1
 	glow.scale = sprite.scale
 	glow.position = Vector3(0, 0, 0.002)
+	if model3d != null:
+		glow.visible = false

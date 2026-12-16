@@ -40,13 +40,13 @@ const KINDS := {
 }
 
 ## Non-destructible 3D scenery placed by the density scatter (solid hills / arches, walk-through mushroom rings).
-const DECOR_KINDS := ["mushroom_ring", "hill_ridge", "arch_stone"]
+const DECOR_KINDS := ["mushroom_ring", "hill_ridge", "arch_stone", "cave_hill"]
 
 ## Ground clearance radius each scatter kind keeps from everything else (m).
 const CLEARANCE := {
 	"tree_root": 1.8, "tree_giant": 2.1, "tree_wetland": 1.6, "tree_crystal": 1.7, "bush": 1.2, "rock": 1.4, "boulder": 1.7,
 	"rock_outcrop": 1.8, "ore_cyan": 1.7, "ore_violet": 1.7, "crystal": 1.7, "mushroom_ring": 2.0, "hill_ridge": 4.6,
-	"arch_stone": 3.6,
+	"arch_stone": 3.6, "cave_hill": 5.2,
 }
 
 ## Legacy Frontier prop kinds (FrontierState.generate_chunk_spec) that are now 3D destructible models.
@@ -351,6 +351,8 @@ static func _plan(biome: String, cx: int, cz: int, s: int) -> Array[String]:
 				plan.append("mushroom_ring")
 			if (floori(h / 7.0)) % 4 == 0:
 				plan.append("hill_ridge")
+			if (floori(h / 13.0)) % 5 == 0:
+				plan.append("cave_hill")   # Sprint 6 (appended last: earlier slot keys never move)
 		"biolum_wetlands":
 			for i in 3 + h % 2:
 				plan.append("tree_wetland")
@@ -373,6 +375,8 @@ static func _plan(biome: String, cx: int, cz: int, s: int) -> Array[String]:
 				plan.append("hill_ridge")
 			if (floori(h / 11.0)) % 4 == 0:
 				plan.append("arch_stone")
+			if (floori(h / 13.0)) % 3 == 0:
+				plan.append("cave_hill")   # Sprint 6 (appended last: earlier slot keys never move)
 	return plan
 
 
