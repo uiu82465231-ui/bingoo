@@ -18,6 +18,7 @@ var spawns := 0
 var shake := 0.0
 var pods_collected := 0
 var _rescan_left := 0.0
+var _scan_chunk := Vector2i(1 << 30, 1 << 30)   # the explorer's (wrapped) chunk at the last rescan
 var _cam_off := Vector2.ZERO
 
 
@@ -54,10 +55,19 @@ func tick(delta: float) -> void:
 	if ModalFreeze.frozen_host(host):
 		return
 	_rescan_left -= delta
-	if _rescan_left <= 0.0:
+	# Rescan at once when the explorer enters another chunk (walk, dash, teleport, beacon), so which giants exist follows where
+	# the explorer is, not the phase of the RESCAN_S timer; the timer still catches respawns and defeats in place.
+	if _rescan_left <= 0.0 or _explorer_chunk() != _scan_chunk:
 		_rescan_left = RESCAN_S
 		rescan()
 	_settle_camera(delta)
+
+
+func _explorer_chunk() -> Vector2i:
+	if host.player == null:
+		return _scan_chunk
+	var pc := FrontierState.world_to_chunk(WorldWrap.wrap_pos(host.player.global_position))
+	return WorldWrap.wrap_chunk(pc.x, pc.y)
 
 
 ## Chooses / frees the one body per species around the explorer. A living body stays while its territory is within one chunk of the
@@ -66,8 +76,8 @@ func rescan() -> void:
 	var fs: FrontierState = host.state.frontier
 	if fs.world_seed <= 0:
 		return
-	var pc := FrontierState.world_to_chunk(WorldWrap.wrap_pos(host.player.global_position))
-	var center := WorldWrap.wrap_chunk(pc.x, pc.y)
+	var center := _explorer_chunk()
+	_scan_chunk = center
 	for sid in MegafaunaS7.ids():
 		if bodies.has(sid):
 			var cur: MegafaunaBodyS7 = bodies[sid]
@@ -115,6 +125,7 @@ func clear_all() -> void:
 func apply_world() -> void:
 	clear_all()
 	_rescan_left = 0.0
+	_scan_chunk = Vector2i(1 << 30, 1 << 30)
 
 
 # --- camera micro-shake ----------------------------------------------------------------------------------------------
