@@ -131,7 +131,7 @@ func _build_ui() -> void:
 	_qb_panel.offset_right = 265
 	_qb_panel.offset_top = -79
 	_qb_panel.offset_bottom = -32
-	_qb_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.03, 0.06, 0.12, 0.86), Color(0.36, 0.86, 0.92, 0.75)))
+	_qb_panel.add_theme_stylebox_override("panel", _frame_style(Color(0.03, 0.06, 0.12, 0.86), Color(0.36, 0.86, 0.92, 0.75), 6))
 	_qb_panel.visible = false
 	root.add_child(_qb_panel)
 	_qb_row = HBoxContainer.new()
@@ -142,7 +142,7 @@ func _build_ui() -> void:
 	_backdrop = ColorRect.new()
 	_backdrop.name = "MenuBackdrop"
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_backdrop.color = Color(0.015, 0.025, 0.055, 0.76)
+	_backdrop.color = Color(0.015, 0.025, 0.055, 0.76) if not CanopyUi.active() else Color(CanopyUi.WOOD_DARK.darkened(0.4), 0.72)
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_backdrop.visible = false
 	root.add_child(_backdrop)
@@ -154,7 +154,7 @@ func _build_ui() -> void:
 	_card.offset_right = 350
 	_card.offset_top = -255
 	_card.offset_bottom = 255
-	_card.add_theme_stylebox_override("panel", _panel_style(Color(0.03, 0.05, 0.10, 0.96), Color(0.40, 0.94, 0.86, 0.92)))
+	_card.add_theme_stylebox_override("panel", _frame_style(Color(0.03, 0.05, 0.10, 0.96), Color(0.40, 0.94, 0.86, 0.92), 8))
 	_card.visible = false
 	root.add_child(_card)
 
@@ -902,6 +902,8 @@ func _styled_btn(text: String, bg: Color, fg: Color, size: int) -> Button:
 	CanopyUi.focus(b)
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
+	if CanopyUi.legacy_button(b, bg, fg):   # Sprint 4 cozy look (study B): honey / selected-wood / danger buttons
+		return b
 	b.add_theme_color_override("font_color", fg)
 	b.add_theme_stylebox_override("normal", _panel_style(bg, fg.darkened(0.35)))
 	b.add_theme_stylebox_override("hover", _panel_style(bg.lightened(0.12), fg))
@@ -937,8 +939,17 @@ func _mk_label(text: String, size: int, col: Color) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_color", CanopyUi.cozy_text(col))
 	return l
+
+
+## Big frame (menu card, Quickbar strip): oak frame in the cozy look (study B), the old dark panel otherwise.
+func _frame_style(bg: Color, border: Color, margin: int) -> StyleBoxFlat:
+	if not CanopyUi.active():
+		return _panel_style(bg, border)
+	var sb := CanopyUi.frame_box(maxf(bg.a, 0.94))
+	sb.set_content_margin_all(float(margin) + 2.0)
+	return sb
 
 
 func _panel_style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -1002,6 +1013,16 @@ func _rebuild_quickbar() -> void:
 		var active_slot := iid != "" and iid == s4s.primary_weapon
 		var b := _styled_btn(short_lbl, Color(0.12, 0.34, 0.36) if active_slot else Color(0.08, 0.12, 0.20),
 			Color(0.55, 1.0, 0.90) if active_slot else Color(0.80, 0.90, 0.98), 10)
+		if CanopyUi.active():   # recessed square wooden slot, selected one glows honey
+			var slot := CanopyUi.slot_box(active_slot)
+			slot.set_content_margin_all(4)
+			b.add_theme_stylebox_override("normal", slot)
+			var slot_hi := CanopyUi.slot_box(true)
+			slot_hi.set_content_margin_all(4)
+			b.add_theme_stylebox_override("hover", slot_hi)
+			b.add_theme_stylebox_override("pressed", slot_hi)
+			for fc in ["font_color", "font_hover_color", "font_pressed_color"]:
+				b.add_theme_color_override(fc, CanopyUi.INK_TEXT)
 		b.name = "QuickbarSlot_%d" % i
 		b.tooltip_text = iid.replace("_", " ").capitalize() if iid != "" else "Assign a weapon or supply in the menu"
 		b.focus_mode = Control.FOCUS_NONE

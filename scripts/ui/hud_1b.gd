@@ -5,9 +5,12 @@ extends CanvasLayer
 ## status, toasts and the 1A reticle. Built in code with anchors so it holds
 ## at 1280x720 and in small windows (min ~800x450).
 
-const MINT := Color(0.5, 1.0, 0.82)
-const AMBER := Color(1.0, 0.74, 0.36)
-const VIOLET := Color(0.8, 0.6, 1.0)
+## Sprint 4 cozy palette (CanopyUi): cream / honey text on oak frames, soft status accents, no neon.
+const MINT := Color("b9e4a4")      # soft sage-light (was neon mint)
+const AMBER := CanopyUi.GLOW
+const VIOLET := Color("e2c3ea")
+const INK_OUTLINE := Color("2b1a0e")   # dark-oak text outline
+const WEATHER_BLUE := Color("a9dcf5")
 const MinimapWidgetScript := preload("res://scripts/ui/minimap_widget.gd")
 
 var reticle: TextureRect
@@ -89,34 +92,34 @@ func _ready() -> void:
 	suit_details.add_theme_constant_override("separation", 3)
 	v.add_child(suit_details)
 	_label(suit_details, "STARLiT · Explorer Suit", 15, MINT)
-	_hp = _bar(suit_details, Color(0.94, 0.42, 0.36))
+	_hp = _bar(suit_details, CanopyUi.HEART)
 	_light_label = _label(suit_details, "Flashlight", 14)
 	_light = _bar(suit_details, AMBER)
 	_needs_row = HBoxContainer.new()
 	_needs_row.name = "NeedsRow"
 	_needs_row.add_theme_constant_override("separation", 6)
 	suit_details.add_child(_needs_row)
-	_label(_needs_row, "Food", 11, Color(0.75, 0.96, 0.70))
-	_hunger = _bar(_needs_row, Color(0.55, 0.92, 0.50))
+	_label(_needs_row, "Food", 11, Color("f2c48a"))
+	_hunger = _bar(_needs_row, CanopyUi.BERRY)
 	_hunger.custom_minimum_size = Vector2(72, 8)
-	_label(_needs_row, "H2O", 11, Color(0.55, 0.88, 1.0))
-	_thirst = _bar(_needs_row, Color(0.32, 0.84, 1.0))
+	_label(_needs_row, "H2O", 11, Color("a9dcf5"))
+	_thirst = _bar(_needs_row, CanopyUi.WATER)
 	_thirst.custom_minimum_size = Vector2(72, 8)
 	_pet = _label(suit_details, "Lumen", 14, MINT)
 	_station = _label(suit_details, "Station", 13)
-	_weather = _label(v, "", 13, Color(0.62, 0.92, 1.0))
+	_weather = _label(v, "", 13, WEATHER_BLUE)
 	_weather.name = "WeatherLine"
 	_weather.visible = false
-	_recovery = _label(v, "", 13, Color(1.0, 0.85, 0.5))
+	_recovery = _label(v, "", 13, CanopyUi.GLOW)
 
 	_dive_panel = _panel(left_stack, "DivePanel")
 	var dv := VBoxContainer.new()
 	dv.add_theme_constant_override("separation", 3)
 	_dive_panel.add_child(dv)
-	_o2_label = _label(dv, "O2 100 / 100", 13, Color(0.45, 0.96, 1.0))
-	_o2_bar = _bar(dv, Color(0.32, 0.92, 1.0))
-	_depth_label = _label(dv, "Depth 4.0m / Safe 12m", 12, Color(0.75, 0.90, 1.0))
-	_gear_label = _label(dv, "Gear: Basic", 11, Color(0.65, 0.85, 0.92))
+	_o2_label = _label(dv, "O2 100 / 100", 13, WEATHER_BLUE)
+	_o2_bar = _bar(dv, CanopyUi.WATER)
+	_depth_label = _label(dv, "Depth 4.0m / Safe 12m", 12, Color("cfe8f5"))
+	_gear_label = _label(dv, "Gear: Basic", 11, CanopyUi.CREAM_DIM)
 	_dive_panel.visible = false
 
 	_ug_panel = _panel(left_stack, "UndergroundPanel")
@@ -124,9 +127,9 @@ func _ready() -> void:
 	uv.add_theme_constant_override("separation", 3)
 	_ug_panel.add_child(uv)
 	_ug_title = _label(uv, "L-1 · Luminous Caverns · -40m", 13, VIOLET)
-	_ug_o2_bar = _bar(uv, Color(0.36, 0.94, 0.98))
-	_ug_hazard = _label(uv, "Atmosphere: Clear · O2 100%", 12, Color(0.55, 0.98, 0.86))
-	_ug_gear = _label(uv, "UG Gear: None · [M] Map", 11, Color(0.72, 0.84, 0.94))
+	_ug_o2_bar = _bar(uv, CanopyUi.WATER)
+	_ug_hazard = _label(uv, "Atmosphere: Clear · O2 100%", 12, MINT)
+	_ug_gear = _label(uv, "UG Gear: None · [M] Map", 11, CanopyUi.CREAM_DIM)
 	_ug_panel.visible = false
 
 	_objective = Label.new()
@@ -138,8 +141,8 @@ func _ready() -> void:
 	_objective.offset_top = 12
 	_objective.offset_bottom = 44
 	_objective.add_theme_font_size_override("font_size", 17)
-	_objective.add_theme_color_override("font_color", Color(1, 0.95, 0.8))
-	_objective.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
+	_objective.add_theme_color_override("font_color", Color("fff2d0"))
+	_objective.add_theme_color_override("font_outline_color", INK_OUTLINE)
 	_objective.add_theme_constant_override("outline_size", 6)
 	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_objective)
@@ -155,7 +158,7 @@ func _ready() -> void:
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_toast.add_theme_font_size_override("font_size", 15)
 	_toast.add_theme_color_override("font_color", AMBER)
-	_toast.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
+	_toast.add_theme_color_override("font_outline_color", INK_OUTLINE)
 	_toast.add_theme_constant_override("outline_size", 6)
 	_toast.visible = false
 	root.add_child(_toast)
@@ -176,7 +179,7 @@ func _ready() -> void:
 	var iv := VBoxContainer.new()
 	iv.add_theme_constant_override("separation", 2)
 	inv.add_child(iv)
-	_label(iv, "Bag", 13, Color(0.75, 0.8, 0.9))
+	_label(iv, "Bag", 13, CanopyUi.CREAM_DIM)
 	# Phase 4V: the bag wraps inside the right column (5-slot start, 8 with Cargo Expansion).
 	inv.size_flags_horizontal = Control.SIZE_FILL
 	_bag_row = HFlowContainer.new()
@@ -184,8 +187,8 @@ func _ready() -> void:
 	_bag_row.add_theme_constant_override("h_separation", 4)
 	_bag_row.add_theme_constant_override("v_separation", 2)
 	iv.add_child(_bag_row)
-	_locker_label = _label(iv, "Locker", 13, Color(0.75, 0.8, 0.9))
-	debug_label = _label(iv, "", 11, Color(0.6, 0.65, 0.75))
+	_locker_label = _label(iv, "Locker", 13, CanopyUi.CREAM_DIM)
+	debug_label = _label(iv, "", 11, CanopyUi.CREAM_DIM)
 	debug_label.name = "DebugLabel"
 	debug_label.visible = false
 
@@ -195,9 +198,9 @@ func _ready() -> void:
 	var gv := VBoxContainer.new()
 	gv.add_theme_constant_override("separation", 1)
 	_guardian_panel.add_child(gv)
-	_guardian_title = _label(gv, "PLANET GUARDIANS 0/3", 13, Color(1.0, 0.84, 0.44))
-	_guardian_rows = _label(gv, "", 11, Color(0.84, 0.9, 0.98))
-	_guardian_goal = _label(gv, "", 11, Color(0.55, 0.96, 1.0))
+	_guardian_title = _label(gv, "PLANET GUARDIANS 0/3", 13, CanopyUi.GLOW)
+	_guardian_rows = _label(gv, "", 11, CanopyUi.PARCH)
+	_guardian_goal = _label(gv, "", 11, MINT)
 	_guardian_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_guardian_goal.custom_minimum_size = Vector2(220, 0)
 
@@ -215,11 +218,11 @@ func _ready() -> void:
 	var bv := VBoxContainer.new()
 	bv.add_theme_constant_override("separation", 3)
 	_boss_panel.add_child(bv)
-	_boss_title = _label(bv, "GUARDIAN", 14, Color(1.0, 0.72, 0.88))
+	_boss_title = _label(bv, "GUARDIAN", 14, Color("ffd2c2"))
 	_boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_hp = _bar(bv, Color(0.95, 0.28, 0.48))
+	_boss_hp = _bar(bv, CanopyUi.HEART)
 	_boss_hp.custom_minimum_size = Vector2(360, 12)
-	_boss_status = _label(bv, "", 12, Color(1.0, 0.88, 0.45))
+	_boss_status = _label(bv, "", 12, CanopyUi.GLOW)
 	_boss_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_panel.visible = false
 
@@ -232,8 +235,8 @@ func _ready() -> void:
 	_prompt.offset_top = -119
 	_prompt.offset_bottom = -85
 	_prompt.add_theme_font_size_override("font_size", 18)
-	_prompt.add_theme_color_override("font_color", Color(1.0, 0.88, 0.64))
-	_prompt.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
+	_prompt.add_theme_color_override("font_color", Color("ffe6b3"))
+	_prompt.add_theme_color_override("font_outline_color", INK_OUTLINE)
 	_prompt.add_theme_constant_override("outline_size", 7)
 	root.add_child(_prompt)
 	root.add_child(_ship_hud)
@@ -249,8 +252,8 @@ func _ready() -> void:
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	help.add_theme_font_size_override("font_size", 13)
-	help.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 0.92))
-	help.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
+	help.add_theme_color_override("font_color", Color(CanopyUi.PARCH, 0.95))
+	help.add_theme_color_override("font_outline_color", INK_OUTLINE)
 	help.add_theme_constant_override("outline_size", 5)
 	help.text = "WASD  Move     E  Use     LMB  Fire / mine     RMB  Lock     I  Bag     O  Craft     B  Build     M  Map     K / L  Save / load"
 	help.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -317,7 +320,7 @@ func _panel(parent: Control, n: String) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.name = n
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Suit field display: dark glass, hairline cyan frame, amber edge tab.
+	# Cozy oak-wood HUD frame (study B skin via canopy_skin: dark-oak border, crisp bottom shadow); study A keeps dark glass.
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.025, 0.035, 0.07, 0.8)
 	sb.set_corner_radius_all(2)
@@ -337,12 +340,12 @@ func _panel(parent: Control, n: String) -> PanelContainer:
 	return p
 
 
-func _label(parent: Control, text: String, size := 14, color := Color(0.92, 0.94, 1.0)) -> Label:
+func _label(parent: Control, text: String, size := 14, color := CanopyUi.PARCH) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
+	l.add_theme_color_override("font_outline_color", INK_OUTLINE)
 	l.add_theme_constant_override("outline_size", 4)
 	parent.add_child(l)
 	return l
@@ -353,14 +356,15 @@ func _bar(parent: Control, color: Color) -> ProgressBar:
 	b.custom_minimum_size = Vector2(220, 10)
 	b.show_percentage = false
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Cozy pixel gauge: recessed dark-oak trough with a hard 1 px edge, flat colour fill (no gradient).
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = color
 	fill.set_corner_radius_all(1)
 	b.add_theme_stylebox_override("fill", fill)
 	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0.05, 0.07, 0.12, 0.9)
+	back.bg_color = Color(CanopyUi.WOOD_DARK, 0.92)
 	back.set_border_width_all(1)
-	back.border_color = Color(color.r, color.g, color.b, 0.45)
+	back.border_color = Color(CanopyUi.WOOD_DARK.lightened(0.25), 0.9)
 	back.set_corner_radius_all(1)
 	b.add_theme_stylebox_override("background", back)
 	parent.add_child(b)
@@ -368,7 +372,7 @@ func _bar(parent: Control, color: Color) -> ProgressBar:
 
 
 ## Phase 4N weather line in the status panel (empty text hides it).
-func set_weather(text: String, color := Color(0.62, 0.92, 1.0)) -> void:
+func set_weather(text: String, color := WEATHER_BLUE) -> void:
 	if _weather == null:
 		return
 	_weather.visible = text != ""
@@ -464,10 +468,10 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 			_o2_bar.value = state.uw.oxygen
 			var low := state.uw.is_low_oxygen()
 			_o2_label.text = "O2 %d / %d%s" % [int(ceil(state.uw.oxygen)), int(o2_max), "  LOW O2!" if low else ""]
-			_o2_label.add_theme_color_override("font_color", Color(1.0, 0.34, 0.34) if low else Color(0.45, 0.96, 1.0))
+			_o2_label.add_theme_color_override("font_color", Color("f06a5a") if low else WEATHER_BLUE)
 			var over := state.uw.is_over_pressure()
 			_depth_label.text = "Depth %.1fm / Safe %.0fm%s" % [state.uw.depth_m, state.uw.safe_depth_m(), "  PRESSURE!" if over else ""]
-			_depth_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.55) if over else Color(0.75, 0.90, 1.0))
+			_depth_label.add_theme_color_override("font_color", Color("f06a5a") if over else Color("cfe8f5"))
 			var eq := PackedStringArray()
 			for gid in UnderwaterState.GEAR_IDS:
 				if state.uw.has_gear(gid):
@@ -482,16 +486,16 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 			_ug_o2_bar.max_value = 100.0
 			_ug_o2_bar.value = state.ug.ug_oxygen
 			var htxt := "O2 %d%% · Clear" % int(ceil(state.ug.ug_oxygen))
-			var hcol := Color(0.55, 0.98, 0.86)
+			var hcol := MINT
 			if state.ug.heat_exposure > 1.0:
 				htxt = "O2 %d%% · EXTREME HEAT %d%%" % [int(ceil(state.ug.ug_oxygen)), int(ceil(state.ug.heat_exposure))]
-				hcol = Color(1.0, 0.42, 0.28)
+				hcol = Color("e8693a")
 			elif state.ug.gas_exposure > 1.0:
 				htxt = "O2 %d%% · TOXIC GAS %d%%" % [int(ceil(state.ug.ug_oxygen)), int(ceil(state.ug.gas_exposure))]
-				hcol = Color(0.62, 1.0, 0.36)
+				hcol = Color("b6d96a")
 			elif state.ug.ug_oxygen < 35.0:
 				htxt = "LOW O2 %d%% · Press [N] or find Vent!" % int(ceil(state.ug.ug_oxygen))
-				hcol = Color(1.0, 0.34, 0.34)
+				hcol = Color("f06a5a")
 			_ug_hazard.text = htxt
 			_ug_hazard.add_theme_color_override("font_color", hcol)
 			var gparts := PackedStringArray()
@@ -552,7 +556,7 @@ func _rebuild_bag(state: GameState1B) -> void:
 	for c in _bag_row.get_children():
 		c.queue_free()
 	if state.bag.is_empty():
-		_label(_bag_row, "empty (%d slots)" % state.bag.slots, 13, Color(0.6, 0.65, 0.75))
+		_label(_bag_row, "empty (%d slots)" % state.bag.slots, 13, CanopyUi.CREAM_DIM)
 	for s in state.bag.stacks:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 1)
@@ -614,31 +618,31 @@ func refresh_boss(boss) -> void:
 		var ab := boss as AethronBoss
 		if ab.weak_point_open:
 			_boss_status.text = "HP %d / %d  ·  CORE EXPOSED (1.75x DMG)" % [int(ceil(ab.hp)), int(ceil(ab.max_hp))]
-			_boss_status.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
+			_boss_status.add_theme_color_override("font_color", CanopyUi.GLOW)
 		elif ab.shield_active:
 			_boss_status.text = "HP %d / %d  ·  ENERGY SHIELD ACTIVE (25%% DMG)" % [int(ceil(ab.hp)), int(ceil(ab.max_hp))]
-			_boss_status.add_theme_color_override("font_color", Color(0.45, 0.96, 1.0))
+			_boss_status.add_theme_color_override("font_color", WEATHER_BLUE)
 		elif ab.attack_warning != "":
 			_boss_status.text = "HP %d / %d  ·  ! INCOMING: %s" % [int(ceil(ab.hp)), int(ceil(ab.max_hp)), ab.attack_warning]
-			_boss_status.add_theme_color_override("font_color", Color(1.0, 0.34, 0.46))
+			_boss_status.add_theme_color_override("font_color", Color("f06a5a"))
 		else:
 			_boss_status.text = "HP %d / %d" % [int(ceil(ab.hp)), int(ceil(ab.max_hp))]
-			_boss_status.add_theme_color_override("font_color", Color(0.85, 0.90, 1.0))
+			_boss_status.add_theme_color_override("font_color", CanopyUi.PARCH)
 		return
 	var base_armor := float(boss.def.get("armor", 1.0))
 	var scanned: bool = boss.host != null and boss.host.state.guardians.is_scanned(boss.guardian_id)
 	if boss.weak_point_open:
 		_boss_status.text = "HP %d / %d  ·  WEAK POINT EXPOSED (1.75x DMG)" % [int(ceil(boss.hp)), int(boss.max_hp)]
-		_boss_status.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
+		_boss_status.add_theme_color_override("font_color", CanopyUi.GLOW)
 	elif boss.attack_warning != "":
 		_boss_status.text = "HP %d / %d  ·  ! INCOMING: %s" % [int(ceil(boss.hp)), int(boss.max_hp), boss.attack_warning]
-		_boss_status.add_theme_color_override("font_color", Color(1.0, 0.34, 0.46))
+		_boss_status.add_theme_color_override("font_color", Color("f06a5a"))
 	elif base_armor < 0.99 and not scanned:
 		_boss_status.text = "HP %d / %d  ·  ARMORED (%d%% DMG)" % [int(ceil(boss.hp)), int(boss.max_hp), int(round(base_armor * 100.0))]
-		_boss_status.add_theme_color_override("font_color", Color(0.68, 0.88, 1.0))
+		_boss_status.add_theme_color_override("font_color", Color("cfe8f5"))
 	else:
 		_boss_status.text = "HP %d / %d" % [int(ceil(boss.hp)), int(boss.max_hp)]
-		_boss_status.add_theme_color_override("font_color", Color(0.85, 0.90, 1.0))
+		_boss_status.add_theme_color_override("font_color", CanopyUi.PARCH)
 
 
 func _refresh_guardians(state: GameState1B) -> void:
@@ -672,7 +676,7 @@ func _icon_chip(item_id: String) -> Control:
 	var hue := float(item_id.hash() % 360) / 360.0
 	sb.bg_color = Color.from_hsv(absf(hue), 0.45, 0.45)
 	sb.set_corner_radius_all(5)
-	sb.border_color = Color(0.05, 0.06, 0.12)
+	sb.border_color = CanopyUi.WOOD_DARK
 	sb.set_border_width_all(1)
 	pc.add_theme_stylebox_override("panel", sb)
 	var parts := item_id.split("_", false)

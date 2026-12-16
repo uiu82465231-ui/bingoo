@@ -1,6 +1,6 @@
 extends "res://tests/integration/test_forest_landing.gd"
-## Canopy B UI overhaul: every non-HUD screen shares the twilight navy / ink / amber / mint theme (CanopyUi), keeps its layout and keyboard
-## flow, fits 800x600 .. 1920x1080, and the Build Mode strip stays readable at small windows (BuildPanelFit).
+## Canopy B UI overhaul (Sprint 4 cozy palette): every non-HUD screen shares the oak / parchment / honey theme (CanopyUi), keeps its
+## layout and keyboard flow, fits 800x600 .. 1920x1080, and the Build Mode strip stays readable at small windows (BuildPanelFit).
 
 const RES := [Vector2i(800, 600), Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]
 
@@ -24,31 +24,36 @@ func run(runner) -> void:
 
 
 func _palette() -> void:
-	t.check(CanopyUi.NAVY_DEEP == Color("141b2d") and CanopyUi.NAVY == Color("1d2742") and CanopyUi.INK == Color("0c1021"), "palette: navy #141B2D / #1D2742 and ink #0C1021")
-	t.check(CanopyUi.AMBER == Color("ff9b3d") and CanopyUi.AMBER_LIGHT == Color("ffd07b") and CanopyUi.MINT == Color("5cf2d6") and CanopyUi.IVORY == Color("f4eedc"), "palette: amber #FF9B3D / #FFD07B, mint #5CF2D6, ivory text")
+	t.check(CanopyUi.WOOD == Color("6e4b30") and CanopyUi.WOOD_DARK == Color("3e2716") and CanopyUi.WOOD_HI == Color("8f6543"), "cozy palette: oak frame #6E4B30 / border #3E2716 / highlight #8F6543")
+	t.check(CanopyUi.PARCH == Color("f4e9d2") and CanopyUi.PARCH_2 == Color("ebdcc0") and CanopyUi.SLOT == Color("d8c39e") and CanopyUi.SLOT_EDGE == Color("7d5a3c") and CanopyUi.GLOW == Color("f5c249"), "cozy palette: parchment #F4E9D2 / #EBDCC0, slot #D8C39E / #7D5A3C, glow #F5C249")
+	t.check(CanopyUi.HONEY == Color("e8a849") and CanopyUi.HONEY_HI == Color("f3bc63") and CanopyUi.HONEY_DARK == Color("8c5319") and CanopyUi.INK_TEXT == Color("3a2516") and CanopyUi.INK_MUTED == Color("6b4f37"), "cozy palette: honey button #E8A849 / #F3BC63 / #8C5319, ink text #3A2516 / #6B4F37")
+	t.check(CanopyUi.HEART == Color("d94a4a") and CanopyUi.BERRY == Color("d97a36") and CanopyUi.WATER == Color("4ba3d9") and CanopyUi.SAGE == Color("5e9e72"), "cozy palette: status accents heart / berry / water / sage")
+	_cozy_theme()
 	if not CanopyUi.active():
 		return
 	var dark := StyleBoxFlat.new()
 	dark.bg_color = Color(0.03, 0.05, 0.10, 0.96)
 	dark.border_color = Color(0.40, 0.94, 0.86, 0.92)
+	dark.set_border_width_all(1)
 	CanopyUi.apply(dark)
-	t.check(dark.bg_color.v < 0.25 and dark.bg_color.b > dark.bg_color.r and is_equal_approx(dark.bg_color.a, 0.96), "a dark panel becomes deep navy-indigo and keeps its alpha")
-	t.check(is_equal_approx(dark.border_color.r, CanopyUi.MINT.r) and is_equal_approx(dark.border_color.g, CanopyUi.MINT.g), "a mint frame stays the mint discovery accent")
+	t.check(_is_wood(dark.bg_color) and is_equal_approx(dark.bg_color.a, 0.96), "a dark panel becomes warm oak and keeps its alpha")
+	t.check(dark.border_color.is_equal_approx(Color(CanopyUi.WOOD_DARK, dark.border_color.a)), "a cyan / mint frame becomes the dark oak border")
+	t.check(dark.border_width_left >= 2 and dark.shadow_offset.y > 0.0 and dark.shadow_size == 0, "pixel frame: 2+ px border and one hard bottom-shadow row")
 	var cool := StyleBoxFlat.new()
 	cool.bg_color = Color(0.08, 0.12, 0.20)
 	cool.border_color = Color(0.26, 0.48, 0.65)
 	CanopyUi.apply(cool)
-	t.check(cool.border_color.is_equal_approx(Color(CanopyUi.INK, cool.border_color.a)), "a dim blue border becomes the dark ink border")
+	t.check(cool.border_color.is_equal_approx(Color(CanopyUi.WOOD_DARK, cool.border_color.a)), "a dim blue border becomes the dark oak border")
 	var warm := StyleBoxFlat.new()
 	warm.bg_color = Color(0.04, 0.08, 0.14)
 	warm.border_color = Color(1.0, 0.78, 0.36)
 	CanopyUi.apply(warm)
-	t.check(warm.border_color.r > 0.95 and warm.border_color.g > 0.75 and warm.border_color.b < 0.55, "a warm border becomes amber")
+	t.check(warm.border_color.r > 0.95 and warm.border_color.g > 0.75 and warm.border_color.b < 0.55, "a warm border becomes the honey glow")
 	var active := StyleBoxFlat.new()
 	active.bg_color = Color(0.14, 0.36, 0.40)
 	active.border_color = Color(0.30, 0.80, 0.80)
 	CanopyUi.apply(active)
-	t.check(active.border_color.is_equal_approx(Color(CanopyUi.AMBER_LIGHT, active.border_color.a)), "a selected (teal) button gets the amber highlight rim")
+	t.check(active.border_color.is_equal_approx(Color(CanopyUi.GLOW, active.border_color.a)), "a selected (teal) button gets the honey glow rim")
 	var danger := StyleBoxFlat.new()
 	danger.bg_color = Color(0.62, 0.12, 0.10)
 	danger.border_color = Color(1.0, 0.4, 0.3)
@@ -57,8 +62,42 @@ func _palette() -> void:
 	var b := Button.new()
 	CanopyUi.focus(b)
 	var rim := b.get_theme_stylebox("focus") as StyleBoxFlat
-	t.check(rim != null and rim.border_color == CanopyUi.MINT and rim.border_width_left == 2 and not rim.draw_center, "keyboard focus: a 2 px mint rim")
+	t.check(rim != null and rim.border_color == CanopyUi.GLOW and rim.border_width_left == 2 and not rim.draw_center, "keyboard focus: a 2 px honey rim")
 	b.free()
+
+
+func _is_wood(c: Color) -> bool:
+	return c.r > c.b and c.v > 0.2 and c.v < 0.6
+
+
+## Sprint 4 Cozy Theme check: the building blocks every screen uses (frame, parchment card, recessed slot, honey button, legacy remap).
+func _cozy_theme() -> void:
+	var frame := CanopyUi.frame_box()
+	t.check(frame.bg_color == CanopyUi.WOOD and frame.border_color == CanopyUi.WOOD_DARK and frame.border_width_left == 3 and frame.corner_radius_top_left <= 4, "cozy frame: oak fill, 3 px dark-brown border, tiny corner radius")
+	var card := CanopyUi.card_box()
+	t.check(card.bg_color == CanopyUi.PARCH and card.border_color == CanopyUi.SLOT_EDGE, "cozy card: parchment fill, brown border")
+	var slot := CanopyUi.slot_box()
+	var slot_sel := CanopyUi.slot_box(true)
+	t.check(slot.bg_color == CanopyUi.SLOT and slot.border_color == CanopyUi.SLOT_EDGE and slot_sel.border_color == CanopyUi.GLOW and slot_sel.border_width_left > slot.border_width_left, "cozy slot: recessed sand, selected slot glows honey")
+	var hb := CanopyUi.button_box("normal")
+	t.check(hb.bg_color == CanopyUi.HONEY and hb.border_color == CanopyUi.HONEY_DARK and hb.border_width_bottom > hb.border_width_left, "cozy button: honey amber with a chunky bottom edge")
+	t.check(CanopyUi.button_box("hover").bg_color == CanopyUi.HONEY_HI, "cozy button: lighter honey on hover")
+	for box: StyleBoxFlat in [frame, card, slot, hb]:
+		t.check(box.bg_color.s < 0.75 and not (box.bg_color.b > box.bg_color.r), "cozy box has a warm, non-neon fill (%s)" % box.bg_color)
+	if not CanopyUi.active():
+		return
+	var neon := CanopyUi.cozy_text(Color(0.55, 0.96, 1.0))
+	t.check(neon.is_equal_approx(CanopyUi.GLOW), "neon cyan heading text becomes honey")
+	t.check(CanopyUi.cozy_text(Color(1.0, 0.55, 0.50)).is_equal_approx(Color(1.0, 0.55, 0.50)), "warm warning text keeps its colour")
+	var lb := Button.new()
+	t.check(CanopyUi.legacy_button(lb, Color(0.08, 0.12, 0.20), Color(0.8, 0.9, 1.0)), "legacy navy button is restyled")
+	var ln := lb.get_theme_stylebox("normal") as StyleBoxFlat
+	t.check(ln.bg_color == CanopyUi.HONEY and lb.get_theme_color("font_color") == CanopyUi.INK_TEXT, "legacy button -> honey with ink text")
+	lb.free()
+	var lon := Button.new()
+	CanopyUi.legacy_button(lon, Color(0.12, 0.34, 0.36), Color(0.55, 1.0, 0.90))
+	t.check((lon.get_theme_stylebox("normal") as StyleBoxFlat).border_color == CanopyUi.GLOW, "legacy selected (teal) button -> wood with the honey rim")
+	lon.free()
 
 
 func _build_text() -> void:
@@ -79,13 +118,13 @@ func _themed_screens() -> void:
 	scene.menu_ui.open("main")
 	await t.process_frame
 	var card := scene.menu_ui._card.get_theme_stylebox("panel") as StyleBoxFlat
-	t.check(card.bg_color.v < 0.25 and card.bg_color.b > card.bg_color.r, "Esc menu card: navy-indigo panel (%s)" % card.bg_color)
-	t.check(card.border_color.is_equal_approx(Color(CanopyUi.MINT, card.border_color.a)), "Esc menu card: mint frame")
+	t.check(_is_wood(card.bg_color), "Esc menu card: oak frame (%s)" % card.bg_color)
+	t.check(card.border_color.is_equal_approx(Color(CanopyUi.WOOD_DARK, card.border_color.a)), "Esc menu card: dark oak border")
 	scene.menu_ui.close()
 	scene.phase4j_ui.open_panel("inventory")
 	await t.process_frame
 	var frame := scene.phase4j_ui._frame.get_theme_stylebox("panel") as StyleBoxFlat
-	t.check(frame.bg_color.v < 0.25 and frame.bg_color.b > frame.bg_color.r, "[I] window: navy-indigo panel")
+	t.check(_is_wood(frame.bg_color), "[I] window: oak panel")
 	var themed := 0
 	for c in scene.phase4j_ui.get_children():
 		if c is Control and (c as Control).theme != null:
@@ -95,14 +134,14 @@ func _themed_screens() -> void:
 	scene.dialogue_ui.open_npc("mira_sel")
 	await t.process_frame
 	var dframe := scene.dialogue_ui._frame.get_theme_stylebox("panel") as StyleBoxFlat
-	t.check(dframe.bg_color.v < 0.25 and dframe.bg_color.b > dframe.bg_color.r, "dialogue: navy-indigo panel")
+	t.check(_is_wood(dframe.bg_color), "dialogue: oak panel")
 	scene.dialogue_ui.close()
 	scene.phase2b.open_map()
 	await t.process_frame
 	await t.process_frame
 	scene.menu_ui.tick(0.0)
 	var smap := scene.phase2b.map_panel.get_theme_stylebox("panel") as StyleBoxFlat
-	t.check(smap.bg_color.v < 0.25 and smap.border_color.is_equal_approx(Color(CanopyUi.MINT, smap.border_color.a)), "Star Map: unified navy / mint look (world script untouched)")
+	t.check(_is_wood(smap.bg_color) and smap.border_color.is_equal_approx(Color(CanopyUi.WOOD_DARK, smap.border_color.a)), "Star Map: unified oak look (world script untouched)")
 	scene.phase2b.close_map()
 	await t.process_frame
 
