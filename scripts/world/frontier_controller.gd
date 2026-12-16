@@ -44,6 +44,8 @@ var _bal_loads := -1
 var _bal_unloads := -1
 ## Sprint 3: hostile / neutral alien fauna (own spawn list and cap, see FaunaControllerS3).
 var fauna_s3: FaunaControllerS3
+## Sprint 7: colossal megafauna (own group "megafauna_s7", own cap of 3; MegafaunaControllerS7).
+var megafauna_s7: MegafaunaControllerS7
 ## Sprint 5: 3D destructible props / scenery built per chunk (counts for diagnostics) and the dest5 revision last synced.
 var s5_props_built := 0
 var s5_decor_built := 0
@@ -59,6 +61,9 @@ func setup(p_host) -> void:
 	chunks_root.name = "FrontierChunks"
 	add_child(chunks_root)
 	fauna_s3 = FaunaControllerS3.new(host, self)
+	megafauna_s7 = MegafaunaControllerS7.new()
+	add_child(megafauna_s7)
+	megafauna_s7.setup(host)
 	_build_frontier_gate()
 
 
@@ -237,6 +242,8 @@ func clear_all_chunks() -> void:
 func apply_world() -> void:
 	clear_all_chunks()
 	_s5_rev = -1
+	if megafauna_s7 != null:
+		megafauna_s7.apply_world()
 	_entered_toast_shown = host.state.frontier.world_seed > 0
 	var surface_vis: bool = on_home() and not host.state.cave.in_cave and not host.state.in_dungeon()
 	if gate_root:
@@ -256,6 +263,8 @@ func _near_frontier_perimeter(pt: Vector3) -> bool:
 
 
 func tick(delta: float) -> void:
+	if megafauna_s7 != null:
+		megafauna_s7.tick(delta)   # Sprint 7: hides / frees itself off the home surface
 	# 4Y Issue M: wildlife clock and movement stand still under any blocking modal.
 	var frozen := ModalFreeze.frozen_host(host)
 	if not frozen:
@@ -1146,6 +1155,8 @@ func _sync_chunk_nodes(rec: Dictionary) -> void:
 # --- Interactions & Helpers ------------------------------------------------
 
 func prompt_for(it: Interactable) -> String:
+	if megafauna_s7 != null and it != null and it.kind == MegafaunaControllerS7.POD_KIND:
+		return megafauna_s7.prompt_for(it)
 	if it.kind != "frontier_ore" and it.kind != "frontier_gather":
 		return ""
 	var nid := it.target_id
@@ -1159,6 +1170,8 @@ func prompt_for(it: Interactable) -> String:
 
 
 func interact(it: Interactable) -> bool:
+	if megafauna_s7 != null and it != null and it.kind == MegafaunaControllerS7.POD_KIND:
+		return megafauna_s7.interact(it)
 	if it.kind != "frontier_ore" and it.kind != "frontier_gather":
 		return false
 	var nid := it.target_id

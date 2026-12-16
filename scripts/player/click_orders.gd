@@ -134,7 +134,7 @@ static func is_target_alive(n: Variant) -> bool:
 		return false
 	if n is Interactable:
 		return n.enabled and n.can_process() and n.is_visible_in_tree()
-	if not n.is_in_group("enemy"):
+	if not n.is_in_group("enemy") and not n.is_in_group("megafauna_s7"):   # Sprint 7 megafauna: own group, still a weapon target
 		return false
 	if n is Node3D and (not n.is_visible_in_tree() or not n.can_process()):
 		return false
