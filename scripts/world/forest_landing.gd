@@ -2092,7 +2092,7 @@ const CLIMBABLE_LANDING_BODIES := ["Cliff", "Ridge", "RockE", "RockN", "RockW", 
 const FIELD_RESOURCE_KINDS := ["ore", "frontier_ore", "frontier_gather", "cave_vein", "harvest_node", "uw_resource",
 	"reed", "tree", "giant_tree", "crystal_spire", "spore_crystal", "wetland_pollen", "rock_low", "rock_outcrop",
 	"flora_fins", "flora_fibers", "flora_cups", "creature_loot", "nest_drop", "destructible_wall",
-	"creature_nest", "crystal_mist", "destructible_s5"]
+	"creature_nest", "crystal_mist", "destructible_s5", FarmingController.KIND_WATER]
 
 
 ## Mineable / harvestable points (by class first, then by kind for plain Interactables).
