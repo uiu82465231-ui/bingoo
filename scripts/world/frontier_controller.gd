@@ -1080,6 +1080,43 @@ static func _s5_yaw(key: String) -> float:
 	return _s5_unit(key, 3) * TAU
 
 
+## The scatter keeps clear of the explorer's structures and utilities, but a resident chunk was scattered before a new one was
+## built: drop the scatter pieces (slot idx >= SCATTER_BASE_IDX, props and scenery) the keep-out now covers, so a fresh building
+## never stands in a bush or a grove. Legacy Frontier props stay (they predate the outpost). The next build of the chunk runs the
+## scatter with the same keep-out. Returns how many pieces were removed.
+func s5_yield_to_structures() -> int:
+	var removed := 0
+	for k in resident:
+		var rec: Dictionary = resident[k]
+		if not is_instance_valid(rec.root):
+			continue
+		var c := _key_to_chunk(String(k))
+		if (rec.spec as Dictionary).has("cx"):
+			c = Vector2i(int(rec.spec.cx), int(rec.spec.cz))
+		var avoid := _s5_avoid(rec.feature, c.x, c.y)
+		if avoid.is_empty():
+			continue
+		var props: Dictionary = rec.get("s5_props", {})
+		for key in props.keys():
+			var dp: DestructiblePropS5 = props[key]
+			var parts := String(key).split(":")
+			if parts.size() != 3 or int(parts[2]) < DestructibleWorldS5.SCATTER_BASE_IDX or not is_instance_valid(dp):
+				continue
+			var clear_r := float(DestructibleWorldS5.CLEARANCE.get(dp.s5_kind, 1.5))
+			if DestructibleWorldS5.in_avoid(Vector2(dp.position.x, dp.position.z), clear_r, avoid):
+				props.erase(key)
+				dp.queue_free()
+				removed += 1
+		for ch in (rec.root as Node3D).get_children():
+			if String(ch.name).begins_with("DecorS5_") and not ch.is_queued_for_deletion():
+				var dn := ch as Node3D
+				var clear_d := float(DestructibleWorldS5.CLEARANCE.get(String(dn.get_meta("s5_kind", "")), 1.5))
+				if DestructibleWorldS5.in_avoid(Vector2(dn.position.x, dn.position.z), clear_d, avoid):
+					dn.queue_free()
+					removed += 1
+	return removed
+
+
 ## Keep-out shapes for the scatter: the 4T feature footprint and the explorer's own structures / utilities in this chunk.
 func _s5_avoid(feature: Dictionary, cx: int, cz: int) -> Array:
 	var out: Array = []

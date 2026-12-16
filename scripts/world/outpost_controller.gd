@@ -436,6 +436,9 @@ func confirm_placement() -> Dictionary:
 		host.construction_ctl.sync_all()
 	if host.defense_ctl:
 		host.defense_ctl.sync_all()
+	var fc: Variant = host.get("frontier_ctl")
+	if fc != null:
+		fc.s5_yield_to_structures()   # Sprint 5: scatter scenery gives way to the new building
 	host._autosave("outpost_build")
 	_refresh_ghost()
 	return res

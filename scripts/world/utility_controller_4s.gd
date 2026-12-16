@@ -214,6 +214,9 @@ func place(util_id: String) -> Dictionary:
 	var r := s4s().place_utility(util_id, spot.pos, _layer(), host.state.bag, host.state.locker)
 	if bool(r.ok):
 		sync_visuals()
+		var fc: Variant = host.get("frontier_ctl")
+		if fc != null:
+			fc.s5_yield_to_structures()   # Sprint 5: scatter scenery gives way to the new utility
 		host._autosave("utility_build")
 	return r
 
