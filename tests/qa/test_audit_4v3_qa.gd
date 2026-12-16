@@ -54,10 +54,12 @@ func _walk_dist(frames := 45) -> float:
 	await _place(spot)
 	await _step(20)
 	var a := scene.player.global_position
+	# Exactly `frames` physics ticks of held input: a slow render frame runs several physics ticks, so counting loop
+	# iterations (physics_frame + process_frame) made the distance depend on the wall clock, not on the speed rule.
+	var f0 := Engine.get_physics_frames()
 	Input.action_press("move_right")
-	for _i in frames:
+	while Engine.get_physics_frames() - f0 < frames:
 		await physics_frame
-		await process_frame
 	Input.action_release("move_right")
 	await _step(2)
 	return scene.player.global_position.distance_to(a)

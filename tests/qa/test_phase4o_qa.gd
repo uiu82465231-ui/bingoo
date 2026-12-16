@@ -61,8 +61,9 @@ func _hold(action: String, frames: int, done: Callable, dash_at := -1) -> Dictio
 	for t in frames:
 		if t == dash_at:
 			Input.action_press("dash")
+		# One check per physics tick: a slow render frame runs several ticks, and awaiting process_frame here as well let
+		# ticks pass unobserved (a dash kept going past the stop condition, a timing artefact rather than movement).
 		await physics_frame
-		await process_frame
 		if t == dash_at:
 			Input.action_release("dash")
 		var p := scene.player.global_position
@@ -832,10 +833,20 @@ func ds_quest_unlock() -> void:
 	var q: QuestState = S().quests
 	for id in q.ids_in("main"):
 		if String(id).begins_with("main_09"):
-			var prog: Array = []
-			for o in q.def(String(id)).objectives:
-				prog.append(int(o.get("count", 1)))
-			q.records[id] = {"status": QuestState.CLAIMED, "progress": prog, "done": 1, "cooldown_ms": 0}
+			_claim_with_prereqs(q, String(id))
+
+
+## Fixture: marks a quest and (first) every quest it requires as claimed, so the journal stays one QuestState.restore
+## accepts (no skipped story steps) and saves written after the fixture load back.
+func _claim_with_prereqs(q: QuestState, id: String) -> void:
+	if q.records.has(id) and String(q.records[id].status) == QuestState.CLAIMED:
+		return
+	for req in q.def(id).get("requires", []):
+		_claim_with_prereqs(q, String(req))
+	var prog: Array = []
+	for o in q.def(id).objectives:
+		prog.append(int(o.get("count", 1)))
+	q.records[id] = {"status": QuestState.CLAIMED, "progress": prog, "done": maxi(1, int(q.records.get(id, {}).get("done", 0))), "cooldown_ms": 0}
 
 
 ## ---------------------------------------------------------------- QA-F Combat
@@ -845,15 +856,21 @@ func _qa_f() -> void:
 	await _step(10)
 	var dc: DefenseController = scene.defense_ctl
 	var en: Enemy4O = null
+	# The Burnt Road raider (other streamed patrols, e.g. Slag Ridge, may come first in the dictionary).
 	for k in dc.patrol_nodes:
-		en = dc.patrol_nodes[k]
-		break
+		var cand: Enemy4O = dc.patrol_nodes[k]
+		if is_instance_valid(cand) and cand.is_alive() and (en == null or String(k).contains("burnt_road")):
+			en = cand
+			if String(k).contains("burnt_road"):
+				break
 	check(en != null, "QA-F a patrol raider streams in on the Burnt Road")
 	if en == null:
 		return
-	en.paused = true
-	await _place(en.global_position + Vector3(-4.5, 0.0, 0.0))
-	await _step(4)
+	# Fixture: every streamed raider holds still (the target too, as before), so a patrol mate cannot step into the line.
+	for k in dc.patrol_nodes:
+		if is_instance_valid(dc.patrol_nodes[k]):
+			(dc.patrol_nodes[k] as Enemy4O).paused = true
+	await _place_clear_shot(en)
 	var cam: Camera3D = scene.camera_rig.camera
 	await _rmb(cam.unproject_position(en.aim_center()))
 	check(scene.player.click_orders.target == en, "QA-F RMB on a raider locks it")
@@ -935,6 +952,36 @@ func _qa_f() -> void:
 		check(S().dungeons.is_cleared("broken_foundry"), "QA-F Foundry already cleared (no target for the wall test)")
 	D().leave()
 	await _step(6)
+
+
+## Stands the explorer 4.5 m from `en` where the camera pick and the straight firing line both reach `en` first (no other
+## enemy-group body, raider mate or Frontier wildlife, in between). Falls back to the west side.
+func _place_clear_shot(en: Enemy4O) -> void:
+	var offs := [Vector3(-4.5, 0.0, 0.0), Vector3(4.5, 0.0, 0.0), Vector3(0.0, 0.0, 4.5), Vector3(0.0, 0.0, -4.5),
+		Vector3(-3.2, 0.0, 3.2), Vector3(3.2, 0.0, 3.2), Vector3(-3.2, 0.0, -3.2), Vector3(3.2, 0.0, -3.2)]
+	for off: Vector3 in offs:
+		await _place(en.global_position + off)
+		await _step(4)
+		var cam: Camera3D = scene.camera_rig.camera
+		var pick := AimResolver.from_camera(cam, cam.unproject_position(en.aim_center()), scene.get_world_3d().direct_space_state,
+			[scene.player.get_rid()], scene.player.aim_height, scene.player.global_position.y)
+		if pick.get("collider") != en:
+			continue
+		var a := scene.player.global_position
+		var b := en.global_position
+		var clear := true
+		for n in scene.get_tree().get_nodes_in_group("enemy"):
+			var o := n as Node3D
+			if o == null or o == en or not o.is_visible_in_tree():
+				continue
+			var q := Geometry3D.get_closest_point_to_segment(o.global_position, a, b)
+			if Vector2(q.x - o.global_position.x, q.z - o.global_position.z).length() < 1.4:
+				clear = false
+				break
+		if clear:
+			return
+	await _place(en.global_position + offs[0])
+	await _step(4)
 
 
 ## ---------------------------------------------------------------- QA-G Defense
