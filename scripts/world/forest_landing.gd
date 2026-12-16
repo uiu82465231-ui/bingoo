@@ -2064,8 +2064,10 @@ func _update_interaction() -> void:
 		to.y = 0.0
 		if to.length() > 0.05:
 			d *= 1.0 - 0.4 * maxf(0.0, player.aim_dir.dot(to.normalized()))
-		if it.kind == "destructible_s5":
-			d += 0.6   # Sprint 5: a dedicated resource node / station beside a 3D tree or rock keeps E when about as close
+		if it.kind == "destructible_s5" or it.kind == FarmingController.KIND_WATER:
+			# Sprint 5: a dedicated resource node / station beside a 3D tree or rock keeps E when about as close.
+			# Sprint 3: the same for the shore-water point (it follows the explorer along the whole bank).
+			d += 0.6
 		var key := _interact_tie_key(it)
 		if it.kind == "discovery_4t" or it.kind == "discovery_4q":
 			if d < disc_d - 0.0005 or (absf(d - disc_d) <= 0.0005 and (disc_key == "" or key < disc_key)):
