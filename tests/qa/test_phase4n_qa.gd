@@ -163,7 +163,19 @@ func _marsh() -> void:
 	scene.state.pet_status = "following"
 	scene.pet.set_status("following", true)
 	await _tp(it.global_position + Vector3(-3.0, 0.0, 2.0), 20)
-	check(scene.planet_ctl.lumen_hint_pod == opened and scene.hud.pet_hint.contains("senses ready pollen"), "Lumen (Follow) senses the ready pod (%s)" % scene.planet_ctl.lumen_hint_pod)
+	# Lumen points at the nearest ready pod (several can open in the same wind window, depending on frame pacing).
+	var nearest := ""
+	var nd := INF
+	var ppos: Vector3 = scene.player.global_position
+	for pid in wet.pods:
+		if scene.state.eco.pod_status(pid) == "ready":
+			var pp: Vector3 = (wet.pods[pid] as Node3D).global_position
+			var dd := Vector2(pp.x - ppos.x, pp.z - ppos.z).length()
+			if dd < nd:
+				nd = dd
+				nearest = String(pid)
+	check(nearest != "" and nd <= 3.7 and scene.planet_ctl.lumen_hint_pod == nearest and scene.hud.pet_hint.contains("senses ready pollen"),
+		"Lumen (Follow) senses the ready pod (%s, nearest ready %s at %.1f m, opened %s)" % [scene.planet_ctl.lumen_hint_pod, nearest, nd, opened])
 	# Rain: moths shelter.
 	_seek(PlanetState.KIND_RAIN, PlanetState.PHASE_ACTIVE, 1000)
 	await _step(4)

@@ -58,8 +58,9 @@ func _drive(actions: Array, frames: int, dash_at := -1, stop_when := Callable())
 	for f in frames:
 		if f == dash_at:
 			Input.action_press("dash")
+		# One iteration per physics tick: also awaiting process_frame let a slow render frame run extra ticks unobserved,
+		# so `frames` held keys walked or dashed a wall-clock-dependent distance (a 14-frame dash read 3.0..5.2 m).
 		await physics_frame
-		await process_frame
 		if f == dash_at:
 			Input.action_release("dash")
 		var p := scene.player.global_position
