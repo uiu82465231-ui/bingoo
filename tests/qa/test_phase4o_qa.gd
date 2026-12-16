@@ -870,6 +870,15 @@ func _qa_f() -> void:
 	for k in dc.patrol_nodes:
 		if is_instance_valid(dc.patrol_nodes[k]):
 			(dc.patrol_nodes[k] as Enemy4O).paused = true
+	# Fixture: roaming Frontier wildlife near the raider steps aside for the combat checks (restored at the end of QA-F),
+	# so a moth or strider wandering into the camera ray or the firing line cannot take the click or the shots.
+	var parked: Array = []
+	for n in scene.get_tree().get_nodes_in_group("enemy"):
+		var wb := n as WildlifeBody
+		if wb != null and not (wb is Enemy4O) and wb.visible and wb.global_position.distance_to(en.global_position) < 12.0:
+			parked.append([wb, wb.collision_layer])
+			wb.visible = false
+			wb.collision_layer = 0
 	await _place_clear_shot(en)
 	var cam: Camera3D = scene.camera_rig.camera
 	await _rmb(cam.unproject_position(en.aim_center()))
@@ -952,6 +961,10 @@ func _qa_f() -> void:
 		check(S().dungeons.is_cleared("broken_foundry"), "QA-F Foundry already cleared (no target for the wall test)")
 	D().leave()
 	await _step(6)
+	for pk in parked:
+		if is_instance_valid(pk[0]):
+			(pk[0] as WildlifeBody).visible = true
+			(pk[0] as WildlifeBody).collision_layer = int(pk[1])
 
 
 ## Stands the explorer 4.5 m from `en` where the camera pick and the straight firing line both reach `en` first (no other
