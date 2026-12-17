@@ -55,7 +55,9 @@ func _exit_tree() -> void:
 
 
 func _on_node_added(n: Node) -> void:
-	if n is Node3D and host != null and (n == host or host.is_ancestor_of(n)):
+	# Only the node types _collect_recursive can register mark the list dirty: hit bursts, particles, popups and timers
+	# (added on every shot / swing) used to schedule a full scene rescan each time.
+	if (n is ForestProp or n is Sprite3D or n is MeshInstance3D) and host != null and host.is_ancestor_of(n):
 		_dirty = true
 
 

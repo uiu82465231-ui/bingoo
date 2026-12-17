@@ -52,6 +52,7 @@ func setup_prop(key: String, p_kind: String, yaw: float, scl: float, p_solid := 
 func _ready() -> void:
 	super()
 	kind = KIND
+	set_process(_fall_t > 0.0 or _shake_t > 0.0)   # only while a hit shake / fall plays (a stream window holds hundreds)
 
 
 func _build() -> void:
@@ -112,6 +113,7 @@ func show_state(is_cleared: bool, has_stump: bool, animate := false) -> void:
 			col.disabled = not on
 	if is_cleared and animate and model.visible:
 		_fall_t = 0.45
+		set_process(true)
 	elif _fall_t <= 0.0:
 		model.visible = not is_cleared
 		model.scale = Vector3.ONE * _scale
@@ -167,10 +169,12 @@ func aim_center() -> Vector3:
 
 func play_hit_shake() -> void:
 	_shake_t = 0.24
+	set_process(true)
 
 
 func _process(delta: float) -> void:
-	if model == null:
+	if model == null or (_fall_t <= 0.0 and _shake_t <= 0.0):
+		set_process(false)
 		return
 	if _fall_t > 0.0:
 		_fall_t = maxf(0.0, _fall_t - delta)
