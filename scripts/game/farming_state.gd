@@ -24,7 +24,7 @@ const STAGE_NAMES := ["Sprout", "Growing", "Mature"]
 var plots: Dictionary = {}          # uid -> {crop_id, elapsed_ms, water_ms}
 var harvests := 0
 var wild_seeds := 0                 # seeds found by foraging (stat + deterministic roll index)
-var _rem: Dictionary = {}           # uid -> growth remainder (permille * ms), runtime only
+var _rem: Dictionary = {}           # uid -> growth remainder (permille * permille * ms), runtime only
 var _gs_ref: WeakRef = null
 var _data: SurvivalS3Data
 
@@ -171,7 +171,9 @@ func planted_count() -> int:
 # --- time ------------------------------------------------------------------------------------------------------
 
 ## Advances every plot by `dt_ms` of gameplay time. `raining` waters all plots first (rain / wet weather).
-func tick_ms(dt_ms: int, raining := false) -> void:
+## `growth_pm` scales growth only (Sprint 9 spore rain = 1500, i.e. 1.5x); watering timers always run at real time.
+## Integer math: the remainder is kept in permille^2 * ms, so 1000 (the default) gives exactly the pre-Sprint 9 result.
+func tick_ms(dt_ms: int, raining := false, growth_pm := 1000) -> void:
 	if dt_ms <= 0 or plots.is_empty():
 		return
 	for uid: String in plots:
@@ -191,10 +193,10 @@ func tick_ms(dt_ms: int, raining := false) -> void:
 		var dry := int(c.get("dry_rate_pm", 0))
 		var wet_ms := dt_ms if rain_wet else mini(dt_ms, int(r.water_ms))
 		# the watered part of the step grows at full speed, the rest at the crop's dry rate (permille * ms)
-		var acc := int(_rem.get(uid, 0)) + wet_ms * 1000 + (dt_ms - wet_ms) * dry
+		var acc := int(_rem.get(uid, 0)) + (wet_ms * 1000 + (dt_ms - wet_ms) * dry) * maxi(0, growth_pm)
 		@warning_ignore("integer_division")
-		var gain := acc / 1000
-		_rem[uid] = acc - gain * 1000
+		var gain := acc / 1000000
+		_rem[uid] = acc - gain * 1000000
 		r.elapsed_ms = mini(g, int(r.elapsed_ms) + gain)
 		if not rain_wet:
 			r.water_ms = maxi(0, int(r.water_ms) - dt_ms)

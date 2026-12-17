@@ -129,6 +129,8 @@ var farm_ctl: FarmingController
 var dig_ctl: DigControllerS6
 ## Sprint 8: megafauna symbiosis (bait, Sealed Basalt Monoliths, Titan canopy harvest, L-1 tremors). Rules: state.symb8.
 var symb_ctl: SymbiosisControllerS8
+## Sprint 9: bioluminescent weather (glow, spore mist, motes, HUD badge, toasts). Rules: state.weather9.
+var weather_ctl: WeatherControllerS9
 var utility_ctl: UtilityController4S
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
@@ -340,6 +342,9 @@ func _ready() -> void:
 	planet_ctl = PlanetController.new()
 	add_child(planet_ctl)
 	planet_ctl.setup(self)
+	weather_ctl = WeatherControllerS9.new()
+	add_child(weather_ctl)
+	weather_ctl.setup(self)
 	# 4W-05A: ForestLanding stays PAUSABLE so all gameplay nodes & culling controllers pause cleanly with SceneTree.paused,
 	# while PauseDriver, HUD (incl. Star Map), MainMenuOverlay and MusicDirector stay PROCESS_MODE_ALWAYS.
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -931,6 +936,8 @@ func _physics_process(delta: float) -> void:
 		industry_ctl.tick(delta)
 	if planet_ctl:
 		planet_ctl.tick(delta)
+	if weather_ctl:
+		weather_ctl.tick(delta)
 	if menu_ui:
 		menu_ui.tick(delta)
 	if settlement_ctl:
@@ -2770,6 +2777,7 @@ func debug_state() -> Dictionary:
 		"survival_s3": farm_ctl.debug() if farm_ctl else {},
 		"dig_s6": dig_ctl.debug() if dig_ctl else {},
 		"symbiosis_s8": symb_ctl.debug() if symb_ctl else {},
+		"weather_s9": weather_ctl.debug() if weather_ctl else {},
 		"climb_s6": {"traverse": player.traverse, "stamina_pct": player.climb6.stamina_pct(), "climbs": player.climb6.climbs, "mantles": player.climb6.mantles},
 		"fauna_s3": frontier_ctl.fauna_s3.debug() if frontier_ctl and frontier_ctl.fauna_s3 else {},
 		"presentation_4u": _presentation_4u_debug(),

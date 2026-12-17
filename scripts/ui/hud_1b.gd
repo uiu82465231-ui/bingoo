@@ -44,6 +44,9 @@ var _bag_row: HFlowContainer
 var _locker_label: Label
 var _recovery: Label
 var _weather: Label          # Phase 4N: time of day / season / weather + forecast
+var _weather_badge: HBoxContainer   # Sprint 9: small cozy badge while spore rain / starfall is active (hidden when clear)
+var _weather_badge_dot: ColorRect
+var _weather_badge_label: Label
 var pet_hint := ""           # Phase 4N: Lumen's pod hint replaces the FOLLOW line while set
 var debug_label: Label
 var minimap
@@ -110,6 +113,20 @@ func _ready() -> void:
 	_weather = _label(v, "", 13, WEATHER_BLUE)
 	_weather.name = "WeatherLine"
 	_weather.visible = false
+	_weather_badge = HBoxContainer.new()
+	_weather_badge.name = "WeatherBadgeS9"
+	_weather_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_weather_badge.add_theme_constant_override("separation", 5)
+	_weather_badge.visible = false
+	v.add_child(_weather_badge)
+	_weather_badge_dot = ColorRect.new()
+	_weather_badge_dot.name = "Dot"
+	_weather_badge_dot.custom_minimum_size = Vector2(8, 8)
+	_weather_badge_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_weather_badge_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_weather_badge.add_child(_weather_badge_dot)
+	_weather_badge_label = _label(_weather_badge, "", 12, MINT)
+	_weather_badge_label.name = "Text"
 	_recovery = _label(v, "", 13, CanopyUi.GLOW)
 
 	_dive_panel = _panel(left_stack, "DivePanel")
@@ -379,6 +396,23 @@ func set_weather(text: String, color := WEATHER_BLUE) -> void:
 	if _weather.text != text:
 		_weather.text = text
 	_weather.add_theme_color_override("font_color", color)
+
+
+## Sprint 9 weather badge (spore rain / starfall). Empty text hides it; nothing is rebuilt when the text is unchanged.
+func set_weather_badge(text: String, color := MINT) -> void:
+	if _weather_badge == null:
+		return
+	var show := text != ""
+	if _weather_badge.visible != show:
+		_weather_badge.visible = show
+	if _weather_badge_label.text != text:
+		_weather_badge_label.text = text
+		_weather_badge_label.add_theme_color_override("font_color", color)
+		_weather_badge_dot.color = color
+
+
+func weather_badge_text() -> String:
+	return _weather_badge_label.text if _weather_badge != null and _weather_badge.visible else ""
 
 
 func weather_text() -> String:

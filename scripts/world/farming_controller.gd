@@ -409,9 +409,20 @@ func _plot_label(uid: String, lbl: Label3D, cid: String) -> void:
 		lbl.text = "%s · Ripe\n[E] Harvest" % nm
 		lbl.modulate = Color(0.62, 1.0, 0.7)
 	else:
-		var secs := int(ceil(float(f.ms_left(uid)) / 1000.0))
-		lbl.text = "%s · %s %d%%\n%s · %ds" % [nm, f.stage_name(uid), floori(float(f.progress_pm(uid)) / 10.0), "Watered" if f.is_watered(uid) else "Needs water", secs]
+		# Sprint 9: spore rain grows crops 1.5x; the countdown follows the current speed.
+		var gpm := growth_pm()
+		var secs := int(ceil(float(f.ms_left(uid)) / float(gpm)))
+		var boost := " · Spore rain x%.1f" % (float(gpm) / 1000.0) if gpm > 1000 else ""
+		lbl.text = "%s · %s %d%%\n%s · %ds%s" % [nm, f.stage_name(uid), floori(float(f.progress_pm(uid)) / 10.0), "Watered" if f.is_watered(uid) else "Needs water", secs, boost]
 		lbl.modulate = Color(0.6, 0.9, 1.0) if f.is_watered(uid) else Color(1.0, 0.85, 0.55)
+
+
+## Sprint 9: current crop growth speed in permille (WeatherS9: spore rain 1500 on the home planet, else 1000).
+func growth_pm() -> int:
+	var st = host.state if host != null else null
+	if st == null or st.weather9 == null or st.planet_id != Phase2BState.HOME:
+		return 1000
+	return st.weather9.crop_growth_pm()
 
 
 ## Three visible stages: 0 sprout (tiny stalks), 1 growing (taller with leaves), 2 mature (bush + fruit in the crop colour).
@@ -675,4 +686,4 @@ func debug() -> Dictionary:
 		"shore": _shore.is_finite(), "water_enabled": water_node != null and water_node.enabled,
 		"galley_enabled": galley_it != null and galley_it.enabled, "panel_open": panel.is_open(),
 		"gathered": sv().gathered, "cooked": sv().cooked, "sick_ms": sv().sick_ms, "buffs": sv().buffs.duplicate(),
-		"kills": sv().kills}
+		"kills": sv().kills, "growth_pm": growth_pm()}

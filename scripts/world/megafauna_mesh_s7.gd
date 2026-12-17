@@ -9,8 +9,11 @@ extends RefCounted
 ## layout(sid) -> [{role, mesh, pivot: Vector3}]; feet reach y = -GROUND_SINK in the rest pose (grounded).
 
 const SINK := 0.12
+const PART_IDS := ["titan_body", "titan_neck", "titan_tail", "titan_leg", "behemoth_body", "behemoth_head", "behemoth_leg",
+	"leviathan_body", "leviathan_wing_r", "leviathan_wing_l", "leviathan_tendrils"]
 
 static var _cache: Dictionary = {}
+static var _mat_glow: StandardMaterial3D
 
 const TITAN_HIP_Y := 4.6
 const TITAN_LEGS := [Vector3(1.6, 4.6, 2.6), Vector3(-1.6, 4.6, 2.6), Vector3(1.6, 4.6, -2.4), Vector3(-1.6, 4.6, -2.4)]
@@ -54,6 +57,17 @@ static func assembled_aabb(sid: String) -> AABB:
 	return box
 
 
+## Sprint 9: one shared glow material for every megafauna part (Titan back mushrooms / antlers / eyes, Leviathan wing rims,
+## spots and tendrils, Behemoth crystal spines / eyes): a copy of the S5 glow look, so WeatherControllerS9 can brighten the
+## giants on its own (they are living landmarks in the spore mist). Never a light node.
+static func glow_material() -> StandardMaterial3D:
+	if _mat_glow == null:
+		var m := WorldMeshBuilderS5.glow_material().duplicate() as StandardMaterial3D
+		m.resource_name = "S7MegaGlow"
+		_mat_glow = m
+	return _mat_glow
+
+
 static func part(id: String) -> ArrayMesh:
 	if _cache.has(id):
 		return _cache[id]
@@ -83,6 +97,8 @@ static func part(id: String) -> ArrayMesh:
 			m = _leviathan_tendrils()
 		_:
 			m = WorldMeshBuilderS5.mesh("rock")
+	if id != "" and id in PART_IDS and m.get_surface_count() > 1:
+		m.surface_set_material(1, glow_material())
 	_cache[id] = m
 	return m
 

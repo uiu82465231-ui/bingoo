@@ -134,6 +134,8 @@ var dest5: DestructibleWorldS5
 var dig6: DigWorldS6
 ## Sprint 8: canopy harvest timers, breached monoliths, baits, L-1 tremor cooldowns ("symbiosis_s8", optional strict SaveV3 block).
 var symb8: SymbiosisS8
+## Sprint 9: bioluminescent weather (clear / spore_rain / starfall; "weather_s9", optional strict SaveV3 block).
+var weather9: WeatherS9
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -235,6 +237,7 @@ func reset_new_game() -> void:
 	dest5 = DestructibleWorldS5.new()
 	dig6 = DigWorldS6.new()
 	symb8 = SymbiosisS8.new()
+	weather9 = WeatherS9.new()
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -296,10 +299,13 @@ func tick(delta: float) -> Dictionary:
 		guardian4r.tick_ms(dt_ms_4r)
 	if s4s != null:
 		s4s.tick_ms(dt_ms_4r)
+	# Sprint 9: the S9 weather runs on the home planet only; spore rain makes crops grow 1.5x (clear stays exactly 1.0x).
+	if weather9 != null and planet_id == Phase2BState.HOME:
+		weather9.tick(dt_ms_4r, planet.world_seed if planet != null else 0)
 	if farm != null and surv3 != null:
 		var wet := planet_id == Phase2BState.HOME and planet != null and planet.is_raining()
 		if planet_id == Phase2BState.HOME:
-			farm.tick_ms(dt_ms_4r, wet)
+			farm.tick_ms(dt_ms_4r, wet, weather9.crop_growth_pm() if weather9 != null else 1000)
 		surv3.tick_ms(dt_ms_4r, wet)
 	if dest5 != null and planet_id == Phase2BState.HOME:
 		dest5.tick_ms(dt_ms_4r)
@@ -1249,6 +1255,16 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append(s8_err)
 			else:
 				s.symb8.load_dict(d.symbiosis_s8)
+	# Sprint 9 weather (optional; strict; SaveV3 only). Older saves: the fresh-game clear window.
+	if d.has("weather_s9"):
+		if save_version != 3:
+			errs.append("weather_s9 block requires SaveV3")
+		else:
+			var s9_err := WeatherS9.validate_dict(d.weather_s9)
+			if s9_err != "":
+				errs.append(s9_err)
+			else:
+				s.weather9.load_dict(d.weather_s9)
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -1269,7 +1285,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "max_hp_normalized_from", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u", "farm", "surv3", "dest5", "dig6", "symb8"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u", "farm", "surv3", "dest5", "dig6", "symb8", "weather9"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
