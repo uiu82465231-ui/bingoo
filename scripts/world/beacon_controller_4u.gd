@@ -14,6 +14,8 @@ extends Node
 
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 const KIND := "exploration_beacon"
+const BODY_R := 0.32          # solid mast / plinth cylinder
+const PASS_W := 0.70          # an explorer's width (capsule 0.64 m) plus a margin: the gap the body must leave open
 const SYNC_S := 0.5
 const COMBAT_HOLD_MS := 6000
 const HOSTILE_RADIUS := 12.0
@@ -172,17 +174,20 @@ func _build(b: Dictionary) -> Node3D:
 	lbl.position = Vector3(0, 2.35, 0)
 	lbl.no_depth_test = true
 	n.add_child(lbl)
-	var col := StaticBody3D.new()
-	col.name = "Body"
-	col.collision_layer = 1
-	var cs := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = 0.32
-	cyl.height = 1.6
-	cs.shape = cyl
-	cs.position = Vector3(0, 0.8, 0)
-	col.add_child(cs)
-	n.add_child(col)
+	# A beacon built (or saved) right beside another solid (a landing tree trunk, a rock, a wall) would close the gap
+	# between them into a notch the explorer wedges into: like a crowded 4S utility it then stays usable but not solid.
+	if not _closes_a_gap(n.global_position):
+		var col := StaticBody3D.new()
+		col.name = "Body"
+		col.collision_layer = 1
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = BODY_R
+		cyl.height = 1.6
+		cs.shape = cyl
+		cs.position = Vector3(0, 0.8, 0)
+		col.add_child(cs)
+		n.add_child(col)
 	var it := Interactable.new()
 	it.name = "Use"
 	it.kind = KIND
@@ -192,6 +197,23 @@ func _build(b: Dictionary) -> Node3D:
 	it.position = Vector3(0, 0.6, 0)
 	n.add_child(it)
 	return n
+
+
+## True when another Layer-1 solid stands closer to the beacon body than an explorer can pass (body radius + explorer
+## width): the body would turn the two into one wall with a dead-end notch. Floors are left out (the probe starts 0.25 m up).
+func _closes_a_gap(at: Vector3) -> bool:
+	if root == null or not root.is_inside_tree():
+		return false
+	var probe := CylinderShape3D.new()
+	probe.radius = BODY_R + PASS_W
+	probe.height = 1.2
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = probe
+	q.transform = Transform3D(Basis(), at + Vector3(0, 0.25 + probe.height * 0.5, 0))
+	q.collision_mask = 1
+	if host != null and host.player != null:
+		q.exclude = [host.player.get_rid()]
+	return not root.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 func _style(n: Node3D, b: Dictionary) -> void:
