@@ -49,13 +49,13 @@ const WAYSTONE_SALT := 10013
 
 ## Flora & Geology entries (S5 kinds map onto these; cave_hill / monolith come from Sprint 6 / 8).
 const FLORA := {
-	"tree_giant": {"name": "Giant Root Tree", "kinds": ["tree_giant"], "habitat": "Giant Root Forest",
+	"tree_giant": {"name": "Giant Root Tree", "kinds": ["tree_giant"], "habitat": "Glow Forest",
 		"desc": "Towering root-buttressed trees whose canopy shelters the forest floor.",
 		"tips": "Fell with a cutting tool for plenty of Alien Wood and Lumina Sap; it regrows from its stump."},
-	"tree_root": {"name": "Root Forest Tree", "kinds": ["tree_root"], "habitat": "Giant Root Forest",
+	"tree_root": {"name": "Root Forest Tree", "kinds": ["tree_root"], "habitat": "Glow Forest",
 		"desc": "The common tree of the root forest, its bark threaded with pale filaments.",
 		"tips": "A quick source of Alien Wood and Bio Filament."},
-	"tree_wetland": {"name": "Glowcap Tree", "kinds": ["tree_wetland"], "habitat": "Bioluminescent Wetlands",
+	"tree_wetland": {"name": "Glowcap Tree", "kinds": ["tree_wetland"], "habitat": "Shallow Sea & Islands",
 		"desc": "A soft wetland tree crowned with glowing caps that brighten in spore rain.",
 		"tips": "Rich in Bio Filament; its caps glow brightest at deep night."},
 	"tree_crystal": {"name": "Shardpine", "kinds": ["tree_crystal"], "habitat": "Crystal Highlands",
@@ -64,16 +64,16 @@ const FLORA := {
 	"bush": {"name": "Glowberry Bush", "kinds": ["bush"], "habitat": "Everywhere off the trails",
 		"desc": "Low glowing undergrowth that grazers love.",
 		"tips": "Harvest for Bio Filament and Spore Dust; it regrows quickly."},
-	"basalt_rock": {"name": "Basalt Rocks", "kinds": ["rock", "boulder", "rock_outcrop"], "habitat": "All biomes",
+	"basalt_rock": {"name": "Basalt Rocks", "kinds": ["rock", "boulder", "rock_outcrop"], "habitat": "All biomes, scattered across the Crater Plains",
 		"desc": "Dark volcanic stone: loose rocks, mossy boulders and tall outcrops.",
 		"tips": "Mine for Basalt Core; outcrops can hide Violet Ore."},
-	"ore_cyan": {"name": "Cyan Ore Outcrop", "kinds": ["ore_cyan"], "habitat": "Root forest and highlands",
+	"ore_cyan": {"name": "Cyan Ore Outcrop", "kinds": ["ore_cyan"], "habitat": "Glow Forest, Crystal Highlands and the Crater Plains",
 		"desc": "Cyan ore veins pushing through the soil.",
 		"tips": "Mine for Cyan Ore, the backbone of early crafting."},
 	"ore_violet": {"name": "Violet Ore Outcrop", "kinds": ["ore_violet"], "habitat": "Crystal Highlands",
 		"desc": "A dense violet ore seam, harder than cyan.",
 		"tips": "Bring a stronger mining tool."},
-	"crystal": {"name": "Crystal Outcrop", "kinds": ["crystal"], "habitat": "Crystal Highlands",
+	"crystal": {"name": "Crystal Outcrop", "kinds": ["crystal"], "habitat": "Crystal Highlands and the Crater Plains",
 		"desc": "Singing crystal clusters that glow through the spore mist.",
 		"tips": "Mine for Crystal Fragments."},
 	"cave_hill": {"name": "Cave Hill", "kinds": ["cave_hill"], "habitat": "Frontier hills",
@@ -88,8 +88,9 @@ const MEGA_HINTS := {
 	"sky_leviathan": "Glides high above the canopy and never lands. Its wing rims glow brightest at night and in starfall.",
 	"basalt_behemoth": "Territorial and hostile. Drop a cooked meal as bait: its lure charge shatters Sealed Basalt Monoliths.",
 }
-const BIOME_NAMES := {"giant_root_forest": "Giant Root Forest", "biolum_wetlands": "Bioluminescent Wetlands",
-	"crystal_highlands": "Crystal Highlands"}
+## Sprint 12A: the biome display names come from BiomeMapS12 (Glow Forest, Shallow Sea & Islands, Crystal Highlands, Crater Plains).
+const BIOME_NAMES := {"giant_root_forest": "Glow Forest", "biolum_wetlands": "Shallow Sea & Islands",
+	"crystal_highlands": "Crystal Highlands", "crater_plains": "Crater Plains"}
 
 static var _catalog: Array[Dictionary] = []
 static var _index: Dictionary = {}

@@ -130,7 +130,7 @@ static func ambience_for(f: Dictionary) -> String:
 	match String(f.get("biome", "")):
 		"biolum_wetlands", "spore_moon":
 			return "wetlands"
-		"crystal_highlands":
+		"crystal_highlands", "crater_plains":   # Sprint 12A: the open Crater Plains share the sparse, bright highland bed
 			return "crystal_highlands"
 	return "forest"
 

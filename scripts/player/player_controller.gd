@@ -415,9 +415,26 @@ func _physics_process(delta: float) -> void:
 func _has_ground_support(foot_pos: Vector3) -> bool:
 	if not is_nan(water_float_y(foot_pos)):
 		return true
+	var space := get_world_3d().direct_space_state
 	var support := PhysicsRayQueryParameters3D.create(foot_pos + Vector3.UP * 0.48,
 		foot_pos + Vector3.DOWN * 1.85, ShotResolver.LAYER_WORLD, [get_rid()])
-	return not get_world_3d().direct_space_state.intersect_ray(support).is_empty()
+	if not space.intersect_ray(support).is_empty():
+		return true
+	# Sprint 8 / 12A: riding a Canopy Titan, the loaded ground ~7.5 m below the deck is real support (dash off its back);
+	# this used to work only where a pond or a tall prop happened to lie under the deck edge. Voids still stop the explorer.
+	if _on_megafauna_deck():
+		var far := PhysicsRayQueryParameters3D.create(foot_pos + Vector3.UP * 0.48, foot_pos + Vector3.DOWN * 9.5,
+			ShotResolver.LAYER_WORLD, [get_rid()])
+		return not space.intersect_ray(far).is_empty()
+	return false
+
+
+func _on_megafauna_deck() -> bool:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.3, global_position + Vector3.DOWN * 0.4,
+		ShotResolver.LAYER_WORLD, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var col: Variant = hit.get("collider")
+	return col is Node and (col as Node).is_in_group("megafauna_deck")
 
 
 const LOCKABLE_RESOURCE_KINDS := ["ore", "frontier_ore", "cave_vein", "uw_resource", "frontier_gather", "wetland_pollen", "route_fruit", "harvest_node", "creature_loot", "destructible_wall", "destructible_s5"]

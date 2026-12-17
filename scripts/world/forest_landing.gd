@@ -508,16 +508,18 @@ func load_game(at_boot := false) -> SaveService.Status:
 			fresh.checkpoint_position = canonical_surface_point(fresh.checkpoint_position, fresh)
 			if fresh.rover.unlocked:
 				fresh.rover.position = canonical_surface_point(fresh.rover.position, fresh)
-			if FrontierState.is_in_frontier(fresh.checkpoint_position):
-				var fc := FrontierState.world_to_chunk(fresh.checkpoint_position)
-				if fresh.frontier.discovered.has(FrontierState.chunk_key(fc.x, fc.y)):
-					state.frontier = fresh.frontier
-					frontier_ctl.ensure_floor_for(fresh.checkpoint_position)
+			# The rover's chunks first, the explorer's last: near the world seam the two windows can share a chunk drawn at
+			# different images, and the explorer's checkpoint must be tested on the canonical copy it stands on.
 			if fresh.rover.unlocked and FrontierState.is_in_frontier(fresh.rover.position):
 				var rfc := FrontierState.world_to_chunk(fresh.rover.position)
 				if fresh.frontier.discovered.has(FrontierState.chunk_key(rfc.x, rfc.y)):
 					state.frontier = fresh.frontier
 					frontier_ctl.ensure_floor_for(fresh.rover.position)
+			if FrontierState.is_in_frontier(fresh.checkpoint_position):
+				var fc := FrontierState.world_to_chunk(fresh.checkpoint_position)
+				if fresh.frontier.discovered.has(FrontierState.chunk_key(fc.x, fc.y)):
+					state.frontier = fresh.frontier
+					frontier_ctl.ensure_floor_for(fresh.checkpoint_position)
 		# Phase 4O: a save inside a dungeon reloads inside (checked against the room layout).
 		var fresh_dg: bool = fresh.planet_id == Phase2BState.HOME and fresh.in_dungeon() and dungeon_ctl != null
 		if fresh_dg:
@@ -1061,7 +1063,7 @@ func _process(_delta: float) -> void:
 			var op_pos: Array[Vector3] = []
 			for s_sf in state.outpost.structures_on_layer("surface"):
 				op_pos.append(s_sf.position as Vector3)
-			hud.minimap.update_frontier(op_pos, state.frontier.discovered.keys())
+			hud.minimap.update_frontier(op_pos, state.frontier.discovered.keys(), state.frontier.world_seed)
 
 
 func _objective_text() -> String:

@@ -25,6 +25,7 @@ const BIOME_COLORS := {
 	"giant_root_forest": Color(0.11, 0.16, 0.21),
 	"biolum_wetlands": Color(0.08, 0.19, 0.22),
 	"crystal_highlands": Color(0.14, 0.13, 0.24),
+	"crater_plains": Color(0.24, 0.245, 0.285),   # Sprint 12A pale slate regolith
 }
 
 var host        # ForestLanding
@@ -79,8 +80,9 @@ func _ensure_materials() -> void:
 
 
 ## Ground material for chunks drawn at image `offset` (a whole lattice vector, ZERO = canonical).
-func _ground_mat_for(offset: Vector3) -> ShaderMaterial:
-	var key := Vector3i(roundi(offset.x / WorldWrap.WIDTH), 0, roundi(offset.z / WorldWrap.HEIGHT))
+func _ground_mat_for(offset: Vector3, crater := false) -> ShaderMaterial:
+	# Sprint 12A: Crater Plains chunks share one regolith material per stream image (key y = 1)
+	var key := Vector3i(roundi(offset.x / WorldWrap.WIDTH), 1 if crater else 0, roundi(offset.z / WorldWrap.HEIGHT))
 	if _ground_mats.has(key):
 		return _ground_mats[key]
 	var m := ShaderMaterial.new()
@@ -88,6 +90,7 @@ func _ground_mat_for(offset: Vector3) -> ShaderMaterial:
 	m.set_shader_parameter("wrap_offset", Vector2(offset.x, offset.z))
 	m.set_shader_parameter("wrap_min", Vector2(WorldWrap.MIN_X, WorldWrap.MIN_Z))
 	m.set_shader_parameter("wrap_size", Vector2(WorldWrap.WIDTH, WorldWrap.HEIGHT))
+	m.set_shader_parameter("regolith", 1.0 if crater else 0.0)
 	_ground_mats[key] = m
 	return m
 
@@ -125,7 +128,7 @@ func _set_chunk_offset(rec: Dictionary, offset: Vector3) -> void:
 	root.position = offset
 	var floor_body := root.get_node_or_null("Floor")
 	if floor_body != null:
-		var gm := _ground_mat_for(offset)
+		var gm := _ground_mat_for(offset, String((rec.get("spec", {}) as Dictionary).get("biome", "")) == BiomeMapS12.CRATER)
 		for ch in floor_body.get_children():
 			if ch is MeshInstance3D:
 				(ch as MeshInstance3D).material_override = gm
@@ -328,7 +331,7 @@ func tick(delta: float) -> void:
 				host._autosave("frontier_seed")
 		elif newly_disc:
 			var k := FrontierState.chunk_key(cur_c.x, cur_c.y)
-			var bname := String(resident.get(k, {}).get("spec", {}).get("biome", "frontier")).replace("_", " ").capitalize()
+			var bname := BiomeMapS12.display_name(String(resident.get(k, {}).get("spec", {}).get("biome", "frontier")))
 			host.hud.show_toast("Discovered Frontier (%d, %d) · %s" % [cur_c.x, cur_c.y, bname], 2.2)
 
 	# Load desired chunks (only when seed exists or approaching gate / already in Frontier)
@@ -430,7 +433,7 @@ func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 		qm.size = Vector3(fr.size.x + 0.08, 0.04, fr.size.y + 0.08)
 		fm.mesh = qm
 		fm.position = Vector3(fcenter.x, -0.02, fcenter.y)
-		fm.material_override = _ground_mat_for(offset)
+		fm.material_override = _ground_mat_for(offset, biome == BiomeMapS12.CRATER)
 		floor_body.add_child(fm)
 	root.add_child(floor_body)
 

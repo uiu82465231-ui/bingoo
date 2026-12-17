@@ -195,14 +195,16 @@ func moisture_at(wx: float, wz: float) -> float:
 	return 0.65 * noise2(wx, wz, s, 37, 24.0) + 0.35 * noise2(wx, wz, s, 53, 10.0)
 
 
+## Sprint 12A: the macro biome of the chunk holding (wx, wz) (BiomeMapS12: four large seamless regions; the protected starter
+## valley keeps the pre-Sprint 12 noise, legacy_biome_at).
 func biome_at(wx: float, wz: float) -> String:
-	var elev := elevation_at(wx, wz)
-	var moist := moisture_at(wx, wz)
-	if moist > 0.55:
-		return "biolum_wetlands"
-	if elev > 0.54:
-		return "crystal_highlands"
-	return "giant_root_forest"
+	var c := world_to_chunk(Vector3(wx, 0.0, wz))
+	return BiomeMapS12.chunk_biome(c.x, c.y, world_seed)
+
+
+## The pre-Sprint 12 noise biome (~24 m patches of the three original biomes).
+func legacy_biome_at(wx: float, wz: float) -> String:
+	return BiomeMapS12.legacy_biome_at(wx, wz, world_seed)
 
 
 ## Main amber-lit Frontier trail corridor from Frontier Gate (36, 5) heading east.
@@ -217,15 +219,9 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 	var rect := chunk_rect(cx, cz)
 	var floor_rects := free_rects_for_chunk(cx, cz)
 	var is_partial := is_reserved(cx, cz)
-	var center := rect.get_center()
-	# Guarantee all 3 biomes appear cleanly along the initial exploration band while still seed-driven!
-	var b := biome_at(center.x, center.y)
-	if cx == 0 and cz == 0:
-		b = "giant_root_forest"
-	elif cx == 1 and cz == 0:
-		b = "biolum_wetlands"
-	elif cx == 2 and cz == 0:
-		b = "crystal_highlands"
+	# Sprint 12A macro biomes (BiomeMapS12; (0,0) forest, (1,0) wetlands, (2,0) highlands and the starter valley are protected).
+	var b := BiomeMapS12.chunk_biome(cx, cz, s)
+	var crater := b == BiomeMapS12.CRATER
 
 	var has_road := (cz == 0 and cx >= 0 and not is_partial)
 	var water_rect := Rect2()
@@ -240,6 +236,8 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 	# Deterministic resource nodes (permanent IDs owned strictly by this chunk)
 	var nodes: Array[Dictionary] = []
 	var node_count := 2 + (_hash_i(cx, cz, s, 89) % 2)   # 2..3 nodes per chunk
+	if crater:
+		node_count = 1   # Sprint 12A Crater Plains: one cyan ore seam in the open regolith
 	for i in range(node_count):
 		var u := 0.18 + _hash_f(cx * 7 + i, cz * 13 + i, s, 101 + i) * 0.64
 		var v := 0.18 + _hash_f(cx * 11 + i, cz * 5 + i, s, 211 + i) * 0.64
@@ -259,7 +257,10 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 		var item_id := "ore_cyan"
 		var kind := "frontier_ore"
 		var max_charges := 2
-		if b == "giant_root_forest":
+		if crater:
+			item_id = "ore_cyan"
+			kind = "frontier_ore"
+		elif b == "giant_root_forest":
 			item_id = "fruit_forest" if i % 2 == 1 else "ore_cyan"
 			kind = "frontier_gather" if item_id == "fruit_forest" else "frontier_ore"
 		elif b == "biolum_wetlands":
@@ -298,6 +299,8 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 
 	# Biome-distinct scenic clusters & landmark (keeps wide Rover & walk corridors clear!)
 	var prop_count := 6 + (_hash_i(cx, cz, s, 307) % 3)
+	if crater:
+		prop_count = 1 + (_hash_i(cx, cz, s, 307) % 2)   # Sprint 12A: 1..2 rocks, the horizon stays open
 	for j in range(prop_count):
 		var pu := 0.09 + _hash_f(cx * 17 + j, cz * 19 + j, s, 401 + j) * 0.82
 		var pv := 0.09 + _hash_f(cx * 23 + j, cz * 29 + j, s, 503 + j) * 0.82
@@ -319,7 +322,9 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 		if too_close:
 			continue
 		var pkind := "tree"
-		if b == "giant_root_forest":
+		if crater:
+			pkind = "rock_low" if j % 2 == 0 else ("crystal_spire" if _hash_i(cx, cz, s, 719) % 3 == 0 else "rock_outcrop")
+		elif b == "giant_root_forest":
 			match j % 5:
 				0: pkind = "giant_tree" if (_hash_i(cx, cz, s, 701) % 2 == 0) else "root_arch"
 				1: pkind = "flora_cups"
@@ -342,7 +347,7 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 
 	# Deterministic, bounded Frontier wildlife (max 2 per full chunk, 0 on narrow partial strips)
 	var wildlife: Array[Dictionary] = []
-	if not is_partial:
+	if not is_partial and not crater:   # Sprint 12A: the Crater Plains are quiet (no ambient wildlife)
 		if b == "biolum_wetlands" and water_rect.size.x > 0.0:
 			var wc := water_rect.get_center()
 			wildlife.append({
@@ -388,6 +393,8 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 	var harvest_nodes: Array[Dictionary] = []
 	if not is_partial:
 		var hcount := 2 + (_hash_i(cx, cz, s, 919) % 2)   # 2..3 per full chunk
+		if crater:
+			hcount = 1 + (_hash_i(cx, cz, s, 919) % 2)    # Sprint 12A: 1..2 basalt / crystal outcrops
 		for hi in range(hcount):
 			var hx := 0.0
 			var hz := 0.0
@@ -430,7 +437,12 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 			var h_item := "alien_wood"
 			var h_type := "tree"
 			var h_charges := 3
-			if b == "giant_root_forest":
+			if crater:
+				if hi % 2 == 0:
+					h_item = "basalt_core"; h_type = "rock"; h_charges = 3
+				else:
+					h_item = "crystal_fragment"; h_type = "vein"; h_charges = 2
+			elif b == "giant_root_forest":
 				match hi % 3:
 					0: h_item = "alien_wood"; h_type = "tree"; h_charges = 3
 					1: h_item = "lumina_sap"; h_type = "tree"; h_charges = 3

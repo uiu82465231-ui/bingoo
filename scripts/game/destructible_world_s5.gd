@@ -430,6 +430,13 @@ static func _plan(biome: String, cx: int, cz: int, s: int) -> Array[String]:
 			if (floori(h / 7.0)) % 4 == 0:
 				plan.append("hill_ridge")
 			plan.append("cave_hill")   # Sprint 6 (appended last: earlier slot keys never move); lands only where its footprint fits
+		"crater_plains":
+			# Sprint 12A: vast, quiet regolith: one or two rocks, now and then an ore / crystal outcrop; no trees, bushes or caves
+			plan.append("rock" if h % 2 == 0 else "boulder")
+			if (floori(h / 3.0)) % 2 == 0:
+				plan.append("rock")
+			if (floori(h / 5.0)) % 4 == 0:
+				plan.append("ore_cyan" if (floori(h / 7.0)) % 2 == 0 else "crystal")
 		"biolum_wetlands":
 			for i in 3 + h % 2:
 				plan.append("tree_wetland")

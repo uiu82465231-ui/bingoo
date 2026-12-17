@@ -52,6 +52,16 @@ class Canvas extends Control:
 		scale_px = maxf(0.05, s)
 		origin = (size - b.size * scale_px) * 0.5
 
+	## Sprint 12A: a small legend of the four biome colours in the map's top-left corner.
+	func _draw_biome_legend() -> void:
+		var font := ThemeDB.fallback_font
+		var y := 8.0
+		draw_rect(Rect2(4.0, 3.0, 150.0, 4.0 + 14.0 * float(BiomeMapS12.IDS.size())), Color(0.02, 0.025, 0.06, 0.85), true)
+		for id: String in BiomeMapS12.IDS:
+			draw_rect(Rect2(8.0, y, 10.0, 10.0), BiomeMapS12.color_of(id), true)
+			draw_string(font, Vector2(22.0, y + 9.0), BiomeMapS12.display_name(id), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.9, 0.93, 0.96))
+			y += 14.0
+
 	func _draw_seams() -> void:
 		var col := Color(0.55, 0.85, 1.0, 0.45)
 		for x: float in [WorldWrap.MIN_X, WorldWrap.MAX_X]:
@@ -84,7 +94,8 @@ class Canvas extends Control:
 				var r := FrontierState.chunk_rect(cx, cz)
 				var disc: bool = st.frontier.discovered.has(FrontierState.chunk_key(cx, cz))
 				var a := world_to_px(r.position)
-				var col := Color(0.07, 0.16, 0.14) if disc else Color(0.035, 0.04, 0.07)
+				# Sprint 12A: discovered chunks show their macro biome (Crater Plains / Glow Forest / Shallow Sea / Crystal Highlands)
+				var col := BiomeMapS12.color_of(String(st.frontier.biome_at(r.get_center().x, r.get_center().y))).darkened(0.5) if disc else Color(0.035, 0.04, 0.07)
 				draw_rect(Rect2(a, r.size * scale_px), col, true)
 				draw_rect(Rect2(a, r.size * scale_px), Color(0.12, 0.2, 0.26, 0.6), false, 1.0)
 				if disc:
@@ -144,6 +155,7 @@ class Canvas extends Control:
 				star.append(sp + Vector2(cos(ang), sin(ang)) * rr)
 			draw_colored_polygon(star, Color("f5c249"))
 			draw_string(ThemeDB.fallback_font, sp + Vector2(10, 4), "Antipodal Waystone", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("f5c249"))
+		_draw_biome_legend()
 		# Player.
 		var pp := world_to_px(Vector2(host.player.global_position.x, host.player.global_position.z))
 		draw_circle(pp, 5.0, Color.WHITE)

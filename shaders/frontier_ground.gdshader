@@ -12,6 +12,10 @@ uniform vec3 highland_base : source_color = vec3(0.115, 0.105, 0.215);
 uniform vec3 highland_accent : source_color = vec3(0.175, 0.145, 0.285);
 uniform vec3 shade_col : source_color = vec3(0.045, 0.065, 0.110);
 uniform bool canopy = false;
+// Sprint 12A Crater Plains: 1.0 = pale slate regolith (one shared material per stream image for crater chunks).
+uniform float regolith : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 regolith_base : source_color = vec3(0.235, 0.24, 0.285);
+uniform vec3 regolith_hi : source_color = vec3(0.335, 0.34, 0.385);
 uniform float roughness_val : hint_range(0.4, 1.0) = 0.94;
 // Sprint 2 toroidal overworld: a chunk drawn as an image across a seam is offset by a whole
 // lattice vector; subtracting it samples the canonical pattern, so crossing never pops.
@@ -85,6 +89,12 @@ void fragment() {
 	// Soft shade hollows & subtle semi-pixel soil grain (continuous across seams)
 	float shade_pool = smoothstep(0.42, 0.26, patch_n);
 	col = mix(col, shade_col, shade_pool * 0.48);
+	if (regolith > 0.0) {
+		// Crater Plains: pale lunar slate with darker crater pits (no moss, no lichen)
+		vec3 rc = mix(regolith_base, regolith_hi, wash);
+		rc = mix(rc, regolith_base * 0.62, smoothstep(0.30, 0.16, patch_n) * 0.75);
+		col = mix(col, rc, regolith);
+	}
 
 	vec2 q = vec2(p.x * 0.8 + p.y * 0.6, -p.x * 0.6 + p.y * 0.8);
 	float grain = noise2d(floor(q * 3.5) * 0.35 + q * 0.45);
@@ -97,12 +107,12 @@ void fragment() {
 		fleck *= step(.68,hash21(floor(p*vec2(13.,21.))));
 		col += vec3(.052,.034,.049)*step(.86,hash21(floor(q*vec2(7.,17.))))*grain;
 	}
-	col += vec3(0.06, 0.20, 0.18) * fleck * (0.35 + 0.65 * w_wet);
+	col += vec3(0.06, 0.20, 0.18) * fleck * (0.35 + 0.65 * w_wet) * (1.0 - regolith);
 
 	// Broken light catching damp soil, continuous through streamed chunk seams.
 	vec2 bank = floor(p * vec2(6.0, 22.0));
 	float glint = smoothstep(0.962, 0.997, hash21(bank));
-	float wet = w_wet * (0.42 + 0.58 * wash);
+	float wet = w_wet * (0.42 + 0.58 * wash) * (1.0 - regolith);
 	col += vec3(0.012, 0.055, 0.064) * wet;
 	EMISSION = vec3(0.038, 0.21, 0.19) * glint * wet;
 	ALBEDO = col;

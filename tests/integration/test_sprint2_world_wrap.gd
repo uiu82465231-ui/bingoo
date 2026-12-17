@@ -677,7 +677,10 @@ func _test_minimap_and_guidance() -> void:
 		"S2 HUD: minimap draws a point across the seam 2 m to the west (shortest way)", "%s vs %s" % [str(px), str(c)])
 	var r := mm._clip_rect_px(FrontierState.chunk_rect(FrontierState.MAX_COORD, 0), Rect2(c - Vector2(200, 200), Vector2(400, 400)))
 	t.check(r.size.x > 0.0 and r.end.x <= c.x + 0.01, "S2 HUD: chunk +64 is drawn just west of an explorer on chunk -64")
-	t.check(mm._resolve_zone(Vector2(WorldWrap.MAX_X - 1.0, 5.0)).begins_with("Frontier"), "S2 HUD: zone line on the far edge still reads Frontier")
+	# Sprint 12A (changed assertion): the Frontier zone line names the macro biome ("Crater Plains (64,0) · Gate ...").
+	var zl: String = mm._resolve_zone(Vector2(WorldWrap.MAX_X - 1.0, 5.0))
+	t.check(zl.contains("(64,0)") and zl.contains("Gate") and zl.begins_with(BiomeMapS12.display_name(BiomeMapS12.chunk_biome(64, 0, mm.world_seed))),
+		"S2 HUD: zone line on the far edge names the Frontier biome and chunk", zl)
 	mm.layer_name = "underground_l1"
 	t.check(not mm.wraps_here(), "S2 HUD: minimap does not wrap underground")
 	mm.layer_name = keep_layer

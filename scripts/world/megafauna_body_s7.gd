@@ -116,6 +116,7 @@ func _build_titan_frame() -> void:
 	frame.collision_layer = 1
 	frame.collision_mask = 0
 	frame.add_to_group("climbable")
+	frame.add_to_group("megafauna_deck")   # Sprint 12A: a rider may dash off it onto the ground far below (PlayerController)
 	var deck := CollisionShape3D.new()
 	deck.name = "Deck"
 	var db := BoxShape3D.new()

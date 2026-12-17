@@ -63,9 +63,14 @@ func update_radar(p_pos: Vector3, p_aim: Vector3, p_lumen: Variant, p_ember: Var
 	queue_redraw()
 
 
-func update_frontier(p_outposts: Array[Vector3], p_discovered: Array) -> void:
+## Sprint 12A: `p_seed` colours the discovered chunks by macro biome (BiomeMapS12) and names the biome in the footer.
+var world_seed := 0
+
+
+func update_frontier(p_outposts: Array[Vector3], p_discovered: Array, p_seed := 0) -> void:
 	outpost_positions = p_outposts
 	discovered_frontier = p_discovered
+	world_seed = p_seed
 
 
 func update_layer(p_layer: String, p_entrance: Variant = null, p_exit: Variant = null) -> void:
@@ -173,7 +178,8 @@ func _resolve_zone(p: Vector2) -> String:
 	if FrontierState.is_in_frontier(Vector3(p.x, 0.0, p.y)):
 		var fc := FrontierState.world_to_chunk(Vector3(p.x, 0.0, p.y))
 		var dist_m := int(round(WorldWrap.wrapped_delta_xz(p, HOME_GATE_XZ).length()))
-		return "Frontier (%d,%d) · Gate %dm" % [fc.x, fc.y, dist_m]
+		var bname := BiomeMapS12.display_name(BiomeMapS12.chunk_biome(fc.x, fc.y, world_seed))
+		return "%s (%d,%d) · Gate %dm" % [bname, fc.x, fc.y, dist_m]
 	if Rect2(44.0, -81.0, 20.0, 16.0).has_point(p):
 		return "Crystal Abyss"
 	if Rect2(44.0, -65.0, 20.0, 16.0).has_point(p):
@@ -288,8 +294,9 @@ func _draw() -> void:
 			if parts.size() == 2:
 				var fcx := int(parts[0])
 				var fcz := int(parts[1])
+				var bcol := BiomeMapS12.color_of(BiomeMapS12.chunk_biome(fcx, fcz, world_seed)).darkened(0.45)
 				for sub_r: Rect2 in FrontierState.free_rects_for_chunk(fcx, fcz):
-					_draw_clipped_rect(sub_r, frame, Color(0.16, 0.40, 0.40, 0.62))
+					_draw_clipped_rect(sub_r, frame, Color(bcol, 0.66))
 				if fcz == 0 and fcx >= 0:
 					var rr := FrontierState.chunk_rect(fcx, fcz)
 					_draw_clipped_rect(Rect2(rr.position.x, 3.2, rr.size.x, 3.6), frame, Color(0.34, 0.28, 0.22, 0.72))
