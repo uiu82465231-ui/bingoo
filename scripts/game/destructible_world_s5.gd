@@ -492,6 +492,13 @@ static func _spot_ok(spec: Dictionary, p: Vector2, clear_r: float, taken: Array,
 	var cave := Vector2(FrontierState.CAVE_ENTRANCE_POS.x, FrontierState.CAVE_ENTRANCE_POS.z)
 	if p.distance_to(cave) < 4.5 + clear_r:
 		return false
+	# Sprint 12B: Shallow Sea chunks grow only on island land (beaches and sandbars stay open); craters keep their whole disc.
+	if bool(spec.get("sea", false)):
+		var lay: Dictionary = spec.get("sea_layout", {})
+		if not SeaIslandsS12.on_island(p, lay, clear_r * 0.6 + 0.4) or SeaIslandsS12.on_crag(p, lay, clear_r * 0.6 + 0.3):
+			return false
+	if CratersS12.in_crater(p, spec, clear_r * 0.6 + 0.3):
+		return false
 	if p.x - clear_r < GATE_ZONE.end.x and p.x > GATE_ZONE.position.x and p.y > GATE_ZONE.position.y and p.y < GATE_ZONE.end.y:   # Frontier Gate approach + the owner's first steps north
 		return false
 	# (cheap spacing tests first; every test is independent, so the order only changes the cost, never the answer)

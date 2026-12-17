@@ -9,6 +9,7 @@ extends RefCounted
 ## Canonical coordinates only: a spawn position is inside its own chunk rectangle, the wrap is the scene's job.
 
 const SALT := 3100
+const SEA_ISLAND_MIN_R := 3.6   # Sprint 12B: only a big Shallow Sea island hosts a (single) S3 animal
 
 
 static func _hash(x: int, z: int, seed_val: int, salt: int) -> int:
@@ -22,6 +23,14 @@ static func plan_chunk(spec: Dictionary, world_seed: int, sdata: SurvivalS3Data)
 	var out: Array[Dictionary] = []
 	if spec.is_empty() or bool(spec.get("is_partial", false)):
 		return out
+	# Sprint 12B Shallow Sea: one lone animal on the chunk's big island (r >= SEA_ISLAND_MIN_R), never on small ones.
+	var sea_isl := {}
+	if bool(spec.get("sea", false)):
+		for isl in (spec.get("sea_layout", {}) as Dictionary).get("islands", []):
+			if float(isl.r) >= SEA_ISLAND_MIN_R and (sea_isl.is_empty() or float(isl.r) > float(sea_isl.r)):
+				sea_isl = isl
+		if sea_isl.is_empty():
+			return out
 	var cx := int(spec.cx)
 	var cz := int(spec.cz)
 	var safe := int(sdata.fauna_tune("safe_chunk_radius", 2))
@@ -67,6 +76,10 @@ static func plan_chunk(spec: Dictionary, world_seed: int, sdata: SurvivalS3Data)
 		var in_water: bool = water.size.x > 0.0 and water.grow(2.5).has_point(Vector2(ax, az))
 		if not on_road and not in_water:
 			break
+	if not sea_isl.is_empty():
+		count = 1
+		ax = (sea_isl.c as Vector2).x
+		az = (sea_isl.c as Vector2).y
 	var spread := float(sdata.fauna_tune("pack_spread_m", 1.6))
 	var pack_id := "fp3_%d_%d" % [cx, cz] if count > 1 else ""
 	for i in count:

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Phase 4V-II audit rules (no scene, deterministic).
-##   A. Surface features on 10 seeds over a 20 x 17 chunk window: no discovery or gather node stands inside a
+##   A. Surface features on 10 seeds over a 28 x 19 chunk window (Sprint 12B: widened from 20 x 17, since Shallow Sea
+##      chunks only carry a feature when it fits on an island): no discovery or gather node stands inside a
 ##      solid wall (box >= 0.5 m tall, not a walkable top), and each stays inside its own chunk, so it is loaded
 ##      whenever the player is close enough to use it.
 ##   The ancient_inscription of a ruin pocket sits 0.6 m south of the pocket on purpose (outside the footprint,
@@ -24,8 +25,8 @@ func _points_reachable() -> void:
 	for s in SEEDS:
 		var gs := GameState1B.new(ContentDB.load_default())
 		gs.frontier.ensure_seed(s)
-		for cx in range(-6, 14):
-			for cz in range(-8, 9):
+		for cx in range(-10, 18):
+			for cz in range(-9, 10):
 				var f := gs.exp4t.feature_at(cx, cz)
 				if f.is_empty():
 					continue

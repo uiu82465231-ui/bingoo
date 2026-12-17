@@ -297,6 +297,8 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 				var fc: Vector2i = frontier_chunks[k]
 				if frontier.water_blocks_footprint(corners, Vector2(pos.x, pos.z), fc.x, fc.y):
 					return {"ok": false, "reason": "Cannot build on Frontier wetland water"}
+				if frontier.crater_blocks_footprint(corners, Vector2(pos.x, pos.z), fc.x, fc.y):
+					return {"ok": false, "reason": "Cannot build on an impact crater"}
 		# Check rotated footprint against all protected keep-out zones (SAT)
 		for kz in defs.get("keepout_zones", []):
 			var kr := _rect_from_arr(kz.rect)

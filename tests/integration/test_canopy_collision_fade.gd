@@ -14,12 +14,21 @@ func run(runner) -> void:
 	scene.enemy.ai_enabled = false
 	await _solid_props_have_bodies()
 	await _make_arena()
+	# Sprint 12B: the synthetic arena (-90, -60) now lies in the Shallow Sea. It is the test's own dry floor, so the explorer
+	# walks there (no swim) and the S3 shore-water E point (which follows the explorer along any shore) is parked: an E point
+	# within r + 0.55 m would prune the footprints this suite measures.
+	var water_check: Callable = player.frontier_water_check
+	player.frontier_water_check = func(_p: Vector3) -> bool: return false
+	scene.farm_ctl._shore_left = 1.0e9
+	scene.farm_ctl.water_node.global_position = Vector3(0.0, -500.0, 0.0)
 	await _footprint_shape()
 	await _cannot_walk_through()
 	_clutter_is_walkthrough()
 	_tall_props_have_fade()
 	await _fade_behind_and_restore()
 	await _fade_is_visual_only()
+	player.frontier_water_check = water_check
+	scene.farm_ctl._shore_left = 0.0
 	_layers_untouched()
 	await _path_clearance()
 	await _lanes_and_e_points()

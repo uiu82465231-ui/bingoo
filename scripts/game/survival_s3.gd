@@ -186,22 +186,28 @@ func find_shore(pos: Vector3, rects: Array, frontier: FrontierState) -> Vector3:
 	var shift := pos - canon       # lattice image offset: probes below are canonical, the answer is in the caller's frame
 	var waters: Array[Rect2] = []
 	var seen := {}
+	var sea_near := false
 	for off in [Vector2.ZERO, Vector2(reach, 0), Vector2(-reach, 0), Vector2(0, reach), Vector2(0, -reach)]:
 		var c := FrontierState.world_to_chunk(Vector3(canon.x + off.x, 0.0, canon.z + off.y))
 		var key := "%d,%d" % [c.x, c.y]
 		if seen.has(key):
 			continue
 		seen[key] = true
+		if SeaIslandsS12.is_sea_chunk(c.x, c.y, frontier.world_seed):
+			sea_near = true   # Sprint 12B: the Shallow Sea is a water source too
+			continue
 		var wr: Rect2 = frontier.generate_chunk_spec(c.x, c.y).water_rect
 		if wr.size.x > 0.0:
 			waters.append(wr)
-	if waters.is_empty():
+	if waters.is_empty() and not sea_near:
 		return Vector3.INF
 	var radii := [0.0, 0.9, 1.4, 1.9]
 	for ri in radii:
 		for i in 16:
 			var a := float(i) / 16.0 * TAU
 			var q := Vector2(canon.x + cos(a) * float(ri), canon.z + sin(a) * float(ri))
+			if sea_near and SeaIslandsS12.water_at(WorldWrap.wrap_xz(q), frontier.world_seed):
+				return Vector3(q.x, pos.y, q.y) + Vector3(shift.x, 0.0, shift.z)
 			for wr in waters:
 				if FrontierState.pond_radial(q, wr) <= FrontierState.POND_WATER_RADIUS:
 					return Vector3(q.x, pos.y, q.y) + Vector3(shift.x, 0.0, shift.z)

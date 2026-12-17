@@ -130,6 +130,17 @@ static func _footprint_ok(fp: Rect2, spec: Dictionary, blockers: Array) -> bool:
 	var wr: Rect2 = spec.get("water_rect", Rect2())
 	if wr.size.x > 0.0 and fp.grow(1.4).intersects(wr):
 		return false
+	# Sprint 12B: a sea-chunk feature stands wholly on one island; craters keep their disc.
+	if bool(spec.get("sea", false)):
+		var lay: Dictionary = spec.get("sea_layout", {})
+		for q in [fp.position, Vector2(fp.end.x, fp.position.y), fp.end, Vector2(fp.position.x, fp.end.y), fp.get_center()]:
+			if not SeaIslandsS12.on_island(q, lay, 0.3) or SeaIslandsS12.on_crag(q, lay, 0.6):
+				return false
+	for cr in spec.get("craters", []):
+		var cc: Vector2 = cr.c
+		var near := Vector2(clampf(cc.x, fp.position.x, fp.end.x), clampf(cc.y, fp.position.y, fp.end.y))
+		if near.distance_to(cc) < CratersS12.outer_r(cr) + 0.6:
+			return false
 	var cave := Vector2(FrontierState.CAVE_ENTRANCE_POS.x, FrontierState.CAVE_ENTRANCE_POS.z)
 	if fp.grow(3.0).has_point(cave):
 		return false

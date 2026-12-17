@@ -16,6 +16,18 @@ uniform bool canopy = false;
 uniform float regolith : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 regolith_base : source_color = vec3(0.235, 0.24, 0.285);
 uniform vec3 regolith_hi : source_color = vec3(0.335, 0.34, 0.385);
+// Sprint 12B macro-biome palettes: with biome_weights on, the vertex colour carries the chunk palette weights
+// (r Crater Plains regolith, g Glow Forest moss-teal, b Shallow Sea pale sand, a Crystal Highlands basalt; the rest is the
+// legacy noise blend above). The floor mesh blends them over 3 m at chunk edges, so there is no tile seam.
+uniform bool biome_weights = false;
+uniform vec3 glow_forest_base : source_color = vec3(0.05, 0.13, 0.13);
+uniform vec3 glow_forest_moss : source_color = vec3(0.08, 0.22, 0.19);
+uniform vec3 sand_base : source_color = vec3(0.30, 0.28, 0.22);
+uniform vec3 sand_hi : source_color = vec3(0.37, 0.34, 0.27);
+uniform vec3 basalt_base : source_color = vec3(0.07, 0.065, 0.09);
+uniform vec3 basalt_hi : source_color = vec3(0.115, 0.105, 0.145);
+uniform vec3 mineral_violet : source_color = vec3(0.30, 0.16, 0.48);
+uniform vec3 mineral_cyan : source_color = vec3(0.10, 0.36, 0.42);
 uniform float roughness_val : hint_range(0.4, 1.0) = 0.94;
 // Sprint 2 toroidal overworld: a chunk drawn as an image across a seam is offset by a whole
 // lattice vector; subtracting it samples the canonical pattern, so crossing never pops.
@@ -26,6 +38,7 @@ uniform vec2 wrap_size = vec2(0.0);
 uniform float wrap_band = 24.0;
 
 varying vec3 world_pos;
+varying vec4 bw;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(127.1, 311.7));
@@ -68,6 +81,7 @@ float wrap_noise(vec2 p, float freq, vec2 ofs) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	bw = biome_weights ? COLOR : vec4(regolith, 0.0, 0.0, 0.0);
 }
 
 void fragment() {
@@ -89,11 +103,19 @@ void fragment() {
 	// Soft shade hollows & subtle semi-pixel soil grain (continuous across seams)
 	float shade_pool = smoothstep(0.42, 0.26, patch_n);
 	col = mix(col, shade_col, shade_pool * 0.48);
-	if (regolith > 0.0) {
+	float w_leg = clamp(1.0 - (bw.r + bw.g + bw.b + bw.a), 0.0, 1.0);
+	if (w_leg < 0.999) {
 		// Crater Plains: pale lunar slate with darker crater pits (no moss, no lichen)
 		vec3 rc = mix(regolith_base, regolith_hi, wash);
 		rc = mix(rc, regolith_base * 0.62, smoothstep(0.30, 0.16, patch_n) * 0.75);
-		col = mix(col, rc, regolith);
+		// Glow Forest: deep moss-teal
+		vec3 fc = mix(glow_forest_base, glow_forest_moss, wash);
+		fc = mix(fc, shade_col, shade_pool * 0.4);
+		// Shallow Sea: warm pale sand (the sea sheet turns it into turquoise shallows)
+		vec3 sc = mix(sand_base, sand_hi, wash);
+		// Crystal Highlands: dark volcanic basalt
+		vec3 hc = mix(basalt_base, basalt_hi, wash);
+		col = col * w_leg + rc * bw.r + fc * bw.g + sc * bw.b + hc * bw.a;
 	}
 
 	vec2 q = vec2(p.x * 0.8 + p.y * 0.6, -p.x * 0.6 + p.y * 0.8);
@@ -107,12 +129,15 @@ void fragment() {
 		fleck *= step(.68,hash21(floor(p*vec2(13.,21.))));
 		col += vec3(.052,.034,.049)*step(.86,hash21(floor(q*vec2(7.,17.))))*grain;
 	}
-	col += vec3(0.06, 0.20, 0.18) * fleck * (0.35 + 0.65 * w_wet) * (1.0 - regolith);
+	col += vec3(0.06, 0.20, 0.18) * fleck * ((0.35 + 0.65 * w_wet) * w_leg + 0.9 * bw.g + 0.15 * bw.b);
+	// Crystal Highlands: sparse violet / cyan mineral glints in the basalt
+	float mineral = step(0.955, hash21(floor(p * 3.1) + vec2(9.3, 1.7)));
+	col += mix(mineral_violet, mineral_cyan, step(0.5, hash21(floor(p * 3.1) + vec2(2.2, 6.1)))) * mineral * bw.a * (0.6 + 0.4 * grain);
 
 	// Broken light catching damp soil, continuous through streamed chunk seams.
 	vec2 bank = floor(p * vec2(6.0, 22.0));
 	float glint = smoothstep(0.962, 0.997, hash21(bank));
-	float wet = w_wet * (0.42 + 0.58 * wash) * (1.0 - regolith);
+	float wet = (w_wet * w_leg + 0.7 * bw.g) * (0.42 + 0.58 * wash);
 	col += vec3(0.012, 0.055, 0.064) * wet;
 	EMISSION = vec3(0.038, 0.21, 0.19) * glint * wet;
 	ALBEDO = col;
