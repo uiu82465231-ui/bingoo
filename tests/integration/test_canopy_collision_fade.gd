@@ -79,7 +79,8 @@ func _solid_props_have_bodies() -> void:
 		var audited := 0
 		var exempt := 0
 		for fp in props:
-			if (fp as ForestProp).walk_through or fp.has_meta("footprint_pruned"):
+			# Sprint 11: the painted camp tent is retired (hidden, no collider): the walk-in CampHomeS11 replaced it.
+			if (fp as ForestProp).walk_through or fp.has_meta("footprint_pruned") or fp.has_meta("retired_s11"):
 				exempt += 1
 				continue   # lane-edge boulders are walk-through on purpose; a footprint crowding an E point is pruned
 			audited += 1
@@ -90,7 +91,10 @@ func _solid_props_have_bodies() -> void:
 	var bench := _props("ship_workbench")
 	t.check(bench.size() == 1 and String(SolidFootprint.classify("ship_workbench.png").kind) == "clutter" and bench[0].get_node_or_null("SolidFootprint") == null and not _hit_layer1(bench[0].global_position + Vector3(0, 0.5, 0), 0.1),
 		"the ship workbench stays walk-through (ship -> ramp corridor guard)")
-	t.check(not _props("camp_dome_tent").is_empty() and _hit_layer1(_props("camp_dome_tent")[0].global_position + Vector3(0, 0.5, 0)), "the camp tent blocks (Layer-1 body)")
+	# Sprint 11 (changed assertion): the painted tent gave way to the walk-in camp home; its wall is the Layer-1 body now.
+	var home_wall := HomeControllerS11.CENTER + Vector3(HomeControllerS11.R_OUT - 0.09, 0.5, 0.0)
+	t.check(not _props("camp_dome_tent").is_empty() and _props("camp_dome_tent")[0].has_meta("retired_s11") and _hit_layer1(home_wall),
+		"the retired camp tent's place is taken by the walk-in home, whose wall blocks (Layer-1 body)")
 	t.check(not _props("camp_campfire").is_empty() and _hit_layer1(_props("camp_campfire")[0].global_position + Vector3(0, 0.5, 0)), "the campfire blocks (Layer-1 body)")
 	var roots := _props("giant_root")
 	var rooted := 0
@@ -342,7 +346,7 @@ func _layers_untouched() -> void:
 	var n := 0
 	for b in scene.find_children("*", "StaticBody3D", true, false):
 		var sb := b as StaticBody3D
-		if sb.name == "SolidFootprint":
+		if sb.name == "SolidFootprint" and not (sb.get_parent() != null and sb.get_parent().has_meta("retired_s11")):
 			n += 1
 			if sb.collision_layer != 1 or sb.collision_mask != 0:
 				odd += 1

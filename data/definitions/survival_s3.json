@@ -311,7 +311,7 @@
         {
           "item_id": "alien_hide",
           "count": 1,
-          "chance": 0.6
+          "chance": 0.25
         }
       ],
       "pack": null,
@@ -370,12 +370,12 @@
         {
           "item_id": "alien_venom_gland",
           "count": 1,
-          "chance": 0.6
+          "chance": 1.0
         },
         {
           "item_id": "alien_meat_raw",
           "count": 1,
-          "chance": 0.4
+          "chance": 0.25
         }
       ],
       "pack": null,
@@ -432,18 +432,18 @@
       "drops": [
         {
           "item_id": "chitin_plate",
-          "count": 2,
+          "count": 1,
           "chance": 1.0
         },
         {
           "item_id": "alien_meat_raw",
           "count": 1,
-          "chance": 0.7
+          "chance": 0.25
         },
         {
           "item_id": "alien_hide",
           "count": 1,
-          "chance": 0.5
+          "chance": 0.25
         }
       ],
       "pack": null,
@@ -500,12 +500,12 @@
         {
           "item_id": "bio_core",
           "count": 1,
-          "chance": 0.8
+          "chance": 1.0
         },
         {
           "item_id": "alien_meat_raw",
           "count": 1,
-          "chance": 0.5
+          "chance": 0.25
         }
       ],
       "pack": null,
@@ -569,12 +569,12 @@
         {
           "item_id": "chitin_plate",
           "count": 1,
-          "chance": 0.6
+          "chance": 1.0
         },
         {
           "item_id": "alien_meat_raw",
           "count": 1,
-          "chance": 0.3
+          "chance": 0.25
         }
       ],
       "pack": {
@@ -633,13 +633,13 @@
       "drops": [
         {
           "item_id": "alien_meat_raw",
-          "count": 2,
+          "count": 1,
           "chance": 1.0
         },
         {
           "item_id": "alien_hide",
-          "count": 2,
-          "chance": 1.0
+          "count": 1,
+          "chance": 0.25
         }
       ],
       "pack": null,
@@ -668,10 +668,10 @@
     }
   },
   "fauna_tuning": {
-    "max_total": 8,
-    "spawn_chunk_permille": 520,
-    "safe_chunk_radius": 1,
-    "respawn_ms": 120000,
+    "max_total": 3,
+    "spawn_chunk_permille": 120,
+    "safe_chunk_radius": 2,
+    "respawn_ms": 900000,
     "wander_m": 2.2,
     "pack_spread_m": 1.6,
     "fx_hit_color": [

@@ -211,6 +211,9 @@ jobs:
       - name: 4Y Emberling pod old-save relocation QA
         run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_ember_pod_4y_qa.gd
 
+      - name: Sprint 11 Calm Planet QA (keys, camera zoom / rotate, canopy fade, Explore HUD, density + drop caps, walk-in home)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_calm_planet_s11_qa.gd
+
       - name: Phase 4V-II resource graph audit (every recipe input has a source, no cycles)
         run: |
           python3 tools/qa/audit_resources_4v2.py

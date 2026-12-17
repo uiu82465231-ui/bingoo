@@ -259,6 +259,24 @@ func force_step(delta: float) -> void:
 			if fp != null:
 				fp.set_external_occlude(false, TARGET_ALPHA)
 			continue
+		# Sprint 11: a prop shown as a 3D model (S6 Model3D: landing giant trees, basalt rocks) fades when its real model box (canopy
+		# included) is between the camera and the explorer, also beyond the painted prop's own short occlude zone.
+		if fp.model3d != null and fp.model3d.visible:
+			var mhit := false
+			if Vector2(fp.global_position.x - pp.x, fp.global_position.z - pp.z).length() <= MAX_QUERY_RADIUS:
+				var mbox := model_box(fp)
+				if mbox.size.y >= MIN_OCCLUDER_HEIGHT and mbox.end.y >= pp.y + 0.55:
+					var mpad := PAD_EXIT if fp._external_occluded else PAD_ENTER
+					var gbox := mbox.grow(mpad)
+					for seg in segs:
+						if gbox.intersects_segment(seg[0], seg[1]) != null:
+							mhit = true
+							break
+			if mhit or fp._external_occluded:
+				fp.set_external_occlude(mhit, TARGET_ALPHA)
+			if fp.current_occlude_alpha() < 0.98:
+				_active_faded[fp.get_instance_id()] = true
+			continue
 		if fp.occlude_fade:
 			fp.set_external_occlude(false, TARGET_ALPHA)
 			continue
@@ -362,6 +380,22 @@ func force_step(delta: float) -> void:
 			_set_mesh_alpha(rec, a)
 		if a < 0.98:
 			_active_faded[mi.get_instance_id()] = true
+
+
+## Sprint 11: world box of a ForestProp's 3D model (local box cached on the prop: built once from its mesh parts).
+static func model_box(fp: ForestProp) -> AABB:
+	var lb: Variant = fp.get_meta("s11_model_aabb") if fp.has_meta("s11_model_aabb") else null
+	if not (lb is AABB):
+		var box := AABB()
+		var first := true
+		for mi in fp.model3d.get_children():
+			if mi is MeshInstance3D and (mi as MeshInstance3D).mesh != null:
+				var b: AABB = (mi as MeshInstance3D).transform * (mi as MeshInstance3D).get_aabb()
+				box = b if first else box.merge(b)
+				first = false
+		fp.set_meta("s11_model_aabb", box)
+		lb = box
+	return fp.model3d.global_transform * (lb as AABB)
 
 
 func _active_camera() -> Camera3D:

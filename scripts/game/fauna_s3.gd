@@ -24,13 +24,14 @@ static func plan_chunk(spec: Dictionary, world_seed: int, sdata: SurvivalS3Data)
 		return out
 	var cx := int(spec.cx)
 	var cz := int(spec.cz)
-	var safe := int(sdata.fauna_tune("safe_chunk_radius", 1))
+	var safe := int(sdata.fauna_tune("safe_chunk_radius", 2))
 	if absi(cx) <= safe and absi(cz) <= safe:
 		return out
 	var rect: Rect2 = spec.rect
 	if FrontierState.overlaps_civ_clearing(rect):
 		return out
-	if _hash(cx, cz, world_seed, SALT + 1) % 1000 >= int(sdata.fauna_tune("spawn_chunk_permille", 520)):
+	# Sprint 11: the global life_density multiplier scales the spawn chance (Calm Planet baseline 120 permille).
+	if _hash(cx, cz, world_seed, SALT + 1) % 1000 >= LifeDensityS11.scale_permille(int(sdata.fauna_tune("spawn_chunk_permille", 120))):
 		return out
 	var biome := String(spec.biome)
 	var pool: Array[String] = []

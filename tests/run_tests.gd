@@ -110,6 +110,7 @@ const SUITES := [
 	"res://tests/integration/test_sprint8_megafauna_symbiosis.gd",
 	"res://tests/integration/test_sprint9_spore_weather.gd",
 	"res://tests/integration/test_sprint10_journal_circumnav.gd",
+	"res://tests/unit/test_calm_planet_s11.gd",
 ]
 
 var passed := 0

@@ -44,6 +44,10 @@ var _bag_row: HFlowContainer
 var _locker_label: Label
 var _recovery: Label
 var _weather: Label          # Phase 4N: time of day / season / weather + forecast
+## Sprint 11 Explore HUD ([\\]): collapses the bag strip / locker line to "Bag n/m", the Guardian tracker rows, the weather /
+## region line and (through ForestLanding.set_explore_hud) the quest tracker. Settings: explore_hud.
+var explore_hud := false
+var _bag_caption: Label
 var _weather_badge: HBoxContainer   # Sprint 9: small cozy badge while spore rain / starfall is active (hidden when clear)
 var _weather_badge_dot: ColorRect
 var _weather_badge_label: Label
@@ -196,7 +200,8 @@ func _ready() -> void:
 	var iv := VBoxContainer.new()
 	iv.add_theme_constant_override("separation", 2)
 	inv.add_child(iv)
-	_label(iv, "Bag", 13, CanopyUi.CREAM_DIM)
+	_bag_caption = _label(iv, "Bag", 13, CanopyUi.CREAM_DIM)
+	_bag_caption.name = "BagCaption"
 	# Phase 4V: the bag wraps inside the right column (5-slot start, 8 with Cargo Expansion).
 	inv.size_flags_horizontal = Control.SIZE_FILL
 	_bag_row = HFlowContainer.new()
@@ -392,7 +397,7 @@ func _bar(parent: Control, color: Color) -> ProgressBar:
 func set_weather(text: String, color := WEATHER_BLUE) -> void:
 	if _weather == null:
 		return
-	_weather.visible = text != ""
+	_weather.visible = text != "" and not explore_hud
 	if _weather.text != text:
 		_weather.text = text
 	_weather.add_theme_color_override("font_color", color)
@@ -584,6 +589,30 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 		_rebuild_bag(state)
 	_locker_label.text = "Locker: violet %d · cyan %d · cells %d" % [
 		state.locker.count("ore_violet"), state.locker.count("ore_cyan"), state.locker.count("battery")]
+	var bag_cap := "Bag %d/%d" % [state.bag.stacks.size(), state.bag.slots] if explore_hud else "Bag"
+	if _bag_caption.text != bag_cap:
+		_bag_caption.text = bag_cap
+	if explore_hud and _weather.visible:
+		_weather.visible = false
+
+
+## Sprint 11: Explore HUD on / off (minimal HUD while exploring).
+func set_explore_hud(on: bool) -> void:
+	explore_hud = on
+	_bag_row.visible = not on
+	_locker_label.visible = not on
+	if _guardian_rows != null:
+		_guardian_rows.visible = not on
+	if _guardian_goal != null:
+		_guardian_goal.visible = not on
+	if on:
+		_weather.visible = false
+	_bag_caption.text = "Bag" if not on else _bag_caption.text
+
+
+func explore_hud_state() -> Dictionary:
+	return {"on": explore_hud, "bag_row": _bag_row.visible, "locker": _locker_label.visible,
+		"guardian_rows": _guardian_rows.visible if _guardian_rows != null else false, "weather": _weather.visible}
 
 
 func _rebuild_bag(state: GameState1B) -> void:

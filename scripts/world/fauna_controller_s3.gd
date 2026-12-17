@@ -44,8 +44,8 @@ func rebalance(centre: Vector2i) -> void:
 		return
 	var gs = host.state
 	var seed_v: int = int(gs.frontier.world_seed)
-	var cap := int(sdata.fauna_tune("max_total", 8))
-	var respawn := int(sdata.fauna_tune("respawn_ms", 120000))
+	var cap := LifeDensityS11.scale_count(int(sdata.fauna_tune("max_total", 3)))   # Sprint 11: global life_density
+	var respawn := int(sdata.fauna_tune("respawn_ms", 900000))
 	var cand: Array = []
 	for k: String in frontier.resident:
 		var rec: Dictionary = frontier.resident[k]

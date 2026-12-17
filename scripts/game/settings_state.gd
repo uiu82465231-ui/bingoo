@@ -40,6 +40,14 @@ var screen_shake := true
 var reduced_flash := false
 var damage_numbers := true
 var shape_indicators := true
+## Sprint 11 Calm Planet: camera zoom (orthographic size, 10..26; 10.8 = the shipped framing), Explore HUD and the collapsed
+## quest tracker. View only: gameplay never reads them.
+const ZOOM_MIN := 10.0
+const ZOOM_MAX := 26.0
+const ZOOM_DEFAULT := 10.8
+var camera_zoom := ZOOM_DEFAULT
+var explore_hud := false
+var quest_tracker_collapsed := false
 
 
 func _init(p_path := DEFAULT_PATH) -> void:
@@ -68,6 +76,9 @@ func to_dict() -> Dictionary:
 		"reduced_flash": reduced_flash,
 		"damage_numbers": damage_numbers,
 		"shape_indicators": shape_indicators,
+		"camera_zoom": camera_zoom,
+		"explore_hud": explore_hud,
+		"quest_tracker_collapsed": quest_tracker_collapsed,
 	}
 
 
@@ -95,6 +106,11 @@ func load_dict(d: Dictionary) -> void:
 	reduced_flash = bool(d.get("reduced_flash", reduced_flash))
 	damage_numbers = bool(d.get("damage_numbers", damage_numbers))
 	shape_indicators = bool(d.get("shape_indicators", shape_indicators))
+	var cz: Variant = d.get("camera_zoom", camera_zoom)
+	if (cz is float or cz is int) and is_finite(float(cz)):
+		camera_zoom = clampf(float(cz), ZOOM_MIN, ZOOM_MAX)
+	explore_hud = bool(d.get("explore_hud", explore_hud))
+	quest_tracker_collapsed = bool(d.get("quest_tracker_collapsed", quest_tracker_collapsed))
 
 
 func save() -> bool:

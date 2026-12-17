@@ -1,6 +1,7 @@
 class_name MegafaunaControllerS7
 extends Node3D
-## Sprint 7 megafauna spawner (`FrontierController.megafauna_s7`). At most one body per species (MAX_ACTIVE = 3): every RESCAN_S the
+## Sprint 7 megafauna spawner (`FrontierController.megafauna_s7`). At most one body per species (Sprint 11: MAX_ACTIVE = 1 in all,
+## the explorer's biome first; see rescan()): every RESCAN_S the
 ## nearest territory of each species within MegafaunaS7.TERRITORY_RADIUS_CHUNKS of the explorer's chunk is chosen
 ## (MegafaunaS7.nearest_territory: Frontier biome, >= 35 m from the landing / ship / SafeSpawn core, gates, settlements and cave
 ## entrances); a body whose territory falls out of range is freed, a defeated one waits for its respawn (HarvestState capture).
@@ -70,14 +71,32 @@ func _explorer_chunk() -> Vector2i:
 	return WorldWrap.wrap_chunk(pc.x, pc.y)
 
 
-## Chooses / frees the one body per species around the explorer. A living body stays while its territory is within one chunk of the
-## scan radius (no pop when a nearer territory appears); otherwise it is freed and the nearest territory gets the species.
+## Sprint 11: how many giants may live at once (MegafaunaS7.MAX_ACTIVE x the global life_density).
+func max_active() -> int:
+	return LifeDensityS11.scale_count(MegafaunaS7.MAX_ACTIVE)
+
+
+## The home-planet biome under the explorer ("" off the Frontier grid).
+func explorer_biome() -> String:
+	if host.player == null or host.state.frontier == null:
+		return ""
+	# the biome of the explorer's chunk (its centre), so standing on a biome edge never flips the choice back and forth
+	var c := _explorer_chunk()
+	var mid := FrontierState.chunk_rect(c.x, c.y).get_center()
+	return String(host.state.frontier.biome_at(mid.x, mid.y))
+
+
+## Chooses / frees the bodies around the explorer. A living body stays while its territory is within one chunk of the scan radius
+## (no pop when a nearer territory appears); otherwise it is freed. Sprint 11 Calm Planet: at most max_active() giants (1), the
+## species of the biome the explorer stands in first (so the Basalt Behemoth of the S8 bait / monolith loop is the one met in
+## the Crystal Highlands), then the nearest territory; a giant from another biome makes way when the explorer's biome has its own.
 func rescan() -> void:
 	var fs: FrontierState = host.state.frontier
 	if fs.world_seed <= 0:
 		return
 	var center := _explorer_chunk()
 	_scan_chunk = center
+	var here := explorer_biome()
 	for sid in MegafaunaS7.ids():
 		if bodies.has(sid):
 			var cur: MegafaunaBodyS7 = bodies[sid]
@@ -86,14 +105,33 @@ func rescan() -> void:
 				var tk := cur.territory_key.split(",")
 				var tc := Vector2i(int(tk[0]), int(tk[1]))
 				keep = WorldWrap.chunk_dist2(tc, center) <= (MegafaunaS7.TERRITORY_RADIUS_CHUNKS + 1) * (MegafaunaS7.TERRITORY_RADIUS_CHUNKS + 1) * 2
-			if keep:
-				continue
-			bodies.erase(sid)
-			cur.queue_free()
+			if not keep:
+				bodies.erase(sid)
+				cur.queue_free()
+	var cand: Array = []
+	for sid in MegafaunaS7.ids():
 		var want := MegafaunaS7.nearest_territory(fs, sid, center)
 		if want.is_empty() or host.state.res4j.is_creature_defeated(String(want.loot_id)):
 			continue
-		if active_count() >= MegafaunaS7.MAX_ACTIVE:
+		var d2 := WorldWrap.chunk_dist2(center, Vector2i(int(want.cx), int(want.cz)))
+		cand.append([0 if MegafaunaS7.home_biome(sid) == here else 1, d2, sid, want])
+	cand.sort_custom(func(a, b): return (a[0] < b[0]) if a[0] != b[0] else ((a[1] < b[1]) if a[1] != b[1] else String(a[2]) < String(b[2])))
+	# a giant of another biome makes way for the giant of the biome the explorer stands in, when that one is nearer
+	if not cand.is_empty() and int(cand[0][0]) == 0 and not bodies.has(String(cand[0][2])) and active_count() >= max_active():
+		for sid in bodies.keys():
+			var other: MegafaunaBodyS7 = bodies[sid]
+			if MegafaunaS7.home_biome(String(sid)) == here:
+				continue
+			var ok := other.territory_key.split(",")
+			var od2 := WorldWrap.chunk_dist2(center, Vector2i(int(ok[0]), int(ok[1])))
+			if od2 > int(cand[0][1]):
+				bodies.erase(sid)
+				other.queue_free()
+				break
+	for c in cand:
+		var sid := String(c[2])
+		var want: Dictionary = c[3]
+		if bodies.has(sid) or active_count() >= max_active():
 			continue
 		var b := MegafaunaBodyS7.new()
 		b.setup(host, sid, want)

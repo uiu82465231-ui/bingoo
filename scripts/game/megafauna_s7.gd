@@ -12,7 +12,9 @@ extends RefCounted
 const PLAYER_HEIGHT_M := 1.8
 const MIN_CLEAR_M := 35.0
 const TERRITORY_RADIUS_CHUNKS := 4
-const MAX_ACTIVE := 3
+## Sprint 11 "Calm Planet": one giant at a time (was 3), scaled by the global life_density (LifeDensityS11), and each species lives
+## only in its home biome (`home_biome`; `biomes` lists just that one).
+const MAX_ACTIVE := 1
 const RESPAWN_MS := 1200000
 const GROUP := "megafauna_s7"
 const FRONTIER_GATE := Vector3(36.0, 0.0, 5.0)
@@ -22,7 +24,7 @@ const SPECIES := {
 		"name": "Canopy Titan", "class": "ground", "temperament": "defensive", "height_m": 9.5, "length_m": 12.0, "width_m": 4.8,
 		"hp": 60, "speed": 1.0, "provoked_speed": 1.7, "wander_m": 10.0, "leash_m": 40.0, "aggro_m": 0.0, "calm_ms": 20000,
 		"step_ms": 1300, "footstep_shake_m": 18.0, "pod_ms": 45000, "max_pods": 3, "rarity": 6, "salt": 7101,
-		"biomes": ["giant_root_forest", "biolum_wetlands"],
+		"biomes": ["giant_root_forest"], "home_biome": "giant_root_forest",
 		"slam": {"range": 5.5, "radius": 6.5, "telegraph_ms": 1400, "damage": 3, "knockback": 6.0, "cooldown_ms": 5000, "recover_ms": 1200},
 		"drops": [["bio_core", 2], ["luminous_tissue", 3], ["alien_hide", 2]], "bonus": ["bio_core", 1, 400],
 		"hit_box": [Vector3(0.0, 5.6, 0.0), Vector3(4.6, 3.4, 8.2)],
@@ -30,13 +32,13 @@ const SPECIES := {
 	"sky_leviathan": {
 		"name": "Sky Leviathan", "class": "sky", "temperament": "peaceful", "height_m": 2.6, "length_m": 10.0, "wingspan_m": 13.2,
 		"hp": 0, "speed": 3.2, "orbit_m": 26.0, "altitude_min": 9.0, "altitude_max": 14.0, "rarity": 5, "salt": 7207,
-		"biomes": ["giant_root_forest", "biolum_wetlands", "crystal_highlands"], "drops": [],
+		"biomes": ["biolum_wetlands"], "home_biome": "biolum_wetlands", "drops": [],
 	},
 	"basalt_behemoth": {
 		"name": "Basalt Behemoth", "class": "ground", "temperament": "hostile", "height_m": 5.8, "length_m": 7.5, "width_m": 3.8,
 		"hp": 45, "speed": 1.3, "provoked_speed": 2.2, "wander_m": 8.0, "leash_m": 30.0, "aggro_m": 16.0, "calm_ms": 15000,
 		"step_ms": 1000, "footstep_shake_m": 14.0, "pod_ms": 0, "max_pods": 0, "rarity": 6, "salt": 7309,
-		"biomes": ["crystal_highlands"],
+		"biomes": ["crystal_highlands"], "home_biome": "crystal_highlands",
 		"slam": {"range": 5.0, "radius": 7.0, "telegraph_ms": 1200, "damage": 3, "knockback": 7.0, "cooldown_ms": 4200, "recover_ms": 1000},
 		"charge": {"min_m": 7.0, "max_m": 13.0, "telegraph_ms": 800, "charge_ms": 900, "speed": 9.0, "hit_m": 2.4, "damage": 2,
 			"knockback": 5.0, "cooldown_ms": 6000},
@@ -67,6 +69,11 @@ static func has(sid: String) -> bool:
 
 static func def(sid: String) -> Dictionary:
 	return SPECIES.get(sid, {})
+
+
+## Sprint 11: the one biome a species lives in.
+static func home_biome(sid: String) -> String:
+	return String(def(sid).get("home_biome", ""))
 
 
 static func is_hostile(sid: String) -> bool:

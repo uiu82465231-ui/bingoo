@@ -46,7 +46,9 @@ func refusal() -> String:
 		return "Already at full health"
 	if p.in_vehicle or p.remote_control:
 		return "Leave the vehicle first"
-	if st.location != "ship" or st.planet_id != Phase2BState.HOME or st.cave.in_cave or st.ug.is_underground() or st.in_dungeon():
+	# Sprint 11: the walk-in camp home (HomeControllerS11, explorer inside its footprint) is a second safe place to rest.
+	var at_home: bool = host.get("home_ctl") != null and host.home_ctl.player_inside
+	if (st.location != "ship" and not at_home) or st.planet_id != Phase2BState.HOME or st.cave.in_cave or st.ug.is_underground() or st.in_dungeon():
 		return "Rest is only possible aboard the ship"
 	if host._hurt_left > 0.0:
 		return "You were just hurt: wait a few seconds"

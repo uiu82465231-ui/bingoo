@@ -15,7 +15,10 @@ const NIGHT_DIR := "res://assets/sprites/starlit_night/"
 const LOAD_RADIUS_CHUNKS := 1        # 3x3 neighborhood (strictly <= 9 active chunks)
 const UNLOAD_RADIUS_CHUNKS := 1      # Unload immediately outside 3x3 window
 const SEPARATION_M := 1.2
-const MAX_WILDLIFE_TOTAL := 10       # Strict global cap across all resident chunks
+## Sprint 11: chunk ring streamed around the explorer (1 = 3 x 3, the shipped window; CameraControlS11 sets 2 = 5 x 5 only while
+## the player zooms far out, so the edge of the view never shows unloaded ground).
+var view_radius_chunks := 1
+const MAX_WILDLIFE_TOTAL := 3        # Strict global cap across all resident chunks (Sprint 11 Calm Planet: was 10; x life_density)
 const GROUND_SINK := 0.04
 
 const BIOME_COLORS := {
@@ -303,7 +306,7 @@ func tick(delta: float) -> void:
 		if not FrontierState.is_in_frontier(sp) and sp.x < FrontierState.ORIGIN.x and sp.z >= -3.0 and sp.z <= 13.0 \
 				and WorldWrap.is_canonical(sp):
 			center_c = Vector2i(0, 0)
-		want = window_around(center_c)
+		want = window_around(center_c, view_radius_chunks)
 
 	# CRITICAL: While Drone flies away, keep Explorer's standing chunk pinned so Explorer NEVER loses floor!
 	if drone_active and FrontierState.is_in_frontier(p):
@@ -989,6 +992,11 @@ func _walkable(rect: Rect2, local_pos: Vector3, img: Vector3 = Vector3.ZERO) -> 
 	return (hit.normal as Vector3).y > 0.7 and float((hit.position as Vector3).y) < 0.45
 
 
+## Sprint 11: the ambient wildlife cap after the global life_density multiplier (LifeDensityS11).
+static func wildlife_cap() -> int:
+	return LifeDensityS11.scale_count(MAX_WILDLIFE_TOTAL)
+
+
 ## The animals shown are the MAX_WILDLIFE_TOTAL nearest to the stream centre chunk
 ## (ties by chunk key, then spawn index): a pure function of where the explorer is.
 func _rebalance_wildlife(center: Vector2i) -> void:
@@ -1002,7 +1010,7 @@ func _rebalance_wildlife(center: Vector2i) -> void:
 			cand.append([d2, String(k), i, String(specs[i].id)])
 	cand.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else (a[1] < b[1] if a[1] != b[1] else a[2] < b[2]))
 	var want := {}
-	for i in mini(MAX_WILDLIFE_TOTAL, cand.size()):
+	for i in mini(wildlife_cap(), cand.size()):
 		want[String(cand[i][3])] = [String(cand[i][1]), int(cand[i][2])]
 	# Free the ones that lost their place, then spawn the missing ones.
 	for k in resident:

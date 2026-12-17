@@ -230,14 +230,21 @@ func _test_scene() -> void:
 	if tr.is_empty():
 		return
 	var home: Vector3 = tr.home
+	# Sprint 11 Calm Planet (changed set-up): only one giant lives at a time, the one of the biome the explorer stands in, so the
+	# explorer waits ~25 m from the Behemoth's home inside the Crystal Highlands.
 	var stand := home + Vector3(25.0, 0.0, 0.0)
+	for off in [Vector3(25, 0, 0), Vector3(-25, 0, 0), Vector3(0, 0, 25), Vector3(0, 0, -25), Vector3(18, 0, 18), Vector3(-18, 0, -18), Vector3(18, 0, -18), Vector3(-18, 0, 18), Vector3(12, 0, 0), Vector3(-12, 0, 0)]:
+		var q := WorldWrap.wrap_pos(home + (off as Vector3))
+		if String(scene.state.frontier.biome_at(q.x, q.z)) == "crystal_highlands":
+			stand = home + (off as Vector3)
+			break
 	scene.frontier_ctl.ensure_floor_for(stand)
 	player.reset_to(stand + Vector3(0.0, 0.1, 0.0))
 	scene.camera_rig.snap_to_target()
 	await t.physics_frames(6)
 	mc.rescan()
 	await t.physics_frames(2)
-	t.check(mc.active_count() >= 1 and mc.active_count() <= MegafaunaS7.MAX_ACTIVE, "S7 scene: megafauna spawn near the explorer, capped at 3 (%d)" % mc.active_count())
+	t.check(mc.active_count() >= 1 and mc.active_count() <= MegafaunaS7.MAX_ACTIVE, "S7 scene: megafauna spawn near the explorer, capped at MAX_ACTIVE (Calm Planet: 1) (%d)" % mc.active_count())
 	var beh: MegafaunaBodyS7 = mc.bodies.get("basalt_behemoth")
 	t.check(beh != null and beh.is_in_group(MegafaunaS7.GROUP) and not beh.is_in_group("enemy") and not beh.is_in_group("wildlife"), "S7 scene: the Behemoth lives in megafauna_s7 only")
 	var leaked := 0
@@ -295,7 +302,7 @@ func _test_scene() -> void:
 		await t.physics_frames(4)
 		var sky: MegafaunaBodyS7 = mc.bodies.get("sky_leviathan")
 		t.check(sky != null and sky.collision_layer == 0 and sky.global_position.y >= 9.0 and sky.shadow != null, "S7 scene: the Sky Leviathan glides above the canopy with a ground shadow and no collider")
-	t.check(mc.active_count() <= MegafaunaS7.MAX_ACTIVE, "S7 scene: never more than 3 megafauna active")
+	t.check(mc.active_count() <= MegafaunaS7.MAX_ACTIVE, "S7 scene: never more than MAX_ACTIVE (Calm Planet: 1) megafauna active")
 	# back to the landing: nothing within 35 m
 	player.reset_to(Vector3(0.0, 0.1, 9.0))
 	await t.physics_frames(4)

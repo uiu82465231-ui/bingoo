@@ -133,6 +133,9 @@ var symb_ctl: SymbiosisControllerS8
 var weather_ctl: WeatherControllerS9
 ## Sprint 10: Field Journal ([F1]), Scan Pulse ([`]), Planet Loop + Antipodal Waystone. Rules: state.journal10.
 var journal_ctl: JournalControllerS10
+## Sprint 11 Calm Planet: camera zoom / rotate, the walk-in camp home.
+var cam_ctl: CameraControlS11
+var home_ctl: HomeControllerS11
 var utility_ctl: UtilityController4S
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
@@ -361,6 +364,17 @@ func _ready() -> void:
 	menu_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(menu_ui)
 	menu_ui.setup(self)
+	cam_ctl = CameraControlS11.new()
+	add_child(cam_ctl)
+	cam_ctl.setup(self)
+	cam_ctl.apply_saved()
+	if menu_ui.settings != null:
+		if civ_ui:
+			civ_ui.set_tracker_collapsed(menu_ui.settings.quest_tracker_collapsed or menu_ui.settings.explore_hud)
+		hud.set_explore_hud(menu_ui.settings.explore_hud)
+	home_ctl = HomeControllerS11.new()
+	add_child(home_ctl)
+	home_ctl.setup(self)
 	title_screen = TitleScreen.new()
 	title_screen.name = "TitleScreen"
 	title_screen.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -945,6 +959,8 @@ func _physics_process(delta: float) -> void:
 		weather_ctl.tick(delta)
 	if journal_ctl:
 		journal_ctl.tick(delta)
+	if home_ctl:
+		home_ctl.tick(delta)
 	if menu_ui:
 		menu_ui.tick(delta)
 	if settlement_ctl:
@@ -1009,6 +1025,8 @@ func _load_build_info() -> void:
 
 func _process(_delta: float) -> void:
 	_last_proc_frame = Engine.get_process_frames()
+	if cam_ctl != null:
+		cam_ctl.tick(_delta)
 	if music != null:
 		music.tick(_delta)
 	hud.set_reticle(get_viewport().get_mouse_position(), player.aim_blocked)
@@ -1760,6 +1778,19 @@ func is_ui_input_blocked() -> bool:
 		or (outpost_ctl != null and outpost_ctl.search_active))
 
 
+## Sprint 11: the Explore HUD ([\\]) collapses bag strip, Guardian rows, weather / region line and the quest tracker.
+func set_explore_hud(on: bool, persist := true) -> void:
+	hud.set_explore_hud(on)
+	var s: SettingsState = menu_ui.settings if menu_ui != null else null
+	if civ_ui:
+		civ_ui.set_tracker_collapsed(on or (s != null and s.quest_tracker_collapsed))
+	if s != null:
+		s.explore_hud = on
+		if persist:
+			s.save()
+	hud.show_toast("Explore HUD %s  [\\]" % ("on: minimal panels" if on else "off: full panels"), 1.6)
+
+
 func is_gameplay_input_blocked() -> bool:
 	return is_ui_input_blocked() or (player != null and player.movement_locked)
 
@@ -1940,6 +1971,11 @@ func _handle_input() -> void:
 			interact()
 	phase2a.handle_input(_pressed)
 	# Sprint 8: Shift+R drops a cooked meal as bait (plain R still eats a trail ration).
+	# Sprint 11: camera zoom [-] [=] / rotate [,] [.] and the Explore HUD [\\] (gameplay only; the wheel is read by cam_ctl).
+	if cam_ctl and not is_gameplay_input_blocked():
+		cam_ctl.handle_input(_pressed)
+	if _pressed(&"toggle_explore_hud") and not is_ui_input_blocked():
+		set_explore_hud(not hud.explore_hud)
 	# Sprint 10: [`] Scan Pulse (its own key: never E, never a panel key).
 	if journal_ctl and _pressed(&"scan_pulse") and not is_gameplay_input_blocked():
 		journal_ctl.scan_pulse()
@@ -2250,6 +2286,10 @@ func _prompt_text() -> String:
 		var s10_prompt := journal_ctl.prompt_for(interact_target)
 		if s10_prompt != "":
 			return s10_prompt
+	if home_ctl:
+		var s11_prompt := home_ctl.prompt_for(interact_target)
+		if s11_prompt != "":
+			return s11_prompt
 	if farm_ctl:
 		var f_prompt := farm_ctl.prompt_for(interact_target)
 		if f_prompt != "":
@@ -2412,6 +2452,8 @@ func interact() -> void:
 	if symb_ctl and symb_ctl.interact(it):
 		return
 	if journal_ctl and journal_ctl.interact(it):
+		return
+	if home_ctl and home_ctl.interact(it):
 		return
 	if farm_ctl and farm_ctl.interact(it):
 		return
@@ -2826,7 +2868,8 @@ func debug_state() -> Dictionary:
 		"boss_rt": _boss_debug(cam),
 		"guardians_4r": state.guardian4r.summary() if state.guardian4r != null else {},
 		"sandbox_4s": state.s4s.summary() if state.s4s != null else {},
-		"camera": {"pitch_deg": camera_rig.pitch_deg, "yaw_deg": camera_rig.yaw_deg, "ortho_size": camera_rig.ortho_size},
+		"camera": {"pitch_deg": camera_rig.pitch_deg, "yaw_deg": camera_rig.view_yaw_deg(), "ortho_size": camera_rig.ortho_size,
+			"base_yaw_deg": camera_rig.yaw_deg, "view_yaw_offset": camera_rig.view_yaw_offset},
 		"build_sha": build_sha,
 		"build_short_sha": build_short_sha,
 		"needs": {"food": snappedf(state.route.hunger, 0.1), "water": snappedf(state.route.thirst, 0.1)},

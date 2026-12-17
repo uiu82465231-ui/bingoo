@@ -639,7 +639,8 @@ func _test_bodies_against_stub() -> void:
 	while moss.hp > 0 and guard < 30:
 		moss.apply_shot(1)
 		guard += 1
-	t.check(_have(host.state, "alien_meat_raw") >= meat_b + 2 and _have(host.state, "alien_hide") >= hide_b + 2, "S3 drops: Mossback gives rich meat and hide (2 + 2)")
+	# Sprint 11 Calm Planet (changed assertion): one guaranteed item per kill, extras at most 25 % (was 2 meat + 2 hide).
+	t.check(_have(host.state, "alien_meat_raw") >= meat_b + 1 and _have(host.state, "alien_hide") >= hide_b, "S3 drops: Mossback gives its guaranteed meat (Calm Planet: 1 + hide 25%)")
 	moss.queue_free()
 
 	# umbra stalker drops a Bioluminescent Core; pack skitterer drops chitin
@@ -664,7 +665,7 @@ func _test_bodies_against_stub() -> void:
 	for it in roll.items:
 		if String(it[0]) == "chitin_plate":
 			chitin += int(it[1])
-	t.check(chitin == 2 and FaunaS3.roll_drops(_fauna("carapace_charger"), 12345).items == roll.items, "S3 drops: Carapace Charger always drops 2 Chitin; rolls are deterministic")
+	t.check(chitin == 1 and FaunaS3.roll_drops(_fauna("carapace_charger"), 12345).items == roll.items, "S3 drops: Carapace Charger always drops 1 Chitin (Calm Planet, was 2); rolls are deterministic")
 
 	# pack: a mate that noticed the explorer alerts the rest
 	pl.hits.clear()

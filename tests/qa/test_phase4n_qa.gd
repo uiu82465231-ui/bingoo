@@ -68,6 +68,10 @@ func _run() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	InputSetup.ensure_actions()
 	root.size = Vector2i(1280, 720)
+	# Sprint 11 Calm Planet (changed set-up): this suite tests wildlife BEHAVIOUR (shelter, hunt, flee, RMB on a moving animal),
+	# not density. The calm baseline shows 3 ambient animals at once; the global life_density multiplier brings back the
+	# pre-Sprint 11 crowd (3 x 10/3 = 10) for this run only, so the spots and samples stay the ones the checks were written for.
+	LifeDensityS11.set_override(10.0 / 3.0)
 	scene = (load("res://scenes/world/forest_landing.tscn") as PackedScene).instantiate() as ForestLanding
 	scene.save_path = SAVE_PATH
 	scene.autosave = false
@@ -89,6 +93,7 @@ func _run() -> void:
 	await _save_mid_storm()
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	LifeDensityS11.set_override(-1.0)
 	print("RESULT: %d passed, %d failed" % [passed, failed])
 	quit(0 if failed == 0 else 1)
 
@@ -320,7 +325,7 @@ func _fauna() -> void:
 	var nodes_n := 0
 	for k in scene.frontier_ctl.resident:
 		nodes_n += (scene.frontier_ctl.resident[k].get("creatures", []) as Array).size()
-	check(ids1.size() == nodes_n and ids1.size() == ids0.size() and ids1.size() <= FrontierController.MAX_WILDLIFE_TOTAL,
+	check(ids1.size() == nodes_n and ids1.size() == ids0.size() and ids1.size() <= FrontierController.wildlife_cap(),   # Sprint 11: the cap after life_density
 		"re-entry: same head count, unique ids, cap kept (%d / %d) before=%s after=%s" % [ids1.size(), ids0.size(), str(ids0), str(ids1)])
 	# Real ground: nobody walks into ponds, onto trunks or out of the floor.
 	var bad := []

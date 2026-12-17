@@ -142,7 +142,7 @@ FAUNA = OrderedDict([
         biomes=["giant_root_forest", "crystal_highlands"], weight=3, hp=6, speed=2.4, chase_speed=5.0,
         aggro_m=11.0, leash_m=18.0, hit_radius=0.55, hit_height=1.0,
         attack=dict(kind="lunge", damage=1, range=1.5, telegraph_s=0.45, cooldown_s=1.7, lunge_m=3.4, lunge_s=0.22, recover_s=0.6, knockback=5.0),
-        drops=[dict(item_id="alien_meat_raw", count=1, chance=1.0), dict(item_id="alien_hide", count=1, chance=0.6)],
+        drops=[dict(item_id="alien_meat_raw", count=1, chance=1.0), dict(item_id="alien_hide", count=1, chance=0.25)],
         pack=None, night=dict(aggro_mult=1.0, active_day=True),
         sprite=sprite(SPR + "companions_4l2/blade_strider.png", 1.05, [1.0, 0.62, 0.52, 1.0]))),
     ("spore_spitter", dict(
@@ -151,7 +151,7 @@ FAUNA = OrderedDict([
         biomes=["biolum_wetlands"], weight=3, hp=5, speed=1.6, chase_speed=2.6,
         aggro_m=12.0, leash_m=16.0, hit_radius=0.5, hit_height=1.0,
         attack=dict(kind="spit", damage=1, range=9.0, keep_m=6.0, telegraph_s=0.7, cooldown_s=2.4, bolt_speed=8.0, bolt_life_s=1.7, bolt_radius=0.55, recover_s=0.5, knockback=2.0),
-        drops=[dict(item_id="alien_venom_gland", count=1, chance=0.6), dict(item_id="alien_meat_raw", count=1, chance=0.4)],
+        drops=[dict(item_id="alien_venom_gland", count=1, chance=1.0), dict(item_id="alien_meat_raw", count=1, chance=0.25)],
         pack=None, night=dict(aggro_mult=1.0, active_day=True),
         sprite=sprite(SPR + "companions_4l2/thorn_weaver.png", 1.0, [0.74, 1.0, 0.55, 1.0]))),
     ("carapace_charger", dict(
@@ -160,7 +160,7 @@ FAUNA = OrderedDict([
         biomes=["crystal_highlands"], weight=2, hp=14, speed=1.5, chase_speed=2.4,
         aggro_m=10.0, leash_m=16.0, hit_radius=0.8, hit_height=1.3,
         attack=dict(kind="charge", damage=2, range=7.0, telegraph_s=0.95, cooldown_s=3.2, charge_speed=9.0, charge_s=0.65, hit_m=1.1, recover_s=1.4, knockback=7.5),
-        drops=[dict(item_id="chitin_plate", count=2, chance=1.0), dict(item_id="alien_meat_raw", count=1, chance=0.7), dict(item_id="alien_hide", count=1, chance=0.5)],
+        drops=[dict(item_id="chitin_plate", count=1, chance=1.0), dict(item_id="alien_meat_raw", count=1, chance=0.25), dict(item_id="alien_hide", count=1, chance=0.25)],
         pack=None, night=dict(aggro_mult=1.0, active_day=True),
         sprite=sprite(SPR + "companions_4l2/armored_shellback.png", 1.5, [1.0, 0.72, 0.5, 1.0]))),
     ("umbra_stalker", dict(
@@ -169,7 +169,7 @@ FAUNA = OrderedDict([
         biomes=["giant_root_forest", "biolum_wetlands"], weight=2, hp=8, speed=2.2, chase_speed=4.4,
         aggro_m=12.0, leash_m=20.0, hit_radius=0.6, hit_height=1.0,
         attack=dict(kind="melee", damage=1, range=1.7, telegraph_s=0.4, cooldown_s=1.5, recover_s=0.5, knockback=3.5, night_damage=2),
-        drops=[dict(item_id="bio_core", count=1, chance=0.8), dict(item_id="alien_meat_raw", count=1, chance=0.5)],
+        drops=[dict(item_id="bio_core", count=1, chance=1.0), dict(item_id="alien_meat_raw", count=1, chance=0.25)],
         pack=None, night=dict(aggro_mult=1.5, day_aggro_mult=0.3, active_day=True, night_cooldown_mult=0.75),
         sprite=sprite(SPR + "companions_4l2/luminous_hunter.png", 1.0, [0.62, 0.5, 1.0, 1.0], glow=[0.5, 0.4, 1.0, 0.45]))),
     ("chitin_skitterer", dict(
@@ -178,7 +178,7 @@ FAUNA = OrderedDict([
         biomes=["giant_root_forest", "crystal_highlands", "biolum_wetlands"], weight=3, hp=3, speed=2.6, chase_speed=3.8,
         aggro_m=9.0, leash_m=15.0, hit_radius=0.45, hit_height=0.7,
         attack=dict(kind="melee", damage=1, range=1.2, telegraph_s=0.35, cooldown_s=1.4, recover_s=0.4, knockback=2.5),
-        drops=[dict(item_id="chitin_plate", count=1, chance=0.6), dict(item_id="alien_meat_raw", count=1, chance=0.3)],
+        drops=[dict(item_id="chitin_plate", count=1, chance=1.0), dict(item_id="alien_meat_raw", count=1, chance=0.25)],
         pack=dict(min=2, max=3, alert_m=14.0), night=dict(aggro_mult=1.0, active_day=True),
         sprite=sprite(SPR + "starlit_1b/bug_idle.png", 0.7, [0.9, 0.7, 1.0, 1.0]))),
     ("mossback_strider", dict(
@@ -187,16 +187,18 @@ FAUNA = OrderedDict([
         biomes=["giant_root_forest", "biolum_wetlands"], weight=2, hp=10, speed=1.3, chase_speed=2.8,
         aggro_m=0.0, leash_m=14.0, hit_radius=0.75, hit_height=1.2,
         attack=dict(kind="melee", damage=1, range=1.9, telegraph_s=0.6, cooldown_s=2.0, recover_s=0.8, knockback=4.5),
-        drops=[dict(item_id="alien_meat_raw", count=2, chance=1.0), dict(item_id="alien_hide", count=2, chance=1.0)],
+        drops=[dict(item_id="alien_meat_raw", count=1, chance=1.0), dict(item_id="alien_hide", count=1, chance=0.25)],
         pack=None, night=dict(aggro_mult=1.0, active_day=True), calm_after_s=8.0,
         sprite=sprite(SPR + "companions_4l2/trail_grazer.png", 1.4, [0.78, 1.0, 0.72, 1.0]))),
 ])
 
 FAUNA_TUNING = dict(
-    max_total=8,            # hostile + neutral S3 fauna alive at once across the resident chunks
-    spawn_chunk_permille=520,
-    safe_chunk_radius=1,    # no S3 fauna in chunks within this many chunks of the landing chunk (0,0)
-    respawn_ms=120000,
+    # Sprint 11 "Calm Planet": a quiet planet with minimal life (was 8 / 520 / 1 / 120000). Scaled again by the global
+    # tuning_1b.json "life_density" multiplier (LifeDensityS11).
+    max_total=3,            # hostile + neutral S3 fauna alive at once across the resident chunks
+    spawn_chunk_permille=120,
+    safe_chunk_radius=2,    # no S3 fauna in chunks within this many chunks of the landing chunk (0,0)
+    respawn_ms=900000,
     wander_m=2.2,
     pack_spread_m=1.6,
     fx_hit_color=[1.0, 0.45, 0.35, 0.9],
