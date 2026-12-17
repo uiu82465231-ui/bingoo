@@ -142,6 +142,7 @@ cache, with no room for a walk-in shell. It is retired: hidden, its footprint co
 | `tests/integration/test_canopy_collision_fade.gd` | "camp_dome_tent: all audited props have a Layer-1 body" | The retired tent (meta `retired_s11`) is exempt. |
 | same | "the camp tent blocks (Layer-1 body)" | Now: the tent is retired and the walk-in home's wall blocks at the same camp. |
 | same | "all N footprint bodies are Layer 1 / mask 0" | The retired tent's switched-off footprint is not counted. |
+| `tests/qa/test_phase4n_qa.gd` | set-up + "re-entry: same head count, unique ids, cap kept" | The suite tests wildlife behaviour (shelter, hunt, flee, RMB on a moving animal), not density. It runs with `LifeDensityS11.set_override(10/3)`, i.e. the pre-Sprint 11 crowd of 10. The cap check compares against `FrontierController.wildlife_cap()` (the cap after life_density) instead of the raw constant. |
 
 ## Guardrails
 * New persisted state lives only in Settings (`camera_zoom`, `explore_hud`, `quest_tracker_collapsed`). Older settings files load
