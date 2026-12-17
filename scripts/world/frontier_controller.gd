@@ -665,6 +665,12 @@ func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 		s8_m = host.symb_ctl.monolith_spot(gen_spec, s5_avoid)
 		if not s8_m.is_empty():
 			s5_avoid.append(SymbiosisS8.avoid_shape(s8_m))
+	# Sprint 10: the Antipodal Waystone (one chunk on the far side of the planet) also claims its ground before the scatter.
+	var s10_w := {}
+	if host.get("journal_ctl") != null:
+		s10_w = host.journal_ctl.waystone_spot(gen_spec)
+		if not s10_w.is_empty():
+			s5_avoid.append(JournalS10.waystone_avoid(s10_w))
 	for sc in DestructibleWorldS5.scatter(gen_spec, host.state.frontier.world_seed, s5_avoid):
 		var sk := String(sc.kind)
 		var spos: Vector3 = sc.position
@@ -694,6 +700,8 @@ func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 	var s8_mono := {}
 	if not s8_m.is_empty():
 		s8_mono = host.symb_ctl.build_monolith(root, s8_m)
+	if not s10_w.is_empty():
+		host.journal_ctl.build_waystone(root, s10_w)
 	var rec := {"root": root, "spec": spec, "node_vis": node_vis, "creatures": creatures, "feature": feature, "feature_nodes": feat_nodes,
 		"offset": offset, "s5_props": s5_props, "s8_monolith": s8_mono}
 	resident[k] = rec

@@ -67,6 +67,10 @@ const KEY_ACTIONS := {
 	# Phase 4P: Build Mode construction elevation levels 0..3
 	"build_level_up": [KEY_BRACKETRIGHT, KEY_PAGEUP],
 	"build_level_down": [KEY_BRACKETLEFT, KEY_PAGEDOWN],
+	# Sprint 10: every letter and digit is taken (J = Codex, V = dive, F = flashlight), so the Scan Pulse is the backquote key
+	# (left of 1) and the Field Journal is F1, like the 4O F2 / F4 windows.
+	"scan_pulse": [KEY_QUOTELEFT],
+	"toggle_field_journal": [KEY_F1],
 }
 
 const MOUSE_ACTIONS := {

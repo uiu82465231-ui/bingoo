@@ -42,6 +42,9 @@ class Canvas extends Control:
 			for bc in st.beacons4u.beacons():
 				if String(bc.layer) == "surface":
 					b = b.expand(Vector2((bc.pos as Vector3).x, (bc.pos as Vector3).z))
+		var ws := WorldMap4T.waystone_marker(host)
+		if ws.is_finite():
+			b = b.expand(ws)
 		var pp := Vector2(host.player.global_position.x, host.player.global_position.z)
 		b = b.expand(pp).grow(6.0)
 		bounds = b
@@ -130,6 +133,17 @@ class Canvas extends Control:
 				draw_colored_polygon(PackedVector2Array([bp + Vector2(0, -7), bp + Vector2(5, 0), bp + Vector2(0, 7), bp + Vector2(-5, 0)]), bcol)
 				draw_line(bp + Vector2(0, -7), bp + Vector2(0, -12), bcol, 2.0)
 				draw_string(ThemeDB.fallback_font, bp + Vector2(8, -2), String(bc.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, bcol)
+		# Sprint 10: the Antipodal Waystone, once reached (honey star).
+		var wsp := WorldMap4T.waystone_marker(host)
+		if wsp.is_finite():
+			var sp := world_to_px(wsp)
+			var star := PackedVector2Array()
+			for i in 10:
+				var rr := 8.0 if i % 2 == 0 else 3.5
+				var ang := -PI * 0.5 + TAU * float(i) / 10.0
+				star.append(sp + Vector2(cos(ang), sin(ang)) * rr)
+			draw_colored_polygon(star, Color("f5c249"))
+			draw_string(ThemeDB.fallback_font, sp + Vector2(10, 4), "Antipodal Waystone", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("f5c249"))
 		# Player.
 		var pp := world_to_px(Vector2(host.player.global_position.x, host.player.global_position.z))
 		draw_circle(pp, 5.0, Color.WHITE)
@@ -139,6 +153,19 @@ class Canvas extends Control:
 		WorldMap4T.last_view = {"rect": [gr.position.x, gr.position.y, gr.size.x, gr.size.y],
 			"bounds": [bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y],
 			"scale": scale_px, "origin": [origin.x, origin.y]}
+
+
+## Sprint 10: the Antipodal Waystone's map position (x, z) once the explorer reached it; Vector2.INF before.
+static func waystone_marker(host) -> Vector2:
+	if host == null or host.get("journal_ctl") == null or host.state == null or host.state.get("journal10") == null:
+		return Vector2.INF
+	if not host.state.journal10.antipode_reached:
+		return Vector2.INF
+	var site: Dictionary = host.journal_ctl.site()
+	if site.is_empty():
+		return Vector2.INF
+	var p: Vector3 = site.pos
+	return Vector2(p.x, p.z)
 
 
 ## Builds the Surface view into `body` (Phase4JUI._body_host). `ui` is the Phase4JUI.

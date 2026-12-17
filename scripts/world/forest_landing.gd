@@ -131,6 +131,8 @@ var dig_ctl: DigControllerS6
 var symb_ctl: SymbiosisControllerS8
 ## Sprint 9: bioluminescent weather (glow, spore mist, motes, HUD badge, toasts). Rules: state.weather9.
 var weather_ctl: WeatherControllerS9
+## Sprint 10: Field Journal ([F1]), Scan Pulse ([`]), Planet Loop + Antipodal Waystone. Rules: state.journal10.
+var journal_ctl: JournalControllerS10
 var utility_ctl: UtilityController4S
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
@@ -345,6 +347,9 @@ func _ready() -> void:
 	weather_ctl = WeatherControllerS9.new()
 	add_child(weather_ctl)
 	weather_ctl.setup(self)
+	journal_ctl = JournalControllerS10.new()
+	add_child(journal_ctl)
+	journal_ctl.setup(self)
 	# 4W-05A: ForestLanding stays PAUSABLE so all gameplay nodes & culling controllers pause cleanly with SceneTree.paused,
 	# while PauseDriver, HUD (incl. Star Map), MainMenuOverlay and MusicDirector stay PROCESS_MODE_ALWAYS.
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -938,6 +943,8 @@ func _physics_process(delta: float) -> void:
 		planet_ctl.tick(delta)
 	if weather_ctl:
 		weather_ctl.tick(delta)
+	if journal_ctl:
+		journal_ctl.tick(delta)
 	if menu_ui:
 		menu_ui.tick(delta)
 	if settlement_ctl:
@@ -1629,6 +1636,8 @@ func _active_modal_root() -> Node:
 		return beacon_ctl.panel
 	if farm_ctl != null and farm_ctl.panel != null and farm_ctl.panel.is_open():
 		return farm_ctl.panel
+	if journal_ctl != null and journal_ctl.panel != null and journal_ctl.panel.is_open():
+		return journal_ctl.panel
 	if civ_ui != null and civ_ui.is_open():
 		return civ_ui
 	if phase4j_ui != null and phase4j_ui.is_open():
@@ -1830,6 +1839,10 @@ func _handle_input() -> void:
 		player.clear_orders()
 		_sim_actions.clear()
 		return
+	if journal_ctl and journal_ctl.panel.handle_input(_pressed):
+		player.clear_orders()
+		_sim_actions.clear()
+		return
 	if civ_ui and civ_ui.handle_input(_pressed):
 		player.clear_orders()
 		_sim_actions.clear()
@@ -1845,6 +1858,12 @@ func _handle_input() -> void:
 			player.clear_orders()
 			if state and state.exp4q:
 				state.exp4q.trigger_tip("build_mode")
+		_sim_actions.clear()
+		return
+	# Sprint 10: [F1] opens the Field Journal (a blocking modal; [Esc] / [F1] close it again, one layer).
+	if journal_ctl and _pressed(&"toggle_field_journal") and not is_gameplay_input_blocked():
+		journal_ctl.open_journal()
+		player.clear_orders()
 		_sim_actions.clear()
 		return
 	if _pressed(&"star_map_close") and menu_ui:
@@ -1921,6 +1940,9 @@ func _handle_input() -> void:
 			interact()
 	phase2a.handle_input(_pressed)
 	# Sprint 8: Shift+R drops a cooked meal as bait (plain R still eats a trail ration).
+	# Sprint 10: [`] Scan Pulse (its own key: never E, never a panel key).
+	if journal_ctl and _pressed(&"scan_pulse") and not is_gameplay_input_blocked():
+		journal_ctl.scan_pulse()
 	if symb_ctl and (_sim_actions.has(&"bait") or (shift_held and _pressed(&"eat_ration"))) and not is_gameplay_input_blocked():
 		symb_ctl.place_bait()
 	else:
@@ -2224,6 +2246,10 @@ func _prompt_text() -> String:
 		var s8_prompt := symb_ctl.prompt_for(interact_target)
 		if s8_prompt != "":
 			return s8_prompt
+	if journal_ctl:
+		var s10_prompt := journal_ctl.prompt_for(interact_target)
+		if s10_prompt != "":
+			return s10_prompt
 	if farm_ctl:
 		var f_prompt := farm_ctl.prompt_for(interact_target)
 		if f_prompt != "":
@@ -2384,6 +2410,8 @@ func interact() -> void:
 	if dig_ctl and dig_ctl.interact(it):
 		return
 	if symb_ctl and symb_ctl.interact(it):
+		return
+	if journal_ctl and journal_ctl.interact(it):
 		return
 	if farm_ctl and farm_ctl.interact(it):
 		return
@@ -2778,6 +2806,7 @@ func debug_state() -> Dictionary:
 		"dig_s6": dig_ctl.debug() if dig_ctl else {},
 		"symbiosis_s8": symb_ctl.debug() if symb_ctl else {},
 		"weather_s9": weather_ctl.debug() if weather_ctl else {},
+		"journal_s10": journal_ctl.debug() if journal_ctl else {},
 		"climb_s6": {"traverse": player.traverse, "stamina_pct": player.climb6.stamina_pct(), "climbs": player.climb6.climbs, "mantles": player.climb6.mantles},
 		"fauna_s3": frontier_ctl.fauna_s3.debug() if frontier_ctl and frontier_ctl.fauna_s3 else {},
 		"presentation_4u": _presentation_4u_debug(),
