@@ -40,6 +40,9 @@ const SPECIES := {
 		"slam": {"range": 5.0, "radius": 7.0, "telegraph_ms": 1200, "damage": 3, "knockback": 7.0, "cooldown_ms": 4200, "recover_ms": 1000},
 		"charge": {"min_m": 7.0, "max_m": 13.0, "telegraph_ms": 800, "charge_ms": 900, "speed": 9.0, "hit_m": 2.4, "damage": 2,
 			"knockback": 5.0, "cooldown_ms": 6000},
+		# Sprint 8: a cooked meal dropped as bait lures it into a charge that shatters Sealed Basalt Monoliths in its path.
+		"lure": {"range_m": 30.0, "telegraph_ms": 900, "max_ms": 6000, "speed": 8.0, "eat_m": 1.4, "monolith_hit_m": 2.6,
+			"recover_ms": 1500},
 		"drops": [["bio_core", 1], ["chitin_plate", 3], ["alien_meat_raw", 2], ["basalt_core", 3], ["alien_hide", 2]],
 		"bonus": ["bio_core", 1, 350],
 		"hit_box": [Vector3(0.0, 3.3, 0.2), Vector3(3.8, 3.2, 7.0)],

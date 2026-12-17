@@ -57,8 +57,12 @@ func _exit_tree() -> void:
 func _on_node_added(n: Node) -> void:
 	# Only the node types _collect_recursive can register mark the list dirty: hit bursts, particles, popups and timers
 	# (added on every shot / swing) used to schedule a full scene rescan each time.
-	if (n is ForestProp or n is Sprite3D or n is MeshInstance3D) and host != null and host.is_ancestor_of(n):
-		_dirty = true
+	if not (n is ForestProp or n is Sprite3D or n is MeshInstance3D) or host == null or not host.is_ancestor_of(n):
+		return
+	# A mesh that arrives already built and too small to ever occlude (bait, shards, pickups) cannot change the candidate list.
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and _skip_mesh(n as MeshInstance3D):
+		return
+	_dirty = true
 
 
 func refresh_candidates() -> void:

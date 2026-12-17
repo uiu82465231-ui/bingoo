@@ -658,7 +658,14 @@ func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 
 	# 5c. Sprint 5 density: extra 3D groves, undergrowth, boulders, ore outcrops, mushroom rings, terraced hills and stone
 	# arches (deterministic per chunk; DestructibleWorldS5.scatter keeps trails, ponds, the cave mouth, clearings and bases clear).
-	for sc in DestructibleWorldS5.scatter(gen_spec, host.state.frontier.world_seed, _s5_avoid(feature, cx, cz)):
+	var s5_avoid := _s5_avoid(feature, cx, cz)
+	# Sprint 8: a Sealed Basalt Monolith on some Crystal Highlands chunks claims its ground before the scatter.
+	var s8_m := {}
+	if host.get("symb_ctl") != null:
+		s8_m = host.symb_ctl.monolith_spot(gen_spec, s5_avoid)
+		if not s8_m.is_empty():
+			s5_avoid.append(SymbiosisS8.avoid_shape(s8_m))
+	for sc in DestructibleWorldS5.scatter(gen_spec, host.state.frontier.world_seed, s5_avoid):
 		var sk := String(sc.kind)
 		var spos: Vector3 = sc.position
 		if DestructibleWorldS5.is_destructible(sk):
@@ -683,8 +690,12 @@ func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 	var feat_nodes := {}
 	if not feature.is_empty():
 		feat_nodes = FeatureBuilder4T.build(self, root, feature, host.state.exp4t)
+	# Sprint 8: a Sealed Basalt Monolith on some Crystal Highlands chunks (or its breached hidden shaft).
+	var s8_mono := {}
+	if not s8_m.is_empty():
+		s8_mono = host.symb_ctl.build_monolith(root, s8_m)
 	var rec := {"root": root, "spec": spec, "node_vis": node_vis, "creatures": creatures, "feature": feature, "feature_nodes": feat_nodes,
-		"offset": offset, "s5_props": s5_props}
+		"offset": offset, "s5_props": s5_props, "s8_monolith": s8_mono}
 	resident[k] = rec
 	loads += 1
 	_sync_chunk_nodes(rec)

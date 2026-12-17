@@ -9,6 +9,18 @@ extends StaticBody3D
 
 signal defeated(body: MegafaunaBodyS7)
 
+## Sprint 8 Canopy Titan frame (a separate child StaticBody3D "ClimbFrame", Layer 1, group "climbable"; the body keeps no world layer):
+## four corner pillars from the ground to the belly line under a flat moss deck. The explorer climbs a pillar (S6 free climb), mantles
+## onto the deck and rides: while standing on it, the Titan's canonical step (and turn) carries the explorer. Open underneath (pillars
+## 2.8 m apart across, 5 m along), so nothing is ever walled in.
+## Deck edges are flush with the pillars' outer faces (no overhang to snag a climber).
+const DECK_TOP := 7.5
+const DECK_HALF := Vector3(2.3, 0.25, 3.15)
+const DECK_Z := 0.1                     # deck centre (z -3.05 .. 3.25, the pillars' outer faces)
+const PILLARS := [Vector3(1.85, 0.0, 2.6), Vector3(-1.85, 0.0, 2.6), Vector3(1.85, 0.0, -2.4), Vector3(-1.85, 0.0, -2.4)]
+const PILLAR_SIZE := Vector3(0.9, 7.0, 1.3)
+const CANOPY_SPOTS := [Vector3(0.9, DECK_TOP, 1.3), Vector3(-0.8, DECK_TOP, -1.2)]
+
 var host: Node = null
 var sid := ""
 var territory_key := ""
@@ -29,6 +41,12 @@ var _anim_t := 0.0
 var _flash_left := 0.0
 var _sky_ms := 0
 var _sky_phase := 0.0
+var frame: StaticBody3D             # Sprint 8: Canopy Titan climb frame + deck
+var canopy_points: Array[Interactable] = []
+var riding := false                 # the explorer stood on the deck at the last step
+var last_carry := Vector3.ZERO      # the explorer's displacement applied at the last step (diagnostics / tests)
+var carried_m := 0.0
+var _canopy_rev := -1
 
 
 func setup(p_host: Node, p_sid: String, terr: Dictionary) -> void:
@@ -48,6 +66,8 @@ func setup(p_host: Node, p_sid: String, terr: Dictionary) -> void:
 	collision_layer = ShotResolver.LAYER_ENEMY if MegafaunaS7.is_damageable(sid) else 0
 	add_to_group(MegafaunaS7.GROUP)
 	_build_visual()
+	if sid == "canopy_titan":
+		_build_titan_frame()
 	if MegafaunaS7.is_damageable(sid):
 		var hb: Array = d.get("hit_box", [Vector3(0, 2, 0), Vector3(3, 3, 5)])
 		var cs := CollisionShape3D.new()
@@ -88,6 +108,74 @@ func _build_visual() -> void:
 		shadow.material_override = m
 		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(shadow)
+
+
+func _build_titan_frame() -> void:
+	frame = StaticBody3D.new()
+	frame.name = "ClimbFrame"
+	frame.collision_layer = 1
+	frame.collision_mask = 0
+	frame.add_to_group("climbable")
+	var deck := CollisionShape3D.new()
+	deck.name = "Deck"
+	var db := BoxShape3D.new()
+	db.size = DECK_HALF * 2.0
+	deck.shape = db
+	deck.position = Vector3(0.0, DECK_TOP - DECK_HALF.y, DECK_Z)
+	frame.add_child(deck)
+	for i in PILLARS.size():
+		var cs := CollisionShape3D.new()
+		cs.name = "Pillar%d" % i
+		var pb := BoxShape3D.new()
+		pb.size = PILLAR_SIZE
+		cs.shape = pb
+		cs.position = (PILLARS[i] as Vector3) + Vector3(0.0, PILLAR_SIZE.y * 0.5, 0.0)
+		frame.add_child(cs)
+	add_child(frame)
+	# Glowing canopy mushroom clusters on the back (E from the deck only: max_height_diff keeps them out of reach from the ground).
+	for i in SymbiosisS8.CANOPY_CLUSTERS:
+		var it := Interactable.new()
+		it.name = "Canopy_%d" % i
+		it.kind = SymbiosisS8.CANOPY_KIND
+		it.target_id = SymbiosisS8.canopy_key(loot_id, i)
+		it.prompt = "Harvest the glowing canopy"
+		it.range_m = 1.7
+		it.max_height_diff = 1.0
+		it.needs_facing = false
+		it.position = CANOPY_SPOTS[i]
+		var cap := MeshInstance3D.new()
+		cap.name = "Cap"
+		cap.mesh = WorldMeshBuilderS5.mesh("mushroom_ring")
+		cap.scale = Vector3.ONE * 0.42
+		cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		it.add_child(cap)
+		add_child(it)
+		canopy_points.append(it)
+	sync_canopy()
+
+
+## Ripe clusters show their caps; regrowing ones are hidden and disabled (SymbiosisS8 timers).
+func sync_canopy() -> void:
+	var gs = host.get("state") if host != null else null
+	var s8: SymbiosisS8 = gs.symb8 if gs != null and gs.get("symb8") != null else null
+	if s8 == null:
+		return
+	_canopy_rev = s8.rev
+	for it in canopy_points:
+		if is_instance_valid(it):
+			var ripe := s8.canopy_ready(it.target_id) and is_alive()
+			it.enabled = ripe
+			(it.get_node("Cap") as Node3D).visible = ripe
+
+
+## The explorer stands on the deck (walking, on the floor, over the deck footprint at deck height). `pos` in this body's space.
+func player_on_deck(p) -> bool:
+	if frame == null or p == null or not (p is CharacterBody3D) or not is_alive():
+		return false
+	if String(p.get("traverse")) != "walk" or bool(p.get("in_vehicle")) or not (p as CharacterBody3D).is_on_floor():
+		return false
+	var local: Vector3 = global_transform.affine_inverse() * (p as Node3D).global_position
+	return absf(local.x) <= DECK_HALF.x + 0.15 and absf(local.z - DECK_Z) <= DECK_HALF.z + 0.15 and absf(local.y - DECK_TOP) <= 0.45
 
 
 func aim_center() -> Vector3:
@@ -139,15 +227,35 @@ func step_ms(dt_ms: int) -> void:
 			shadow.position = Vector3(0.0, -off.y + 0.04, 0.0)
 		_animate(float(dt_ms) / 1000.0, true)
 		return
-	var res := brain.think(dt_ms, canon_pos, player_canon, target_ok())
+	riding = player_on_deck(p)
+	var rel := Vector3.ZERO
+	if riding:
+		rel = MegafaunaBrainS7.flat(WorldWrap.wrapped_delta(canon_pos, player_canon))
+	var yaw0 := rotation.y
+	var sc = host.get("symb_ctl") if host != null else null
+	if sc != null and brain.can_be_lured():
+		sc.feed_brain(self)
+	var res := brain.think(dt_ms, canon_pos, player_canon, target_ok() and not riding)
 	var mv: Vector3 = res.move
 	canon_pos = WorldWrap.wrap_pos(canon_pos + mv)
 	_place(pp, 0.0)
 	if mv.length() > 0.001:
 		rotation.y = lerp_angle(rotation.y, atan2(mv.x, mv.z), 0.08)
+	last_carry = Vector3.ZERO
+	if riding:
+		# Carry the rider by the Titan's canonical step and turn (small wrapped vectors only: seam-safe, no snap).
+		var turn := angle_difference(yaw0, rotation.y)
+		last_carry = mv + (rel.rotated(Vector3.UP, turn) - rel)
+		last_carry.y = 0.0
+		(p as Node3D).global_position += last_carry
+		carried_m += last_carry.length()
+	if frame != null and host != null and host.get("state") != null and host.state.get("symb8") != null and host.state.symb8.rev != _canopy_rev:
+		sync_canopy()
 	last_events = res.events
 	for ev: Dictionary in res.events:
 		_handle_event(ev, pp)
+		if sc != null:
+			sc.on_megafauna_event(self, ev)
 	_animate(float(dt_ms) / 1000.0, mv.length() > 0.0005)
 
 
@@ -269,5 +377,10 @@ func _die() -> void:
 	if p != null and p.get("click_orders") != null and p.click_orders.target == self:
 		p.click_orders.clear_target()
 	collision_layer = 0
+	if frame != null:
+		frame.collision_layer = 0   # Sprint 8: the climb frame goes with the body
+	for it in canopy_points:
+		if is_instance_valid(it):
+			it.enabled = false
 	hide()
 	defeated.emit(self)

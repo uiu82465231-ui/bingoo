@@ -127,6 +127,8 @@ var beacon_ctl: BeaconController4U
 var farm_ctl: FarmingController
 ## Sprint 6: ground digging, mine shafts and the L-1 return ladder (DigWorldS6 rules in state.dig6).
 var dig_ctl: DigControllerS6
+## Sprint 8: megafauna symbiosis (bait, Sealed Basalt Monoliths, Titan canopy harvest, L-1 tremors). Rules: state.symb8.
+var symb_ctl: SymbiosisControllerS8
 var utility_ctl: UtilityController4S
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
@@ -275,6 +277,9 @@ func _ready() -> void:
 	dig_ctl = DigControllerS6.new()
 	add_child(dig_ctl)
 	dig_ctl.setup(self)
+	symb_ctl = SymbiosisControllerS8.new()
+	add_child(symb_ctl)
+	symb_ctl.setup(self)
 	# Sprint 6: the landing's rock cliffs, ridges and rock walls are climbable (Shift + walk into them).
 	for b in find_children("*", "StaticBody3D", true, false):
 		if String(b.name) in CLIMBABLE_LANDING_BODIES:
@@ -755,6 +760,8 @@ func _apply_world() -> void:
 		farm_ctl.apply_world()
 	if dig_ctl:
 		dig_ctl.apply_world()
+	if symb_ctl:
+		symb_ctl.apply_world()
 	if utility_ctl:
 		utility_ctl.apply_world()
 	if cave_ctl:
@@ -904,6 +911,8 @@ func _physics_process(delta: float) -> void:
 		farm_ctl.tick(delta)
 	if dig_ctl:
 		dig_ctl.tick(delta)
+	if symb_ctl:
+		symb_ctl.tick(delta)
 	if utility_ctl:
 		utility_ctl.tick(delta)
 	if cave_ctl:
@@ -1904,7 +1913,11 @@ func _handle_input() -> void:
 		else:
 			interact()
 	phase2a.handle_input(_pressed)
-	forest_route.handle_input(_pressed)
+	# Sprint 8: Shift+R drops a cooked meal as bait (plain R still eats a trail ration).
+	if symb_ctl and (_sim_actions.has(&"bait") or (shift_held and _pressed(&"eat_ration"))) and not is_gameplay_input_blocked():
+		symb_ctl.place_bait()
+	else:
+		forest_route.handle_input(_pressed)
 	_sim_actions.clear()
 
 
@@ -2094,7 +2107,8 @@ const CLIMBABLE_LANDING_BODIES := ["Cliff", "Ridge", "RockE", "RockN", "RockW", 
 const FIELD_RESOURCE_KINDS := ["ore", "frontier_ore", "frontier_gather", "cave_vein", "harvest_node", "uw_resource",
 	"reed", "tree", "giant_tree", "crystal_spire", "spore_crystal", "wetland_pollen", "rock_low", "rock_outcrop",
 	"flora_fins", "flora_fibers", "flora_cups", "creature_loot", "nest_drop", "destructible_wall",
-	"creature_nest", "crystal_mist", "destructible_s5", FarmingController.KIND_WATER]
+	"creature_nest", "crystal_mist", "destructible_s5", FarmingController.KIND_WATER, SymbiosisS8.CANOPY_KIND,
+	SymbiosisS8.MONOLITH_KIND, SymbiosisS8.SHARD_KIND]
 
 
 ## Mineable / harvestable points (by class first, then by kind for plain Interactables).
@@ -2199,6 +2213,10 @@ func _prompt_text() -> String:
 		var dg_prompt := dig_ctl.prompt_for(interact_target)
 		if dg_prompt != "":
 			return dg_prompt
+	if symb_ctl:
+		var s8_prompt := symb_ctl.prompt_for(interact_target)
+		if s8_prompt != "":
+			return s8_prompt
 	if farm_ctl:
 		var f_prompt := farm_ctl.prompt_for(interact_target)
 		if f_prompt != "":
@@ -2357,6 +2375,8 @@ func interact() -> void:
 	if beacon_ctl and beacon_ctl.interact(it):
 		return
 	if dig_ctl and dig_ctl.interact(it):
+		return
+	if symb_ctl and symb_ctl.interact(it):
 		return
 	if farm_ctl and farm_ctl.interact(it):
 		return
@@ -2749,6 +2769,7 @@ func debug_state() -> Dictionary:
 		"beacons_4u": beacon_ctl.debug() if beacon_ctl else {},
 		"survival_s3": farm_ctl.debug() if farm_ctl else {},
 		"dig_s6": dig_ctl.debug() if dig_ctl else {},
+		"symbiosis_s8": symb_ctl.debug() if symb_ctl else {},
 		"climb_s6": {"traverse": player.traverse, "stamina_pct": player.climb6.stamina_pct(), "climbs": player.climb6.climbs, "mantles": player.climb6.mantles},
 		"fauna_s3": frontier_ctl.fauna_s3.debug() if frontier_ctl and frontier_ctl.fauna_s3 else {},
 		"presentation_4u": _presentation_4u_debug(),

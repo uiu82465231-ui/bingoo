@@ -46,7 +46,8 @@ Distances are wrapped. The controller keeps one body per species (at most 3) for
 explorer. Bodies are children of `FrontierController.megafauna_s7` in the group `megafauna_s7` only. They are drawn at
 `WorldWrap.nearest_image` of their canonical position, so the seam needs no shift.
 
-Weapons hit the enemy-layer hit box: `ClickOrders.is_target_alive` accepts the group, so hitscan, shotgun and lock-on work. There is
-no world-layer collider, so they never block or trap the explorer.
+Weapons hit the enemy-layer hit box: `ClickOrders.is_target_alive` accepts the group, so hitscan, shotgun and lock-on work. The
+bodies have no world-layer collider. Sprint 8 adds one exception, the Canopy Titan's separate `ClimbFrame` child: climbable leg
+pillars under a deck, open underneath, so it never traps the explorer. See `docs/SYMBIOSIS-S8.md`.
 
 Tests: `tests/integration/test_sprint7_megafauna.gd`.

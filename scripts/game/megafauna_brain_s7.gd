@@ -10,8 +10,12 @@ extends RefCounted
 ## `target_ok` false (aboard the ship, in a vehicle, downed, AI off) means no aggro and any wind-up fizzles; a blocking modal freezes
 ## the body (no think at all). events: footstep, shed_pod, telegraph {attack, radius, duration_ms, at}, hit {damage, knockback (Vector3)},
 ## charge_start, fizzle, calm, defeated.
+## Sprint 8 (species with a "lure" entry, the Basalt Behemoth): while it is not chasing the explorer, a bait (`bait` = {id, pos}
+## canonical) within lure range makes it roar (LURED, telegraph "lure") and then charge the bait (CHARGE_BAIT, straight line, wrapped).
+## It eats the bait on arrival (bait_reached {id}) or gives up after max_ms (lure_timeout). A Sealed Basalt Monolith (`obstacles` =
+## [{key, pos}] canonical) within monolith_hit_m of its charge path stops it: monolith_hit {key}, then it recovers.
 
-enum S { IDLE, CHASE, TELEGRAPH, CHARGE, RECOVER, RETREAT, DEAD }
+enum S { IDLE, CHASE, TELEGRAPH, CHARGE, RECOVER, RETREAT, DEAD, LURED, CHARGE_BAIT }
 
 var sid := ""
 var def: Dictionary = {}
@@ -35,6 +39,12 @@ var lock_at := Vector3.ZERO
 var phase := 0.0
 var attacks := 0
 var _struck := false
+var bait: Dictionary = {}         # Sprint 8: {id, pos} the scene offers (nearest bait in range), {} = none
+var obstacles: Array = []         # Sprint 8: [{key, pos}] intact monoliths near the giant (canonical)
+var lure_id := -1
+var lure_ms := 0
+var lures := 0
+var monoliths_hit := 0
 
 
 func _init(p_sid := "", p_home := Vector3.ZERO, p_phase := 0.0) -> void:
@@ -119,6 +129,8 @@ func think(dt_ms: int, pos: Vector3, target: Vector3, target_ok: bool) -> Dictio
 		S.IDLE:
 			if wants_target:
 				state = S.CHASE
+			elif _try_lure(events, pos):
+				pass
 			else:
 				var wr := float(def.get("wander_m", 8.0))
 				var goal := home + Vector3(cos(float(t_ms) * 0.00011 + phase) * wr, 0.0, sin(float(t_ms) * 0.00008 + phase) * wr * 0.7)
@@ -175,6 +187,20 @@ func think(dt_ms: int, pos: Vector3, target: Vector3, target_ok: bool) -> Dictio
 				state = S.IDLE
 			elif wants_target and home_d < leash * 0.6:
 				state = S.CHASE
+			elif not wants_target:
+				_try_lure(events, pos)
+		S.LURED:
+			lure_ms -= dt_ms
+			if bait.is_empty() or int(bait.get("id", -1)) != lure_id:
+				state = S.IDLE
+				events.append({"kind": "lure_lost"})
+			elif lure_ms <= 0:
+				var lure: Dictionary = def.get("lure", {})
+				state = S.CHARGE_BAIT
+				lure_ms = int(lure.get("max_ms", 6000))
+				events.append({"kind": "charge_start", "attack": "bait"})
+		S.CHARGE_BAIT:
+			moved = _charge_bait_step(events, dt_ms, pos)
 	out.move = moved
 	if moved.length() > 0.0001 and int(def.get("step_ms", 0)) > 0:
 		step_ms += dt_ms
@@ -182,6 +208,64 @@ func think(dt_ms: int, pos: Vector3, target: Vector3, target_ok: bool) -> Dictio
 			step_ms = 0
 			events.append({"kind": "footstep"})
 	return out
+
+
+func can_be_lured() -> bool:
+	return not (def.get("lure", {}) as Dictionary).is_empty()
+
+
+## IDLE / RETREAT without the explorer in reach: a bait within lure range starts the roar (telegraph) before the charge.
+func _try_lure(events: Array, pos: Vector3) -> bool:
+	if not can_be_lured() or bait.is_empty():
+		return false
+	var lure: Dictionary = def.lure
+	var to_b := flat(WorldWrap.wrapped_delta(pos, bait.pos as Vector3))
+	if to_b.length() > float(lure.get("range_m", 30.0)):
+		return false
+	state = S.LURED
+	lure_id = int(bait.id)
+	lure_ms = int(lure.get("telegraph_ms", 900))
+	lures += 1
+	lock_dir = to_b.normalized() if to_b.length() > 0.01 else Vector3.FORWARD
+	events.append({"kind": "telegraph", "attack": "lure", "radius": 2.5, "duration_ms": lure_ms, "at": pos, "bait": lure_id})
+	return true
+
+
+## Charging the bait: straight at it (re-aimed every step, wrapped); a monolith on the way stops it, arrival eats the bait.
+func _charge_bait_step(events: Array, dt_ms: int, pos: Vector3) -> Vector3:
+	var lure: Dictionary = def.get("lure", {})
+	lure_ms -= dt_ms
+	if bait.is_empty() or int(bait.get("id", -1)) != lure_id:
+		_end_lure(events, "lure_lost", lure)
+		return Vector3.ZERO
+	var to_b := flat(WorldWrap.wrapped_delta(pos, bait.pos as Vector3))
+	var dist := to_b.length()
+	var eat := float(lure.get("eat_m", 1.4))
+	var mv := _toward(to_b, dist, _scaled(float(lure.get("speed", 8.0)), dt_ms), eat * 0.8)
+	var next := pos + mv
+	var hit_m := float(lure.get("monolith_hit_m", 2.6))
+	for ob in obstacles:
+		var o: Dictionary = ob
+		var to_o := flat(WorldWrap.wrapped_delta(next, o.pos as Vector3))
+		if to_o.length() <= hit_m:
+			monoliths_hit += 1
+			events.append({"kind": "monolith_hit", "key": String(o.key), "at": o.pos})
+			_end_lure(events, "", lure)
+			return mv
+	if dist - mv.length() <= eat:
+		events.append({"kind": "bait_reached", "id": lure_id})
+		_end_lure(events, "", lure)
+	elif lure_ms <= 0:
+		_end_lure(events, "lure_timeout", lure)
+	return mv
+
+
+func _end_lure(events: Array, ev: String, lure: Dictionary) -> void:
+	if ev != "":
+		events.append({"kind": ev, "id": lure_id})
+	lure_id = -1
+	state = S.RECOVER
+	recover_ms = int(lure.get("recover_ms", 1200))
 
 
 func _begin(events: Array, attack: String, dur_ms: int, radius: float, pos: Vector3, to_t: Vector3) -> void:

@@ -132,6 +132,8 @@ var surv3: SurvivalS3
 var dest5: DestructibleWorldS5
 ## Sprint 6: dug pits, opened mine shafts and the shaft the explorer went down ("dig_s6", optional strict SaveV3 block).
 var dig6: DigWorldS6
+## Sprint 8: canopy harvest timers, breached monoliths, baits, L-1 tremor cooldowns ("symbiosis_s8", optional strict SaveV3 block).
+var symb8: SymbiosisS8
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -232,6 +234,7 @@ func reset_new_game() -> void:
 	surv3 = SurvivalS3.new(self)
 	dest5 = DestructibleWorldS5.new()
 	dig6 = DigWorldS6.new()
+	symb8 = SymbiosisS8.new()
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -300,6 +303,8 @@ func tick(delta: float) -> Dictionary:
 		surv3.tick_ms(dt_ms_4r, wet)
 	if dest5 != null and planet_id == Phase2BState.HOME:
 		dest5.tick_ms(dt_ms_4r)
+	if symb8 != null and planet_id == Phase2BState.HOME:
+		symb8.tick_ms(dt_ms_4r)
 	planet.tick(delta, planet_id == Phase2BState.HOME)
 	outpost.tick(delta, planet_id == Phase2BState.HOME)
 	ind.tick(delta, planet_id == Phase2BState.HOME)
@@ -1234,6 +1239,16 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append(d6_err)
 			else:
 				s.dig6.load_dict(d.dig_s6)
+	# Sprint 8 megafauna symbiosis (optional; strict; SaveV3 only). Older saves: nothing harvested / breached, no baits.
+	if d.has("symbiosis_s8"):
+		if save_version != 3:
+			errs.append("symbiosis_s8 block requires SaveV3")
+		else:
+			var s8_err := SymbiosisS8.validate_dict(d.symbiosis_s8)
+			if s8_err != "":
+				errs.append(s8_err)
+			else:
+				s.symb8.load_dict(d.symbiosis_s8)
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -1254,7 +1269,7 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "max_hp_normalized_from", "tools",
 			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u", "farm", "surv3", "dest5", "dig6"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u", "farm", "surv3", "dest5", "dig6", "symb8"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
