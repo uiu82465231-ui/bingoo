@@ -5,9 +5,10 @@ render_mode blend_mix, depth_draw_never, cull_back, unshaded;
 // ONE shared material for every sea chunk: the pattern is periodic over 48 m (value-noise lattices taken mod 16 / 32 cells),
 // and the toroidal world is 2064 m = 43 x 48 m, so a chunk drawn as an image across the world seam matches with no
 // per-image uniform. Unshaded + alpha like the wetland pond; the S9 depth fog still applies (no fog_disabled).
-uniform vec4 shallow_color : source_color = vec4(0.08, 0.46, 0.48, 0.66);
-uniform vec4 deep_color : source_color = vec4(0.03, 0.24, 0.32, 0.84);
-uniform vec3 glint_color : source_color = vec3(0.62, 0.98, 0.94);
+// Sprint 13: dark bioluminescent alien teal with bright cyan glints (brightened albedo; unshaded, no emission).
+uniform vec4 shallow_color : source_color = vec4(0.05, 0.32, 0.38, 0.72);
+uniform vec4 deep_color : source_color = vec4(0.02, 0.11, 0.19, 0.9);
+uniform vec3 glint_color : source_color = vec3(0.5, 1.0, 1.0);
 uniform float speed : hint_range(0.0, 3.0) = 0.55;
 
 varying vec3 world_pos;
@@ -48,7 +49,7 @@ void fragment() {
 	float ripple = (r1 + r2) * 0.5;
 	vec3 col = mix(shallow_color.rgb, deep_color.rgb, deep * 0.85);
 	col += shallow_color.rgb * smoothstep(0.6, 0.84, ripple) * 0.22;
-	col += glint_color * smoothstep(0.80, 0.96, r1 * r2 * 1.55) * 0.32;
+	col += glint_color * smoothstep(0.80, 0.96, r1 * r2 * 1.55) * 0.45;
 	ALBEDO = col;
 	ALPHA = mix(shallow_color.a, deep_color.a, deep);
 }

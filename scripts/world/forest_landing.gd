@@ -136,6 +136,7 @@ var journal_ctl: JournalControllerS10
 ## Sprint 11 Calm Planet: camera zoom / rotate, the walk-in camp home.
 var cam_ctl: CameraControlS11
 var home_ctl: HomeControllerS11
+var space_art: SpaceArtControllerS13
 var utility_ctl: UtilityController4S
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
@@ -236,6 +237,10 @@ func _ready() -> void:
 	phase2a.setup(self)
 	$Level.add_child(preload("res://scenes/world/forest_camp.tscn").instantiate())
 	orders.camp_gate = $Level/ForestCamp/Gate/Solid
+	# Sprint 13: space sky + starlight before Phase2B snapshots the forest environment.
+	space_art = SpaceArtControllerS13.new()
+	add_child(space_art)
+	space_art.setup_atmosphere(self)
 	phase2b = Phase2BController.new()
 	phase2b.name = "Phase2B"
 	add_child(phase2b)
@@ -375,6 +380,7 @@ func _ready() -> void:
 	home_ctl = HomeControllerS11.new()
 	add_child(home_ctl)
 	home_ctl.setup(self)
+	space_art.setup(self)
 	title_screen = TitleScreen.new()
 	title_screen.name = "TitleScreen"
 	title_screen.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -963,6 +969,8 @@ func _physics_process(delta: float) -> void:
 		journal_ctl.tick(delta)
 	if home_ctl:
 		home_ctl.tick(delta)
+	if space_art:
+		space_art.tick(delta)
 	if menu_ui:
 		menu_ui.tick(delta)
 	if settlement_ctl:
@@ -2850,6 +2858,7 @@ func debug_state() -> Dictionary:
 		"dig_s6": dig_ctl.debug() if dig_ctl else {},
 		"symbiosis_s8": symb_ctl.debug() if symb_ctl else {},
 		"weather_s9": weather_ctl.debug() if weather_ctl else {},
+		"space_s13": space_art.debug() if space_art else {},
 		"journal_s10": journal_ctl.debug() if journal_ctl else {},
 		"climb_s6": {"traverse": player.traverse, "stamina_pct": player.climb6.stamina_pct(), "climbs": player.climb6.climbs, "mantles": player.climb6.mantles},
 		"fauna_s3": frontier_ctl.fauna_s3.debug() if frontier_ctl and frontier_ctl.fauna_s3 else {},

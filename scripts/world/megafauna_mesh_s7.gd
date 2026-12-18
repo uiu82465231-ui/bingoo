@@ -158,9 +158,11 @@ static func _titan_neck() -> ArrayMesh:
 		prev = nxt
 	var head := Vector3(0.0, 2.85, 2.7)
 	WorldMeshBuilderS5._blob(st, head, Vector3(0.62, 0.55, 0.95), 4, 8, rng, 0.06, hide, hide.lightened(0.15))
-	WorldMeshBuilderS5._blob(st, head + Vector3(0.0, -0.18, 0.75), Vector3(0.42, 0.32, 0.45), 3, 7, rng, 0.06, hide.darkened(0.05), hide.lightened(0.1))
+	# Sprint 13: an alien geometric head: a faceted prow instead of a muzzle and a vertical tri-sensor crest instead of eyes.
+	WorldMeshBuilderS5._crystal(st, head + Vector3(0.0, -0.12, 0.45), Vector3(0.0, -0.15, 1.0).normalized(), 0.36, 0.95, hide.lightened(0.08))
+	for k in 3:
+		WorldMeshBuilderS5._crystal(g, head + Vector3(0.0, 0.05 + 0.17 * float(k), 0.78 - 0.1 * float(k)), Vector3(0.0, 0.25, 1.0).normalized(), 0.05, 0.16, Color(1.0, 0.86, 0.45))
 	for sx in [-1.0, 1.0]:
-		WorldMeshBuilderS5._blob(g, head + Vector3(0.42 * sx, 0.18, 0.45), Vector3(0.1, 0.1, 0.1), 2, 5, rng, 0.0, Color(1.0, 0.86, 0.45), Color(1.0, 0.95, 0.7))   # eyes
 		WorldMeshBuilderS5._crystal(g, head + Vector3(0.25 * sx, 0.45, -0.1), Vector3(0.3 * sx, 1.0, -0.4).normalized(), 0.06, 0.55, Color(0.55, 1.0, 0.86))   # antler fronds
 	return WorldMeshBuilderS5._commit(st, g, true)
 
@@ -209,7 +211,8 @@ static func _behemoth_head() -> ArrayMesh:
 	WorldMeshBuilderS5._blob(st, Vector3(0.0, -0.45, 1.85), Vector3(0.7, 0.45, 0.6), 3, 7, rng, 0.1, basalt.darkened(0.1), basalt.lightened(0.1))
 	for sx in [-1.0, 1.0]:
 		WorldMeshBuilderS5._cone(st, Vector3(0.65 * sx, 0.45, 0.9), 0.24, 1.1, 6, Color(0.62, 0.56, 0.46), Color(0.86, 0.80, 0.66), rng, Vector3(0.35 * sx, 0.0, 0.45))
-		WorldMeshBuilderS5._blob(g, Vector3(0.48 * sx, 0.05, 1.75), Vector3(0.09, 0.09, 0.09), 2, 5, rng, 0.0, Color(1.0, 0.5, 0.2), Color(1.0, 0.75, 0.35))
+	# Sprint 13: a glowing crystal visor slit across the brow instead of a pair of eyes.
+	WorldMeshBuilderS5._box(g, Vector3(0.0, 0.08, 1.72), Vector3(0.95, 0.07, 0.1), Color(1.0, 0.58, 0.24))
 	return WorldMeshBuilderS5._commit(st, g, true)
 
 
@@ -224,8 +227,9 @@ static func _leviathan_body() -> ArrayMesh:
 	for i in 8:   # glowing spots along the back
 		var z := -3.6 + 1.0 * float(i)
 		WorldMeshBuilderS5._blob(g, Vector3(0.55 * (1.0 if i % 2 == 0 else -1.0), 0.62, z), Vector3(0.12, 0.06, 0.16), 2, 5, rng, 0.0, Color(0.45, 0.95, 1.0), Color(0.75, 1.0, 1.0))
-	for sx in [-1.0, 1.0]:
-		WorldMeshBuilderS5._blob(g, Vector3(0.9 * sx, 0.15, 4.4), Vector3(0.12, 0.12, 0.12), 2, 5, rng, 0.0, Color(1.0, 0.9, 0.6), Color(1.0, 1.0, 0.85))   # eyes
+	for k in 5:   # Sprint 13: an arc of sensor nodes along the leading edge instead of a pair of eyes
+		var a := -0.9 + 0.45 * float(k)
+		WorldMeshBuilderS5._blob(g, Vector3(sin(a) * 1.05, 0.2, 4.3 + cos(a) * 0.25), Vector3(0.08, 0.06, 0.08), 2, 5, rng, 0.0, Color(1.0, 0.9, 0.6), Color(1.0, 1.0, 0.85))
 	return WorldMeshBuilderS5._commit(st, g, true)
 
 

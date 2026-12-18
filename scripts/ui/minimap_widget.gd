@@ -487,5 +487,5 @@ func _draw() -> void:
 	draw_line(Vector2(0.0, size.y - FOOTER_H), Vector2(size.x, size.y - FOOTER_H), Color(0.36, 0.88, 1.0, 0.35), 1.0)
 	var font := ThemeDB.fallback_font
 	if font:
-		draw_string(font, Vector2(6.0, size.y - 5.0), zone_name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 10.0, 10, Color(0.62, 0.94, 0.92))
+		draw_string(font, Vector2(6.0, size.y - 5.0), SpaceThemeLabels.display_text(zone_name), HORIZONTAL_ALIGNMENT_LEFT, size.x - 10.0, 10, Color(0.62, 0.94, 0.92))
 	draw_rect(bg, Color(0.36, 0.88, 1.0, 0.55), false, 1.2)

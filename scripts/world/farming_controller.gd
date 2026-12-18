@@ -272,13 +272,25 @@ func _box(parent: Node3D, nm: String, size: Vector3, pos: Vector3, mat: Material
 	return mi
 
 
+## Sprint 13: a hydroponic planter (alloy hex tray, nutrient gel bed, glass dome with ribs). The Soil / Rim* / Crop node names and
+## the footprint stay as before; every mesh is built before it enters the tree (no occlusion rescan).
 func _build_plot(n: Node3D) -> void:
-	_box(n, "Soil", Vector3(1.3, 0.14, 1.3), Vector3(0, 0.07, 0), _mat(Color("4a3426")))
-	var wood := _mat(Color("6b5037"))
-	_box(n, "RimN", Vector3(1.4, 0.2, 0.08), Vector3(0, 0.1, -0.67), wood)
-	_box(n, "RimS", Vector3(1.4, 0.2, 0.08), Vector3(0, 0.1, 0.67), wood)
-	_box(n, "RimW", Vector3(0.08, 0.2, 1.3), Vector3(-0.67, 0.1, 0), wood)
-	_box(n, "RimE", Vector3(0.08, 0.2, 1.3), Vector3(0.67, 0.1, 0), wood)
+	_box(n, "Soil", Vector3(1.2, 0.14, 1.2), Vector3(0, 0.07, 0), SpaceMeshS13.material("nutrient_gel"))
+	var alloy := SpaceMeshS13.material("alloy")
+	_box(n, "RimN", Vector3(1.3, 0.06, 0.05), Vector3(0, 0.2, -0.6), alloy)
+	_box(n, "RimS", Vector3(1.3, 0.06, 0.05), Vector3(0, 0.2, 0.6), alloy)
+	_box(n, "RimW", Vector3(0.05, 0.06, 1.2), Vector3(-0.6, 0.2, 0), alloy)
+	_box(n, "RimE", Vector3(0.05, 0.06, 1.2), Vector3(0.6, 0.2, 0), alloy)
+	var frame := MeshInstance3D.new()
+	frame.name = "PlanterFrameS13"
+	frame.mesh = SpaceMeshS13.mesh("planter_frame")
+	n.add_child(frame)
+	var dome := MeshInstance3D.new()
+	dome.name = "GlassDomeS13"
+	dome.mesh = SpaceMeshS13.planter_dome()
+	dome.position = Vector3(0, 0.21, 0)
+	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(dome)
 	var crop := Node3D.new()
 	crop.name = "Crop"
 	crop.position = Vector3(0, 0.14, 0)
@@ -387,14 +399,13 @@ func _style_plot(n: Node3D, uid: String, lbl: Label3D) -> void:
 		_plot_label(uid, lbl, cid)
 		return
 	n.set_meta("sig", sig)
-	soil.material_override = _mat(Color("2e2118") if wet else Color("4a3426"))
+	soil.material_override = SpaceMeshS13.material("nutrient_gel_wet" if wet else "nutrient_gel")
 	var crop := n.get_node("Crop") as Node3D
 	for c in crop.get_children():
 		crop.remove_child(c)
 		c.queue_free()
 	if cid != "":
-		var col_arr: Array = sdata().crop(cid).get("color", [0.5, 0.9, 0.4])
-		_build_crop(crop, st, Color(float(col_arr[0]), float(col_arr[1]), float(col_arr[2])))
+		_build_crop(crop, st, String(SpaceMeshS13.CROP_STYLE.get(cid, "algae")))
 	_plot_label(uid, lbl, cid)
 
 
@@ -425,33 +436,27 @@ func growth_pm() -> int:
 	return st.weather9.crop_growth_pm()
 
 
-## Three visible stages: 0 sprout (tiny stalks), 1 growing (taller with leaves), 2 mature (bush + fruit in the crop colour).
-func _build_crop(parent: Node3D, st: int, color: Color) -> void:
-	var leaf := _mat(Color(0.32, 0.68, 0.3))
-	var fruit := _mat(color, 0.35)
-	var spots := [Vector3(-0.35, 0, -0.35), Vector3(0.35, 0, -0.35), Vector3(-0.35, 0, 0.35), Vector3(0.35, 0, 0.35)]
-	for s: Vector3 in spots:
-		match st:
-			0:
-				_box(parent, "Sprout", Vector3(0.05, 0.16, 0.05), s + Vector3(0, 0.08, 0), leaf)
-			1:
-				_box(parent, "Stem", Vector3(0.07, 0.42, 0.07), s + Vector3(0, 0.21, 0), leaf)
-				_box(parent, "LeafA", Vector3(0.3, 0.04, 0.12), s + Vector3(0, 0.32, 0), leaf)
-				_box(parent, "LeafB", Vector3(0.12, 0.04, 0.3), s + Vector3(0, 0.4, 0), leaf)
-			_:
-				_box(parent, "Stem", Vector3(0.09, 0.6, 0.09), s + Vector3(0, 0.3, 0), leaf)
-				_box(parent, "LeafA", Vector3(0.4, 0.05, 0.16), s + Vector3(0, 0.38, 0), leaf)
-				var fm := MeshInstance3D.new()
-				fm.name = "Fruit"
-				var sm := SphereMesh.new()
-				sm.radius = 0.13
-				sm.height = 0.26
-				sm.radial_segments = 8
-				sm.rings = 4
-				fm.mesh = sm
-				fm.position = s + Vector3(0, 0.68, 0)
-				fm.material_override = fruit
-				parent.add_child(fm)
+## Three visible stages: 0 sprout, 1 growing, 2 mature (Sprint 13 space crops: cyan O2 algae fronds, amber energy crystal shards,
+## violet bio-polymer bulbs, by SpaceMeshS13.CROP_STYLE). Each spot gets a body mesh; growing / mature add a glowing head, so a later
+## stage always has more parts. Shared cached meshes, built before they enter the tree.
+func _build_crop(parent: Node3D, st: int, style: String) -> void:
+	var spots := [Vector3(-0.3, 0, -0.3), Vector3(0.3, 0, -0.3), Vector3(-0.3, 0, 0.3), Vector3(0.3, 0, 0.3)]
+	var stage := clampi(st, 0, 2)
+	for i in spots.size():
+		var s: Vector3 = spots[i]
+		var body := MeshInstance3D.new()
+		body.name = ["Sprout", "Stem", "Stem"][stage]
+		body.mesh = SpaceMeshS13.mesh("crop:%s:%d:0" % [style, stage])
+		body.position = s
+		body.rotation.y = 0.9 * float(i)
+		parent.add_child(body)
+		if stage >= 1:
+			var head := MeshInstance3D.new()
+			head.name = "LeafA" if stage == 1 else "Fruit"
+			head.mesh = SpaceMeshS13.mesh("crop:%s:%d:1" % [style, stage])
+			head.position = s
+			head.rotation.y = 0.9 * float(i)
+			parent.add_child(head)
 
 
 # --- interaction -------------------------------------------------------------------------------------------------------

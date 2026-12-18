@@ -13,14 +13,15 @@ const W := preload("res://scripts/world/world_mesh_builder_s5.gd")
 const SEA_Y := 0.04                   # sea sheet height (the explorer swims at FrontierState water, y 0)
 const BAR_Y := 0.022                  # sandbars sit just under the sheet: wadeable shallows
 const BLEND_M := 3.0                  # ground palette blend band at chunk edges
-const SAND := Color(0.95, 0.82, 0.58)
-const SAND_HI := Color(1.0, 0.89, 0.66)
-const WET_SAND := Color(0.70, 0.62, 0.47)
-const LIMESTONE := Color(0.82, 0.80, 0.72)
-const LIMESTONE_HI := Color(0.94, 0.92, 0.84)
-const REGOLITH := Color(0.58, 0.59, 0.66)
-const REGOLITH_HI := Color(0.76, 0.77, 0.83)
-const REGOLITH_DUST := Color(0.30, 0.30, 0.36)
+# Sprint 13 space palette: crystalline pale-cyan sandbars, dark basalt coastal rocks, slate-lavender crater regolith.
+const SAND := Color(0.56, 0.66, 0.76)
+const SAND_HI := Color(0.74, 0.86, 0.92)
+const WET_SAND := Color(0.28, 0.38, 0.48)
+const LIMESTONE := Color(0.20, 0.20, 0.28)
+const LIMESTONE_HI := Color(0.34, 0.34, 0.45)
+const REGOLITH := Color(0.50, 0.48, 0.62)
+const REGOLITH_HI := Color(0.66, 0.64, 0.78)
+const REGOLITH_DUST := Color(0.27, 0.26, 0.36)
 const DOWN := Vector3(0.0, -20.0, 0.0)   # flat-shading reference point far below: terrain faces get upward normals
 
 static var _cache: Dictionary = {}

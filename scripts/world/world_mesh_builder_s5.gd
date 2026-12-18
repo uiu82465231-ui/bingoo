@@ -15,15 +15,17 @@ const MESH_IDS := ["stump", "rubble", "bush", "rock", "boulder", "rock_outcrop",
 	"mushroom_ring", "hill_ridge", "arch_stone"]
 ## Sprint 6: dig pits (two depths), the wooden mine shaft, the L-1 return ladder, the 3D cave mouth (also the Frontier cave hills).
 const S6_MESH_IDS := ["dig_pit", "dig_pit_deep", "mine_shaft", "return_ladder", "cave_mouth"]
-const WOOD := Color(0.50, 0.34, 0.20)
-const WOOD_DARK := Color(0.32, 0.21, 0.12)
-const SOIL := Color(0.30, 0.22, 0.16)
+# Sprint 13 space art: the shared palette is alien (alloy struts, slate regolith, violet stalks, dark basalt, crystal crust);
+# the ids and shapes the colliders follow are unchanged. Flora shapes live in scripts/s13/space_flora_s13.gd.
+const WOOD := Color(0.42, 0.45, 0.52)        # alloy strut
+const WOOD_DARK := Color(0.24, 0.26, 0.32)   # dark alloy
+const SOIL := Color(0.30, 0.28, 0.36)        # slate-lavender regolith
 
-const BARK := Color(0.40, 0.27, 0.19)
-const BARK_HI := Color(0.52, 0.36, 0.24)
-const BASALT := Color(0.33, 0.33, 0.40)
-const BASALT_HI := Color(0.46, 0.46, 0.54)
-const MOSS := Color(0.30, 0.50, 0.32)
+const BARK := Color(0.20, 0.15, 0.28)        # xeno stalk
+const BARK_HI := Color(0.30, 0.23, 0.40)
+const BASALT := Color(0.17, 0.17, 0.23)
+const BASALT_HI := Color(0.30, 0.29, 0.38)
+const MOSS := Color(0.36, 0.22, 0.46)        # violet crystal crust
 
 static var _cache: Dictionary = {}
 static var _shapes: Dictionary = {}
@@ -73,11 +75,11 @@ static func mesh(id: String) -> ArrayMesh:
 	var m: ArrayMesh
 	match id:
 		"stump":
-			m = _build_stump()
+			m = SpaceFloraS13.build_stump()
 		"rubble":
-			m = _build_rubble()
+			m = SpaceFloraS13.build_rubble()
 		"bush":
-			m = _build_bush()
+			m = SpaceFloraS13.build_bush()
 		"rock":
 			m = _build_rock(Vector3(0.55, 0.42, 0.48), false, 11)
 		"boulder":
@@ -91,7 +93,7 @@ static func mesh(id: String) -> ArrayMesh:
 		"crystal":
 			m = _build_ore(Color(0.66, 0.86, 1.0), 41)
 		"mushroom_ring":
-			m = _build_mushroom_ring()
+			m = SpaceFloraS13.build_sprout_ring()
 		"hill_ridge":
 			m = _build_hill()
 		"arch_stone":
@@ -289,53 +291,7 @@ static func _roots(st: SurfaceTool, base_r: float, count: int, reach: float, rng
 
 
 static func _build_tree(variant: String) -> Dictionary:
-	var trunk := _st()
-	var canopy := _st()
-	var glow := _st()
-	var tg := _st()   # trunk has no glow surface
-	var rng := _rng(variant.hash())
-	var base := Vector3(0.0, -GROUND_SINK, 0.0)
-	match variant:
-		"tree_giant":
-			var top := _trunk(trunk, base, 2.7, 0.52, 0.28, 4, 8, Vector3(0.15, 0.0, -0.1), rng, BARK, BARK_HI, BARK_HI.lightened(0.2))
-			_roots(trunk, 0.52, 6, 0.75, rng, BARK.darkened(0.05))
-			var ct := _centroid(top)
-			_blob(canopy, ct + Vector3(0.0, 0.55, 0.0), Vector3(1.55, 0.95, 1.45), 4, 9, rng, 0.14, Color(0.17, 0.36, 0.36), Color(0.36, 0.62, 0.55))
-			_blob(canopy, ct + Vector3(0.85, 0.15, 0.35), Vector3(0.95, 0.65, 0.9), 3, 8, rng, 0.14, Color(0.16, 0.33, 0.34), Color(0.30, 0.56, 0.50))
-			_blob(canopy, ct + Vector3(-0.8, 0.25, -0.4), Vector3(1.0, 0.7, 0.95), 3, 8, rng, 0.14, Color(0.18, 0.35, 0.37), Color(0.33, 0.58, 0.53))
-			_glow_tips(glow, ct + Vector3(0.0, 0.55, 0.0), Vector3(1.55, 0.95, 1.45), 9, rng, Color(0.72, 0.55, 1.0))
-			_pods(glow, ct, 1.1, 4, rng, Color(1.0, 0.72, 0.32))
-		"tree_wetland":
-			var top_w := _trunk(trunk, base, 2.1, 0.26, 0.15, 5, 7, Vector3(0.35, 0.0, 0.15), rng, Color(0.33, 0.27, 0.30), Color(0.45, 0.36, 0.42), Color(0.5, 0.4, 0.45))
-			_roots(trunk, 0.26, 4, 0.45, rng, Color(0.30, 0.24, 0.27))
-			var cw := _centroid(top_w)
-			_blob(canopy, cw + Vector3(0.0, 0.18, 0.0), Vector3(1.35, 0.42, 1.25), 3, 10, rng, 0.08, Color(0.30, 0.22, 0.44), Color(0.56, 0.42, 0.72))
-			_blob(canopy, cw + Vector3(0.0, 0.52, 0.0), Vector3(0.55, 0.3, 0.5), 3, 7, rng, 0.1, Color(0.42, 0.32, 0.58), Color(0.62, 0.48, 0.78))
-			_glow_tips(glow, cw + Vector3(0.0, 0.05, 0.0), Vector3(1.3, 0.2, 1.2), 10, rng, Color(0.66, 0.95, 1.0))
-			_pods(glow, cw, 0.9, 5, rng, Color(0.95, 0.62, 1.0))
-		"tree_crystal":
-			var top_c := _trunk(trunk, base, 1.2, 0.26, 0.18, 2, 6, Vector3.ZERO, rng, Color(0.30, 0.26, 0.34), Color(0.38, 0.33, 0.43), Color(0.45, 0.4, 0.5))
-			_roots(trunk, 0.26, 4, 0.4, rng, Color(0.27, 0.23, 0.31))
-			var cc := _centroid(top_c)
-			_cone(canopy, cc + Vector3(0.0, -0.1, 0.0), 1.15, 1.1, 8, Color(0.20, 0.27, 0.42), Color(0.38, 0.48, 0.66), rng)
-			_cone(canopy, cc + Vector3(0.0, 0.55, 0.0), 0.9, 0.95, 8, Color(0.22, 0.30, 0.46), Color(0.42, 0.52, 0.70), rng)
-			_cone(canopy, cc + Vector3(0.0, 1.15, 0.0), 0.6, 0.85, 7, Color(0.25, 0.33, 0.50), Color(0.48, 0.58, 0.76), rng)
-			_crystal(glow, cc + Vector3(0.0, 1.85, 0.0), Vector3.UP, 0.09, 0.42, Color(1.0, 0.76, 0.34))
-			for i in 5:
-				var a := TAU * float(i) / 5.0 + 0.3
-				_crystal(glow, cc + Vector3(cos(a) * 0.95, 0.0, sin(a) * 0.95), Vector3(cos(a), 0.6, sin(a)).normalized(), 0.05, 0.26, Color(1.0, 0.7, 0.3))
-		_:   # tree_root
-			var top_r := _trunk(trunk, base, 2.05, 0.36, 0.2, 3, 7, Vector3(-0.12, 0.0, 0.18), rng, BARK, BARK_HI, BARK_HI.lightened(0.2))
-			_roots(trunk, 0.36, 5, 0.55, rng, BARK.darkened(0.05))
-			var cr := _centroid(top_r)
-			_blob(canopy, cr + Vector3(0.0, 0.5, 0.0), Vector3(1.2, 0.8, 1.15), 4, 8, rng, 0.15, Color(0.15, 0.36, 0.30), Color(0.32, 0.62, 0.46))
-			_blob(canopy, cr + Vector3(0.55, 0.1, -0.3), Vector3(0.75, 0.55, 0.7), 3, 7, rng, 0.15, Color(0.14, 0.33, 0.28), Color(0.28, 0.56, 0.42))
-			_blob(canopy, cr + Vector3(-0.5, 0.2, 0.35), Vector3(0.7, 0.5, 0.7), 3, 7, rng, 0.15, Color(0.15, 0.35, 0.30), Color(0.30, 0.58, 0.44))
-			_glow_tips(glow, cr + Vector3(0.0, 0.5, 0.0), Vector3(1.2, 0.8, 1.15), 8, rng, Color(0.45, 1.0, 0.85))
-			_pods(glow, cr, 0.9, 3, rng, Color(1.0, 0.78, 0.36))
-	var trunk_mesh := _commit(trunk, tg, false)
-	var canopy_mesh := _commit(canopy, glow, true)
-	return {"trunk": trunk_mesh, "canopy": canopy_mesh}
+	return SpaceFloraS13.build_tree(variant)
 
 
 static func _centroid(ring: PackedVector3Array) -> Vector3:
@@ -343,16 +299,6 @@ static func _centroid(ring: PackedVector3Array) -> Vector3:
 	for p in ring:
 		c += p
 	return c / float(maxi(1, ring.size()))
-
-
-## Small glowing nubs on the upper canopy surface.
-static func _glow_tips(st: SurfaceTool, center: Vector3, radii: Vector3, count: int, rng: RandomNumberGenerator, col: Color) -> void:
-	for i in count:
-		var lon := TAU * float(i) / float(count) + rng.randf_range(-0.25, 0.25)
-		var lat := rng.randf_range(0.15, 0.85)
-		var p := center + Vector3(cos(lat) * cos(lon) * radii.x, sin(lat) * radii.y, cos(lat) * sin(lon) * radii.z) * 1.02
-		var out := (p - center).normalized()
-		_crystal(st, p - out * 0.04, out, 0.06, 0.18, col)
 
 
 ## Glowing fruit / spore pods hanging under the canopy.
@@ -365,15 +311,23 @@ static func _pods(st: SurfaceTool, center: Vector3, spread: float, count: int, r
 
 # --- rocks, ores, plants, scenery -----------------------------------------------------------------------------------------
 
+## S13: plain rocks are meteoric iron (dark rust-violet with a bright metal face); "mossy" boulders are basalt with a violet
+## crystal crust and two small cyan shards.
 static func _build_rock(radii: Vector3, mossy: bool, seed_val: int) -> ArrayMesh:
 	var st := _st()
 	var g := _st()
 	var rng := _rng(seed_val)
 	var c := Vector3(0.0, radii.y * 0.82 - GROUND_SINK, 0.0)
-	_blob(st, c, radii, 4, 7, rng, 0.2, BASALT.darkened(0.1), MOSS if mossy else BASALT_HI)
-	if mossy:
-		_blob(st, c + Vector3(radii.x * 0.6, -radii.y * 0.35, radii.z * 0.3), radii * 0.45, 3, 6, rng, 0.2, BASALT.darkened(0.15), BASALT_HI)
-	return _commit(st, g, false)
+	if not mossy:
+		_blob(st, c, radii, 4, 7, rng, 0.2, SpaceFloraS13.IRON.darkened(0.15), SpaceFloraS13.IRON_HI)
+		return _commit(st, g, false)
+	_blob(st, c, radii, 4, 7, rng, 0.2, BASALT.darkened(0.1), MOSS)
+	_blob(st, c + Vector3(radii.x * 0.6, -radii.y * 0.35, radii.z * 0.3), radii * 0.45, 3, 6, rng, 0.2, BASALT.darkened(0.15), BASALT_HI)
+	for i in 2:
+		var a := 0.6 + PI * float(i)
+		_crystal(g, c + Vector3(cos(a) * radii.x * 0.55, radii.y * 0.45, sin(a) * radii.z * 0.55), Vector3(cos(a) * 0.4, 1.0, sin(a) * 0.4).normalized(),
+			0.06, 0.32, SpaceFloraS13.GLOW_CYAN)
+	return _commit(st, g, true)
 
 
 static func _build_outcrop() -> ArrayMesh:
@@ -383,7 +337,7 @@ static func _build_outcrop() -> ArrayMesh:
 	var spec := [[Vector3(0.0, 0.0, 0.0), 0.42, 1.75], [Vector3(0.48, 0.0, 0.22), 0.3, 1.2], [Vector3(-0.36, 0.0, 0.3), 0.28, 0.9], [Vector3(0.1, 0.0, -0.42), 0.26, 0.75]]
 	for e in spec:
 		var b: Vector3 = e[0]
-		_trunk(st, b + Vector3(0.0, -GROUND_SINK, 0.0), float(e[2]), float(e[1]), float(e[1]) * 0.55, 2, 5, Vector3(rng.randf_range(-0.1, 0.1), 0.0, rng.randf_range(-0.1, 0.1)),
+		_trunk(st, b + Vector3(0.0, -GROUND_SINK, 0.0), float(e[2]), float(e[1]), float(e[1]) * 0.92, 2, 6, Vector3(rng.randf_range(-0.04, 0.04), 0.0, rng.randf_range(-0.04, 0.04)),
 			rng, BASALT.darkened(0.1), BASALT_HI, BASALT_HI.lightened(0.1))
 	return _commit(st, g, false)
 
@@ -403,71 +357,12 @@ static func _build_ore(col: Color, seed_val: int) -> ArrayMesh:
 	return _commit(st, g, true)
 
 
-static func _build_bush() -> ArrayMesh:
-	var st := _st()
-	var g := _st()
-	var rng := _rng(71)
-	var cols := [Color(0.18, 0.40, 0.30), Color(0.22, 0.46, 0.33), Color(0.20, 0.38, 0.36)]
-	var offs := [Vector3(0.0, 0.32, 0.0), Vector3(0.36, 0.22, 0.12), Vector3(-0.3, 0.24, -0.16), Vector3(0.05, 0.2, 0.36)]
-	for i in offs.size():
-		var o: Vector3 = offs[i]
-		var col: Color = cols[i % cols.size()]
-		_blob(st, o + Vector3(0.0, -GROUND_SINK, 0.0), Vector3(0.42, 0.36, 0.4) * (1.0 - 0.15 * float(i)), 3, 7, rng, 0.15, col.darkened(0.15), col.lightened(0.15))
-	for i in 6:
-		var a := TAU * float(i) / 6.0 + 0.2
-		_blob(g, Vector3(cos(a) * 0.38, 0.32 + 0.1 * float(i % 2), sin(a) * 0.36), Vector3(0.06, 0.06, 0.06), 2, 5, rng, 0.0, Color(1.0, 0.45, 0.62), Color(1.0, 0.7, 0.8))
-	return _commit(st, g, true)
-
-
-static func _build_stump() -> ArrayMesh:
-	var st := _st()
-	var g := _st()
-	var rng := _rng(83)
-	var top := _trunk(st, Vector3(0.0, -GROUND_SINK, 0.0), 0.48, 0.36, 0.3, 1, 8, Vector3.ZERO, rng, BARK, BARK_HI, Color(0.74, 0.58, 0.38))
-	var c := _centroid(top)
-	var inner := PackedVector3Array()
-	for p in top:
-		inner.append(c + (p - c) * 0.55 + Vector3(0.0, 0.005, 0.0))
-	for i in inner.size():
-		_tri(st, inner[i], inner[(i + 1) % inner.size()], c + Vector3(0.0, 0.005, 0.0), Color(0.62, 0.46, 0.30), c - Vector3(0, 0.3, 0))
-	_roots(st, 0.36, 4, 0.35, rng, BARK.darkened(0.08))
-	return _commit(st, g, false)
-
-
-static func _build_rubble() -> ArrayMesh:
-	var st := _st()
-	var g := _st()
-	var rng := _rng(97)
-	for i in 6:
-		var a := TAU * float(i) / 6.0 + rng.randf_range(-0.3, 0.3)
-		var r := rng.randf_range(0.1, 0.45)
-		var sz := rng.randf_range(0.1, 0.2)
-		_blob(st, Vector3(cos(a) * r, sz * 0.6 - GROUND_SINK, sin(a) * r), Vector3(sz, sz * 0.8, sz), 3, 5, rng, 0.25, BASALT.darkened(0.1), BASALT_HI)
-	return _commit(st, g, false)
-
-
-static func _build_mushroom_ring() -> ArrayMesh:
-	var st := _st()
-	var g := _st()
-	var rng := _rng(101)
-	var caps := [Color(0.40, 1.0, 0.86), Color(1.0, 0.70, 0.30), Color(0.80, 0.55, 1.0)]
-	for i in 7:
-		var a := TAU * float(i) / 7.0 + rng.randf_range(-0.15, 0.15)
-		var p := Vector3(cos(a) * 1.15, -GROUND_SINK, sin(a) * 1.1)
-		var h := rng.randf_range(0.22, 0.5)
-		var stem_top := _trunk(st, p, h + GROUND_SINK, 0.05, 0.04, 1, 5, Vector3.ZERO, rng, Color(0.74, 0.70, 0.64), Color(0.86, 0.82, 0.74), Color(0.8, 0.76, 0.7))
-		var cap_c := _centroid(stem_top)
-		var cc: Color = caps[i % caps.size()]
-		_blob(g, cap_c + Vector3(0.0, 0.03, 0.0), Vector3(0.17, 0.09, 0.17) * rng.randf_range(0.8, 1.3), 2, 6, rng, 0.05, cc.darkened(0.2), cc)
-	return _commit(st, g, true)
-
-
 static func _build_hill() -> ArrayMesh:
 	var st := _st()
 	var g := _st()
 	var rng := _rng(131)
 	var tiers := [[3.2, 2.1, 0.0, 1.0], [2.45, 1.6, 1.0, 1.85], [1.5, 1.0, 1.85, 2.65]]
-	var earth := [Color(0.36, 0.30, 0.30), Color(0.40, 0.34, 0.34), Color(0.44, 0.38, 0.38)]
+	var earth := [Color(0.25, 0.24, 0.32), Color(0.29, 0.28, 0.37), Color(0.33, 0.32, 0.42)]
 	for ti in tiers.size():
 		var t: Array = tiers[ti]
 		var y0 := float(t[2]) - (GROUND_SINK if ti == 0 else 0.02)

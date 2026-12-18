@@ -152,6 +152,19 @@ const KIND_STYLE := {
 
 
 var _finishes: Dictionary = {}
+static var _dome: SphereMesh
+
+
+## Sprint 13: the shared unit dome (hemisphere, 1 m wide, 0.5 m tall) every settlement roof scales.
+static func _dome_cap() -> SphereMesh:
+	if _dome == null:
+		_dome = SphereMesh.new()
+		_dome.radius = 0.5
+		_dome.height = 1.0
+		_dome.is_hemisphere = true
+		_dome.radial_segments = 12
+		_dome.rings = 4
+	return _dome
 
 
 func _finish_building(sid: String, mesh: MeshInstance3D, color: Color, roof: bool) -> void:
@@ -198,14 +211,14 @@ func _build_settlement(sid: String) -> void:
 		var size := Vector3(float(b.size[0]), h * 0.7, float(b.size[1]))
 		var body := _box_body(broot, String(b.id), Vector3(float(b.pos[0]), size.y * 0.5, float(b.pos[1])), size, style[0])
 		body.set_meta("label", String(b.label))
-		# Roof: a wider flat cap in the faction tone (visual only, inside the collider height).
+		# Roof: Sprint 13 habitat-module dome cap in the faction tone (visual only, inside the collider height). One shared
+		# unit hemisphere, scaled to the building.
 		var roof := MeshInstance3D.new()
 		roof.name = "Roof"
-		var rm := PrismMesh.new()
-		rm.size = Vector3(size.x + 0.5, h * 0.36, size.z + 0.4)
-		rm.material = _mat(style[1])
-		roof.mesh = rm
-		roof.position = Vector3(0, size.y * 0.5 + h * 0.18, 0)
+		roof.mesh = _dome_cap()
+		roof.material_override = _mat(style[1])
+		roof.scale = Vector3(size.x + 0.4, h * 0.72, size.z + 0.3)
+		roof.position = Vector3(0, size.y * 0.5, 0)
 		body.add_child(roof)
 		if SpriteManifest.study_id() == "B":
 			_finish_building(sid, body.get_node("Mesh"), style[0], false)

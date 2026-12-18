@@ -364,37 +364,23 @@ func _process(_delta: float) -> void:
 func _text(x: float,y: float,value: String,px: int,color: Color) -> void:
 	draw_string(font,Vector2(x,y),value,HORIZONTAL_ALIGNMENT_LEFT,-1,px + (2 if small else 0),color)
 
-func _bar(rect: Rect2, bar: ProgressBar, hue: Color) -> void:
-	draw_rect(rect,ink)
-	rect.size.x *= bar.ratio
-	draw_rect(rect,hue)
-
 func _draw() -> void:
 	if not host: return
 	if rich and not host.is_ui_input_blocked():
 		_draw_berths()
+	SpaceTelemetryS13.draw_visor(self, size, hud)
 	if detail: return
-	draw_style_box(_bar_box,Rect2(16,16,263,98))
+	# Sprint 13: space suit telemetry (EVA integrity, O2, Suit Power, rations / H2O) read from the live Hud1B bars.
 	var avatar := SpriteManifest.field_sheet("idle")
-	if not avatar.is_empty():
-		draw_texture_rect(avatar[4][0],Rect2(14,12,72,72),false)
-	_text(86,39,"EXPLORER",14,PAPER)
-	_text(210,39,"%d / %d"%[hud._hp.value,hud._hp.max_value],13,accent)
-	_bar(Rect2(86,48,172,8),hud._hp,Color("ff8069"))
-	_bar(Rect2(86,61,172,4),hud._light,Color("ffcf73"))
-	draw_line(Vector2(32,75),Vector2(262,75),accent.darkened(.61))
-	_text(30,100,"Food",13,PAPER)
-	_bar(Rect2(74,91,60,6),hud._hunger,Color("a4e7a4"))
-	_text(147,100,"H₂O",13,PAPER)
-	_bar(Rect2(188,91,70,6),hud._thirst,Color("77c7fa"))
+	SpaceTelemetryS13.draw_card(self, font, hud, _bar_box, ink, PAPER, accent, 2 if small else 0, avatar[4][0] if not avatar.is_empty() else null)
 	draw_style_box(_pet_box,Rect2(16,120,225,34))
 	var pet := SpriteManifest.field_sheet("lumen")
 	if not pet.is_empty(): draw_texture_rect(pet[0][0],Rect2(24,117,38,38),false)
 	var job := String({"following":"FOLLOW","working":"WORK","in_pod":"RESCUE"}.get(host.state.pet_status,host.state.pet_status.to_upper()))
 	_text(66,142,"Lumen   /   "+job,14,accent)
 	if host.state.flashlight_charge <= 0.0:
-		draw_rect(Rect2(85, 57, 174, 17), panel)
-		_text(86, 70, "Lamp empty  [Q] Cell", 11, accent)
+		draw_rect(Rect2(118, 58, 142, 13), panel)
+		_text(122, 69, "Power empty  [Q] Cell", 11, SpaceTelemetryS13.PWR_AMBER)
 	_text(23,size.y-48,"F7   Details",14,PAPER)
 	if not rich and host.state.pet_status == "ship" and host.menu_ui._banner_panel.visible and host.player.global_position.distance_to(host.pet_pad.global_position) < 5:
 		var cam := host.player.camera

@@ -14,16 +14,16 @@ uniform vec3 shade_col : source_color = vec3(0.045, 0.065, 0.110);
 uniform bool canopy = false;
 // Sprint 12A Crater Plains: 1.0 = pale slate regolith (one shared material per stream image for crater chunks).
 uniform float regolith : hint_range(0.0, 1.0) = 0.0;
-uniform vec3 regolith_base : source_color = vec3(0.235, 0.24, 0.285);
-uniform vec3 regolith_hi : source_color = vec3(0.335, 0.34, 0.385);
+uniform vec3 regolith_base : source_color = vec3(0.235, 0.225, 0.300);
+uniform vec3 regolith_hi : source_color = vec3(0.330, 0.315, 0.410);
 // Sprint 12B macro-biome palettes: with biome_weights on, the vertex colour carries the chunk palette weights
 // (r Crater Plains regolith, g Glow Forest moss-teal, b Shallow Sea pale sand, a Crystal Highlands basalt; the rest is the
 // legacy noise blend above). The floor mesh blends them over 3 m at chunk edges, so there is no tile seam.
 uniform bool biome_weights = false;
 uniform vec3 glow_forest_base : source_color = vec3(0.05, 0.13, 0.13);
 uniform vec3 glow_forest_moss : source_color = vec3(0.08, 0.22, 0.19);
-uniform vec3 sand_base : source_color = vec3(0.30, 0.28, 0.22);
-uniform vec3 sand_hi : source_color = vec3(0.37, 0.34, 0.27);
+uniform vec3 sand_base : source_color = vec3(0.22, 0.27, 0.32);
+uniform vec3 sand_hi : source_color = vec3(0.30, 0.37, 0.42);
 uniform vec3 basalt_base : source_color = vec3(0.07, 0.065, 0.09);
 uniform vec3 basalt_hi : source_color = vec3(0.115, 0.105, 0.145);
 uniform vec3 mineral_violet : source_color = vec3(0.30, 0.16, 0.48);

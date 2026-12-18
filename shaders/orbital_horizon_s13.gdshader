@@ -1,0 +1,30 @@
+shader_type canvas_item;
+render_mode unshaded;
+// Sprint 13 orbital horizon: the fixed 45 deg orthographic camera never sees a horizon, so the far (top) edge of the view
+// gets a thin band of the cosmos (stars, nebula, the ringed gas planet rising over the rim) that fades into a cool soft haze
+// over the far ground (screen-space distance fog). Drawn over the world, under the HUD, never takes mouse input.
+#include "res://shaders/cosmos_s13.gdshaderinc"
+
+uniform float band_h = 0.13;      // fraction of the screen height that is open sky
+uniform float fade_h = 0.07;      // sky -> haze fade
+uniform float haze_h = 0.16;      // haze reach below the band
+uniform vec4 haze_col : source_color = vec4(0.10, 0.12, 0.24, 0.42);
+uniform vec4 rim_col : source_color = vec4(0.35, 0.85, 0.92, 0.55);
+uniform float pixel_cell = 3.0;
+uniform vec3 planet = vec3(0.305, 0.075, 0.068);   // left of centre: clear of the top-right HUD stack
+uniform vec2 view_size = vec2(1280.0, 720.0);
+
+void fragment() {
+	vec2 res = view_size;
+	vec2 px = UV * res;
+	float y = floor(px.y / pixel_cell) * pixel_cell / res.y;
+	vec3 sky = c13_cosmos(px, res, pixel_cell, planet);
+	float sky_a = 1.0 - smoothstep(band_h, band_h + fade_h, y);
+	// a thin glowing atmosphere rim right where the sky meets the haze
+	float rim = exp(-pow((y - (band_h + fade_h * 0.45)) / 0.012, 2.0)) * rim_col.a;
+	float haze_a = haze_col.a * (1.0 - smoothstep(band_h, band_h + fade_h + haze_h, y));
+	vec3 col = mix(haze_col.rgb, sky, sky_a);
+	col = mix(col, rim_col.rgb, rim * (1.0 - sky_a * 0.6));
+	float a = max(sky_a, max(haze_a, rim));
+	COLOR = vec4(col, a);
+}
