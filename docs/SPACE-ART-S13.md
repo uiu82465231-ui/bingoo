@@ -39,7 +39,7 @@ The sky is screen-space because the camera is orthographic: every pixel looks th
 - the gas planet rises over the rim, left of centre and clear of the HUD stacks;
 - the band fades through a cyan atmosphere rim into a soft cool haze over the far ground. This is screen-space distance fog. Environment fog stays owned by S9's spore mist.
 
-The band sits on its own `CanvasLayer` (layer -1, under the HUD), is mouse-transparent, and only shows on an open planet surface. It is hidden:
+The band sits on its own `CanvasLayer` (layer -1, under the HUD), is mouse-transparent, covers only the top 37 % of the view (the cosmos is computed only where open sky shows), and only shows on an open planet surface. The cosmos sky background is switched on with it (flat base colour elsewhere, so software WebGL pays nothing off-surface). Both are hidden:
 - aboard the ship;
 - underground;
 - in caves and dungeons;

@@ -15,16 +15,18 @@ uniform vec3 planet = vec3(0.305, 0.075, 0.068);   // left of centre: clear of t
 uniform vec2 view_size = vec2(1280.0, 720.0);
 
 void fragment() {
+	// The rect only covers the top band (anchor_bottom = band_h + fade_h + haze_h); positions come from the screen so the
+	// pattern is the same whatever the rect size. The cosmos is computed only where open sky shows; the haze below is cheap.
 	vec2 res = view_size;
-	vec2 px = UV * res;
+	vec2 px = SCREEN_UV * res;
 	float y = floor(px.y / pixel_cell) * pixel_cell / res.y;
-	vec3 sky = c13_cosmos(px, res, pixel_cell, planet);
 	float sky_a = 1.0 - smoothstep(band_h, band_h + fade_h, y);
-	// a thin glowing atmosphere rim right where the sky meets the haze
 	float rim = exp(-pow((y - (band_h + fade_h * 0.45)) / 0.012, 2.0)) * rim_col.a;
 	float haze_a = haze_col.a * (1.0 - smoothstep(band_h, band_h + fade_h + haze_h, y));
-	vec3 col = mix(haze_col.rgb, sky, sky_a);
+	vec3 col = haze_col.rgb;
+	if (sky_a > 0.0) {
+		col = mix(col, c13_cosmos(px, res, pixel_cell, planet), sky_a);
+	}
 	col = mix(col, rim_col.rgb, rim * (1.0 - sky_a * 0.6));
-	float a = max(sky_a, max(haze_a, rim));
-	COLOR = vec4(col, a);
+	COLOR = vec4(col, max(sky_a, max(haze_a, rim)));
 }

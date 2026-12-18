@@ -127,8 +127,7 @@ func _test_atmosphere() -> void:
 	var sa: SpaceArtControllerS13 = scene.space_art
 	t.check(sa != null and sa.get_parent() == scene, "S13 scene: the space art controller exists")
 	var env := _env()
-	t.check(env.background_mode == Environment.BG_SKY and env.sky != null and env.sky.sky_material is ShaderMaterial,
-		"S13 sky: the forest environment shows a sky (not a flat colour)")
+	t.check(env.sky != null and env.sky.sky_material is ShaderMaterial, "S13 sky: the forest environment carries the cosmos sky")
 	var sh: Shader = (env.sky.sky_material as ShaderMaterial).shader
 	t.check(sh != null and sh.resource_path == "res://shaders/cosmos_sky_s13.gdshader", "S13 sky: the cosmos sky shader is active")
 	var inc := FileAccess.get_file_as_string("res://shaders/cosmos_s13.gdshaderinc")
@@ -145,8 +144,10 @@ func _test_atmosphere() -> void:
 	await _stand(Vector3(-2.0, 0.0, 6.0))
 	await t.physics_frames(3)
 	t.check(sa.horizon_layer != null and sa.horizon_layer.visible and sa.horizon_shown, "S13 horizon: the orbital horizon band shows on the open surface")
+	t.check(env.background_mode == Environment.BG_SKY, "S13 sky: on the open surface the background is the cosmos (not a flat colour)")
 	t.check(sa.horizon.mouse_filter == Control.MOUSE_FILTER_IGNORE and sa.horizon_layer.layer < 0,
 		"S13 horizon: mouse-transparent and under the HUD layers")
+	t.check(sa.horizon.anchor_top == 0.0 and sa.horizon.anchor_bottom <= 0.4, "S13 horizon: the band rect covers only the top of the view (cheap on software WebGL)")
 	var hsh := (sa.horizon.material as ShaderMaterial).shader
 	t.check(hsh.resource_path == "res://shaders/orbital_horizon_s13.gdshader" and hsh.code.contains("cosmos_s13.gdshaderinc"), "S13 horizon: the band draws the same cosmos")
 	var writes := sa.horizon_writes
@@ -274,11 +275,12 @@ func _test_horizon_contexts() -> void:
 	var sa: SpaceArtControllerS13 = scene.space_art
 	await _stand(scene.spawn.global_position)
 	t.check(state.location == "ship" and not sa.horizon_layer.visible, "S13 horizon: hidden aboard the ship", state.location)
+	t.check(_env().background_mode == Environment.BG_COLOR, "S13 sky: aboard the ship the background is the flat base colour (no sky cost)")
 	await _stand(Vector3(-26.0, 0.0, 26.0))
 	t.check(sa.horizon_layer.visible, "S13 horizon: back outside it returns")
 	var ok: bool = scene.ug_ctl.travel_to_layer("underground_l1")
 	await t.physics_frames(4)
-	t.check(ok and not sa.horizon_layer.visible, "S13 horizon: hidden in L-1")
+	t.check(ok and not sa.horizon_layer.visible and _env().background_mode == Environment.BG_COLOR, "S13 horizon: hidden in L-1, sky off")
 	scene.ug_ctl.travel_to_layer("surface", Vector3(-26.0, 0.1, 26.0))
 	await t.physics_frames(4)
-	t.check(sa.horizon_layer.visible, "S13 horizon: back on the surface")
+	t.check(sa.horizon_layer.visible and _env().background_mode == Environment.BG_SKY, "S13 horizon: back on the surface, sky on")

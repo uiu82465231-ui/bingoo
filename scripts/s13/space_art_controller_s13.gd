@@ -28,6 +28,7 @@ const WRECK_YAW := PI * 0.5 + 0.08
 const RELAY_PATH := "Level/Decor/CampArt/Campfire"
 const RELAY_GLOW_PATH := "Level/Decor/CampArt/CampfireGlow"
 const HORIZON_LAYER := -1
+const HORIZON_COVER := 0.37                  # the band rect's share of the screen height (sky + fade + haze, see the shader)
 
 var host                                     # ForestLanding
 var sky_material: ShaderMaterial
@@ -39,6 +40,7 @@ var wreck: Node3D
 var relay: Node3D
 var core_bays: Dictionary = {}               # bay id -> Node3D marker (meta: bay_id, bay_name, filled)
 var habitat_restyled := false
+var _env: Environment
 
 
 ## Before Phase2BController.setup: environment + starlight (it snapshots these as the forest base).
@@ -55,7 +57,8 @@ func setup_atmosphere(p_host) -> void:
 		sky.process_mode = Sky.PROCESS_MODE_QUALITY
 		sky.radiance_size = Sky.RADIANCE_SIZE_32
 		env.sky = sky
-		env.background_mode = Environment.BG_SKY
+		env.background_mode = Environment.BG_COLOR   # the sky turns on with the open surface (tick)
+		_env = env
 		env.background_color = SKY_BASE
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
@@ -77,12 +80,16 @@ func setup(p_host) -> void:
 	_build_horizon()
 
 
+## Shows the horizon band and the cosmos sky only on an open surface (written on change only). Elsewhere (aboard, caves, L-1..L-5,
+## dungeons, title) the background goes back to the flat base colour, so software WebGL never pays for a sky nobody sees.
 func tick(_delta: float) -> void:
 	var want := surface_open()
 	if want != horizon_shown and horizon_layer != null:
 		horizon_shown = want
 		horizon_layer.visible = want
 		horizon_writes += 1
+		if _env != null and _env.sky != null:
+			_env.background_mode = Environment.BG_SKY if want else Environment.BG_COLOR
 
 
 ## An open planet surface (home or moon): not aboard, not underground, not in a cave or dungeon, not on the title screen.
@@ -112,7 +119,9 @@ func _build_horizon() -> void:
 	m.shader = preload("res://shaders/orbital_horizon_s13.gdshader")
 	horizon.material = m
 	horizon_layer.add_child(horizon)
-	horizon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	horizon.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	horizon.anchor_bottom = HORIZON_COVER
+	horizon.offset_bottom = 0.0
 	var vp: Viewport = host.get_viewport()
 	if vp != null:
 		vp.size_changed.connect(_on_view_resized)
