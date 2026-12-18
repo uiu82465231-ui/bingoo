@@ -74,14 +74,14 @@ static func material(id: String) -> StandardMaterial3D:
 	m.resource_name = "S13_" + id
 	match id:
 		"habitat_panel":
-			m.albedo_color = Color(0.86, 0.88, 0.92)
+			m.albedo_color = Color(0.80, 0.82, 0.87)
 		"habitat_panel_alt":
 			m.albedo_color = Color(0.76, 0.78, 0.84)
 		"habitat_trim":
 			m.albedo_color = ORANGE
 		"habitat_dome":
-			m.albedo_color = Color(0.90, 0.92, 0.96)
-			m.roughness = 0.6
+			m.albedo_color = Color(0.82, 0.84, 0.90)   # off-white + rough: no glare under the starlight
+			m.roughness = 0.9
 		"habitat_deck":
 			m.albedo_color = Color(1.05, 0.86, 0.62)
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

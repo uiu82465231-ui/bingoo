@@ -133,6 +133,14 @@ func _test_atmosphere() -> void:
 	var inc := FileAccess.get_file_as_string("res://shaders/cosmos_s13.gdshaderinc")
 	t.check(inc.contains("ringed gas planet") and inc.contains("nebula band") and inc.contains("stars") and not inc.contains("TIME"),
 		"S13 sky: stars, nebula band and the ringed gas planet are drawn, statically (no TIME)")
+	var bake: SubViewport = sa.cosmos_bake
+	t.check(bake != null and bake.disable_3d and (bake.get_node("Cosmos") as ColorRect).material.shader.code.contains("cosmos_s13.gdshaderinc"),
+		"S13 sky: the cosmos is rendered by one 2D-only bake viewport")
+	t.check((env.sky.sky_material as ShaderMaterial).get_shader_parameter("cosmos") == bake.get_texture() and not sh.code.contains("#include"),
+		"S13 sky: the sky pass only samples the baked cosmos (one texture fetch)")
+	var n := sa.cosmos_bakes
+	await t.physics_frames(10)
+	t.check(sa.cosmos_bakes == n and bake.size.y <= 720, "S13 sky: no re-bake while the window keeps its size (bake <= 720 px tall)")
 	t.check(env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR and env.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED,
 		"S13 sky: background only (ambient is a colour, reflections off: no radiance cost)")
 	t.check(env.ambient_light_color.b > env.ambient_light_color.r, "S13 light: cool ambient fill", str(env.ambient_light_color))
@@ -149,7 +157,8 @@ func _test_atmosphere() -> void:
 		"S13 horizon: mouse-transparent and under the HUD layers")
 	t.check(sa.horizon.anchor_top == 0.0 and sa.horizon.anchor_bottom <= 0.4, "S13 horizon: the band rect covers only the top of the view (cheap on software WebGL)")
 	var hsh := (sa.horizon.material as ShaderMaterial).shader
-	t.check(hsh.resource_path == "res://shaders/orbital_horizon_s13.gdshader" and hsh.code.contains("cosmos_s13.gdshaderinc"), "S13 horizon: the band draws the same cosmos")
+	t.check(hsh.resource_path == "res://shaders/orbital_horizon_s13.gdshader" and (sa.horizon.material as ShaderMaterial).get_shader_parameter("cosmos") == sa.cosmos_bake.get_texture(),
+		"S13 horizon: the band samples the same baked cosmos")
 	var writes := sa.horizon_writes
 	await t.physics_frames(10)
 	t.check(sa.horizon_writes == writes, "S13 horizon: idle frames write nothing")

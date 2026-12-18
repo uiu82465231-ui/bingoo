@@ -29,7 +29,7 @@ Wiring in `forest_landing.gd` is three calls:
 - an indigo / teal nebula band;
 - a ringed gas planet.
 
-The sky is screen-space because the camera is orthographic: every pixel looks the same way, so a direction-based sky would be one flat colour. It is static (no time input).
+The sky is screen-space because the camera is orthographic: every pixel looks the same way, so a direction-based sky would be one flat colour. It is static (no time input) and rendered **once** into a 2D-only `SubViewport` (`shaders/cosmos_bake_s13.gdshader`, `UPDATE_ONCE`, re-baked only on a window resize, at most 720 px tall). The sky pass and the horizon band only sample that texture: the Compatibility renderer draws the sky full-screen before the ground, so a frame never pays for the noise / planet maths.
 - The ambient light stays a colour and reflections are off, so the sky never costs a radiance update.
 - The planet's light phases still write `background_color`, which a sky ignores (harmless).
 

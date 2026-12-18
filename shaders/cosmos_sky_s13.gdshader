@@ -1,17 +1,13 @@
 shader_type sky;
 // Sprint 13: deep starry cosmos background (stars, indigo / teal nebula band, ringed gas planet). Screen-space for the
-// orthographic camera; the radiance pass (unused: ambient comes from a colour, reflections are off) gets the flat base colour.
-#include "res://shaders/cosmos_s13.gdshaderinc"
-
-uniform float pixel_cell = 3.0;
-uniform vec3 planet = vec3(0.78, 0.30, 0.20);
-uniform vec2 view_size = vec2(1280.0, 720.0);   // sky shaders have no SCREEN_PIXEL_SIZE: the controller keeps this current
+// orthographic camera: it samples the cosmos baked once by SpaceArtControllerS13 (shaders/cosmos_bake_s13.gdshader), so the
+// full-screen sky pass is one texture fetch. The radiance pass (unused: ambient is a colour, reflections are off) is flat.
+uniform sampler2D cosmos : filter_nearest, repeat_disable;   // raw values: the bake wrote them unconverted
 
 void sky() {
 	if (AT_CUBEMAP_PASS) {
 		COLOR = vec3(0.03, 0.03, 0.08);
 	} else {
-		vec2 res = max(view_size, vec2(1.0));
-		COLOR = c13_cosmos(SCREEN_UV * res, res, pixel_cell, planet);
+		COLOR = texture(cosmos, SCREEN_UV).rgb;
 	}
 }

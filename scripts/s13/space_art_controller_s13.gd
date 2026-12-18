@@ -41,6 +41,8 @@ var relay: Node3D
 var core_bays: Dictionary = {}               # bay id -> Node3D marker (meta: bay_id, bay_name, filled)
 var habitat_restyled := false
 var _env: Environment
+var cosmos_bake: SubViewport                 # the cosmos rendered once (UPDATE_ONCE; again only on a resize)
+var cosmos_bakes := 0
 
 
 ## Before Phase2BController.setup: environment + starlight (it snapshots these as the forest base).
@@ -53,6 +55,8 @@ func setup_atmosphere(p_host) -> void:
 		var sky := Sky.new()
 		sky_material = ShaderMaterial.new()
 		sky_material.shader = preload("res://shaders/cosmos_sky_s13.gdshader")
+		_build_cosmos_bake()
+		sky_material.set_shader_parameter("cosmos", cosmos_bake.get_texture())
 		sky.sky_material = sky_material
 		sky.process_mode = Sky.PROCESS_MODE_QUALITY
 		sky.radiance_size = Sky.RADIANCE_SIZE_32
@@ -117,6 +121,9 @@ func _build_horizon() -> void:
 	horizon.focus_mode = Control.FOCUS_NONE
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/orbital_horizon_s13.gdshader")
+	if cosmos_bake == null:
+		_build_cosmos_bake()
+	m.set_shader_parameter("cosmos", cosmos_bake.get_texture())
 	horizon.material = m
 	horizon_layer.add_child(horizon)
 	horizon.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -134,8 +141,42 @@ func _on_view_resized() -> void:
 	var sz: Vector2 = host.get_viewport().get_visible_rect().size
 	if sz.x > 0.0 and sz.y > 0.0:
 		(horizon.material as ShaderMaterial).set_shader_parameter("view_size", sz)
-		if sky_material != null:
-			sky_material.set_shader_parameter("view_size", sz)
+		_rebake(sz)
+
+
+## One SubViewport renders the cosmos once; the sky and the horizon band sample its texture.
+func _build_cosmos_bake() -> void:
+	cosmos_bake = SubViewport.new()
+	cosmos_bake.name = "CosmosBakeS13"
+	cosmos_bake.disable_3d = true
+	cosmos_bake.transparent_bg = false
+	cosmos_bake.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+	cosmos_bake.size = Vector2i(1280, 720)
+	var rect := ColorRect.new()
+	rect.name = "Cosmos"
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/cosmos_bake_s13.gdshader")
+	rect.material = m
+	rect.size = Vector2(1280, 720)
+	cosmos_bake.add_child(rect)
+	add_child(cosmos_bake)
+	_rebake(Vector2(1280, 720))
+
+
+## Bakes at the view's aspect, at most 720 px tall (a taller window samples it with nearest filtering: same pixel cells).
+func _rebake(view: Vector2) -> void:
+	if cosmos_bake == null or view.x <= 0.0 or view.y <= 0.0:
+		return
+	var k := minf(1.0, 720.0 / view.y)
+	var bake := Vector2i(maxi(16, int(round(view.x * k))), maxi(16, int(round(view.y * k))))
+	cosmos_bake.size = bake
+	var rect := cosmos_bake.get_node("Cosmos") as ColorRect
+	rect.size = Vector2(bake)
+	var m := rect.material as ShaderMaterial
+	m.set_shader_parameter("view_size", Vector2(bake))
+	m.set_shader_parameter("pixel_cell", 3.0 * k)
+	cosmos_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	cosmos_bakes += 1
 
 
 # --- home base --------------------------------------------------------------------------------------------------------
@@ -249,5 +290,5 @@ func _build_wreck() -> void:
 
 
 func debug() -> Dictionary:
-	return {"sky": sky_material != null, "horizon_shown": horizon_shown, "habitat": habitat_restyled, "relay": relay != null,
+	return {"sky": sky_material != null, "cosmos_bakes": cosmos_bakes, "horizon_shown": horizon_shown, "habitat": habitat_restyled, "relay": relay != null,
 		"wreck": wreck != null, "core_bays": core_bays.keys()}
