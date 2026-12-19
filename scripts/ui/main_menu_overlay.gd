@@ -40,12 +40,16 @@ var _save_json_box: TextEdit
 
 func setup(p_host) -> void:
 	host = p_host
-	layer = 40
+	layer = 60
 	settings = SettingsState.new()
-	settings.load_saved()
+	var loaded := settings.load_saved()
+	if not loaded and OS.has_feature("web") and host.space_survival_at_start():
+		settings.set_graphics_preset("low")
+		settings.pixel_filter = false
 	settings.apply_to_engine()
 	settings.apply_graphics.call_deferred(host)
 	_build_ui()
+	CanopyUi.install(self)
 	# Check ?menu=1 on Web for optional direct title-screen launch
 	if OS.has_feature("web"):
 		var q: Variant = JavaScriptBridge.eval("window.location.search || ''", true)
@@ -63,6 +67,7 @@ func _build_ui() -> void:
 	# Compact top-right Menu button (always reachable with mouse)
 	_menu_btn = _styled_btn("Menu [Esc]", Color(0.08, 0.14, 0.24, 0.90), Color(0.55, 0.96, 0.88), 12)
 	_menu_btn.name = "Btn_menu_open"
+	_menu_btn.focus_mode = Control.FOCUS_NONE   # 4W-05D: a mouse-only HUD button never owns the keyboard focus (Space = dash, Enter)
 	_menu_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_menu_btn.offset_left = -114
 	_menu_btn.offset_right = -12
@@ -95,6 +100,7 @@ func _build_ui() -> void:
 	bv.add_child(_banner_body)
 	_banner_skip = _styled_btn("Skip", Color(0.14, 0.18, 0.28), Color(0.85, 0.92, 1.0), 11)
 	_banner_skip.name = "Btn_opening_skip"
+	_banner_skip.focus_mode = Control.FOCUS_NONE
 	_banner_skip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_banner_skip.pressed.connect(func() -> void:
 		if host and host.state and host.state.exp4q:
@@ -109,8 +115,9 @@ func _build_ui() -> void:
 	_tip_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_tip_panel.offset_left = -310
 	_tip_panel.offset_right = 310
-	_tip_panel.offset_top = -106
-	_tip_panel.offset_bottom = -68
+	_tip_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_tip_panel.offset_top = -124
+	_tip_panel.offset_bottom = -85
 	_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.04, 0.08, 0.14, 0.90), Color(1.0, 0.78, 0.36, 0.85)))
 	_tip_panel.visible = false
@@ -125,9 +132,9 @@ func _build_ui() -> void:
 	_qb_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_qb_panel.offset_left = -265
 	_qb_panel.offset_right = 265
-	_qb_panel.offset_top = -62
-	_qb_panel.offset_bottom = -28
-	_qb_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.03, 0.06, 0.12, 0.86), Color(0.36, 0.86, 0.92, 0.75)))
+	_qb_panel.offset_top = -79
+	_qb_panel.offset_bottom = -32
+	_qb_panel.add_theme_stylebox_override("panel", _frame_style(Color(0.03, 0.06, 0.12, 0.86), Color(0.36, 0.86, 0.92, 0.75), 6))
 	_qb_panel.visible = false
 	root.add_child(_qb_panel)
 	_qb_row = HBoxContainer.new()
@@ -138,7 +145,8 @@ func _build_ui() -> void:
 	_backdrop = ColorRect.new()
 	_backdrop.name = "MenuBackdrop"
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_backdrop.color = Color(0.015, 0.025, 0.055, 0.76)
+	_backdrop.color = Color(0.015, 0.025, 0.055, 0.76) if not CanopyUi.active() else Color(CanopyUi.WOOD_DARK.darkened(0.4), 0.72)
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_backdrop.visible = false
 	root.add_child(_backdrop)
 
@@ -149,7 +157,7 @@ func _build_ui() -> void:
 	_card.offset_right = 350
 	_card.offset_top = -255
 	_card.offset_bottom = 255
-	_card.add_theme_stylebox_override("panel", _panel_style(Color(0.03, 0.05, 0.10, 0.96), Color(0.40, 0.94, 0.86, 0.92)))
+	_card.add_theme_stylebox_override("panel", _frame_style(Color(0.03, 0.05, 0.10, 0.96), Color(0.40, 0.94, 0.86, 0.92), 8))
 	_card.visible = false
 	root.add_child(_card)
 
@@ -160,6 +168,30 @@ func _build_ui() -> void:
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override("separation", 8)
 	sc.add_child(_content)
+
+
+## 4W-05D D3: the control tree whose focusables belong to the open menu (ForestLanding.focus_active_modal).
+func focus_root() -> Control:
+	return _card
+
+
+## 4Y layered Esc: one press goes back exactly one layer (overwrite confirm -> sub-screen -> main menu -> closed).
+## Returns true when this press closed the menu itself.
+func escape_layer() -> bool:
+	if not is_open:
+		return false
+	if _confirm_overwrite:
+		_confirm_overwrite = false
+		_status_msg = ""
+		_render()
+		return false
+	if screen != "main":
+		screen = "main"
+		_status_msg = ""
+		_render()
+		return false
+	close()
+	return true
 
 
 func toggle() -> void:
@@ -176,7 +208,9 @@ func open(p_screen := "main") -> void:
 	_status_msg = ""
 	_backdrop.visible = true
 	_card.visible = true
-	if host and host.player:
+	if host != null and host.has_method("acquire_pause"):
+		host.acquire_pause(&"esc_menu")
+	elif host and host.player:
 		host.player.movement_locked = true
 	SfxSynth.play_tone(self, &"ui_open", -10.0)
 	_render()
@@ -188,7 +222,9 @@ func close() -> void:
 	is_open = false
 	_backdrop.visible = false
 	_card.visible = false
-	if host and host.player and not host.dying:
+	if host != null and host.has_method("release_pause"):
+		host.release_pause(&"esc_menu")
+	elif host and host.player and not host.dying:
 		host.player.movement_locked = false
 
 
@@ -197,15 +233,23 @@ func tick(_delta: float) -> void:
 		return
 	var eq: ExperienceState = host.state.exp4q
 	var op := eq.current_opening_prompt()
-	var show_banner: bool = not is_open and not op.is_empty() and (host.phase4j_ui == null or not host.phase4j_ui.is_open()) and (host.phase2b == null or not host.phase2b.map_open)
+	var show_banner: bool = host.hud.toast_text().is_empty()
+	show_banner = show_banner and not is_open and not op.is_empty() and (host.phase4j_ui == null or not host.phase4j_ui.is_open()) and (host.phase2b == null or not host.phase2b.map_open)
 	_banner_panel.visible = show_banner
 	if show_banner:
-		_banner_title.text = "STARLiT · %s (%d/%d)" % [String(op.title), eq.opening_step + 1, ExperienceState.OPENING_STEPS.size()]
+		_banner_title.text = "STARLiT · %s (%d/%d)" % [String(op.title), eq.opening_step + 1, eq.opening_steps().size()]
 		_banner_body.text = String(op.hint)
 	var tip := eq.active_tip()
-	_tip_panel.visible = not is_open and tip != ""
+	# Build mode has its own live instructions in the same strip.
+	var building: bool = host.outpost_ctl != null and host.outpost_ctl.build_mode
+	_tip_panel.visible = (tip != "" and not building and not show_banner
+		and not host.is_ui_input_blocked() and host.hud._prompt.text.is_empty()
+		and not host.hud._boss_panel.visible)
 	if _tip_panel.visible:
 		_tip_label.text = tip
+	BuildPanelFit.fit(host.outpost_ctl, get_viewport())
+	if host.phase2b != null:
+		CanopyUi.restyle_panel(host.phase2b.map_panel)   # Star Map is built by the world script; only its look is unified here
 	# Refresh Quickbar strip only on state rev change (O(1) steady-state cost)
 	var show_qb: bool = not is_open and host.state.s4s != null and (host.phase4j_ui == null or not host.phase4j_ui.is_open()) and (host.phase2b == null or not host.phase2b.map_open)
 	if _qb_panel != null:
@@ -223,6 +267,8 @@ func _clear() -> void:
 
 func _render() -> void:
 	_clear()
+	if host != null and host.has_method("sync_ui_focus"):
+		host.call_deferred("sync_ui_focus")   # 4W-05D D3: rebuilt buttons freed the focused one
 	_content.add_child(_mk_label("STARLiT · VERDANT MOON", 20, Color(0.55, 1.0, 0.90)))
 	var g4r_tag := ""
 	if host and host.state and host.state.guardian4r:
@@ -267,7 +313,10 @@ func _render_main() -> void:
 	_content.add_child(b_cont)
 
 	_add_nav("Sandbox Armory, Loadouts, Companions & Batch Craft", "Menu_sandbox_4s", "sandbox_4s")
-	_add_nav("Guardian Arsenal, Suit Modules & Ship Energy Capsule", "Menu_guardians", "guardians")
+	if host.state.habitat.enabled:
+		_add_nav("Alien Guardians & Ship Assemblies", "Menu_guardians", "guardians")
+	else:
+		_add_nav("Guardian Arsenal, Suit Modules & Ship Energy Capsule", "Menu_guardians", "guardians")
 	_add_nav("New Game Setup", "Menu_new_game", "new_game")
 	_add_nav("Load / Export / Import Save", "Menu_save", "save")
 	_add_nav("First Planet Story & Completion (7 Chapters)", "Menu_story", "story")
@@ -287,7 +336,7 @@ func _render_new_game() -> void:
 	_content.add_child(_mk_label("NEW GAME SETUP", 15, Color(1.0, 0.82, 0.44)))
 	_add_field("Explorer Name:", _ng_player, func(t: String) -> void: _ng_player = t)
 	_add_field("World Name:", _ng_world, func(t: String) -> void: _ng_world = t)
-	_add_field("World Seed (integer):", _ng_seed, func(t: String) -> void: _ng_seed = t)
+	_add_field("World Seed (blank = random):", _ng_seed, func(t: String) -> void: _ng_seed = t)
 
 	var drow := HBoxContainer.new()
 	drow.add_theme_constant_override("separation", 6)
@@ -331,17 +380,14 @@ func _render_new_game() -> void:
 func _launch_new_game() -> void:
 	if host == null:
 		return
-	host.new_game(true, _ng_diff)
-	if host.state and host.state.exp4q:
-		host.state.exp4q.player_name = _ng_player.strip_edges() if _ng_player.strip_edges() != "" else "Explorer"
-		host.state.exp4q.world_name = _ng_world.strip_edges() if _ng_world.strip_edges() != "" else "Verdant Moon"
-		var seed_val := int(_ng_seed) if _ng_seed.is_valid_int() else 4201
-		host.state.exp4q.world_seed = seed_val
-		if host.state.frontier:
-			host.state.frontier.world_seed = seed_val
-		if host.state.planet:
-			host.state.planet.world_seed = seed_val
-		host.saver.save(host.state, false, true)
+	var pname := _ng_player.strip_edges() if _ng_player.strip_edges() != "" else "Explorer"
+	if host.has_method("start_new_world"):
+		host.start_new_world(_ng_diff, _ng_seed, _ng_world, true)
+		if host.state and host.state.exp4q:
+			host.state.exp4q.player_name = pname
+			host.saver.save(host.state, false, true)
+	else:
+		host.new_game(true, _ng_diff)
 	close()
 
 
@@ -383,6 +429,7 @@ func _render_save() -> void:
 
 	_save_json_box = TextEdit.new()
 	_save_json_box.custom_minimum_size = Vector2(0, 140)
+	_save_json_box.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY   # the hint wrapped instead of running past the card edge
 	_save_json_box.placeholder_text = "Click 'Export Save JSON' to inspect/copy, or paste a valid SaveV1-V3 JSON here and click 'Import Save JSON'."
 	_content.add_child(_save_json_box)
 
@@ -535,6 +582,7 @@ func _render_diagnostics() -> void:
 	box.text = diagnostics_text
 	box.editable = false
 	box.custom_minimum_size = Vector2(0, 230)
+	box.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_content.add_child(box)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -624,6 +672,17 @@ func _render_guardians() -> void:
 	hrow.add_child(btop)
 	if host == null or host.state == null or host.state.guardian4r == null:
 		return
+	if host.state.habitat.enabled:
+		var habitat: HabitatStateS14 = host.state.habitat
+		_content.add_child(_mk_label("Installed %d/3 · Ship Repair Console" % habitat.installed.size(),
+			14, Color("a2e7c0")))
+		for gid in ExpeditionS15.ENCOUNTERS:
+			var encounter: Dictionary = ExpeditionS15.ENCOUNTERS[gid]
+			var part: String = encounter.part
+			var status := "Installed" if part in habitat.installed else ("Acquired" if part in habitat.claimed_parts else "Missing")
+			_content.add_child(_mk_label("%s · %s · %s" % [
+				encounter.name, HabitatControllerS14.PART_NAMES[part], status], 13, encounter.tint))
+		return
 	var g4r: GuardianProgression4R = host.state.guardian4r
 	var bag: Inventory = host.state.bag
 	var locker: Inventory = host.state.locker
@@ -704,7 +763,7 @@ func _render_guardians() -> void:
 		var mrow := HBoxContainer.new()
 		mrow.add_theme_constant_override("separation", 6)
 		_content.add_child(mrow)
-		var lbl := _mk_label("%s — %s [In Storage: %d%s]" % [
+		var lbl := _wrap_label("%s — %s [In Storage: %d%s]" % [
 			String(md.get("name", mid)), String(md.get("description", "")),
 			owned, " · EQUIPPED" if eq else ""], 11, Color(0.55, 1.0, 0.84) if eq else Color(0.84, 0.90, 0.98))
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -712,13 +771,15 @@ func _render_guardians() -> void:
 		var bmc := _styled_btn("Craft", Color(0.10, 0.22, 0.30), Color(0.75, 0.94, 1.0), 11)
 		bmc.name = "ModCraft_%s" % mid
 		var mid_cap := mid
+		var mcost: Dictionary = md.get("cost", {})
 		bmc.pressed.connect(func() -> void:
 			var r := g4r.craft_module(mid_cap, bag, locker)
-			_status_msg = "Crafted %s" % String(r.get("name", mid_cap)) if bool(r.ok) else String(r.reason)
+			_status_msg = "Crafted %s" % String(r.get("name", mid_cap)) if bool(r.ok) else _refusal(String(r.reason), mcost)
 			_status_bad = not bool(r.ok)
 			_render()
 		)
 		mrow.add_child(bmc)
+		_add_cost_info(mcost, "Guardian Arsenal")
 		if eq:
 			var bmu := _styled_btn("Unequip", Color(0.26, 0.16, 0.16), Color(1.0, 0.80, 0.75), 11)
 			bmu.name = "ModUnequip_%s" % mid
@@ -743,6 +804,11 @@ func _render_guardians() -> void:
 	# 15 Real-Effect Guardian Equipment Recipes
 	_content.add_child(HSeparator.new())
 	_content.add_child(_mk_label("GUARDIAN EQUIPMENT FORGE (%d/15 CRAFTED)" % g4r.crafted_tech.size(), 13, Color(0.86, 0.72, 1.0)))
+	var worn := "none" if g4r.active_armor == "" else String(g4r.recipe_def(g4r.active_armor).get("name", g4r.active_armor))
+	var wl := _mk_label("WORN ARMOR: %s — %s · Max HP %d" % [worn, g4r.armor_bonus_text(), host.state.effective_max_hp()],
+		12, Color(0.55, 1.0, 0.82))
+	wl.name = "GrdWornArmor"
+	_content.add_child(wl)
 	for rec in g4r.guardian_recipes():
 		var rd: Dictionary = rec
 		var rid := String(rd.get("id", ""))
@@ -752,7 +818,7 @@ func _render_guardians() -> void:
 		var rrow := HBoxContainer.new()
 		rrow.add_theme_constant_override("separation", 6)
 		_content.add_child(rrow)
-		var rlbl := _mk_label("%s [%s] — %s%s" % [
+		var rlbl := _wrap_label("%s [%s] — %s%s" % [
 			String(rd.get("name", rid)), slot.to_upper(), String(rd.get("desc", "")),
 			" · ACTIVE" if is_sel else (" · CRAFTED" if crafted else "")],
 			11, Color(0.52, 1.0, 0.82) if is_sel else (Color(0.80, 0.92, 1.0) if crafted else Color(0.76, 0.80, 0.90)))
@@ -760,12 +826,14 @@ func _render_guardians() -> void:
 		rrow.add_child(rlbl)
 		var rid_cap := rid
 		var rname_cap := String(rd.get("name", rid))
+		var rcost: Dictionary = rd.get("cost", {})
 		if not crafted:
+			_add_cost_info(rcost, "Guardian Arsenal")
 			var brc := _styled_btn("Craft", Color(0.18, 0.16, 0.34), Color(0.88, 0.80, 1.0), 11)
 			brc.name = "GrdCraft_%s" % rid
 			brc.pressed.connect(func() -> void:
 				var r := g4r.craft_guardian_item(rid_cap, bag, locker)
-				_status_msg = "Forged %s!" % rname_cap if bool(r.ok) else String(r.reason)
+				_status_msg = "Forged %s!" % rname_cap if bool(r.ok) else _refusal(String(r.reason), rcost)
 				_status_bad = not bool(r.ok)
 				_render()
 			)
@@ -775,11 +843,23 @@ func _render_guardians() -> void:
 			bre.name = "GrdEquip_%s" % rid
 			bre.pressed.connect(func() -> void:
 				var ok: bool = g4r.select_guardian_equipment(rid_cap)
+				host.sync_max_hp()
 				_status_msg = "Equipped %s!" % rname_cap if ok else "Cannot equip %s" % rname_cap
 				_status_bad = not ok
 				_render()
 			)
 			rrow.add_child(bre)
+		elif slot == "armor" and is_sel:
+			var bru := _styled_btn("Unequip", Color(0.26, 0.16, 0.16), Color(1.0, 0.80, 0.75), 11)
+			bru.name = "GrdUnequip_%s" % rid
+			bru.pressed.connect(func() -> void:
+				var ok: bool = g4r.unequip_armor()
+				host.sync_max_hp()
+				_status_msg = "Took off %s." % rname_cap if ok else "No armour to take off"
+				_status_bad = not ok
+				_render()
+			)
+			rrow.add_child(bru)
 
 
 func _add_nav(label: String, bname: String, target: String) -> void:
@@ -836,20 +916,57 @@ func _add_toggle(label: String, val: bool, bname: String, setter: Callable) -> v
 
 func _styled_btn(text: String, bg: Color, fg: Color, size: int) -> Button:
 	var b := Button.new()
+	CanopyUi.focus(b)
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
+	if CanopyUi.legacy_button(b, bg, fg):   # Sprint 4 cozy look (study B): honey / selected-wood / danger buttons
+		return b
 	b.add_theme_color_override("font_color", fg)
 	b.add_theme_stylebox_override("normal", _panel_style(bg, fg.darkened(0.35)))
 	b.add_theme_stylebox_override("hover", _panel_style(bg.lightened(0.12), fg))
 	return b
 
 
+## A row label that wraps instead of pushing the row's buttons off the panel.
+func _wrap_label(text: String, size: int, col: Color) -> Label:
+	var l := _mk_label(text, size, col)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size.x = 120.0
+	return l
+
+
+## Requirement line under a recipe row: owned / needed, where it is crafted, and what is still short.
+func _add_cost_info(cost: Dictionary, station: String, near_st: Array = []) -> void:
+	if cost.is_empty() or host == null or host.state == null:
+		return
+	var ok := CraftInfo.can_afford(host.state, cost, near_st)
+	var text := "    Cost: %s  —  %s" % [CraftInfo.counts_text(host._db, host.state, cost, near_st), station]
+	if not ok:
+		text += "\n    " + CraftInfo.missing_text(host._db, host.state, cost, near_st).replace("\n", "\n    ")
+	_content.add_child(_wrap_label(text, 10, Color(0.55, 0.96, 0.80) if ok else Color(1.0, 0.74, 0.56)))
+
+
+func _refusal(reason: String, cost: Dictionary) -> String:
+	var extra := CraftInfo.missing_text(host._db, host.state, cost)
+	return reason if extra == "" else "%s · %s" % [reason, extra]
+
+
 func _mk_label(text: String, size: int, col: Color) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_color", CanopyUi.cozy_text(col))
 	return l
+
+
+## Big frame (menu card, Quickbar strip): oak frame in the cozy look (study B), the old dark panel otherwise.
+func _frame_style(bg: Color, border: Color, margin: int) -> StyleBoxFlat:
+	if not CanopyUi.active():
+		return _panel_style(bg, border)
+	var sb := CanopyUi.frame_box(maxf(bg.a, 0.94))
+	sb.set_content_margin_all(float(margin) + 2.0)
+	return sb
 
 
 func _panel_style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -859,7 +976,7 @@ func _panel_style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(5)
 	sb.set_content_margin_all(8)
-	return sb
+	return CanopyUi.apply(sb)
 
 
 func debug() -> Dictionary:
@@ -900,30 +1017,46 @@ func _rebuild_quickbar() -> void:
 	var locker: Inventory = host.state.locker
 	for i in SandboxState4S.QUICKBAR_SLOTS:
 		var iid := s4s.quickbar[i]
-		var short_lbl := "%d: ---" % (i + 1)
+		var short_lbl := "%d   ·" % (i + 1)
 		if iid != "":
 			var w := s4s.weapon_def(iid)
 			if String(w.get("weapon_id", "")) == iid:
-				var mark := "*" if s4s.primary_weapon == iid else ""
+				var mark := "•" if s4s.primary_weapon == iid else ""
 				short_lbl = "%d:%s%s" % [i + 1, mark, String(w.name).left(8)]
 			else:
 				var cnt := bag.count(iid) + locker.count(iid)
-				short_lbl = "%d:%s(%d)" % [i + 1, iid.left(6), cnt]
+				var uname := String(s4s.usable_def(iid).get("name", iid))
+				short_lbl = "%d:%s(%d)" % [i + 1, uname.left(6), cnt]
 		var active_slot := iid != "" and iid == s4s.primary_weapon
 		var b := _styled_btn(short_lbl, Color(0.12, 0.34, 0.36) if active_slot else Color(0.08, 0.12, 0.20),
 			Color(0.55, 1.0, 0.90) if active_slot else Color(0.80, 0.90, 0.98), 10)
+		if CanopyUi.active():   # recessed square wooden slot, selected one glows honey
+			var slot := CanopyUi.slot_box(active_slot)
+			slot.set_content_margin_all(4)
+			b.add_theme_stylebox_override("normal", slot)
+			var slot_hi := CanopyUi.slot_box(true)
+			slot_hi.set_content_margin_all(4)
+			b.add_theme_stylebox_override("hover", slot_hi)
+			b.add_theme_stylebox_override("pressed", slot_hi)
+			for fc in ["font_color", "font_hover_color", "font_pressed_color"]:
+				b.add_theme_color_override(fc, CanopyUi.INK_TEXT)
 		b.name = "QuickbarSlot_%d" % i
+		b.tooltip_text = iid.replace("_", " ").capitalize() if iid != "" else "Assign a weapon or supply in the menu"
+		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var idx_cap := i
 		b.pressed.connect(func() -> void:
 			var r := s4s.use_quickbar_slot(idx_cap, bag, locker)
 			if host.hud:
-				host.hud.show_toast("Quickbar %d: %s" % [idx_cap + 1, String(r.get("name", r.get("primary", r.get("reason", "OK"))))], 1.8)
+				host.hud.show_toast("Quickbar %d: %s" % [idx_cap + 1, String(r.get("message", r.get("name", r.get("primary", r.get("reason", "OK")))))], 1.8)
+			if bool(r.get("ok", false)) and r.has("applied"):
+				host._autosave("use_item")
 			_qb_rev = -1
 		)
 		_qb_row.add_child(b)
 	var bswap := _styled_btn("Swap", Color(0.16, 0.22, 0.34), Color(1.0, 0.86, 0.50), 10)
 	bswap.name = "QuickbarSwap"
+	bswap.focus_mode = Control.FOCUS_NONE
 	bswap.pressed.connect(func() -> void:
 		var r := s4s.swap_weapons()
 		if host.hud:
@@ -1000,19 +1133,24 @@ func _render_sandbox_4s() -> void:
 			wrow.add_theme_constant_override("separation", 5)
 			_content.add_child(wrow)
 			var tag := " [PRIMARY]" if is_pri else (" [SECONDARY]" if is_sec else (" [OWNED]" if owned else ""))
-			var wlbl := _mk_label("%s (DMG %d, R %.0fm, DPS %+.0f, %s)%s" % [
+			var wlbl := _wrap_label("%s (DMG %d, R %.0fm, DPS %+.0f, %s)%s" % [
 				String(wd.name), int(wd.base_damage), float(wd.range), float(cmp.dps_delta),
 				String(wd.attack_pattern), tag], 11,
 				Color(0.52, 1.0, 0.84) if is_pri else (Color(0.82, 0.92, 1.0) if owned else Color(0.76, 0.80, 0.90)))
 			wlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			wrow.add_child(wlbl)
 			var wid_cap := wid
+			var wcost: Dictionary = wd.get("craft_cost", {})
+			var wreq := String(wd.get("guardian_req", ""))
+			if wreq != "":
+				wcost = host.state.guardian4r.recipe_def(wid).get("cost", {})
 			if not owned:
+				_add_cost_info(wcost, "Sandbox Armory" if wreq == "" else "Sandbox Armory · Guardian technology")
 				var bc := _styled_btn("Craft", Color(0.18, 0.16, 0.34), Color(0.88, 0.80, 1.0), 11)
 				bc.name = "S4WepCraft_%s" % wid
 				bc.pressed.connect(func() -> void:
 					var r := s4s.craft_weapon(wid_cap, bag, locker)
-					_status_msg = "Crafted %s!" % String(r.get("name", wid_cap)) if bool(r.ok) else String(r.reason)
+					_status_msg = "Crafted %s!" % String(r.get("name", wid_cap)) if bool(r.ok) else _refusal(String(r.reason), wcost)
 					_status_bad = not bool(r.ok)
 					_render()
 				)
@@ -1055,7 +1193,7 @@ func _render_sandbox_4s() -> void:
 			lrow.add_theme_constant_override("separation", 6)
 			_content.add_child(lrow)
 			var is_act := s4s.active_loadout == i
-			var lbl := _mk_label("#%d %s — Pri: %s · Sec: %s · Mods: %d%s" % [
+			var lbl := _wrap_label("#%d %s — Pri: %s · Sec: %s · Mods: %d%s" % [
 				i + 1, String(ld.name), String(ld.primary),
 				String(ld.secondary) if String(ld.secondary) != "" else "-",
 				(ld.modules as Array).size(), " · ACTIVE" if is_act else ""], 11,
@@ -1139,21 +1277,25 @@ func _render_sandbox_4s() -> void:
 			var urow := HBoxContainer.new()
 			urow.add_theme_constant_override("separation", 6)
 			_content.add_child(urow)
-			var ulbl := _mk_label("%s — %s" % [String(ud.name), String(ud.desc)], 11, Color(0.84, 0.92, 0.98))
+			var ulbl := _wrap_label("%s — %s" % [String(ud.name), String(ud.desc)], 11, Color(0.84, 0.92, 0.98))
 			ulbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			urow.add_child(ulbl)
 			var u_cap := util_id
+			var ucost: Dictionary = ud.get("cost", {})
 			var bp := _styled_btn("Build Here", Color(0.12, 0.30, 0.28), Color(0.55, 1.0, 0.86), 11)
 			bp.name = "S4UtilPlace_%s" % util_id
 			bp.pressed.connect(func() -> void:
 				var ppos: Vector3 = host.player.global_position if host.player else Vector3.ZERO
 				var lyr: String = String(host.state.ug.current_layer) if host.state.ug else "surface"
-				var r := s4s.place_utility(u_cap, ppos, lyr, bag, locker)
-				_status_msg = "Built %s!" % u_cap if bool(r.ok) else String(r.reason)
+				# 4W-03B: the four stations get a checked spot in front; beacons keep their own rule.
+				var r: Dictionary = host.utility_ctl.place(u_cap) if u_cap in UtilityController4S.PLACEABLE \
+					else s4s.place_utility(u_cap, ppos, lyr, bag, locker)
+				_status_msg = "Built %s!" % u_cap if bool(r.ok) else _refusal(String(r.reason), ucost)
 				_status_bad = not bool(r.ok)
 				_render()
 			)
 			urow.add_child(bp)
+			_add_cost_info(ucost, "built in front of you · [U] dismantles with a full refund")
 	elif _s4s_tab == "crafting":
 		var ppos: Vector3 = host.player.global_position if host.player else Vector3.ZERO
 		var lyr: String = String(host.state.ug.current_layer) if host.state.ug else "surface"
@@ -1168,7 +1310,7 @@ func _render_sandbox_4s() -> void:
 			var srow := HBoxContainer.new()
 			srow.add_theme_constant_override("separation", 4)
 			_content.add_child(srow)
-			var slbl := _mk_label("%s [Owned:%d · Max:%d] — %s" % [
+			var slbl := _wrap_label("%s [Owned:%d · Max:%d] — %s" % [
 				String(sd.name), bag.count(sid) + locker.count(sid), max_q, String(sd.desc)], 11, Color(0.86, 0.94, 1.0))
 			slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			srow.add_child(slbl)
@@ -1194,6 +1336,7 @@ func _render_sandbox_4s() -> void:
 				_render()
 			)
 			srow.add_child(bpin)
+			_add_cost_info(sd.get("cost", {}), "Sandbox Armory or Workbench [O] > Survival", near_st)
 		_content.add_child(HSeparator.new())
 		_content.add_child(_mk_label("EXPEDITION PREPARATION PROFILES (ADVISORY CHECKLIST)", 12, Color(1.0, 0.86, 0.50)))
 		for pr in s4s.expedition_profiles():

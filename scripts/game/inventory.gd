@@ -156,7 +156,7 @@ func split_stack(index: int) -> bool:
 
 ## Phase 4Q QOL: move selected item count into target inventory (returns actual moved count).
 func transfer_item_to(item_id: String, amount: int, target: Inventory) -> int:
-	if target == null or amount <= 0:
+	if target == null or amount <= 0 or item_id in HabitatStateS14.PARTS:
 		return 0
 	var avail := mini(amount, count(item_id))
 	var room := target.space_for(item_id)

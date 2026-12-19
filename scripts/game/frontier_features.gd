@@ -22,7 +22,11 @@ const BIOME_VARIANTS := {
 	"giant_root_forest": [["root_corridor", 4], ["moss_clearing", 3], ["elevated_plateau", 2], ["biolum_grove", 2], ["ruin_pocket", 1]],
 	"biolum_wetlands": [["shallow_stream", 4], ["biolum_grove", 3], ["moss_clearing", 2], ["ruin_pocket", 1]],
 	"crystal_highlands": [["crystal_ridge", 4], ["rocky_ravine", 3], ["elevated_plateau", 2], ["ruin_pocket", 1]],
+	# Sprint 12A Crater Plains: open regolith shapes only (no groves, streams or root corridors).
+	# (no plateau: it carries a tree and a waterfall). Only 1 Crater Plains chunk in 3 gets a feature (CRATER_FEATURE_ONE_IN).
+	"crater_plains": [["rocky_ravine", 3], ["ruin_pocket", 2]],
 }
+const CRATER_FEATURE_ONE_IN := 3
 ## Footprint size (x, z) in metres per variant.
 const FOOTPRINT := {
 	"moss_clearing": Vector2(4.6, 3.6), "root_corridor": Vector2(7.0, 3.4), "crystal_ridge": Vector2(5.4, 3.6),
@@ -126,6 +130,17 @@ static func _footprint_ok(fp: Rect2, spec: Dictionary, blockers: Array) -> bool:
 	var wr: Rect2 = spec.get("water_rect", Rect2())
 	if wr.size.x > 0.0 and fp.grow(1.4).intersects(wr):
 		return false
+	# Sprint 12B: a sea-chunk feature stands wholly on one island; craters keep their disc.
+	if bool(spec.get("sea", false)):
+		var lay: Dictionary = spec.get("sea_layout", {})
+		for q in [fp.position, Vector2(fp.end.x, fp.position.y), fp.end, Vector2(fp.position.x, fp.end.y), fp.get_center()]:
+			if not SeaIslandsS12.on_island(q, lay, 0.3) or SeaIslandsS12.on_crag(q, lay, 0.6):
+				return false
+	for cr in spec.get("craters", []):
+		var cc: Vector2 = cr.c
+		var near := Vector2(clampf(cc.x, fp.position.x, fp.end.x), clampf(cc.y, fp.position.y, fp.end.y))
+		if near.distance_to(cc) < CratersS12.outer_r(cr) + 0.6:
+			return false
 	var cave := Vector2(FrontierState.CAVE_ENTRANCE_POS.x, FrontierState.CAVE_ENTRANCE_POS.z)
 	if fp.grow(3.0).has_point(cave):
 		return false
@@ -149,6 +164,8 @@ static func feature_for(spec: Dictionary, seed_val: int) -> Dictionary:
 	var cz := int(spec.cz)
 	var s := seed_val if seed_val > 0 else FrontierState.DEFAULT_SEED
 	var biome := String(spec.biome)
+	if biome == "crater_plains" and _h(cx, cz, s, 1307) % CRATER_FEATURE_ONE_IN != 0:
+		return {}   # Sprint 12A: the plains stay open: most chunks carry no feature at all
 	var first_variant := _pick_variant(biome, cx, cz, s)
 	var rect: Rect2 = spec.rect
 	var blockers := _blockers(spec)

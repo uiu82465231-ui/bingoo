@@ -12,6 +12,7 @@ extends Interactable
 @onready var prop: ForestProp = $Prop
 @onready var glow: OmniLight3D = $Glow
 
+var _facet: Sprite3D
 var _pulse_t := 0.0
 var _base_energy := 1.0
 
@@ -19,7 +20,32 @@ var _base_energy := 1.0
 func _ready() -> void:
 	super()
 	kind = "ore"
+	# A small four-point glint, only on live veins. No collision or prompt.
+	_facet = Sprite3D.new()
+	_facet.name = "VeinGlint"
+	_facet.texture = SpriteManifest.field_sheet("glint")[0][0] if not SpriteManifest.field_sheet("glint").is_empty() else null
+	_facet.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_facet.pixel_size = 0.016
+	_facet.position = Vector3(0.12, 1.02, 0.08)
+	_facet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_facet)
 	needs_facing = true
+	if get_node_or_null("Body") == null:
+		var body := StaticBody3D.new()
+		body.name = "Body"
+		body.position = Vector3(0.0, 0.0, -0.1)
+		body.collision_layer = 1
+		body.collision_mask = 0
+		body.add_to_group("world", true)
+		var cs := CollisionShape3D.new()
+		cs.name = "CollisionShape3D"
+		var cyl := CylinderShape3D.new()
+		cyl.radius = 0.48
+		cyl.height = 1.3
+		cs.shape = cyl
+		cs.position.y = 0.65
+		body.add_child(cs)
+		add_child(body)
 	if glow:
 		_base_energy = maxf(glow.light_energy, 0.5)
 	_pulse_t = fmod(absf(global_position.x * 1.3 + global_position.z * 0.7), 6.28)
@@ -28,6 +54,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if glow and glow.visible:
 		_pulse_t += delta
+		_facet.modulate.a = smoothstep(0.1, 0.9, sin(_pulse_t * 2.6))
 		glow.light_energy = _base_energy * (0.88 + 0.24 * sin(_pulse_t * 2.6))
 
 
@@ -57,6 +84,8 @@ func play_pickup_pop(text: String) -> void:
 
 func show_charges(charges: int) -> void:
 	enabled = charges > 0
+	if _facet:
+		_facet.visible = enabled
 	if prop and prop.sprite:
 		prop.sprite.modulate = tint if charges > 0 else Color(0.35, 0.35, 0.4, 1)
 	if glow:

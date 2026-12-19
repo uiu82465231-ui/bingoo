@@ -10,8 +10,8 @@ const SENDS := {"Music": "Master", "Ambient": "Master", "SFX": "Master", "UI": "
 ## Voices allowed at once per bus (SfxSynth). Music / Ambient players are owned by MusicDirector4V (2 each).
 const VOICE_LIMITS := {"SFX": 4, "Combat": 5, "UI": 2, "Creature": 2, "Industrial": 2, "Ambient": 2}
 
-const CREATURE_KINDS := [&"lumen_chime", &"capture", &"creature_call"]
-const INDUSTRIAL_KINDS := [&"machine_hum", &"lift_whir", &"shipyard_weld", &"switch_clack", &"blueprint_stamp", &"craft_done"]
+const CREATURE_KINDS := [&"lumen_work", &"lumen_chime", &"capture", &"creature_call"]
+const INDUSTRIAL_KINDS := [&"machine_hum", &"lift_whir", &"shipyard_weld", &"switch_clack", &"blueprint_stamp", &"craft_done", &"ship_startup", &"ship_ignition", &"ship_departure"]
 
 
 static func ensure() -> void:

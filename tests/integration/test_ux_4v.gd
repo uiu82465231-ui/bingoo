@@ -105,18 +105,33 @@ func _tips_rules() -> void:
 	t.check(missing.is_empty(), "every contextual tip has a trigger (state or event)", str(missing))
 
 
+## The HUD redraws in `_process`. `process_frame` fires before it, and several physics frames can share one process
+## step, so only a second `process_frame` guarantees a redraw has happened since the state changed.
+func _hud_refreshed() -> void:
+	await t.process_frame
+	await t.process_frame
+
+
 func _scene_ux() -> void:
 	await t.physics_frames(4)
 	var hud: Hud1B = scene.hud
 	var tr := hud.find_child("GuardianTracker", true, false) as Control
 	t.check(tr != null and tr.is_visible_in_tree() and int(hud.guardian_summary.get("total", 0)) == 3, "HUD Guardian tracker visible (x/3)")
-	state.guardians.records.vespara.discovered = true
-	state.guardians.records.vespara.defeated = true
-	await t.physics_frames(2)
-	await t.process_frame
-	t.check(int(hud.guardian_summary.defeated) == 1, "tracker updates to 1/3 when a Guardian falls")
-	state.guardians.records.vespara.discovered = false
-	state.guardians.records.vespara.defeated = false
+	await _hud_refreshed()
+	t.check(hud._guardian_title.text == "PLANET GUARDIANS 0/3", "tracker starts at 0/3", hud._guardian_title.text)
+	state.ug.aethron_defeated = true      # optional AETHRON stays beaten while the three fall: it must never add one
+	var fallen := 0
+	for gid: String in GuardianState.GUARDIAN_IDS:
+		state.guardians.records[gid].discovered = true
+		state.guardians.records[gid].defeated = true
+		fallen += 1
+		await _hud_refreshed()
+		t.check(int(hud.guardian_summary.defeated) == fallen and hud._guardian_title.text == "PLANET GUARDIANS %d/3" % fallen,
+			"tracker updates to %d/3 when a Guardian falls" % fallen, hud._guardian_title.text)
+	for gid: String in GuardianState.GUARDIAN_IDS:
+		state.guardians.records[gid].discovered = false
+		state.guardians.records[gid].defeated = false
+	state.ug.aethron_defeated = false
 	for i in ["ore_cyan", "ore_violet", "fruit_forest", "water_clean", "trail_ration"]:
 		state.bag.add(i, 1)
 	await t.physics_frames(2)

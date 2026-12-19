@@ -15,18 +15,27 @@ const NIGHT_DIR := "res://assets/sprites/starlit_night/"
 const LOAD_RADIUS_CHUNKS := 1        # 3x3 neighborhood (strictly <= 9 active chunks)
 const UNLOAD_RADIUS_CHUNKS := 1      # Unload immediately outside 3x3 window
 const SEPARATION_M := 1.2
-const MAX_WILDLIFE_TOTAL := 10       # Strict global cap across all resident chunks
+## Sprint 11: chunk ring streamed around the explorer (1 = 3 x 3, the shipped window; CameraControlS11 sets 2 = 5 x 5 only while
+## the player zooms far out, so the edge of the view never shows unloaded ground).
+var view_radius_chunks := 1
+const MAX_WILDLIFE_TOTAL := 3        # Strict global cap across all resident chunks (Sprint 11 Calm Planet: was 10; x life_density)
+const GROUND_SINK := 0.04
 
 const BIOME_COLORS := {
 	"giant_root_forest": Color(0.11, 0.16, 0.21),
 	"biolum_wetlands": Color(0.08, 0.19, 0.22),
 	"crystal_highlands": Color(0.14, 0.13, 0.24),
+	"crater_plains": Color(0.24, 0.245, 0.285),   # Sprint 12A pale slate regolith
 }
 
 var host        # ForestLanding
 var gate_root: Node3D
 var chunks_root: Node3D
-var resident: Dictionary = {}        # "cx,cz" -> {root, spec, node_vis, creatures}
+var resident: Dictionary = {}        # canonical "cx,cz" -> {root, spec, node_vis, creatures, offset}
+## Sprint 2 toroidal overworld: one ground material per image offset (Vector3i lattice index),
+## so a chunk drawn across a seam samples its canonical ground pattern.
+var _ground_mats: Dictionary = {}
+var rebases := 0                     # chunks moved to another image offset (seam crossings)
 var loads := 0
 var unloads := 0
 var _tex_cache: Dictionary = {}
@@ -37,6 +46,14 @@ var _elapsed := 0.0
 var _entered_toast_shown := false
 var _bal_loads := -1
 var _bal_unloads := -1
+## Sprint 3: hostile / neutral alien fauna (own spawn list and cap, see FaunaControllerS3).
+var fauna_s3: FaunaControllerS3
+## Sprint 7: colossal megafauna (own group "megafauna_s7", own cap of 3; MegafaunaControllerS7).
+var megafauna_s7: MegafaunaControllerS7
+## Sprint 5: 3D destructible props / scenery built per chunk (counts for diagnostics) and the dest5 revision last synced.
+var s5_props_built := 0
+var s5_decor_built := 0
+var _s5_rev := -1
 
 
 func setup(p_host) -> void:
@@ -47,16 +64,87 @@ func setup(p_host) -> void:
 	chunks_root = Node3D.new()
 	chunks_root.name = "FrontierChunks"
 	add_child(chunks_root)
+	fauna_s3 = FaunaControllerS3.new(host, self)
+	megafauna_s7 = MegafaunaControllerS7.new()
+	add_child(megafauna_s7)
+	megafauna_s7.setup(host)
 	_build_frontier_gate()
 
 
 func _ensure_materials() -> void:
 	if _ground_mat == null:
-		_ground_mat = ShaderMaterial.new()
-		_ground_mat.shader = FrontierGroundShader
+		_ground_mat = _ground_mat_for(Vector3.ZERO)
 	if _pond_mat == null:
 		_pond_mat = ShaderMaterial.new()
 		_pond_mat.shader = FrontierPondShader
+
+
+## Ground material for chunks drawn at image `offset` (a whole lattice vector, ZERO = canonical).
+func _ground_mat_for(offset: Vector3) -> ShaderMaterial:
+	# Sprint 12B: one material per stream image; the biome palette rides in the floor mesh vertex colours (biome_weights)
+	var key := Vector3i(roundi(offset.x / WorldWrap.WIDTH), 0, roundi(offset.z / WorldWrap.HEIGHT))
+	if _ground_mats.has(key):
+		return _ground_mats[key]
+	var m := ShaderMaterial.new()
+	m.shader = FrontierGroundShader
+	m.set_shader_parameter("wrap_offset", Vector2(offset.x, offset.z))
+	m.set_shader_parameter("wrap_min", Vector2(WorldWrap.MIN_X, WorldWrap.MIN_Z))
+	m.set_shader_parameter("wrap_size", Vector2(WorldWrap.WIDTH, WorldWrap.HEIGHT))
+	m.set_shader_parameter("biome_weights", true)
+	_ground_mats[key] = m
+	return m
+
+
+## Sprint 2: the chunks to show around raw chunk `center` (3x3, wrapped): canonical key -> [Vector2i, offset].
+static func window_around(center: Vector2i, radius: int = LOAD_RADIUS_CHUNKS) -> Dictionary:
+	var out := {}
+	for dx in range(-radius, radius + 1):
+		for dz in range(-radius, radius + 1):
+			var raw := Vector2i(center.x + dx, center.y + dz)
+			var c := WorldWrap.wrap_chunk(raw.x, raw.y)
+			if FrontierState.has_frontier_floor(c.x, c.y):
+				out[FrontierState.chunk_key(c.x, c.y)] = [c, WorldWrap.chunk_image_offset(raw.x, raw.y)]
+	return out
+
+
+## Sprint 2: load (or move) canonical chunk `c` so it is drawn at image `offset`.
+func _show_chunk(c: Vector2i, offset: Vector3) -> void:
+	var k := FrontierState.chunk_key(c.x, c.y)
+	if resident.has(k):
+		_set_chunk_offset(resident[k], offset)
+	else:
+		_load_chunk(c.x, c.y, offset)
+
+
+func _set_chunk_offset(rec: Dictionary, offset: Vector3) -> void:
+	var cur: Vector3 = rec.get("offset", Vector3.ZERO)
+	if cur == offset:
+		return
+	rec["offset"] = offset
+	rebases += 1
+	var root: Node3D = rec.root
+	if not is_instance_valid(root):
+		return
+	root.position = offset
+	var floor_body := root.get_node_or_null("Floor")
+	if floor_body != null:
+		var gm := _ground_mat_for(offset)
+		for ch in floor_body.get_children():
+			if ch is MeshInstance3D:
+				(ch as MeshInstance3D).material_override = gm
+	# Physics bodies moved by their parent: drop the interpolated previous transform
+	# and flush transforms synchronously so same-frame raycasts see the moved floor immediately.
+	root.reset_physics_interpolation()
+	root.force_update_transform()
+	for sb in root.find_children("*", "StaticBody3D", true, false):
+		var body := sb as StaticBody3D
+		body.force_update_transform()
+		PhysicsServer3D.body_set_state(body.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, body.global_transform)
+
+
+## Image offset a resident chunk is drawn at (ZERO when canonical or not resident).
+func chunk_offset(k: String) -> Vector3:
+	return resident.get(k, {}).get("offset", Vector3.ZERO)
 
 
 func on_home() -> bool:
@@ -139,16 +227,13 @@ func _build_frontier_gate() -> void:
 func ensure_floor_for(pos: Vector3) -> void:
 	if not on_home():
 		return
-	if not FrontierState.is_in_frontier(pos):
+	if not FrontierState.is_in_frontier(WorldWrap.wrap_pos(pos)):
 		return
 	host.state.frontier.ensure_seed()
-	var c := FrontierState.world_to_chunk(pos)
-	for dx in range(-1, 2):
-		for dz in range(-1, 2):
-			var nx := c.x + dx
-			var nz := c.y + dz
-			if FrontierState.has_frontier_floor(nx, nz):
-				_load_chunk(nx, nz)
+	# Sprint 2: neighbours across a seam load as images of the canonical chunks beyond it.
+	var win := window_around(FrontierState.world_to_chunk(pos))
+	for k in win:
+		_show_chunk(win[k][0], win[k][1])
 
 
 func clear_all_chunks() -> void:
@@ -162,6 +247,9 @@ func clear_all_chunks() -> void:
 
 func apply_world() -> void:
 	clear_all_chunks()
+	_s5_rev = -1
+	if megafauna_s7 != null:
+		megafauna_s7.apply_world()
 	_entered_toast_shown = host.state.frontier.world_seed > 0
 	var surface_vis: bool = on_home() and not host.state.cave.in_cave and not host.state.in_dungeon()
 	if gate_root:
@@ -177,11 +265,16 @@ func _in_safe_ship_core(pt: Vector3) -> bool:
 
 
 func _near_frontier_perimeter(pt: Vector3) -> bool:
-	return FrontierState.is_in_frontier(pt) or pt.x >= 22.0 or pt.z >= 17.5 or pt.z <= -22.0 or pt.x <= -18.0
+	return FrontierState.is_in_frontier(WorldWrap.wrap_pos(pt)) or pt.x >= 22.0 or pt.z >= 17.5 or pt.z <= -22.0 or pt.x <= -18.0
 
 
 func tick(delta: float) -> void:
-	_elapsed += delta
+	if megafauna_s7 != null:
+		megafauna_s7.tick(delta)   # Sprint 7: hides / frees itself off the home surface
+	# 4Y Issue M: wildlife clock and movement stand still under any blocking modal.
+	var frozen := ModalFreeze.frozen_host(host)
+	if not frozen:
+		_elapsed += delta
 	var home := on_home()
 	var in_cave: bool = home and (host.state.cave.in_cave or host.state.in_dungeon())
 	if gate_root:
@@ -194,6 +287,8 @@ func tick(delta: float) -> void:
 		return
 	if in_cave:
 		return
+	if host.state.dest5 != null and host.state.dest5.rev != _s5_rev:
+		sync_all_s5()
 
 	var p: Vector3 = host.player.global_position
 	var sp := p
@@ -201,28 +296,26 @@ func tick(delta: float) -> void:
 	if host.drone_ctl and host.drone_ctl.flying() and host.drone_ctl.body:
 		drone_active = true
 		var dp: Vector3 = host.drone_ctl.body.global_position
-		if FrontierState.is_in_frontier(dp) or dp.x > sp.x:
+		if FrontierState.is_in_frontier(WorldWrap.wrap_pos(dp)) or dp.x > sp.x:
 			sp = dp
 
 	# Pre-load Frontier gateway & border chunks whenever approaching Frontier or outside core
+	# Sprint 2: `want` maps canonical chunk keys to [Vector2i canonical chunk, image offset];
+	# chunks beyond a seam are images of the canonical ones on the far side of the planet.
 	var want := {}
 	if _near_frontier_perimeter(sp):
 		var center_c := FrontierState.world_to_chunk(sp)
 		# Clamp initial anchor to (0,0) when approaching gate from west inside QuarryPit
-		if not FrontierState.is_in_frontier(sp) and sp.x < FrontierState.ORIGIN.x and sp.z >= -3.0 and sp.z <= 13.0:
+		if not FrontierState.is_in_frontier(sp) and sp.x < FrontierState.ORIGIN.x and sp.z >= -3.0 and sp.z <= 13.0 \
+				and WorldWrap.is_canonical(sp):
 			center_c = Vector2i(0, 0)
-		for dx in range(-LOAD_RADIUS_CHUNKS, LOAD_RADIUS_CHUNKS + 1):
-			for dz in range(-LOAD_RADIUS_CHUNKS, LOAD_RADIUS_CHUNKS + 1):
-				var cx := center_c.x + dx
-				var cz := center_c.y + dz
-				if FrontierState.has_frontier_floor(cx, cz):
-					want[FrontierState.chunk_key(cx, cz)] = Vector2i(cx, cz)
+		want = window_around(center_c, view_radius_chunks)
 
 	# CRITICAL: While Drone flies away, keep Explorer's standing chunk pinned so Explorer NEVER loses floor!
 	if drone_active and FrontierState.is_in_frontier(p):
 		var pc := FrontierState.world_to_chunk(p)
 		if FrontierState.has_frontier_floor(pc.x, pc.y):
-			want[FrontierState.chunk_key(pc.x, pc.y)] = pc
+			want[FrontierState.chunk_key(pc.x, pc.y)] = [pc, Vector3.ZERO]
 
 	# First entry into Frontier: assign seed once & autosave!
 	if FrontierState.is_in_frontier(p):
@@ -238,7 +331,7 @@ func tick(delta: float) -> void:
 				host._autosave("frontier_seed")
 		elif newly_disc:
 			var k := FrontierState.chunk_key(cur_c.x, cur_c.y)
-			var bname := String(resident.get(k, {}).get("spec", {}).get("biome", "frontier")).replace("_", " ").capitalize()
+			var bname := BiomeMapS12.display_name(String(resident.get(k, {}).get("spec", {}).get("biome", "frontier")))
 			host.hud.show_toast("Discovered Frontier (%d, %d) · %s" % [cur_c.x, cur_c.y, bname], 2.2)
 
 	# Load desired chunks (only when seed exists or approaching gate / already in Frontier)
@@ -247,9 +340,7 @@ func tick(delta: float) -> void:
 		var load_seed: bool = fs2.world_seed > 0 or p.x >= 26.0 or FrontierState.is_in_frontier(sp)
 		if load_seed:
 			for k in want:
-				if not resident.has(k):
-					var c: Vector2i = want[k]
-					_load_chunk(c.x, c.y)
+				_show_chunk(want[k][0], want[k][1])
 
 	# Unload chunks not in `want` (or all chunks when safely back at Ship/Landing Clearing)
 	var to_unload := []
@@ -267,47 +358,37 @@ func tick(delta: float) -> void:
 	if loads != _bal_loads or unloads != _bal_unloads:
 		_bal_loads = loads
 		_bal_unloads = unloads
-		_rebalance_wildlife(FrontierState.world_to_chunk(sp))
+		var sc := FrontierState.world_to_chunk(sp)
+		_rebalance_wildlife(WorldWrap.wrap_chunk(sc.x, sc.y))
+		if fauna_s3 != null:
+			fauna_s3.rebalance(WorldWrap.wrap_chunk(sc.x, sc.y))
 
 	# Sync depleted/regenerated node visuals & tick chunk-owned wildlife in resident chunks
 	for k in resident:
 		_sync_chunk_nodes(resident[k])
-		_tick_chunk_wildlife(resident[k], delta, p)
+		if not frozen:
+			# Wildlife runs in its chunk's canonical (local) frame: the explorer is moved into it.
+			_tick_chunk_wildlife(resident[k], delta, p - chunk_offset(k))
+	if fauna_s3 != null:
+		fauna_s3.tick(delta)
 
 
-func _add_edge_cliff(parent: Node3D, cliff_name: String, pos: Vector3, sz: Vector3) -> void:
-	var body := StaticBody3D.new()
-	body.name = cliff_name
-	body.collision_layer = 1
-	body.add_to_group("world")
-	var cs := CollisionShape3D.new()
-	var bx := BoxShape3D.new()
-	bx.size = sz
-	cs.shape = bx
-	cs.position = pos
-	body.add_child(cs)
-	var mesh := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = sz
-	mesh.mesh = bm
-	mesh.position = pos
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.08, 0.11, 0.18)
-	mat.roughness = 0.94
-	mesh.material_override = mat
-	body.add_child(mesh)
-	parent.add_child(body)
-
-
-func _load_chunk(cx: int, cz: int) -> void:
+func _load_chunk(cx: int, cz: int, offset: Vector3 = Vector3.ZERO) -> void:
 	var k := FrontierState.chunk_key(cx, cz)
 	if resident.has(k):
+		_set_chunk_offset(resident[k], offset)
 		return
 	_ensure_materials()
 	var spec: Dictionary = host.state.frontier.generate_chunk_spec(cx, cz)
 	var floor_rects: Array = spec.get("floor_rects", [])
 	if floor_rects.is_empty():
 		return
+	# Sprint 5: stable prop indices for the DestructibleWorldS5 keys ("cx:cz:idx"), taken before any filtering below.
+	var gen_spec: Dictionary = spec
+	var src_props: Array = spec.get("props", [])
+	for pi in src_props.size():
+		var pdict: Dictionary = src_props[pi]
+		pdict["s5_idx"] = pi
 	# Phase 4T: the chunk's terrain feature (seeded; suppressed over old bases). Its extra resource
 	# nodes join the chunk's node list (same harvest rules, own ids); decorative props inside its
 	# footprint are hidden (landmarks never are).
@@ -322,6 +403,8 @@ func _load_chunk(cx: int, cz: int) -> void:
 		spec.nodes = merged
 	var root := Node3D.new()
 	root.name = "Frontier_" + k.replace(",", "_").replace("-", "m")
+	# Sprint 2: children keep canonical local coordinates; the root carries the seam image offset.
+	root.position = offset
 	chunks_root.add_child(root)
 
 	var rect: Rect2 = spec.rect
@@ -333,6 +416,7 @@ func _load_chunk(cx: int, cz: int) -> void:
 	floor_body.name = "Floor"
 	floor_body.collision_layer = 1
 	floor_body.add_to_group("frontier_floor")
+	var pal := BiomeMeshS12.weights_around(cx, cz, host.state.frontier.world_seed)   # Sprint 12B biome palettes (3 m edge blend)
 	for r_idx in range(floor_rects.size()):
 		var fr: Rect2 = floor_rects[r_idx]
 		var fcenter := fr.get_center()
@@ -346,23 +430,13 @@ func _load_chunk(cx: int, cz: int) -> void:
 
 		var fm := MeshInstance3D.new()
 		fm.name = "Mesh_%d" % r_idx
-		var qm := BoxMesh.new()
-		qm.size = Vector3(fr.size.x + 0.08, 0.04, fr.size.y + 0.08)
-		fm.mesh = qm
-		fm.position = Vector3(fcenter.x, -0.02, fcenter.y)
-		fm.material_override = _ground_mat
+		fm.mesh = BiomeMeshS12.floor_mesh(fr, rect, pal)
+		fm.material_override = _ground_mat_for(offset)
 		floor_body.add_child(fm)
 	root.add_child(floor_body)
 
-	# 1b. Outer world boundary cliffs at ±MAX_COORD so Explorer & Rover can never fall off the world edge!
-	if cx == FrontierState.MAX_COORD:
-		_add_edge_cliff(root, "WorldEdgeEast", Vector3(rect.end.x - 0.6, 1.2, center.y), Vector3(1.4, 2.4, FrontierState.CHUNK_SIZE + 0.4))
-	if cx == -FrontierState.MAX_COORD:
-		_add_edge_cliff(root, "WorldEdgeWest", Vector3(rect.position.x + 0.6, 1.2, center.y), Vector3(1.4, 2.4, FrontierState.CHUNK_SIZE + 0.4))
-	if cz == FrontierState.MAX_COORD:
-		_add_edge_cliff(root, "WorldEdgeSouth", Vector3(center.x, 1.2, rect.end.y - 0.6), Vector3(FrontierState.CHUNK_SIZE + 0.4, 2.4, 1.4))
-	if cz == -FrontierState.MAX_COORD:
-		_add_edge_cliff(root, "WorldEdgeNorth", Vector3(center.x, 1.2, rect.position.y + 0.6), Vector3(FrontierState.CHUNK_SIZE + 0.4, 2.4, 1.4))
+	# 1b. Sprint 2: no outer world boundary. The grid wraps (WorldWrap): beyond chunk +-MAX_COORD the
+	# chunks of the opposite edge are streamed as images, so there is never a wall or a void edge.
 
 	# 2. Main amber trail strip (continuous across chunks, clear Rover & Explorer corridor)
 	if spec.has_road:
@@ -393,10 +467,25 @@ func _load_chunk(cx: int, cz: int) -> void:
 		plight.light_energy = 0.85
 		root.add_child(plight)
 
-	# 4. Rich biome-distinct props, shoreline rocks, reeds, floating lilies & landmarks
+	# 3b. Sprint 12B: the Shallow Sea (sea sheet, islands, crags, sandbars, beaches) and the Crater Plains impact craters.
+	# Shared cached meshes / materials / shapes (BiomeMeshS12), no light, no script.
+	if bool(spec.get("sea", false)):
+		BiomeMeshS12.build_sea(root, spec.sea_layout)
+	for cr in spec.get("craters", []):
+		BiomeMeshS12.build_crater(root, cr)
+
+	# 4. Rich biome-distinct props, shoreline rocks, reeds, floating lilies & landmarks.
+	# Sprint 5: trees, rocks, outcrops and crystal spires are 3D choppable / minable models (DestructiblePropS5), not sprites.
+	var s5_props := {}
 	for pr in spec.props:
 		var pkind := String(pr.kind)
 		var ppos: Vector3 = pr.position
+		var s5k := DestructibleWorldS5.legacy_kind(pkind)
+		if s5k != "":
+			var s5_key := DestructibleWorldS5.make_key(cx, cz, int(pr.get("s5_idx", 0)))
+			var road_c := bool(spec.has_road) and absf(ppos.z - 5.0) < 2.2
+			_add_s5_prop(root, s5_props, s5_key, s5k, ppos, _s5_yaw(s5_key), 0.92 + 0.16 * _s5_unit(s5_key, 7), not road_c)
+			continue
 		var fname := "tree_crescent_a.png"
 		var gname := "tree_crescent_a_glow.png"
 		var psize := 0.021
@@ -442,11 +531,18 @@ func _load_chunk(cx: int, cz: int) -> void:
 		elif pkind == "rock_outcrop":
 			col_r = 0.38
 			col_h = 1.6
+		elif pkind == "spore_crystal":
+			col_r = 0.42
+			col_h = 1.3
+		elif pkind in ["rock_low", "shore_rock"]:
+			col_r = 0.34
+			col_h = 1.0
 		var on_road_corridor := bool(spec.has_road) and absf(ppos.z - 5.0) < 2.2
 		if col_r > 0.0 and not on_road_corridor:
 			var trunk := StaticBody3D.new()
 			trunk.name = "PropSolid"
 			trunk.collision_layer = 1
+			trunk.collision_mask = 0
 			trunk.position = ppos + Vector3.UP * (col_h * 0.5)
 			var collider := CollisionShape3D.new()
 			var shape := CylinderShape3D.new()
@@ -455,19 +551,31 @@ func _load_chunk(cx: int, cz: int) -> void:
 			collider.shape = shape
 			trunk.add_child(collider)
 			root.add_child(trunk)
+		var tex := _tex(fname)
+		var gtex := _tex(gname) if gname != "" else null
 		var spr := Sprite3D.new()
-		spr.texture = _tex(fname)
-		spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		spr.texture = tex
 		spr.pixel_size = psize
-		spr.position = ppos + Vector3(0.0, py, 0.0)
 		spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		if pkind == "pond_lily":
+			spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			spr.position = ppos + Vector3(0.0, py, 0.0)
+		else:
+			spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			if tex != null:
+				spr.offset = Vector2(0.0, float(tex.get_height()) * 0.46)
+			spr.position = ppos + Vector3(0.0, -GROUND_SINK, 0.0)
+			spr.set_meta("ground_y", ppos.y)
 		root.add_child(spr)
 		if gname != "":
 			var gl := Sprite3D.new()
-			gl.texture = _tex(gname)
-			gl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			gl.texture = gtex
+			gl.billboard = spr.billboard
 			gl.pixel_size = psize
-			gl.position = ppos + Vector3(0.0, py, 0.02)
+			gl.offset = spr.offset
+			gl.position = spr.position + Vector3(0.0, 0.0, 0.02)
+			if pkind != "pond_lily":
+				gl.set_meta("ground_y", ppos.y)
 			gl.shaded = false
 			root.add_child(gl)
 
@@ -487,20 +595,42 @@ func _load_chunk(cx: int, cz: int) -> void:
 			nfname = "ore_violet_spikes.png"; ngname = "ore_violet_spikes_glow.png"
 		elif iid == "fruit_forest" or iid == "wetland_pollen":
 			nfname = "plant_cups.png"; ngname = "plant_cups_glow.png"
+		var ntex := _tex(nfname)
+		var ngtex := _tex(ngname)
+		var noff := Vector2(0.0, float(ntex.get_height()) * 0.46) if ntex != null else Vector2.ZERO
 		var nspr := Sprite3D.new()
-		nspr.texture = _tex(nfname)
-		nspr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		nspr.texture = ntex
+		nspr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		nspr.pixel_size = 0.017
-		nspr.position = Vector3(0.0, 0.65, 0.0)
+		nspr.offset = noff
+		nspr.position = Vector3(0.0, -GROUND_SINK, 0.0)
+		nspr.set_meta("ground_y", 0.0)
 		nspr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		nroot.add_child(nspr)
 		var ngl := Sprite3D.new()
-		ngl.texture = _tex(ngname)
-		ngl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		ngl.texture = ngtex
+		ngl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		ngl.pixel_size = 0.017
-		ngl.position = Vector3(0.0, 0.65, 0.02)
+		ngl.offset = noff
+		ngl.position = Vector3(0.0, -GROUND_SINK, 0.02)
+		ngl.set_meta("ground_y", 0.0)
 		ngl.shaded = false
 		nroot.add_child(ngl)
+
+		if String(nd.kind) == "frontier_ore":
+			var obody := StaticBody3D.new()
+			obody.name = "OreSolid"
+			obody.collision_layer = 1
+			obody.collision_mask = 0
+			obody.add_to_group("world")
+			var ocs := CollisionShape3D.new()
+			var ocyl := CylinderShape3D.new()
+			ocyl.radius = 0.45
+			ocyl.height = 1.3
+			ocs.shape = ocyl
+			ocs.position = Vector3(0.0, 0.65, 0.0)
+			obody.add_child(ocs)
+			nroot.add_child(obody)
 
 		var it := Interactable.new()
 		it.name = "Use"
@@ -537,6 +667,38 @@ func _load_chunk(cx: int, cz: int) -> void:
 			var chk: Dictionary = host.state.res4j.check_tool_requirement(hiid)
 			hn.show_state(left, bool(chk.ok), String(chk.get("reason", "")))
 
+	# 5c. Sprint 5 density: extra 3D groves, undergrowth, boulders, ore outcrops, mushroom rings, terraced hills and stone
+	# arches (deterministic per chunk; DestructibleWorldS5.scatter keeps trails, ponds, the cave mouth, clearings and bases clear).
+	var s5_avoid := _s5_avoid(feature, cx, cz)
+	# Sprint 8: a Sealed Basalt Monolith on some Crystal Highlands chunks claims its ground before the scatter.
+	var s8_m := {}
+	if host.get("symb_ctl") != null:
+		s8_m = host.symb_ctl.monolith_spot(gen_spec, s5_avoid)
+		if not s8_m.is_empty():
+			s5_avoid.append(SymbiosisS8.avoid_shape(s8_m))
+	# Sprint 10: the Antipodal Waystone (one chunk on the far side of the planet) also claims its ground before the scatter.
+	var s10_w := {}
+	if host.get("journal_ctl") != null:
+		s10_w = host.journal_ctl.waystone_spot(gen_spec)
+		if not s10_w.is_empty():
+			s5_avoid.append(JournalS10.waystone_avoid(s10_w))
+	for sc in DestructibleWorldS5.scatter(gen_spec, host.state.frontier.world_seed, s5_avoid):
+		var sk := String(sc.kind)
+		var spos: Vector3 = sc.position
+		if DestructibleWorldS5.is_destructible(sk):
+			_add_s5_prop(root, s5_props, DestructibleWorldS5.make_key(cx, cz, int(sc.idx)), sk, spos, float(sc.yaw), float(sc.scale), true)
+		else:
+			var deco := DestructiblePropS5.build_decor(sk, float(sc.yaw), float(sc.scale))
+			deco.name = "DecorS5_%d" % int(sc.idx)
+			deco.position = spos
+			deco.set_meta("s5_kind", sk)
+			root.add_child(deco)
+			var cave_it := deco.get_node_or_null("EnterCave") as Interactable
+			if cave_it != null:   # Sprint 6: a natural cave; its mouth (canonical) is the way back up from L-1
+				cave_it.target_id = DestructibleWorldS5.make_key(cx, cz, int(sc.idx))
+				cave_it.set_meta("front", spos + Basis(Vector3.UP, float(sc.yaw)) * Vector3(0.0, 0.0, 1.5 * float(sc.scale)))
+			s5_decor_built += 1
+
 	# 6. Chunk-owned bounded Frontier Wildlife (strictly capped, freed on chunk unload -> zero duplication!)
 	# Phase 4N: which animals fill the global cap is decided by _rebalance_wildlife() from the
 	# resident set and the stream centre only (not the order chunks loaded in), so walking back
@@ -545,10 +707,18 @@ func _load_chunk(cx: int, cz: int) -> void:
 	var feat_nodes := {}
 	if not feature.is_empty():
 		feat_nodes = FeatureBuilder4T.build(self, root, feature, host.state.exp4t)
-	var rec := {"root": root, "spec": spec, "node_vis": node_vis, "creatures": creatures, "feature": feature, "feature_nodes": feat_nodes}
+	# Sprint 8: a Sealed Basalt Monolith on some Crystal Highlands chunks (or its breached hidden shaft).
+	var s8_mono := {}
+	if not s8_m.is_empty():
+		s8_mono = host.symb_ctl.build_monolith(root, s8_m)
+	if not s10_w.is_empty():
+		host.journal_ctl.build_waystone(root, s10_w)
+	var rec := {"root": root, "spec": spec, "node_vis": node_vis, "creatures": creatures, "feature": feature, "feature_nodes": feat_nodes,
+		"offset": offset, "s5_props": s5_props, "s8_monolith": s8_mono}
 	resident[k] = rec
 	loads += 1
 	_sync_chunk_nodes(rec)
+	_sync_s5(rec, true)
 
 
 func _spawn_wildlife(parent: Node3D, wspec: Dictionary) -> Dictionary:
@@ -589,7 +759,17 @@ func _spawn_wildlife(parent: Node3D, wspec: Dictionary) -> Dictionary:
 			px_size = 0.014
 			py = 0.72
 
+	var atlas := SpriteManifest.study_texture("fauna_" + species)
 	var spr := Sprite3D.new()
+	if atlas and atlas.get_size() == Vector2(320, 1280):
+		px_size *= float(calm_tex.get_width()) / 80.0
+		calm_tex = atlas
+		alert_tex = atlas
+		calm_glow = null
+		alert_glow = null
+		spr.hframes = 4
+		spr.vframes = 16
+		spr.frame_coords = Vector2i(0, 4)
 	spr.texture = calm_tex
 	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	spr.pixel_size = px_size
@@ -631,6 +811,7 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 	var night := pl != null and pl.light_phase() == PlanetState.LIGHT_NIGHT
 	var creatures: Array = rec.get("creatures", [])
 	var everyone: Array = _all_creatures()
+	var img: Vector3 = rec.get("offset", Vector3.ZERO)
 	for c: Dictionary in creatures:
 		var node: Node3D = c.node
 		if not is_instance_valid(node) or not node.visible:
@@ -643,7 +824,7 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 		var flee_r := 2.8 if sp == "wetland_moth" else (3.3 if sp == "moss_shellback" else 3.6)
 		c["flee_t"] = maxf(0.0, float(c.get("flee_t", 0.0)) - delta)
 		c["cool_t"] = maxf(0.0, float(c.get("cool_t", 0.0)) - delta)
-		var noise := pl.noise_source_near(node.global_position) if pl != null else Vector3.INF
+		var noise := pl.noise_source_near(node.global_position - img) if pl != null else Vector3.INF
 		var alert := false
 		var target := pos
 		var spd := 1.05
@@ -758,18 +939,25 @@ func _tick_chunk_wildlife(rec: Dictionary, delta: float, player_pos: Vector3) ->
 			var np := pos + step_v
 			np.x = clampf(np.x, inner.position.x, inner.end.x)
 			np.z = clampf(np.z, inner.position.y, inner.end.y)
-			if sp == "wetland_moth" or _walkable(rect, np):
+			if sp == "wetland_moth" or _walkable(rect, np, img):
 				pos = np
 			else:
 				# Blocked (trunk, rock, pond): try a side step along the obstacle.
 				var side := Vector3(-step_v.z, 0.0, step_v.x)
 				var np2 := pos + side
-				if _walkable(rect, np2) and inner.has_point(Vector2(np2.x, np2.z)):
+				if _walkable(rect, np2, img) and inner.has_point(Vector2(np2.x, np2.z)):
 					pos = np2
 				c["blocked"] = int(c.get("blocked", 0)) + 1
-			if absf(step_v.x) > 0.001:
+			if spr.vframes == 1 and absf(step_v.x) > 0.001:
 				spr.flip_h = step_v.x < 0.0
 				gl.flip_h = spr.flip_h
+		if spr.vframes == 16:
+			var travel := pos - node.position
+			var heading := PlayerVisual.heading(travel, host.player.camera.global_basis, spr.frame_coords.y % 8)
+			var phase := fposmod(float(c.get("stride", 0.0)) + travel.length(), 1.0)
+			c.stride = phase
+			var frame := int(_elapsed * 8.0) % 4 if sp == "wetland_moth" else int(phase * 4)
+			spr.frame_coords = Vector2i(frame, heading + (8 if alert else 0))
 		node.position = pos
 
 
@@ -797,10 +985,11 @@ func _separation(everyone: Array, me: Dictionary, pos: Vector3) -> Vector3:
 
 ## Real ground under a walker: a down ray must land on low, flat floor (not a
 ## trunk, rock top or ledge) and the spot must not be pond water.
-func _walkable(rect: Rect2, local_pos: Vector3) -> bool:
+func _walkable(rect: Rect2, local_pos: Vector3, img: Vector3 = Vector3.ZERO) -> bool:
 	var wp := local_pos
 	if host != null and host.state != null and host.state.frontier.water_at(wp):
 		return false
+	wp += img   # Sprint 2: the floor of a seam image chunk is drawn at its offset
 	if not is_inside_tree():
 		return true
 	var space := get_world_3d().direct_space_state
@@ -811,6 +1000,11 @@ func _walkable(rect: Rect2, local_pos: Vector3) -> bool:
 	return (hit.normal as Vector3).y > 0.7 and float((hit.position as Vector3).y) < 0.45
 
 
+## Sprint 11: the ambient wildlife cap after the global life_density multiplier (LifeDensityS11).
+static func wildlife_cap() -> int:
+	return LifeDensityS11.scale_count(MAX_WILDLIFE_TOTAL)
+
+
 ## The animals shown are the MAX_WILDLIFE_TOTAL nearest to the stream centre chunk
 ## (ties by chunk key, then spawn index): a pure function of where the explorer is.
 func _rebalance_wildlife(center: Vector2i) -> void:
@@ -818,13 +1012,13 @@ func _rebalance_wildlife(center: Vector2i) -> void:
 	for k in resident:
 		var rec: Dictionary = resident[k]
 		var c: Vector2i = Vector2i(rec.spec.get("cx", 0), rec.spec.get("cz", 0)) if rec.spec.has("cx") else _key_to_chunk(String(k))
-		var d2 := (c.x - center.x) * (c.x - center.x) + (c.y - center.y) * (c.y - center.y)
+		var d2 := WorldWrap.chunk_dist2(center, c)   # Sprint 2: nearest across a seam too
 		var specs: Array = rec.spec.get("wildlife", [])
 		for i in specs.size():
 			cand.append([d2, String(k), i, String(specs[i].id)])
 	cand.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else (a[1] < b[1] if a[1] != b[1] else a[2] < b[2]))
 	var want := {}
-	for i in mini(MAX_WILDLIFE_TOTAL, cand.size()):
+	for i in mini(wildlife_cap(), cand.size()):
 		want[String(cand[i][3])] = [String(cand[i][1]), int(cand[i][2])]
 	# Free the ones that lost their place, then spawn the missing ones.
 	for k in resident:
@@ -901,6 +1095,126 @@ func wildlife_summary() -> Array[Dictionary]:
 	return out
 
 
+# --- Sprint 5: 3D destructible props ------------------------------------------------------------------------
+
+func _add_s5_prop(root: Node3D, into: Dictionary, key: String, s5k: String, pos: Vector3, yaw: float, scl: float, solid: bool) -> void:
+	var dp := DestructiblePropS5.new()
+	dp.setup_prop(key, s5k, yaw, scl, solid)
+	dp.name = "S5_" + key.replace(":", "_").replace("-", "m")
+	dp.position = Vector3(pos.x, 0.0, pos.z)
+	root.add_child(dp)
+	into[key] = dp
+	s5_props_built += 1
+
+
+static func _s5_unit(key: String, salt: int) -> float:
+	return float(absi(("%s#%d" % [key, salt]).hash()) % 10000) / 10000.0
+
+
+static func _s5_yaw(key: String) -> float:
+	return _s5_unit(key, 3) * TAU
+
+
+## The scatter keeps clear of the explorer's structures and utilities, but a resident chunk was scattered before a new one was
+## built: drop the scatter pieces (slot idx >= SCATTER_BASE_IDX, props and scenery) the keep-out now covers, so a fresh building
+## never stands in a bush or a grove. Legacy Frontier props stay (they predate the outpost). The next build of the chunk runs the
+## scatter with the same keep-out. Returns how many pieces were removed.
+func s5_yield_to_structures() -> int:
+	var removed := 0
+	for k in resident:
+		var rec: Dictionary = resident[k]
+		if not is_instance_valid(rec.root):
+			continue
+		var c := _key_to_chunk(String(k))
+		if (rec.spec as Dictionary).has("cx"):
+			c = Vector2i(int(rec.spec.cx), int(rec.spec.cz))
+		var avoid := _s5_avoid(rec.feature, c.x, c.y)
+		if avoid.is_empty():
+			continue
+		var props: Dictionary = rec.get("s5_props", {})
+		for key in props.keys():
+			var dp: DestructiblePropS5 = props[key]
+			var parts := String(key).split(":")
+			if parts.size() != 3 or int(parts[2]) < DestructibleWorldS5.SCATTER_BASE_IDX or not is_instance_valid(dp):
+				continue
+			var clear_r := float(DestructibleWorldS5.CLEARANCE.get(dp.s5_kind, 1.5))
+			if DestructibleWorldS5.in_avoid(Vector2(dp.position.x, dp.position.z), clear_r, avoid):
+				props.erase(key)
+				dp.queue_free()
+				removed += 1
+		for ch in (rec.root as Node3D).get_children():
+			if String(ch.name).begins_with("DecorS5_") and not ch.is_queued_for_deletion():
+				var dn := ch as Node3D
+				var clear_d := float(DestructibleWorldS5.CLEARANCE.get(String(dn.get_meta("s5_kind", "")), 1.5))
+				if DestructibleWorldS5.in_avoid(Vector2(dn.position.x, dn.position.z), clear_d, avoid):
+					dn.queue_free()
+					removed += 1
+	return removed
+
+
+## Keep-out shapes for the scatter: the 4T feature footprint and the explorer's own structures / utilities in this chunk.
+func _s5_avoid(feature: Dictionary, cx: int, cz: int) -> Array:
+	var out: Array = []
+	if not feature.is_empty():
+		out.append((feature.rect as Rect2).grow(0.6))
+	var crect := FrontierState.chunk_rect(cx, cz).grow(4.0)
+	if host.state.outpost != null:
+		for sid in host.state.outpost.structures:
+			var st: Dictionary = host.state.outpost.structures[sid]
+			var sp: Variant = st.get("position")
+			if sp is Vector3 and crect.has_point(Vector2((sp as Vector3).x, (sp as Vector3).z)):
+				out.append({"x": (sp as Vector3).x, "z": (sp as Vector3).z, "r": 2.2})
+	if host.state.s4s != null:
+		for u in host.state.s4s.placed_utilities:
+			var up: Variant = (u as Dictionary).get("pos")
+			if up is Array and (up as Array).size() == 3 and crect.has_point(Vector2(float(up[0]), float(up[2]))):
+				out.append({"x": float(up[0]), "z": float(up[2]), "r": 1.8})
+	return out
+
+
+## Shows every Sprint 5 prop of a resident chunk as intact / felled (with stump) / mined from DestructibleWorldS5.
+func _sync_s5(rec: Dictionary, force := false) -> void:
+	var d5: DestructibleWorldS5 = host.state.dest5
+	if d5 == null:
+		return
+	var props: Dictionary = rec.get("s5_props", {})
+	for key in props:
+		var dp: DestructiblePropS5 = props[key]
+		if is_instance_valid(dp):
+			var was := dp.felled
+			var now := d5.is_cleared(String(key))
+			var stump := d5.has_stump(String(key))
+			if force or was != now or dp.stump_visible != stump:
+				dp.show_state(now, stump)
+
+
+func sync_all_s5() -> void:
+	if host == null or host.state == null or host.state.dest5 == null:
+		return
+	_s5_rev = host.state.dest5.rev
+	for k in resident:
+		_sync_s5(resident[k])
+
+
+## Sprint 5 diagnostics: built counts and the resident 3D props / scenery.
+func s5_debug() -> Dictionary:
+	var props := 0
+	var felled := 0
+	var decor := 0
+	for k in resident:
+		var rec: Dictionary = resident[k]
+		for key in rec.get("s5_props", {}):
+			props += 1
+			var dp: DestructiblePropS5 = rec.s5_props[key]
+			if is_instance_valid(dp) and dp.felled:
+				felled += 1
+		if is_instance_valid(rec.root):
+			for ch in (rec.root as Node3D).get_children():
+				if String(ch.name).begins_with("DecorS5_"):
+					decor += 1
+	return {"resident_props": props, "felled": felled, "decor": decor, "built_props": s5_props_built, "built_decor": s5_decor_built}
+
+
 func _sync_chunk_nodes(rec: Dictionary) -> void:
 	var fs: FrontierState = host.state.frontier
 	for nid in rec.node_vis:
@@ -913,6 +1227,8 @@ func _sync_chunk_nodes(rec: Dictionary) -> void:
 # --- Interactions & Helpers ------------------------------------------------
 
 func prompt_for(it: Interactable) -> String:
+	if megafauna_s7 != null and it != null and it.kind == MegafaunaControllerS7.POD_KIND:
+		return megafauna_s7.prompt_for(it)
 	if it.kind != "frontier_ore" and it.kind != "frontier_gather":
 		return ""
 	var nid := it.target_id
@@ -926,6 +1242,8 @@ func prompt_for(it: Interactable) -> String:
 
 
 func interact(it: Interactable) -> bool:
+	if megafauna_s7 != null and it != null and it.kind == MegafaunaControllerS7.POD_KIND:
+		return megafauna_s7.interact(it)
 	if it.kind != "frontier_ore" and it.kind != "frontier_gather":
 		return false
 	var nid := it.target_id
@@ -939,6 +1257,8 @@ func interact(it: Interactable) -> bool:
 	ActionJuiceScript.spawn_burst(self, it.global_position + Vector3(0.0, 0.5, 0.0), Color(0.42, 0.96, 0.88, 0.9), 8, 2.0, 0.1, 0.35)
 	var iname := String(host._db.item(iid).get("name", iid))
 	host.hud.show_toast("+1 %s (%d left)" % [iname, int(r.charges_left)], 2.0)
+	if it.kind == "frontier_gather" and host.get("farm_ctl") != null:
+		host.farm_ctl.on_foraged(nid, iid, int(r.charges_left))   # Sprint 3 wild seeds
 	host._autosave("frontier_harvest")
 	return true
 

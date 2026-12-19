@@ -14,6 +14,8 @@ extends Node
 
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 const KIND := "exploration_beacon"
+const BODY_R := 0.32          # solid mast / plinth cylinder
+const PASS_W := 0.70          # an explorer's width (capsule 0.64 m) plus a margin: the gap the body must leave open
 const SYNC_S := 0.5
 const COMBAT_HOLD_MS := 6000
 const HOSTILE_RADIUS := 12.0
@@ -29,7 +31,12 @@ var busy := false
 var last_result: Dictionary = {}
 var _sync_left := 0.0
 var _last_hp := -1
-var _hurt_at_ms := -100000
+## Phase 4W-05A: game-time post-damage combat lockout (never expires during true pause).
+var _hurt_left_ms := 0.0
+var _hurt_at_ms := -100000:
+	set(v):
+		_hurt_at_ms = v
+		_hurt_left_ms = float(COMBAT_HOLD_MS) if v > 0 else 0.0
 
 
 func setup(p_host) -> void:
@@ -59,9 +66,12 @@ func apply_world() -> void:
 
 
 func tick(delta: float) -> void:
+	_hurt_left_ms = maxf(0.0, _hurt_left_ms - delta * 1000.0)
+	if host == null:
+		return
 	if host.player != null:
 		if _last_hp >= 0 and host.player.hp < _last_hp:
-			_hurt_at_ms = Time.get_ticks_msec()
+			_hurt_left_ms = float(COMBAT_HOLD_MS)
 		_last_hp = host.player.hp
 	_sync_left -= delta
 	if _sync_left <= 0.0:
@@ -164,17 +174,20 @@ func _build(b: Dictionary) -> Node3D:
 	lbl.position = Vector3(0, 2.35, 0)
 	lbl.no_depth_test = true
 	n.add_child(lbl)
-	var col := StaticBody3D.new()
-	col.name = "Body"
-	col.collision_layer = 1
-	var cs := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = 0.32
-	cyl.height = 1.6
-	cs.shape = cyl
-	cs.position = Vector3(0, 0.8, 0)
-	col.add_child(cs)
-	n.add_child(col)
+	# A beacon built (or saved) right beside another solid (a landing tree trunk, a rock, a wall) would close the gap
+	# between them into a notch the explorer wedges into: like a crowded 4S utility it then stays usable but not solid.
+	if not _closes_a_gap(n.global_position):
+		var col := StaticBody3D.new()
+		col.name = "Body"
+		col.collision_layer = 1
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = BODY_R
+		cyl.height = 1.6
+		cs.shape = cyl
+		cs.position = Vector3(0, 0.8, 0)
+		col.add_child(cs)
+		n.add_child(col)
 	var it := Interactable.new()
 	it.name = "Use"
 	it.kind = KIND
@@ -184,6 +197,23 @@ func _build(b: Dictionary) -> Node3D:
 	it.position = Vector3(0, 0.6, 0)
 	n.add_child(it)
 	return n
+
+
+## True when another Layer-1 solid stands closer to the beacon body than an explorer can pass (body radius + explorer
+## width): the body would turn the two into one wall with a dead-end notch. Floors are left out (the probe starts 0.25 m up).
+func _closes_a_gap(at: Vector3) -> bool:
+	if root == null or not root.is_inside_tree():
+		return false
+	var probe := CylinderShape3D.new()
+	probe.radius = BODY_R + PASS_W
+	probe.height = 1.2
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = probe
+	q.transform = Transform3D(Basis(), at + Vector3(0, 0.25 + probe.height * 0.5, 0))
+	q.collision_mask = 1
+	if host != null and host.player != null:
+		q.exclude = [host.player.get_rid()]
+	return not root.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 func _style(n: Node3D, b: Dictionary) -> void:
@@ -210,12 +240,12 @@ func prompt_for(it: Interactable) -> String:
 	if b.is_empty():
 		return ""
 	if not bool(b.active):
-		return "[E] Activate %s" % String(b.name)
+		return "[E] Activate %s · [U] Dismantle" % String(b.name)
 	var n := 0
 	for d in st().destinations(it.target_id):
 		if bool(d.ok):
 			n += 1
-	return "[E] %s · Fast travel (%d destination%s)" % [String(b.name), n, "" if n == 1 else "s"]
+	return "[E] %s · Fast travel (%d destination%s) · [U] Dismantle" % [String(b.name), n, "" if n == 1 else "s"]
 
 
 func interact(it: Interactable) -> bool:
@@ -231,13 +261,43 @@ func interact(it: Interactable) -> bool:
 		SfxSynthScript.play_tone(self, &"deposit")
 		host._autosave("beacon_activate")
 		return true
-	open_panel(it.target_id)
+	open_panel(it.target_id, "interact_key")
 	return true
 
 
-func open_panel(uid: String) -> void:
+## 4W-05C [U]: take a player-built beacon down. One atomic step on the 4S placed-utility list (the single beacon
+## registry): the entry, its activation / custom name, world visual, prompt, map marker and fast-travel
+## destination all disappear together; the 4S refund (100% of the build cost, nothing extra) goes to the bag, with the
+## unlimited ship locker as overflow. Refused while a travel is in progress. Never moves the explorer.
+func dismantle_target(it: Interactable) -> bool:
+	if not owns(it):
+		return false
+	if busy:
+		host.hud.show_toast("Wait for the fast travel to finish", 2.2)
+		return true
+	var uid := it.target_id
+	var b := st().beacon(uid)
+	if b.is_empty():
+		return true
+	var r: Dictionary = host.state.s4s.dismantle_utility(uid, host.state.bag, host.state.locker)
+	if not bool(r.ok):
+		host.hud.show_toast(String(r.reason), 2.2)
+		return true
+	st().prune()
+	if from_uid == uid:
+		from_uid = ""
+	if panel.is_open():
+		panel.close("dismantle")
+	sync_visuals()
+	SfxSynthScript.play_tone(self, &"deposit")
+	host.hud.show_toast("Dismantled %s (materials refunded)" % String(b.name), 2.4)
+	host._autosave("beacon_dismantle")
+	return true
+
+
+func open_panel(uid: String, source := "api") -> void:
 	from_uid = uid
-	panel.open(uid)
+	panel.open(uid, source)
 
 
 ## Scene facts for `BeaconState4U.check_travel`.
@@ -265,7 +325,7 @@ func in_combat() -> bool:
 
 ## "" when not in combat; otherwise what keeps the explorer in combat (shown in the refusal).
 func combat_reason() -> String:
-	if Time.get_ticks_msec() - _hurt_at_ms < COMBAT_HOLD_MS:
+	if _hurt_left_ms > 0.0:
 		return "you were just hurt"
 	var pp: Vector3 = host.player.global_position
 	for n in host.get_tree().get_nodes_in_group("enemy"):
@@ -328,7 +388,7 @@ func travel(to_uid: String) -> Dictionary:
 		last_result = {"ok": false, "reason": "%s: no safe ground beside it" % String(to.name), "origin": origin}
 		host.hud.show_toast(String(last_result.reason) + " · you stay here", 2.8)
 		return last_result
-	host.player.reset_to(spot)
+	host.player.teleport_to(spot)
 	host.last_safe_position = spot
 	host.camera_rig.snap_to_target()
 	if host.pet != null:
@@ -345,30 +405,51 @@ func travel(to_uid: String) -> Dictionary:
 
 
 ## A floor spot beside `center` where the explorer's capsule fits; Vector3.INF when there is none.
+## A spot outside every Guardian arena wins over one inside: arriving must never wake a dormant Guardian (its encounter
+## would then block the next trip). A beacon built inside an arena still gets a spot there when nothing else fits.
 func safe_spot(center: Vector3) -> Vector3:
+	var inside_arena := Vector3.INF
+	for off: Vector3 in ARRIVE_OFFSETS:
+		var p := _free_spot(center, off)
+		if p == Vector3.INF:
+			continue
+		if not in_guardian_arena(p):
+			return p
+		if inside_arena == Vector3.INF:
+			inside_arena = p
+	return inside_arena
+
+
+static func in_guardian_arena(p: Vector3) -> bool:
+	for gid in GuardianController.ARENAS:
+		if (GuardianController.ARENAS[gid].rect as Rect2).has_point(Vector2(p.x, p.z)):
+			return true
+	return false
+
+
+## `center + off` as a standing spot (floor below, capsule clear of world and enemy bodies), or Vector3.INF.
+func _free_spot(center: Vector3, off: Vector3) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = host.player.get_world_3d().direct_space_state
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.32
 	shape.height = 1.7
-	for off: Vector3 in ARRIVE_OFFSETS:
-		var q := center + off
-		var rq := PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.5, q + Vector3.DOWN * 3.0, 1)
-		rq.exclude = [host.player.get_rid()]
-		var hit := space.intersect_ray(rq)
-		if hit.is_empty() or (hit.normal as Vector3).y < 0.75:
-			continue
-		var p: Vector3 = hit.position
-		if absf(p.y - center.y) > 1.2:
-			continue
-		var sq := PhysicsShapeQueryParameters3D.new()
-		sq.shape = shape
-		sq.transform = Transform3D(Basis(), p + Vector3(0, 0.05 + shape.height * 0.5, 0))
-		sq.collision_mask = 1 | 4
-		sq.exclude = [host.player.get_rid()]
-		if not space.intersect_shape(sq, 1).is_empty():
-			continue
-		return p + Vector3(0, 0.05, 0)
-	return Vector3.INF
+	var q := center + off
+	var rq := PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.5, q + Vector3.DOWN * 3.0, 1)
+	rq.exclude = [host.player.get_rid()]
+	var hit := space.intersect_ray(rq)
+	if hit.is_empty() or (hit.normal as Vector3).y < 0.75:
+		return Vector3.INF
+	var p: Vector3 = hit.position
+	if absf(p.y - center.y) > 1.2:
+		return Vector3.INF
+	var sq := PhysicsShapeQueryParameters3D.new()
+	sq.shape = shape
+	sq.transform = Transform3D(Basis(), p + Vector3(0, 0.05 + shape.height * 0.5, 0))
+	sq.collision_mask = 1 | 4
+	sq.exclude = [host.player.get_rid()]
+	if not space.intersect_shape(sq, 1).is_empty():
+		return Vector3.INF
+	return p + Vector3(0, 0.05, 0)
 
 
 func debug() -> Dictionary:
@@ -384,4 +465,5 @@ func debug() -> Dictionary:
 			"visual": v != null and is_instance_valid(v), "screen": [scr.x, scr.y]})
 	return {"beacons": bs, "activated": st().activated.duplicate(), "travels": st().travels, "panel_open": panel.is_open(),
 		"from": from_uid, "busy": busy, "last": last_result.duplicate(), "buttons": panel.button_points(),
-		"go_calls": panel.go_calls, "last_go": panel.last_go.duplicate()}
+		"go_calls": panel.go_calls, "last_go": panel.last_go.duplicate(),
+		"events": panel.events.slice(maxi(0, panel.events.size() - 6)), "event_total": panel.event_total}

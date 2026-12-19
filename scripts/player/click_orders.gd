@@ -113,6 +113,16 @@ func _ready() -> void:
 	add_child(_target_overhead)
 
 
+## Sprint 2: a seam crossing moves the open move order with the explorer (whole lattice vector).
+func wrap_shift(shift: Vector3) -> void:
+	destination += shift
+	_stuck_anchor += shift
+	for i in _path.size():
+		_path[i] += shift
+	if _marker != null and _marker.is_inside_tree():
+		_marker.global_position += shift
+
+
 func _exit_tree() -> void:
 	NavigationServer3D.free_rid(_ramp_link)
 	NavigationServer3D.free_rid(_region)
@@ -124,7 +134,7 @@ static func is_target_alive(n: Variant) -> bool:
 		return false
 	if n is Interactable:
 		return n.enabled and n.can_process() and n.is_visible_in_tree()
-	if not n.is_in_group("enemy"):
+	if not n.is_in_group("enemy") and not n.is_in_group("megafauna_s7"):   # Sprint 7 megafauna: own group, still a weapon target
 		return false
 	if n is Node3D and (not n.is_visible_in_tree() or not n.can_process()):
 		return false
@@ -236,6 +246,10 @@ func cancel() -> void:
 	clear_move()
 
 
+## NOT a player input path. The shipped game never calls this: RMB only locks a target (PlayerController._physics_process)
+## and WASD moves the explorer. It survives for the scene tests that queue an order on purpose (rover / drone tests assert
+## that a queued order is dropped on boarding) and for the ClickOrders rule tests. QA that claims to prove walking must
+## press the move_* actions (tests/support/real_walk.gd). See BUG-REGISTER-4V-II 4V2-02 / 4V2-03.
 func place_order(hit: Dictionary, from_pos := Vector3.ZERO) -> Dictionary:
 	if not hit.get("valid", false):
 		return {"accepted": false, "mode": "none"}

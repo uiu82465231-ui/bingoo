@@ -77,11 +77,11 @@ func has_gear(gear_id: String) -> bool:
 	return equipment.get(gear_id, false) == true
 
 
-func equip_gear(gear_id: String) -> bool:
+func equip_gear(gear_id: String, refill := true) -> bool:
 	if not GEAR_IDS.has(gear_id):
 		return false
 	equipment[gear_id] = true
-	if not diving:
+	if refill and not diving:
 		oxygen = max_oxygen()
 	return true
 
@@ -141,7 +141,7 @@ func note_zone(zone_id: String) -> void:
 		discovered_zones.append(zone_id)
 
 
-func tick(delta: float, on_forest: bool, sprinting := false, o2_drain_mult := 1.0, pressure_immune := false) -> Dictionary:
+func tick(delta: float, on_forest: bool, sprinting := false, o2_drain_mult := 1.0, pressure_immune := false, simulate_oxygen := true, simulate_pressure := true) -> Dictionary:
 	var out := {"oxygen_dmg": 0, "pressure_dmg": 0}
 	if delta <= 0.0:
 		return out
@@ -160,7 +160,8 @@ func tick(delta: float, on_forest: bool, sprinting := false, o2_drain_mult := 1.
 					if left == 0:
 						entry.charges = int(defs.get(nid, {}).get("charges", 2))
 	if not on_forest or not diving:
-		oxygen = minf(max_oxygen(), oxygen + float(cfg("surface_regen_per_s", 25.0)) * delta)
+		if simulate_oxygen:
+			oxygen = minf(max_oxygen(), oxygen + float(cfg("surface_regen_per_s", 25.0)) * delta)
 		_o2_dmg_t = 0.0
 		_press_dmg_t = 0.0
 		return out
@@ -168,8 +169,9 @@ func tick(delta: float, on_forest: bool, sprinting := false, o2_drain_mult := 1.
 	var drain := float(cfg("oxygen_drain_per_s", 1.0)) * maxf(0.15, o2_drain_mult)
 	if sprinting:
 		drain *= float(cfg("sprint_drain_mul", 1.8))
-	oxygen = maxf(0.0, oxygen - drain * delta)
-	if oxygen <= 0.0:
+	if simulate_oxygen:
+		oxygen = maxf(0.0, oxygen - drain * delta)
+	if simulate_oxygen and oxygen <= 0.0:
 		_o2_dmg_t += delta
 		var iv := float(cfg("o2_damage_interval_s", 2.0))
 		if _o2_dmg_t >= iv:
@@ -177,7 +179,7 @@ func tick(delta: float, on_forest: bool, sprinting := false, o2_drain_mult := 1.
 			out.oxygen_dmg = 1
 	else:
 		_o2_dmg_t = 0.0
-	if is_over_pressure() and not pressure_immune:
+	if simulate_pressure and is_over_pressure() and not pressure_immune:
 		_press_dmg_t += delta
 		var piv := float(cfg("pressure_damage_interval_s", 2.0))
 		if _press_dmg_t >= piv:
@@ -283,7 +285,7 @@ func to_dict() -> Dictionary:
 	dz.sort()
 	return {
 		"diving": diving,
-		"oxygen": snappedf(oxygen, 0.01),
+		"oxygen": oxygen,
 		"depth_m": snappedf(depth_m, 0.01),
 		"equipment": eq_out,
 		"nodes": nodes_out,

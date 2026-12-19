@@ -27,6 +27,7 @@ var _gs_ref: WeakRef = null
 var defs: Dictionary = {}
 var _weapon_by_id: Dictionary = {}
 var _supply_by_id: Dictionary = {}
+var _consumable_by_id: Dictionary = {}
 var _util_by_id: Dictionary = {}
 var _theme_by_id: Dictionary = {}
 var _profile_by_id: Dictionary = {}
@@ -92,6 +93,9 @@ func _load_defs() -> void:
 	_supply_by_id.clear()
 	for s in (defs.get("supplies", []) as Array):
 		_supply_by_id[String((s as Dictionary).id)] = s
+	_consumable_by_id.clear()
+	for c in (defs.get("consumables", []) as Array):
+		_consumable_by_id[String((c as Dictionary).id)] = c
 	_util_by_id.clear()
 	for u in (defs.get("base_utilities", []) as Array):
 		_util_by_id[String((u as Dictionary).id)] = u
@@ -310,9 +314,14 @@ func effective_damage(wid: String, distance_m := 4.0, weak_point := false, under
 		dmg *= maxf(0.25, pow(1.0 - dec, float(chain_hop)))
 	if weak_point:
 		dmg *= float(w.get("weak_point_multiplier", 1.25))
-	if underwater and String(w.get("environment_bonus", "")) == "underwater_35pct":
-		dmg *= 1.35
 	var gs = _gs()
+	if underwater and String(w.get("environment_bonus", "")) == "underwater_35pct":
+		# 4W-01A: one underwater bonus. The Guardian equipment value (underwater_bonus 0.35) is the source when crafted; the
+		# GuardianBoss no longer multiplies it a second time.
+		var uw_bonus := 0.35
+		if gs != null and gs.guardian4r != null:
+			uw_bonus = float(gs.guardian4r.weapon_effects_for(wid).get("underwater_bonus", uw_bonus))
+		dmg *= 1.0 + uw_bonus
 	if gs != null and gs.guardian4r != null:
 		dmg *= gs.guardian4r.weapon_damage_mult()
 	if buff_hunter_ms > 0:
@@ -320,11 +329,31 @@ func effective_damage(wid: String, distance_m := 4.0, weak_point := false, under
 	return maxf(1.0, snappedf(dmg, 0.1))
 
 
+## Phase 4W-01A: fire-rate multiplier of the weapon that fires (Guardian equipment fire_rate_mult, only for that weapon).
+func fire_rate_mult(wid: String) -> float:
+	var gs = _gs()
+	if gs == null or gs.guardian4r == null:
+		return 1.0
+	var m := float(gs.guardian4r.weapon_effects_for(wid).get("fire_rate_mult", 1.0))
+	return m if m > 0.0 else 1.0
+
+
+## Phase 4W-01A: seconds between two attacks of `wid` (attack_interval_ms / fire_rate_mult, floor 0.1 s).
+func weapon_interval_s(wid: String) -> float:
+	return WeaponCombat4W.effective_interval_s(weapon_def(wid), fire_rate_mult(wid))
+
+
+## Paper DPS: per-pellet base_damage x pellets / effective interval (base_damage is per pellet; 4W-01A).
+func weapon_paper_dps(wid: String) -> float:
+	var w := weapon_def(wid)
+	return float(w.get("base_damage", 24)) * float(w.get("pellets", 1)) / weapon_interval_s(wid)
+
+
 func compare_weapons(wid_a: String, wid_b: String) -> Dictionary:
 	var a := weapon_def(wid_a)
 	var b := weapon_def(wid_b)
-	var dps_a := float(a.get("base_damage", 24)) * float(a.get("pellets", 1)) * (1000.0 / maxf(100.0, float(a.get("attack_interval_ms", 240))))
-	var dps_b := float(b.get("base_damage", 24)) * float(b.get("pellets", 1)) * (1000.0 / maxf(100.0, float(b.get("attack_interval_ms", 240))))
+	var dps_a := weapon_paper_dps(wid_a)
+	var dps_b := weapon_paper_dps(wid_b)
 	return {
 		"current_id": wid_a,
 		"selected_id": wid_b,
@@ -572,6 +601,59 @@ func dismantle_utility(uid: String, bag: Inventory, locker: Inventory) -> Dictio
 	return {"ok": true, "uid": uid, "refunded": ret}
 
 
+## 4W-03B: move raw materials from the bag into a utility's storage (bounded by its storage_slots).
+## Returns how many items moved. Exact conservation.
+func store_in_utility(uid: String, bag: Inventory) -> int:
+	for e in placed_utilities:
+		if String(e.uid) != uid:
+			continue
+		var slots := int(_util_by_id.get(String(e.id), {}).get("storage_slots", 0))
+		var box := _utility_box(e, slots)
+		var moved := 0
+		for st in bag.to_array():
+			var iid := String(st.item_id)
+			if String(_gs().db.item(iid).get("kind", "")) != "resource":
+				continue
+			var n := mini(bag.count(iid), box.space_for(iid))
+			if n > 0 and bag.remove({iid: n}):
+				box.add(iid, n)
+				moved += n
+		if moved > 0:
+			e["storage"] = box.to_array()
+			rev += 1
+		return moved
+	return 0
+
+
+## Move stored items back into the bag, as far as they fit.
+func take_from_utility(uid: String, bag: Inventory) -> int:
+	for e in placed_utilities:
+		if String(e.uid) != uid:
+			continue
+		var left: Array = []
+		var moved := 0
+		for st in (e.get("storage", []) as Array):
+			var iid := String((st as Dictionary).item_id)
+			var count := int((st as Dictionary).count)
+			var n := mini(count, bag.space_for(iid))
+			if n > 0:
+				bag.add(iid, n)
+				moved += n
+			if count - n > 0:
+				left.append({"item_id": iid, "count": count - n})
+		if moved > 0:
+			e["storage"] = left
+			rev += 1
+		return moved
+	return 0
+
+
+func _utility_box(e: Dictionary, slots: int) -> Inventory:
+	var box := Inventory.new(_gs().db, maxi(1, slots))
+	box.load_array((e.get("storage", []) as Array).duplicate(true))
+	return box
+
+
 func trophy_display_summary() -> Dictionary:
 	var gs = _gs()
 	var g4r: GuardianProgression4R = gs.guardian4r if gs != null else null
@@ -591,6 +673,21 @@ func supplies() -> Array:
 
 func supply_def(sid: String) -> Dictionary:
 	return _supply_by_id.get(sid, {})
+
+
+## Phase 4W-04: items found or bought (not crafted here) that can be used from the Quickbar / Inventory: `consumables`
+## in sandbox_4s.json (Medpatch). Same effect keys as the crafted supplies.
+func consumables() -> Array:
+	return defs.get("consumables", []) as Array
+
+
+func consumable_def(iid: String) -> Dictionary:
+	return _consumable_by_id.get(iid, {})
+
+
+## Definition of anything that "use" understands: a crafted supply or a consumable.
+func usable_def(iid: String) -> Dictionary:
+	return _supply_by_id.get(iid, _consumable_by_id.get(iid, {}))
 
 
 func _count_in_storages(item_id: String, storages: Array, reserved: Dictionary) -> int:
@@ -683,29 +780,123 @@ func craft_batch_supply(sid: String, qty: int, bag: Inventory, locker: Inventory
 
 
 func consume_supply(sid: String, bag: Inventory, locker: Inventory) -> Dictionary:
-	var sdef := supply_def(sid)
+	return use_item(sid, bag, locker)
+
+
+## Phase 4W-04: the ONE atomic use of a supply / consumable. The effects that can apply right now are decided first; if none
+## can (explorer down, or everything the item restores is already full) nothing is consumed. Otherwise exactly one item is
+## taken and every applicable effect is applied once. HP: gs.hp is raised at once so a second input in the same frame sees the
+## projected value (no over-use), and `pending_heal` carries the same amount to the player node on the next physics frame.
+func use_item(sid: String, bag: Inventory, locker: Inventory) -> Dictionary:
+	var sdef := usable_def(sid)
 	if sdef.is_empty():
 		return {"ok": false, "reason": "Unknown supply"}
-	if not _take_cost({sid: 1}, bag, locker):
+	if not _has_cost({sid: 1}, bag, locker):
 		return {"ok": false, "reason": "None remaining in bag or locker"}
 	var eff: Dictionary = sdef.get("effects", {})
 	var gs = _gs()
+	var plan := {}
 	if gs != null:
-		if int(eff.get("heal_hp", 0)) > 0:
-			gs.hp = mini(gs.max_hp, gs.hp + int(eff.heal_hp))
-		if float(eff.get("food", 0.0)) > 0.0 and gs.route != null:
-			gs.route.hunger = minf(100.0, gs.route.hunger + float(eff.food))
-		if float(eff.get("water", 0.0)) > 0.0 and gs.route != null:
-			gs.route.thirst = minf(100.0, gs.route.thirst + float(eff.water))
-		if float(eff.get("oxygen", 0.0)) > 0.0 and gs.uw != null:
-			gs.uw.oxygen = minf(gs.uw.max_oxygen(), gs.uw.oxygen + float(eff.oxygen))
-		if int(eff.get("companion_heal", 0)) > 0 and gs.comp != null:
+		if gs.hp <= 0:
+			return {"ok": false, "reason": "You are down: nothing can be used until you revive"}
+		plan = _plan_effects(gs, eff)
+		if plan.is_empty():
+			return {"ok": false, "reason": _nothing_to_restore(eff)}
+	if not _take_cost({sid: 1}, bag, locker):
+		return {"ok": false, "reason": "None remaining in bag or locker"}
+	var applied := {}
+	if gs != null:
+		if plan.has("heal_hp"):
+			var gain: int = mini(int(plan.heal_hp), gs.max_hp - gs.hp)
+			gs.hp += gain
+			# The explorer's HP lives on the player node and is copied into gs.hp at save time, so a change to gs.hp alone is
+			# lost (BUG 4V3-06). The scene applies this queue to the player on its next frame.
+			gs.pending_heal += int(plan.heal_hp)
+			applied["hp"] = gain
+		if plan.has("food"):
+			var before: float = gs.route.hunger
+			gs.route.hunger = minf(100.0, before + float(plan.food))
+			applied["food"] = snappedf(gs.route.hunger - before, 0.01)
+		if plan.has("water"):
+			var before_w: float = gs.route.thirst
+			gs.route.thirst = minf(100.0, before_w + float(plan.water))
+			applied["water"] = snappedf(gs.route.thirst - before_w, 0.01)
+		if plan.has("oxygen"):
+			var before_o: float = gs.uw.oxygen
+			gs.uw.oxygen = minf(gs.uw.max_oxygen(), before_o + float(plan.oxygen))
+			applied["oxygen"] = snappedf(gs.uw.oxygen - before_o, 0.01)
+		if plan.has("companion_heal"):
 			var act: Dictionary = gs.comp.active()
-			if not act.is_empty():
-				act["hp"] = mini(int(act.get("max_hp", 100)), int(act.get("hp", 50)) + int(eff.companion_heal))
-				act["bond"] = mini(100, int(act.get("bond", 0)) + int(eff.get("companion_bond", 5)))
+			act["hp"] = mini(int(act.get("max_hp", 100)), int(act.get("hp", 50)) + int(plan.companion_heal))
+			act["bond"] = mini(100, int(act.get("bond", 0)) + int(eff.get("companion_bond", 5)))
+			applied["companion_hp"] = int(plan.companion_heal)
+		if gs.get("surv3") != null:
+			# Sprint 3: water sickness, antitoxin and timed meal buffs (the shared use path stays the only one)
+			var extra: String = gs.surv3.apply_item_extras(eff)
+			if extra != "":
+				applied["extra"] = extra
 	rev += 1
-	return {"ok": true, "id": sid, "name": String(sdef.name), "effects": eff}
+	return {"ok": true, "id": sid, "name": String(sdef.name), "effects": eff, "applied": applied,
+		"message": _applied_text(String(sdef.name), applied)}
+
+
+## Effects of `eff` that can change something right now ({} = none). Effects with no runtime consumer (e.g. the Mineral Drink's
+## stamina_boost_s) are never counted, so an item is not consumed for an effect that cannot happen.
+func _plan_effects(gs, eff: Dictionary) -> Dictionary:
+	var plan := {}
+	gs.sync_max_hp()
+	if int(eff.get("heal_hp", 0)) > 0 and gs.hp < gs.max_hp:
+		plan["heal_hp"] = int(eff.heal_hp)
+	if float(eff.get("food", 0.0)) > 0.0 and gs.route != null and gs.route.hunger < ForestRoute.MAX_NEED:
+		plan["food"] = float(eff.food)
+	if float(eff.get("water", 0.0)) > 0.0 and gs.route != null and gs.route.thirst < ForestRoute.MAX_NEED:
+		plan["water"] = float(eff.water)
+	if float(eff.get("oxygen", 0.0)) > 0.0 and gs.uw != null and gs.uw.oxygen < gs.uw.max_oxygen():
+		plan["oxygen"] = float(eff.oxygen)
+	if int(eff.get("companion_heal", 0)) > 0 and gs.comp != null:
+		var act: Dictionary = gs.comp.active()
+		if not act.is_empty() and (int(act.get("hp", 50)) < int(act.get("max_hp", 100)) or int(act.get("bond", 0)) < 100):
+			plan["companion_heal"] = int(eff.companion_heal)
+	# Sprint 3: meal buffs always apply; an antitoxin only counts while the explorer is sick.
+	if gs.get("surv3") != null and (eff.has("buff") or (bool(eff.get("cure_sick", false)) and gs.surv3.sick_ms > 0)):
+		plan["extras"] = true
+	return plan
+
+
+func _nothing_to_restore(eff: Dictionary) -> String:
+	var parts: Array[String] = []
+	if int(eff.get("heal_hp", 0)) > 0:
+		parts.append("HP")
+	if float(eff.get("food", 0.0)) > 0.0:
+		parts.append("food")
+	if float(eff.get("water", 0.0)) > 0.0:
+		parts.append("water")
+	if float(eff.get("oxygen", 0.0)) > 0.0:
+		parts.append("oxygen")
+	if int(eff.get("companion_heal", 0)) > 0:
+		return "Your companion does not need it (no active companion, or full HP and Bond)"
+	if bool(eff.get("cure_sick", false)):
+		return "You are not sick: nothing used"
+	if parts.is_empty():
+		return "Nothing to use it on"
+	return "%s already full: nothing used" % " and ".join(PackedStringArray(parts)).capitalize()
+
+
+func _applied_text(nm: String, applied: Dictionary) -> String:
+	var bits: Array[String] = []
+	if applied.has("hp"):
+		bits.append("+%d HP" % int(applied.hp))
+	if applied.has("food"):
+		bits.append("+%d Food" % int(roundf(float(applied.food))))
+	if applied.has("water"):
+		bits.append("+%d Water" % int(roundf(float(applied.water))))
+	if applied.has("oxygen"):
+		bits.append("+%d Oxygen" % int(roundf(float(applied.oxygen))))
+	if applied.has("companion_hp"):
+		bits.append("companion +%d HP" % int(applied.companion_hp))
+	if applied.has("extra"):
+		bits.append(String(applied.extra))
+	return "%s: %s" % [nm, ", ".join(PackedStringArray(bits))]
 
 
 func pin_recipe(rid: String) -> bool:
@@ -774,8 +965,8 @@ func use_quickbar_slot(idx: int, bag: Inventory, locker: Inventory) -> Dictionar
 		return {"ok": false, "reason": "Quickbar slot %d is empty" % (idx + 1)}
 	if _weapon_by_id.has(iid):
 		return equip_primary(iid)
-	if _supply_by_id.has(iid):
-		return consume_supply(iid, bag, locker)
+	if not usable_def(iid).is_empty():
+		return use_item(iid, bag, locker)
 	return {"ok": false, "reason": "Item '%s' cannot be used directly from quickbar" % iid}
 
 

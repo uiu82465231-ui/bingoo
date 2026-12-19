@@ -39,6 +39,13 @@ func _ready() -> void:
 			_spawn_manta(Vector3(54.0, 1.3, -72.0))
 			_spawn_resource("uw_alloy_a", "uw_ancient_alloy", Vector3(48.2, 0.0, -72.8), Color(1.0, 0.76, 0.34))
 			_spawn_signal(Vector3(54.0, 0.0, -76.5))
+	const Banks := preload("res://scripts/art/canopy_cave.gd")
+	var bank_z := float({"ShallowGlowReef":-41,"AbyssalRootCaverns":-57,"CrystalAbyss":-73}.get(String(name),-41))
+	for j in 4:
+		for x in [46.5,50.0,57.8,61.0]:
+			Banks.fringe(self,Vector3(x,.04,bank_z-5.5+j*3.7),5 if bank_z == -73 and j%2 else 0,j)
+	if has_node("SurfaceVortex"):
+		Banks.bubbles(self,$SurfaceVortex.position + Vector3.UP * .64)
 	sync_resources_from_state()
 
 
@@ -62,6 +69,9 @@ var glowfin_state := "schooling"
 
 
 func _load_tex(key: String) -> Texture2D:
+	var art := SpriteManifest.study_texture("wild_" + key.trim_suffix("_glow"))
+	if art:
+		return null if key.ends_with("_glow") else art
 	var p := "res://assets/sprites/starlit_night/%s.png" % key
 	return load(p) as Texture2D if ResourceLoader.exists(p) else null
 
@@ -112,6 +122,7 @@ func _spawn_shellback(pos: Vector3) -> void:
 func _spawn_stalker(pos: Vector3) -> void:
 	var n := WildlifeBody.new()
 	n.configure("lantern_stalker", "Lantern Stalker", 5, 0.86, 1.70, 0.85, Color(1.0, 0.45, 0.55, 0.92))
+	n.combat_hostile = true   # 4W-05B: chases and bites the diver
 	n.hit_taken.connect(func(_amt: int, rem: int) -> void:
 		if rem > 0 and not stalker.is_empty() and int(stalker.state) in [StalkerState.PATROL, StalkerState.INVESTIGATE]:
 			stalker.state = StalkerState.WARN
@@ -279,6 +290,8 @@ func stalker_state_name() -> String:
 
 
 func _physics_process(delta: float) -> void:
+	if ModalFreeze.frozen(self):   # 4Y Issue M: sea life holds still under any blocking modal
+		return
 	_t += delta
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var ppos := player.global_position if player != null else Vector3(999, 0, 999)
@@ -292,7 +305,7 @@ func _physics_process(delta: float) -> void:
 		var bx := 47.0 + fmod(_t * 3.1, 13.0)
 		var bz := -36.0 if name == "ShallowGlowReef" else (-52.0 if name == "AbyssalRootCaverns" else -68.0)
 		bz -= fmod(_t * 2.7, 11.0)
-		ActionJuiceScript.spawn_burst(self, Vector3(bx, 0.35, bz), Color(0.55, 0.96, 1.0, 0.55), 2, 0.9, 0.06, 0.55)
+		ActionJuiceScript.spawn_burst(self, Vector3(bx, 0.35, bz), Color(0.55, 0.96, 1.0, 0.55), 2, 0.9, 0.06, 0.55, 4)
 	sync_resources_from_state()
 
 
@@ -362,9 +375,20 @@ func _tick_stalker(delta: float, player: Node3D, ppos: Vector3) -> void:
 	var p_ok: bool = player != null and not bool(player.get("is_down"))
 	var dist := n.global_position.distance_to(ppos) if p_ok else 999.0
 	var home_dist := n.position.distance_to(home)
+	# 4W-01B: no second attacker during a Neravoss encounter (the explorer is ignored while it runs)
+	if p_ok and GuardianBoss.encounter_near(get_tree(), ppos):
+		dist = 999.0
 	var alert: bool = stalker.state in [StalkerState.WARN, StalkerState.CHASE, StalkerState.ATTACK]
 	var tex := _load_tex("uw_lantern_stalker_warn" if alert else "uw_lantern_stalker_calm")
 	var gtex := _load_tex("uw_lantern_stalker_warn_glow" if alert else "uw_lantern_stalker_calm_glow")
+	if SpriteManifest.study_id() == "B":
+		var prev: Vector3 = n.get_meta("canopy_previous", n.position)
+		var row := CanopyFacing.heading(n, ppos-n.global_position if alert else n.position-prev)
+		n.set_meta("canopy_previous",n.position)
+		var cell := CanopyFacing.frame("turn_lantern", int(alert), row, 2, Vector2i(160,136))
+		if cell:
+			tex = cell
+			gtex = null
 	if tex != null and fp.custom_texture != tex:
 		fp.custom_texture = tex
 		fp.glow_texture = gtex

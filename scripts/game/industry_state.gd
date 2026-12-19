@@ -25,6 +25,8 @@ const LEGACY_PROCESSORS := ["material_processor", "alloy_furnace", "bio_reactor"
 const LEGACY_STORAGE := ["field_storage", "underground_shelter", "emergency_supply_locker"]
 const LAYER_ORDER := ["surface", "underground_l1", "underground_l2", "underground_l3", "underground_l4", "underground_l5"]
 const SAVE_VERSION := 1
+## 4W-02B: the "smelters & fabricators" the Cryo-Abyssal Machine Cooler names; other machines keep their speed.
+const COOLED_MACHINES := ["industrial_smelter", "circuit_fabricator", "composite_fabricator", "ancient_tech_fabricator"]
 
 var outpost: OutpostState
 var db: ContentDB
@@ -46,6 +48,8 @@ var analytics: FactoryAnalytics          # bounded 1m/5m/30m production & bottle
 ## (layer_id) -> 0..1000 light level for solar collectors. Default: tuning values or live PlanetState.
 var light_provider: Callable = Callable()
 var _planet_ref: WeakRef = null
+## 4W-02B: crafted Guardian industry upgrades are read live from here; nothing about them is saved in this block.
+var _g4r_ref: WeakRef = null
 var _acc_ms := 0
 var _topo_rev := -1
 var _cells: Dictionary = {}              # "layer|x|z" -> sid
@@ -496,6 +500,35 @@ func bind_planet(p: Object) -> void:
 	_planet_ref = weakref(p) if p != null else null
 
 
+func bind_guardian4r(g4r: GuardianProgression4R) -> void:
+	_g4r_ref = weakref(g4r) if g4r != null else null
+
+
+func _g4r() -> GuardianProgression4R:
+	return _g4r_ref.get_ref() as GuardianProgression4R if _g4r_ref != null else null
+
+
+## +% output of one generator module from crafted Guardian upgrades (0 for every other module).
+func _gen_bonus_pct(mid: String) -> int:
+	var g := _g4r()
+	if g == null:
+		return 0
+	match mid:
+		"biofuel_generator":
+			return g.bio_power_bonus_pct()
+		"crystal_resonance_gen":
+			return g.crystal_power_bonus_pct()
+	return 0
+
+
+## Processing rate of one machine in percent (100 = rated speed).
+func machine_speed_pct(sid: String) -> int:
+	var g := _g4r()
+	if g == null or not String(outpost.structures[sid].module_id) in COOLED_MACHINES:
+		return 100
+	return 100 + g.machine_speed_bonus_pct()
+
+
 func toggle_power_switch(sid: String) -> bool:
 	_ensure_topology()
 	if not ent.has(sid) or kind_of(sid) != "power_switch":
@@ -676,7 +709,8 @@ func _gen_cap_j(sid: String, dt: int) -> int:
 	if not bool(e.on):
 		return 0
 	var w := int(round(float(b.get("gen_kw", b.get("output_kw", 0.0))) * 1000.0))
-	var full := w * dt / 1000
+	# Output only: fuel still holds the same joules, so a boosted generator burns it faster.
+	var full := (w * dt / 1000) * (100 + _gen_bonus_pct(String(s.module_id))) / 100
 	var pl_active := false
 	if _planet_ref != null:
 		var pl = _planet_ref.get_ref()
@@ -731,8 +765,11 @@ func _gen_draw(sid: String, j: int) -> void:
 	e.burn_j = maxi(0, int(e.burn_j) - j)
 
 
-func _battery_cap(sid: String) -> int:
-	return int(bdef(String(outpost.structures[sid].module_id)).get("capacity_j", 2000000))
+## Capacity in joules, including crafted Guardian upgrades (UI, save validation and the power step).
+func battery_cap(sid: String) -> int:
+	var base := int(bdef(String(outpost.structures[sid].module_id)).get("capacity_j", 2000000))
+	var g := _g4r()
+	return base * (100 + (g.battery_cap_bonus_pct() if g != null else 0)) / 100
 
 
 ## One power step for every network: allocate by priority, burn fuel for what
@@ -766,7 +803,7 @@ func _power_step(dt: int) -> void:
 			bat_out[String(bt)] = cap_out
 			bat_total += cap_out
 			if ctrl != "":
-				reserve_j += _battery_cap(String(bt)) * int(ent[ctrl].reserve_pct) / 100
+				reserve_j += battery_cap(String(bt)) * int(ent[ctrl].reserve_pct) / 100
 		var charge_sum := 0
 		for bt in net.batts:
 			charge_sum += int(ent[bt].charge_j)
@@ -817,7 +854,7 @@ func _power_step(dt: int) -> void:
 		var charged := 0
 		for bt in net.batts:
 			var bb := bdef(String(outpost.structures[bt].module_id))
-			var room := _battery_cap(String(bt)) - int(ent[bt].charge_j)
+			var room := battery_cap(String(bt)) - int(ent[bt].charge_j)
 			var rate := int(round(float(bb.get("charge_kw", 20)) * 1000.0)) * dt / 1000
 			var put := mini(mini(room, rate), gen_left)
 			if put > 0:
@@ -854,7 +891,7 @@ func _power_step(dt: int) -> void:
 		var cap := 0
 		for bt in net.batts:
 			stored += int(ent[bt].charge_j)
-			cap += _battery_cap(String(bt))
+			cap += battery_cap(String(bt))
 		_net_stats.append({"id": int(net.id), "supply_w": gen_total * 1000 / maxi(1, dt), "demand_w": demand_total * 1000 / maxi(1, dt),
 			"used_w": (used_gen - charged + used_bat) * 1000 / maxi(1, dt), "battery_j": stored, "battery_cap_j": cap,
 			"nodes": (net.nodes as Array).size(), "consumers": (net.cons as Array).size(), "generators": (net.gens as Array).size()})
@@ -965,9 +1002,10 @@ func _machine_step(sid: String, dt: int) -> void:
 		return
 	var sat := satisfaction(sid)
 	var boost := labor.operator_boost_pm(sid)        # creature operator: +speed, hand-crank when unpowered
-	var eff := dt * sat / 1000
+	var rate := machine_speed_pct(sid)               # same power per second, more progress per second
+	var eff := dt * sat * rate / 100000
 	if boost > 0:
-		eff += dt * boost / 1000
+		eff += dt * boost * rate / 100000
 	if eff <= 0:
 		e.status = "No Power"
 		return
@@ -1685,6 +1723,13 @@ func contents_of(sid: String) -> Dictionary:
 ## OutpostState calls this before removing a structure: everything inside goes back to the player.
 func on_dismantle(sid: String) -> Dictionary:
 	var c := contents_of(sid)
+	# 4W-05C: a cycle that is already running has taken its inputs out of the hopper (they come back as outputs only
+	# when it finishes). Cancelling the building returns those inputs, never the unfinished products.
+	var e0: Dictionary = ent.get(sid, {})
+	if int(e0.get("progress_ms", 0)) > 0 and String(e0.get("recipe", "")) != "":
+		var r0 := recipe(String(e0.recipe))
+		for iid: String in r0.get("inputs", {}):
+			_dict_add(c, iid, int(r0.inputs[iid]))
 	labor.release_site(sid)
 	air.release_site(sid)
 	ent.erase(sid)
@@ -1930,7 +1975,7 @@ func _validate_entity(sid: String, e: Dictionary) -> String:
 			if int(e.t_ms) > int(bdef(mid).get("swing_ms", 1200)):
 				return "swing past its end"
 		"battery":
-			if int(e.charge_j) > _battery_cap(sid):
+			if int(e.charge_j) > battery_cap(sid):
 				return "charge over capacity"
 		"lift":
 			var tl := String(e.target_layer)

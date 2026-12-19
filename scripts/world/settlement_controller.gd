@@ -151,6 +151,31 @@ const KIND_STYLE := {
 }
 
 
+var _finishes: Dictionary = {}
+static var _dome: SphereMesh
+
+
+## Sprint 13: the shared unit dome (hemisphere, 1 m wide, 0.5 m tall) every settlement roof scales.
+static func _dome_cap() -> SphereMesh:
+	if _dome == null:
+		_dome = SphereMesh.new()
+		_dome.radius = 0.5
+		_dome.height = 1.0
+		_dome.is_hemisphere = true
+		_dome.radial_segments = 12
+		_dome.rings = 4
+	return _dome
+
+
+func _finish_building(sid: String, mesh: MeshInstance3D, color: Color, roof: bool) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/canopy_town.gdshader")
+	mat.set_shader_parameter("paint", color)
+	mat.set_shader_parameter("roof", roof)
+	_finishes[sid].append(mat)
+	mesh.material_override = mat
+
+
 func _build_settlement(sid: String) -> void:
 	var s := cdb.settlement(sid)
 	var fcol := faction_color(cdb, String(s.faction))
@@ -170,6 +195,13 @@ func _build_settlement(sid: String) -> void:
 	plaza.position = Vector3(float(r[0]) + float(r[2]) * 0.5, 0.012, float(r[1]) + float(r[3]) * 0.5)
 	plaza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(plaza)
+	_finishes[sid] = []
+	if SpriteManifest.study_id() == "B":
+		var paving := ShaderMaterial.new()
+		paving.shader = preload("res://shaders/canopy_cavern.gdshader")
+		paving.set_shader_parameter("stone", Color("523858"))
+		paving.set_shader_parameter("vein", fcol.darkened(.35))
+		plaza.material_override = paving
 	var broot := Node3D.new()
 	broot.name = "Buildings"
 	n.add_child(broot)
@@ -179,15 +211,18 @@ func _build_settlement(sid: String) -> void:
 		var size := Vector3(float(b.size[0]), h * 0.7, float(b.size[1]))
 		var body := _box_body(broot, String(b.id), Vector3(float(b.pos[0]), size.y * 0.5, float(b.pos[1])), size, style[0])
 		body.set_meta("label", String(b.label))
-		# Roof: a wider flat cap in the faction tone (visual only, inside the collider height).
+		# Roof: Sprint 13 habitat-module dome cap in the faction tone (visual only, inside the collider height). One shared
+		# unit hemisphere, scaled to the building.
 		var roof := MeshInstance3D.new()
 		roof.name = "Roof"
-		var rm := PrismMesh.new()
-		rm.size = Vector3(size.x + 0.5, h * 0.36, size.z + 0.4)
-		rm.material = _mat(style[1])
-		roof.mesh = rm
-		roof.position = Vector3(0, size.y * 0.5 + h * 0.18, 0)
+		roof.mesh = _dome_cap()
+		roof.material_override = _mat(style[1])
+		roof.scale = Vector3(size.x + 0.4, h * 0.72, size.z + 0.3)
+		roof.position = Vector3(0, size.y * 0.5, 0)
 		body.add_child(roof)
+		if SpriteManifest.study_id() == "B":
+			_finish_building(sid, body.get_node("Mesh"), style[0], false)
+			_finish_building(sid, roof, style[1], true)
 		# Door + warm window glow on the door side.
 		var door := MeshInstance3D.new()
 		door.name = "Door"
@@ -198,6 +233,8 @@ func _build_settlement(sid: String) -> void:
 		var dz: float = float(b.door[1]) - float(b.pos[1])
 		door.position = Vector3(float(b.door[0]) - float(b.pos[0]), -size.y * 0.5 + 0.55, (size.z * 0.5 + 0.03) * signf(dz if absf(dz) > 0.01 else 1.0))
 		body.add_child(door)
+		if SpriteManifest.study_id() == "B":
+			_finish_building(sid, door, Color("ffce84"), false)
 		var sign_l := Label3D.new()
 		sign_l.name = "Sign"
 		sign_l.text = String(b.label)
@@ -310,10 +347,17 @@ func _build_npc(nid: String) -> void:
 	if ResourceLoader.exists(tex_path):
 		var sp := Sprite3D.new()
 		sp.name = "Sprite"
-		sp.texture = load(tex_path)
+		var atlas := SpriteManifest.study_texture(String(d.sprite))
+		if atlas and atlas.get_size() == Vector2(320, 960):
+			sp.texture = atlas
+			sp.hframes = 4
+			sp.vframes = 8
+			sp.frame_coords = Vector2i(0, 4)
+		else:
+			sp.texture = load(tex_path)
 		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		sp.pixel_size = 0.0125
-		sp.offset = Vector2(0, sp.texture.get_height() * 0.5)
+		sp.offset = Vector2(0, sp.texture.get_height() * 0.5 / sp.vframes)
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		vis.add_child(sp)
@@ -425,6 +469,10 @@ func tick(delta: float) -> void:
 	if not on_home() or not above_ground():
 		return
 	var p: Vector3 = host.player.global_position
+	for sid in _finishes:
+		if is_active(sid):
+			for mat: ShaderMaterial in _finishes[sid]:
+				mat.set_shader_parameter("explorer", p + Vector3.UP * .95)
 	var inside := cdb.settlement_at(p.x, p.z)
 	if inside != "" and inside != _last_inside:
 		if host.state.civ.discover(inside):
@@ -439,6 +487,65 @@ func tick(delta: float) -> void:
 		if not is_active(String(d.settlement)):
 			continue
 		_tick_npc(String(nid), d, delta)
+	if SpriteManifest.study_id() == "B":
+		_layout_tags()
+
+
+## Work in viewport coordinates. Reserve roofs and visible building signs first,
+## then give the actual dialogue/interaction target first choice of space.
+func _layout_tags() -> void:
+	var cam: Camera3D = host.player.camera
+	if not cam or not cam.is_inside_tree():
+		return
+	var view := cam.get_viewport().get_visible_rect()
+	var scale_px := view.size.y/cam.size
+	var blocked: Array[Rect2] = []
+	var actors: Array[Node3D] = []
+	for sid in nodes:
+		if not is_active(sid):
+			continue
+		for building in nodes[sid].get_node("Buildings").get_children():
+			var roof: MeshInstance3D = building.get_node("Roof")
+			var bounds := roof.get_aabb()
+			var area := Rect2(cam.unproject_position(roof.global_position),Vector2.ZERO)
+			for i in 8:
+				area = area.expand(cam.unproject_position(roof.to_global(bounds.get_endpoint(i))))
+			var sign := building.get_node_or_null("Sign") as Label3D
+			if sign and sign.layers != 0:
+				area = area.expand(cam.unproject_position(sign.global_position)).grow(14)
+			blocked.append(area.grow(3))
+	for nid in npc_nodes:
+		var actor: Node3D = npc_nodes[nid]
+		if not actor.is_visible_in_tree():
+			continue
+		if nid == talking_to or actor.get_node("Talk") == host.interact_target:
+			actors.push_front(actor)
+		else:
+			actors.append(actor)
+	for actor in actors:
+		var tag: Label3D = actor.get_node("NameTag")
+		var selected: bool = actor.get_node("Talk") == host.interact_target or String(actor.name) == talking_to
+		tag.visible = false
+		var anchor := cam.unproject_position(tag.global_position)
+		if not view.has_point(anchor):
+			continue
+		tag.no_depth_test = true
+		tag.pixel_size = .009 if selected else .0075
+		tag.modulate = Color("fff0a6") if selected else Color("c7f5ef")
+		var factor := scale_px * tag.pixel_size
+		var extent := (ThemeDB.fallback_font.get_string_size(tag.text,HORIZONTAL_ALIGNMENT_LEFT,-1,tag.font_size) + Vector2(16,12))*factor
+		for shift: Vector2 in [Vector2.ZERO,Vector2.UP,Vector2(0,-2),Vector2(0,-3),Vector2(0,-4),Vector2(-.68,0),Vector2(.68,0)]:
+			var rect := Rect2(anchor - extent*.5 + shift*extent,extent)
+			if not view.encloses(rect):
+				continue
+			if rect.position.y < view.size.y*.14 or rect.end.y > view.size.y*.78:
+				continue
+			if blocked.any(func(other: Rect2) -> bool: return other.intersects(rect)):
+				continue
+			tag.offset = shift * extent * Vector2(1,-1) / factor
+			tag.visible = true
+			blocked.append(rect.grow(2))
+			break
 
 
 ## Hostile explorer inside a settlement, or a raid on a base near it -> alert.
@@ -476,6 +583,15 @@ func _blocked(a: Vector3, b: Vector3, sid: String) -> bool:
 	return false
 
 
+func _face_actor(body: Node3D, direction: Vector3, distance: float) -> void:
+	var actor := body.get_node_or_null("Visual/Sprite") as Sprite3D
+	if not actor or actor.vframes != 8: return
+	var face := PlayerVisual.heading(direction, host.player.camera.global_basis, actor.frame_coords.y)
+	var step := fposmod(float(actor.get_meta("stride", 0.0)) + distance, 0.98)
+	actor.set_meta("stride", step)
+	actor.frame_coords = Vector2i(floori(step * 4 / 0.98) if distance > 0 else 0, face)
+
+
 func _tick_npc(nid: String, d: Dictionary, delta: float) -> void:
 	var body: AnimatableBody3D = npc_nodes[nid]
 	var rt: Dictionary = npc_runtime[nid]
@@ -485,6 +601,7 @@ func _tick_npc(nid: String, d: Dictionary, delta: float) -> void:
 		to.y = 0.0
 		if to.length() > 0.1:
 			(body.get_node("Visual") as Node3D).rotation.y = atan2(to.x, to.z)
+			_face_actor(body, to, 0.0)
 		return
 	var r := _routine_for(nid)
 	var goal := CivilizationState.spot_position(d, String(r.spot))
@@ -500,6 +617,7 @@ func _tick_npc(nid: String, d: Dictionary, delta: float) -> void:
 		var dv := tgt - body.position
 		dv.y = 0.0
 		var step := NPC_SPEED * delta
+		_face_actor(body, dv, minf(step, dv.length()))
 		if dv.length() <= step:
 			body.position = Vector3(tgt.x, 0.0, tgt.z)
 			path.pop_front()
@@ -509,6 +627,7 @@ func _tick_npc(nid: String, d: Dictionary, delta: float) -> void:
 		var was := String(rt.prev)
 		rt.state = "RETURN" if ["ALERT", "DEFEND", "SHELTER"].has(was) and not ["ALERT", "DEFEND", "SHELTER"].has(String(r.state)) else "WALK"
 	else:
+		_face_actor(body, Vector3.ZERO, 0.0)
 		rt.state = String(r.state)
 		rt.prev = String(r.state)
 	rt.spot = String(r.spot)

@@ -67,6 +67,17 @@ const KEY_ACTIONS := {
 	# Phase 4P: Build Mode construction elevation levels 0..3
 	"build_level_up": [KEY_BRACKETRIGHT, KEY_PAGEUP],
 	"build_level_down": [KEY_BRACKETLEFT, KEY_PAGEDOWN],
+	# Sprint 10: every letter and digit is taken (J = Codex, V = dive, F = flashlight), so the Scan Pulse is the backquote key
+	# (left of 1) and the Field Journal is F1, like the 4O F2 / F4 windows.
+	"scan_pulse": [KEY_QUOTELEFT],
+	"toggle_field_journal": [KEY_F1],
+	# Sprint 11 Calm Planet: camera rotate (90 deg snaps) on , and . (the < > keys), keyboard zoom on - and = (the mouse wheel zooms
+	# too, read as unhandled input so scroll lists keep it), Explore HUD on \ .
+	"camera_rotate_left": [KEY_COMMA],
+	"camera_rotate_right": [KEY_PERIOD],
+	"camera_zoom_out": [KEY_MINUS],
+	"camera_zoom_in": [KEY_EQUAL],
+	"toggle_explore_hud": [KEY_BACKSLASH],
 }
 
 const MOUSE_ACTIONS := {

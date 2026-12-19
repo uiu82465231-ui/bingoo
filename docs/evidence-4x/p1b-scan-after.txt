@@ -1,0 +1,1 @@
+SCAN cells=686 fully_hidden=0 two_of_three=0

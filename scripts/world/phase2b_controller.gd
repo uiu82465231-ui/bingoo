@@ -25,6 +25,7 @@ var moon: Node3D
 var zone := Phase2BState.HOME
 var map_open := false
 var selected := ""
+var map_backdrop: ColorRect
 var map_panel: PanelContainer
 var map_text: RichTextLabel
 var hud_line: Label
@@ -54,6 +55,13 @@ func setup(p_host) -> void:
 	hud_line.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
 	hud_line.add_theme_constant_override("outline_size", 5)
 	root.add_child(hud_line)
+	map_backdrop = ColorRect.new()
+	map_backdrop.name = "StarMapBackdrop"
+	map_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_backdrop.color = Color(0.01, 0.02, 0.05, 0.45)
+	map_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	map_backdrop.visible = false
+	root.add_child(map_backdrop)
 	map_panel = PanelContainer.new()
 	map_panel.name = "StarMap"
 	map_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -146,10 +154,15 @@ func open_map() -> void:
 		if id != state().planet_id:
 			selected = id
 			break
-	host.player.movement_locked = true
-	host.player.velocity = Vector3.ZERO
-	host.player.click_orders.cancel()
+	if map_backdrop != null:
+		map_backdrop.visible = true
 	map_panel.visible = true
+	if host != null and host.has_method("acquire_pause"):
+		host.acquire_pause(&"star_map")
+	else:
+		host.player.movement_locked = true
+		host.player.velocity = Vector3.ZERO
+		host.player.click_orders.cancel()
 	_render_map()
 
 
@@ -157,8 +170,13 @@ func close_map() -> void:
 	if not map_open:
 		return
 	map_open = false
+	if map_backdrop != null:
+		map_backdrop.visible = false
 	map_panel.visible = false
-	host.player.movement_locked = false
+	if host != null and host.has_method("release_pause"):
+		host.release_pause(&"star_map")
+	else:
+		host.player.movement_locked = false
 
 
 func _planet_order() -> Array:

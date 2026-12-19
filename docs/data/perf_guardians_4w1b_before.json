@@ -1,0 +1,112 @@
+{
+  "encounter_cycles": {
+    "cycles": 10,
+    "nodes_after": 3423,
+    "nodes_before": 3407,
+    "nodes_per_cycle": [
+      3427,
+      3421,
+      3423,
+      3423,
+      3423,
+      3421,
+      3421,
+      3421,
+      3423,
+      3423
+    ],
+    "orphans_after": 0,
+    "orphans_before": 0
+  },
+  "engine": "4.7.2-stable (official)",
+  "idle_end": {
+    "frame_wall_ms_p95": 4.865,
+    "frame_wall_ms_p99": 5.854,
+    "frames": 300,
+    "hazards_peak": 0,
+    "markers_peak": 0,
+    "nodes": 3046,
+    "objects": 7720,
+    "orphans": 0,
+    "physics_ms_mean": 5.21,
+    "physics_ms_p95": 5.44,
+    "physics_ms_p99": 5.44,
+    "static_mb": 215.38
+  },
+  "idle_start": {
+    "frame_wall_ms_p95": 4.288,
+    "frame_wall_ms_p99": 5.19,
+    "frames": 300,
+    "hazards_peak": 0,
+    "markers_peak": 0,
+    "nodes": 2910,
+    "objects": 7481,
+    "orphans": 0,
+    "physics_ms_mean": 37.609,
+    "physics_ms_p95": 54.949,
+    "physics_ms_p99": 54.949,
+    "static_mb": 207.73
+  },
+  "kryolith_fight": {
+    "frame_wall_ms_p95": 6.449,
+    "frame_wall_ms_p99": 7.147,
+    "frames": 900,
+    "hazards_peak": 0,
+    "markers_peak": 0,
+    "nodes": 3458,
+    "objects": 8274,
+    "orphans": 0,
+    "physics_ms_mean": 10.594,
+    "physics_ms_p95": 21.716,
+    "physics_ms_p99": 21.716,
+    "static_mb": 217.7
+  },
+  "label": "before_0cdb173",
+  "neravoss_fight": {
+    "frame_wall_ms_p95": 4.755,
+    "frame_wall_ms_p99": 5.966,
+    "frames": 900,
+    "hazards_peak": 0,
+    "markers_peak": 0,
+    "nodes": 3407,
+    "objects": 8283,
+    "orphans": 0,
+    "physics_ms_mean": 13.564,
+    "physics_ms_p95": 24.673,
+    "physics_ms_p99": 24.673,
+    "static_mb": 220.22
+  },
+  "note": "CPU / headless only; no GPU measurement",
+  "reload_cycles": {
+    "cycles": 10,
+    "nodes_after": 3021,
+    "nodes_before": 3423,
+    "nodes_per_cycle": [
+      3021,
+      3021,
+      3021,
+      3021,
+      3021,
+      3021,
+      3021,
+      3021,
+      3021,
+      3021
+    ],
+    "orphans_after": 0
+  },
+  "vespara_fight": {
+    "frame_wall_ms_p95": 4.359,
+    "frame_wall_ms_p99": 5.427,
+    "frames": 900,
+    "hazards_peak": 0,
+    "markers_peak": 0,
+    "nodes": 3021,
+    "objects": 7599,
+    "orphans": 0,
+    "physics_ms_mean": 5.281,
+    "physics_ms_p95": 5.679,
+    "physics_ms_p99": 5.679,
+    "static_mb": 210.37
+  }
+}

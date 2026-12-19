@@ -69,6 +69,7 @@ var cargo_point: Interactable
 var sign_label: Label3D
 var beacon_mat: StandardMaterial3D
 var paint_mat: StandardMaterial3D
+var _cargo_cases: Array[Node3D] = []
 var driving := false
 var speed := 0.0
 var resident := {}
@@ -161,6 +162,8 @@ func _build_body() -> void:
 	bm.radius = 0.12
 	bm.height = 0.24
 	_mesh(vis, "Beacon", bm, Vector3.ZERO, Vector3(0, 1.42, 0.35), beacon_mat)
+	if SpriteManifest.study_id() == "B":
+		_fit_canopy_rack(vis)
 	# Ground contact: a dark disc so the rover reads as standing on the floor.
 	var shadow := PlaneMesh.new()
 	shadow.size = Vector2(1.9, 2.9)
@@ -180,6 +183,45 @@ func _build_body() -> void:
 	# stays the nearer target when you stand behind the rover.
 	seat = _point("Seat", "rover", Vector3(0, 0, 0.2), 2.3)
 	cargo_point = _point("Cargo", "rover_cargo", Vector3(0, 0, -1.75), 1.6)
+
+
+# Salvage carrier. Keep the cabin, player-selected paint, beacon and body shape intact.
+func _fit_canopy_rack(vis: Node3D) -> void:
+	var metal := _mat(Color("784f6f"))
+	var enamel := _mat(Color("f09769"))
+	var glass := _mat(Color("254258"),Color("3acfb4"),.44)
+	var lamp := _mat(Color("ffce75"),Color("ffa757"),1.2)
+	_mesh(vis,"Sunshade", BoxMesh.new(), Vector3(1.42,.09,1.12),Vector3(0,1.31,.35),metal)
+	_mesh(vis,"Windscreen", BoxMesh.new(), Vector3(1.2,.32,.04),Vector3(0,1.06,.87),glass)
+	for side in [-1,1]:
+		_mesh(vis,"Pillar", BoxMesh.new(), Vector3(.08,.5,.1),Vector3(.63*side,1.06,.84),enamel)
+		_mesh(vis,"Tail", BoxMesh.new(), Vector3(.27,.13,.05),Vector3(.59*side,.65,-1.31),lamp)
+		_mesh(vis,"RailCap", BoxMesh.new(), Vector3(.13,.05,.92),Vector3(.66*side,1.14,-.8),enamel)
+		for z in [-.85,.85]:
+			var hub := CylinderMesh.new()
+			hub.top_radius = .18
+			hub.bottom_radius = .18
+			hub.height = .045
+			hub.radial_segments = 10
+			var trim := _mesh(vis,"Hub",hub,Vector3.ZERO,Vector3(side,.34,z),enamel)
+			trim.rotation.z = PI*.5
+	for j in 4:
+		_mesh(vis,"Slat", BoxMesh.new(),Vector3(1.15,.045,.075),Vector3(0,.96,-1.14+j*.22),metal)
+	# Each visible case represents one occupied stack, up to the two rack bays.
+	var ceramic := _mat(Color("ffe2af"))
+	for side in [-1, 1]:
+		var crate := Node3D.new()
+		crate.name = "PortCase" if side < 0 else "StarboardCase"
+		crate.position = Vector3(side * 0.29, 1.16, -0.79)
+		crate.visible = false
+		vis.add_child(crate)
+		_cargo_cases.append(crate)
+		_mesh(crate, "Case", BoxMesh.new(), Vector3(0.52, 0.35, 0.72), Vector3.ZERO, metal)
+		_mesh(crate, "Lid", BoxMesh.new(), Vector3(0.54, 0.08, 0.74), Vector3.UP * 0.18, ceramic)
+		_mesh(crate, "Strap", BoxMesh.new(), Vector3(0.12, 0.45, 0.76), Vector3.UP * 0.01, enamel)
+		_mesh(crate, "Latch", BoxMesh.new(), Vector3(0.16, 0.09, 0.03), Vector3(0, 0.07, -0.39), lamp)
+		_mesh(vis, "Fender", BoxMesh.new(), Vector3(0.28, 0.1, 0.86), Vector3(side * 0.84, 0.76, 0.85), enamel)
+		_mesh(vis, "RoofStripe", BoxMesh.new(), Vector3(0.1, 0.04, 1.06), Vector3(side * 0.48, 1.36, 0.35), ceramic)
 
 
 func _mat(c: Color, emission := Color.BLACK, energy := 0.0, alpha := false) -> StandardMaterial3D:
@@ -328,6 +370,8 @@ func _refresh() -> void:
 			if ore.has_meta("scan_site") and host.drone_ctl:
 				host.drone_ctl.style_site(ore)
 	var rv := rover()
+	for i in _cargo_cases.size():
+		_cargo_cases[i].visible = rv.unlocked and i < rv.cargo.stacks.size()
 	seat.enabled = not driving
 	cargo_point.enabled = not driving and rv.unlocked
 	if rv.unlocked:
@@ -365,7 +409,7 @@ func _drive(delta: float) -> void:
 	var move: Vector2 = host._move_input()
 	var throttle := -move.y
 	var steer := move.x
-	var handbrake: bool = sim_handbrake or (not host.player.use_sim_input and Input.is_action_pressed(&"handbrake"))
+	var handbrake: bool = sim_handbrake or (not host.player.use_sim_input and not host.is_gameplay_input_blocked() and Input.is_action_pressed(&"handbrake"))
 	var accel := float(cfg("accel", 6.0))
 	var brake := float(cfg("brake", 10.0))
 	if handbrake:
@@ -456,6 +500,17 @@ func _over_water(at: Vector3) -> bool:
 
 # --- Board / leave -----------------------------------------------------------------
 
+## Sprint 2: the rover body was carried across a seam by WorldWrapController (`moved`), so the
+## stored exit spot / pose move with it. Saved RoverState positions are always canonical.
+func wrap_shift(shift: Vector3, moved: bool) -> void:
+	if not moved:
+		return
+	if _exit_spot is Vector3:
+		_exit_spot = (_exit_spot as Vector3) + shift
+	if _exit_pose.has("position"):
+		_exit_pose["position"] = (_exit_pose.position as Vector3) + shift
+
+
 func board() -> void:
 	driving = true
 	speed = 0.0
@@ -490,7 +545,7 @@ func _dismount(spot: Vector3) -> void:
 	driving = false
 	speed = 0.0
 	body.velocity = Vector3.ZERO
-	rover().park(body.global_position, body.rotation.y)
+	rover().park(WorldWrap.wrap_pos(body.global_position), body.rotation.y)
 	host.player.leave_vehicle(spot)
 	host.camera_rig.target = host.player
 	host.last_safe_position = spot
@@ -543,10 +598,10 @@ func sync_into_state() -> void:
 		return
 	var spot = find_exit_spot()
 	if spot != null:
-		rover().park(body.global_position, body.rotation.y)
+		rover().park(WorldWrap.wrap_pos(body.global_position), body.rotation.y)
 	elif _exit_spot != null:
 		spot = _exit_spot
-		rover().park(_exit_pose.position, _exit_pose.yaw)
+		rover().park(WorldWrap.wrap_pos(_exit_pose.position), _exit_pose.yaw)
 	else:
 		rover().recall()
 		spot = safe_point_for(RoverState.BAY)

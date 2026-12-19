@@ -54,6 +54,7 @@ func _cfg(key: String, fallback: float) -> float:
 func _spawn_guardian() -> void:
 	var body := WildlifeBody.new()
 	body.configure("crystal_guardian", "Crystal Guardian", 5, 0.88, 1.75, 0.88, Color(0.65, 0.72, 1.0, 0.92))
+	body.combat_hostile = true   # 4W-05B: territorial, charges the explorer
 	body.stable_loot_id = "loot_crystal_guardian_hl"
 	body.hit_taken.connect(func(_amt: int, rem: int) -> void:
 		if rem > 0 and state == StalkerMode.CALM:
@@ -116,7 +117,7 @@ func state_name() -> String:
 
 
 func _physics_process(delta: float) -> void:
-	if guardian == null or not guardian.visible:
+	if guardian == null or not guardian.visible or ModalFreeze.frozen(self):   # 4Y Issue M
 		return
 	_cooldown = maxf(0.0, _cooldown - delta)
 	var player := get_tree().get_first_node_in_group("player") as Node3D
@@ -127,6 +128,10 @@ func _physics_process(delta: float) -> void:
 	var p_valid: bool = player != null and not bool(player.get("is_down")) and not bool(player.get("in_vehicle"))
 	var dist := guardian.global_position.distance_to(player.global_position) if p_valid else 999.0
 	var home_dist := guardian.position.distance_to(HOME_POS)
+	# 4W-01B: the stalker ignores an explorer who is in a running Kryolith encounter (its patrol overlaps the arena), so it
+	# never joins the Guardian fight; it returns home and stays calm until the encounter ends.
+	if p_valid and GuardianBoss.encounter_near(get_tree(), player.global_position):
+		dist = 999.0
 
 	match state:
 		StalkerMode.CALM:

@@ -53,10 +53,14 @@ func run(t) -> void:
 	var d3 := DashController.new()
 	t.check(not d3.request(Vector3.ZERO), "zero direction ignored")
 
-	# Fire rate limiter: >= 0.24 s between shots while the trigger is held.
+	# Fire rate limiter (4W-01A): while the trigger is held the AVERAGE gap is exactly the interval (the overshoot of the tick
+	# that made the weapon ready is credited to the next shot). Before 4W-01A every gap was rounded up to 15 ticks (0.25 s)
+	# and this check said "4 shots in 1 s, every gap >= 0.24 s"; that pinned the rounding error, not the configured rate.
+	# Now: 5 shots in the first second (t = 0 .. 0.97 s), a single gap may be one tick short of 0.24 s, the mean is 0.24 s,
+	# and no window ever holds more shots than the interval allows (no burst).
 	var fire := CooldownTimer.new(0.24)
 	var shot_frames: Array[int] = []
-	for i in 60:  # one second of holding the trigger
+	for i in 600:  # ten seconds of holding the trigger
 		if fire.is_ready():
 			fire.trigger()
 			shot_frames.append(i)
@@ -64,5 +68,15 @@ func run(t) -> void:
 	var min_gap := 999
 	for i in range(1, shot_frames.size()):
 		min_gap = mini(min_gap, shot_frames[i] - shot_frames[i - 1])
-	t.check(shot_frames.size() == 4, "holding fire 1 s at 0.24 s interval = 4 shots", str(shot_frames))
-	t.check(min_gap * DT >= 0.24 - 1e-6, "shots never closer than 0.24 s", "min gap %.3f s" % (min_gap * DT))
+	var first_second := shot_frames.filter(func(f: int) -> bool: return f < 60).size()
+	t.check(first_second == 5, "holding fire 1 s at 0.24 s interval = 5 shots (t = 0, .25, .48, .73, .97)", str(shot_frames.slice(0, 6)))
+	t.check(min_gap * DT >= 0.24 - DT - 1e-6, "no gap shorter than the interval minus one physics tick", "min gap %.3f s" % (min_gap * DT))
+	var mean_gap := float(shot_frames[-1] - shot_frames[0]) * DT / float(shot_frames.size() - 1)
+	t.check(absf(mean_gap - 0.24) < 0.003, "mean gap over 10 s = 0.24 s", "mean %.4f s" % mean_gap)
+	var burst_ok := true
+	for i in shot_frames.size():
+		for j in range(i + 1, shot_frames.size()):
+			var span := float(shot_frames[j] - shot_frames[i]) * DT
+			if float(j - i) > floor((span + DT) / 0.24 + 1e-6):
+				burst_ok = false
+	t.check(burst_ok, "no window of time holds more shots than interval allows (no banked shots)")

@@ -38,7 +38,7 @@
       "weapon_id": "plasma_shotgun",
       "weapon_family": "plasma_shotgun",
       "name": "Plasma Shotgun",
-      "base_damage": 11,
+      "base_damage": 15,
       "attack_interval_ms": 580,
       "range": 7.5,
       "projectile_speed": 28.0,
@@ -51,7 +51,7 @@
       "weak_point_multiplier": 1.15,
       "armor_penetration": 0.1,
       "environment_bonus": "close_quarters",
-      "status_effect": "knockback",
+      "status_effect": "none",
       "starter": false,
       "guardian_req": "",
       "craft_cost": {
@@ -65,7 +65,7 @@
         0.25
       ],
       "icon_path": "res://assets/sprites/sandbox_4s/item_plasma_shotgun.png",
-      "desc": "5-pellet close-quarters plasma spread: huge burst up close with distance falloff."
+      "desc": "5-pellet close-quarters plasma spread: strongest up close, falls off fast with distance (no knockback)."
     },
     {
       "weapon_id": "crystal_resonance_weapon",
@@ -103,8 +103,8 @@
       "weapon_id": "venom_pulse_weapon",
       "weapon_family": "venom_rifle",
       "name": "Venom Pulse Rifle",
-      "base_damage": 38,
-      "attack_interval_ms": 220,
+      "base_damage": 26,
+      "attack_interval_ms": 240,
       "range": 14.5,
       "projectile_speed": 38.0,
       "energy_cost": 2,
@@ -129,7 +129,7 @@
         0.38
       ],
       "icon_path": "res://assets/sprites/sandbox_4s/item_venom_pulse_weapon.png",
-      "desc": "Rapid bio-plasma rifle applying corrosive 8/s Venom DoT for 3s (refreshes cleanly)."
+      "desc": "Rapid bio-plasma rifle: hits on hostile creatures and Guardians apply a corrosive 8/s Venom burn for 3 s (refreshes, never stacks)."
     },
     {
       "weapon_id": "arc_blaster",
@@ -201,8 +201,8 @@
       "weapon_id": "tidal_pulse_weapon",
       "weapon_family": "tidal_cannon",
       "name": "Tidal Pulse Cannon",
-      "base_damage": 42,
-      "attack_interval_ms": 210,
+      "base_damage": 25,
+      "attack_interval_ms": 240,
       "range": 15.0,
       "projectile_speed": 40.0,
       "energy_cost": 2,
@@ -228,7 +228,7 @@
         1.0
       ],
       "icon_path": "res://assets/sprites/sandbox_4s/item_tidal_pulse_weapon.png",
-      "desc": "Hydrodynamic Guardian pulse cannon with +35% underwater damage bonus and rapid cadence."
+      "desc": "Hydrodynamic Guardian pulse cannon: rapid cadence on land, +35% damage while diving."
     }
   ],
   "creature_utilities": {
@@ -298,7 +298,7 @@
       },
       "power_w": 0,
       "storage_slots": 8,
-      "desc": "Compact field camp hub providing local storage, rest recovery, and basic supply access.",
+      "desc": "Field camp crate: stores up to 8 stacks of raw materials that nearby crafting can use.",
       "icon_path": "res://assets/sprites/sandbox_4s/item_expedition_supply_station.png"
     },
     {
@@ -311,7 +311,7 @@
       },
       "power_w": 0,
       "storage_slots": 6,
-      "desc": "Stores spare weapons/armor and supports instant 1-click Loadout Preset switching.",
+      "desc": "Opens your Loadout Presets in the field for 1-click switching.",
       "icon_path": "res://assets/sprites/sandbox_4s/item_equipment_rack.png"
     },
     {
@@ -324,7 +324,7 @@
       },
       "power_w": 5,
       "storage_slots": 0,
-      "desc": "Repairs nearby damaged outpost structures and recharges explorer suit energy.",
+      "desc": "Recharges weapon energy and applies a Repair Kit to a damaged defense within 10 m.",
       "icon_path": "res://assets/sprites/sandbox_4s/item_repair_terminal.png"
     },
     {
@@ -350,8 +350,47 @@
       },
       "power_w": 0,
       "storage_slots": 0,
-      "desc": "Showcases attuned Planet Guardian holograms (Vespara, Kryolith, Neravoss) without duplicating Cores.",
+      "desc": "Shows which Planet Guardians you have attuned (Vespara, Kryolith, Neravoss).",
       "icon_path": "res://assets/sprites/sandbox_4s/item_guardian_trophy_display.png"
+    },
+    {
+      "id": "farm_plot",
+      "name": "Farm Plot",
+      "category": "crop_plot",
+      "cost": {
+        "alien_wood": 1,
+        "bio_filament": 1
+      },
+      "power_w": 0,
+      "storage_slots": 0,
+      "desc": "Soil plot: plant a seed, water it, wait for it to ripen, harvest and replant. Rain waters it for you.",
+      "icon_path": "res://assets/sprites/survival_s3/util_farm_plot.png"
+    },
+    {
+      "id": "rain_collector",
+      "name": "Dew & Rain Collector",
+      "category": "water_station",
+      "cost": {
+        "alien_wood": 2,
+        "crystal_fragment": 1
+      },
+      "power_w": 0,
+      "storage_slots": 0,
+      "desc": "Collects Raw Water from dew over time (much faster in rain). Empty it with [E].",
+      "icon_path": "res://assets/sprites/survival_s3/util_rain_collector.png"
+    },
+    {
+      "id": "field_stove",
+      "name": "Field Stove",
+      "category": "cooking_station",
+      "cost": {
+        "basalt_core": 1,
+        "alien_wood": 1
+      },
+      "power_w": 0,
+      "storage_slots": 0,
+      "desc": "A campfire stove: boil water and cook meals with farmed crops, meat and purified water.",
+      "icon_path": "res://assets/sprites/survival_s3/util_field_stove.png"
     }
   ],
   "base_themes": [
@@ -431,7 +470,7 @@
       },
       "max_stack": 10,
       "icon_path": "res://assets/sprites/sandbox_4s/item_mineral_drink.png",
-      "desc": "Crisp mineral infusion: +40 Water and 20s sustained sprint stamina."
+      "desc": "Crisp mineral infusion: restores +40 Water."
     },
     {
       "id": "abyssal_supply_pack",
@@ -462,6 +501,124 @@
       "max_stack": 12,
       "icon_path": "res://assets/sprites/sandbox_4s/item_companion_feed_pack.png",
       "desc": "High-energy treat that heals active companion HP and strengthens Bond."
+    }
+  ],
+  "consumables": [
+    {
+      "id": "medpatch",
+      "name": "Medpatch",
+      "effects": {
+        "heal_hp": 2
+      },
+      "desc": "Healer's patch: restores +2 HP at once. Use it from [I] Inventory or the Quickbar. Not usable while down or at full HP."
+    },
+    {
+      "id": "grilled_skewer",
+      "name": "Grilled Alien Skewer",
+      "effects": {
+        "food": 45.0,
+        "heal_hp": 1
+      },
+      "desc": "Grilled Alien Skewer: +1 HP, +45 Food."
+    },
+    {
+      "id": "glowroot_stew",
+      "name": "Glowroot Stew",
+      "effects": {
+        "food": 35.0,
+        "water": 20.0,
+        "buff": {
+          "id": "swift",
+          "ms": 60000
+        }
+      },
+      "desc": "Glowroot Stew: +35 Food, +20 Water, +12% move speed for 60s."
+    },
+    {
+      "id": "dewberry_tonic",
+      "name": "Dewberry Tonic",
+      "effects": {
+        "water": 50.0,
+        "heal_hp": 1
+      },
+      "desc": "Dewberry Tonic: +1 HP, +50 Water."
+    },
+    {
+      "id": "emberpepper_curry",
+      "name": "Emberpepper Curry",
+      "effects": {
+        "food": 55.0,
+        "heal_hp": 2,
+        "buff": {
+          "id": "hardened",
+          "ms": 90000
+        }
+      },
+      "desc": "Emberpepper Curry: +2 HP, +55 Food, -20% damage taken for 90s."
+    },
+    {
+      "id": "hearty_broth",
+      "name": "Hearty Broth",
+      "effects": {
+        "food": 40.0,
+        "water": 25.0,
+        "heal_hp": 2
+      },
+      "desc": "Hearty Broth: +2 HP, +40 Food, +25 Water."
+    },
+    {
+      "id": "starleaf_tea",
+      "name": "Starleaf Tea",
+      "effects": {
+        "water": 35.0,
+        "buff": {
+          "id": "swift",
+          "ms": 90000
+        }
+      },
+      "desc": "Starleaf Tea: +35 Water, +12% move speed for 90s."
+    },
+    {
+      "id": "mossback_roast",
+      "name": "Mossback Roast",
+      "effects": {
+        "food": 70.0,
+        "heal_hp": 2,
+        "buff": {
+          "id": "hardened",
+          "ms": 60000
+        }
+      },
+      "desc": "Mossback Roast: +2 HP, +70 Food, -20% damage taken for 60s."
+    },
+    {
+      "id": "water_clean",
+      "name": "Purified Water",
+      "effects": {
+        "water": 60.0
+      },
+      "desc": "Boiled, clean water: restores +60 Water with no side effects."
+    },
+    {
+      "id": "water_raw",
+      "name": "Raw Water",
+      "effects": {
+        "water": 22.0,
+        "sick_ms": 25000
+      },
+      "desc": "Untreated water: +22 Water, but a short water sickness (you get hungry and thirsty faster). Boil it at a stove."
+    },
+    {
+      "id": "antitoxin_draught",
+      "name": "Antitoxin Draught",
+      "effects": {
+        "cure_sick": true,
+        "buff": {
+          "id": "ward",
+          "ms": 60000
+        }
+      },
+      "desc": "Cures water sickness and cuts damage for a minute."
     }
   ],
   "expedition_profiles": [

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "_note": "Phase 4W-01B Guardian attack definitions. Read by GuardianAttacks4W (scripts/game/guardian_attacks_4w.gd). Distances in metres, times in seconds. Shapes: rect (lane from the Guardian along a direction), fan (cone from the Guardian), circle (disk around the Guardian), zones (circles placed around the player), quake waves (disk then ring). The drawn telegraph IS the hit test: the player is hit when the centre of the explorer is inside the marked area while it is active.",
+  "hit_grace_s": 0.9,
+  "max_hazards": 8,
+  "body_vertical_tolerance_m": 3.0,
+  "difficulty": {
+    "explorer": {"telegraph_mult": 1.3, "recover_mult": 1.25, "gap_mult": 1.25, "turn_rate_mult": 0.75, "hazard_count_delta": -1, "hazard_duration_mult": 0.8, "damage_cap": 1, "heavy_damage_add": 0},
+    "standard": {"telegraph_mult": 1.0, "recover_mult": 1.0, "gap_mult": 1.0, "turn_rate_mult": 1.0, "hazard_count_delta": 0, "hazard_duration_mult": 1.0, "damage_cap": 99, "heavy_damage_add": 0},
+    "hardcore": {"telegraph_mult": 0.85, "recover_mult": 0.85, "gap_mult": 0.85, "turn_rate_mult": 1.25, "hazard_count_delta": 1, "hazard_duration_mult": 1.15, "damage_cap": 99, "heavy_damage_add": 1}
+  },
+  "guardians": {
+    "vespara": {
+      "keep_distance_m": 2.4,
+      "gap_s": [1.6, 1.3, 1.05],
+      "patterns": [
+        ["claw_rush", "sweeping_claw"],
+        ["claw_rush", "spore_bloom", "sweeping_claw"],
+        ["spore_bloom", "claw_rush", "sweeping_claw", "claw_rush"]
+      ],
+      "attacks": {
+        "claw_rush": {"name": "CLAW RUSH", "shape": "rect", "min_range": 2.0, "max_range": 9.0, "length_extra": 2.0, "min_length": 4.5, "max_length": 9.5, "half_width": 0.9, "telegraph_s": 0.95, "track_frac": 0.5, "turn_rate_deg": 110.0, "execute_s": 0.4, "recover_s": 1.6, "damage": 1, "heavy": true, "moves_boss": true},
+        "spore_bloom": {"name": "SPORE BLOOM", "shape": "zones", "zone_radius": 1.4, "count": [2, 3, 3], "spacing_m": 3.3, "min_range": 0.0, "max_range": 11.0, "telegraph_s": 1.1, "execute_s": 0.1, "hazard_s": 4.0, "recover_s": 0.9, "damage": 1, "heavy": false},
+        "sweeping_claw": {"name": "SWEEPING CLAW", "shape": "fan", "radius": 3.6, "half_angle_deg": 60.0, "min_range": 0.0, "max_range": 3.8, "telegraph_s": 0.75, "track_frac": 0.0, "turn_rate_deg": 0.0, "execute_s": 0.15, "recover_s": 1.1, "damage": 1, "heavy": false}
+      }
+    },
+    "kryolith": {
+      "keep_distance_m": 3.0,
+      "gap_s": [2.0, 1.6, 1.3],
+      "patterns": [
+        ["crystal_quake", "resonance_beam"],
+        ["crystal_eruption", "crystal_quake", "resonance_beam"],
+        ["crystal_eruption", "resonance_beam", "crystal_quake", "resonance_beam"]
+      ],
+      "attacks": {
+        "crystal_quake": {"name": "CRYSTAL QUAKE", "shape": "quake", "radius": 4.2, "ring_outer": 7.2, "second_wave_from_phase": 2, "wave_delay_s": 0.6, "min_range": 0.0, "max_range": 6.0, "telegraph_s": 1.2, "execute_s": 0.15, "recover_s": 1.9, "damage": 1, "heavy": true},
+        "crystal_eruption": {"name": "CRYSTAL ERUPTION", "shape": "zones", "zone_radius": 1.2, "count": [3, 3, 4], "spacing_m": 2.8, "min_range": 0.0, "max_range": 12.0, "telegraph_s": 1.2, "execute_s": 0.15, "hazard_s": 2.5, "recover_s": 1.0, "damage": 1, "heavy": false, "burst": true},
+        "resonance_beam": {"name": "RESONANCE BEAM", "shape": "rect", "fixed_length": 13.0, "half_width": 0.65, "min_range": 0.0, "max_range": 12.5, "telegraph_s": 1.0, "track_frac": 0.5, "turn_rate_deg": 70.0, "execute_s": 0.5, "recover_s": 1.0, "damage": 1, "heavy": false}
+      }
+    },
+    "neravoss": {
+      "keep_distance_m": 3.0,
+      "gap_s": [1.8, 1.5, 1.2],
+      "patterns": [
+        ["tidal_charge", "pressure_pulse"],
+        ["current_surge", "pressure_pulse", "tidal_charge"],
+        ["current_surge", "pressure_pulse", "tidal_charge", "tidal_charge"]
+      ],
+      "attacks": {
+        "tidal_charge": {"name": "TIDAL CHARGE", "shape": "rect", "min_range": 3.0, "max_range": 11.0, "length_extra": 2.5, "min_length": 6.0, "max_length": 12.0, "half_width": 1.1, "telegraph_s": 1.05, "track_frac": 0.45, "turn_rate_deg": 90.0, "execute_s": 0.5, "recover_s": 1.7, "damage": 2, "heavy": true, "moves_boss": true},
+        "pressure_pulse": {"name": "PRESSURE PULSE", "shape": "circle", "radius": 4.6, "min_range": 0.0, "max_range": 5.5, "telegraph_s": 1.45, "execute_s": 0.15, "recover_s": 1.1, "damage": 1, "heavy": false},
+        "current_surge": {"name": "CURRENT SURGE", "shape": "rect", "fixed_length": 14.0, "half_width": 2.2, "min_range": 0.0, "max_range": 13.0, "telegraph_s": 1.0, "track_frac": 0.3, "turn_rate_deg": 60.0, "execute_s": 1.4, "recover_s": 0.6, "damage": 0, "pull_speed": 3.0, "heavy": false}
+      }
+    }
+  }
+}

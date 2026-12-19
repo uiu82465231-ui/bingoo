@@ -330,6 +330,26 @@ func select_guardian_equipment(rid: String) -> bool:
 	return false
 
 
+## 4W-02D: take the Guardian armour off. The recipe stays crafted; nothing is moved, created or destroyed.
+func unequip_armor() -> bool:
+	if active_armor == "":
+		return false
+	active_armor = ""
+	rev += 1
+	return true
+
+
+## What the worn armour does right now, for the equipment screen.
+func armor_bonus_text() -> String:
+	if active_armor == "":
+		return "no Guardian armour bonus"
+	var parts := ["-%d%% damage taken" % int(roundf(float(_recipe_by_id.get(active_armor, {}).get("effects", {}).get("armor_reduce", 0.0)) * 100.0)),
+		"+%d Max HP" % bonus_max_hp()]
+	if armor_bio_resist() > 0.0:
+		parts.append("%d%% less spore damage" % int(roundf(armor_bio_resist() * 100.0)))
+	return " · ".join(PackedStringArray(parts))
+
+
 func _mod_effect_sum(key: String) -> float:
 	var s := 0.0
 	for mid in equipped_modules:
@@ -337,6 +357,19 @@ func _mod_effect_sum(key: String) -> float:
 	return s
 
 
+## Phase 4W-01A: effects of a Guardian weapon recipe, only when that weapon is crafted. The combat code asks with the id of the
+## weapon that actually fires, so a Guardian weapon selected earlier never boosts the Pulse Rifle or another weapon.
+func weapon_effects_for(wid: String) -> Dictionary:
+	if not bool(crafted_tech.get(wid, false)) or not _recipe_by_id.has(wid):
+		return {}
+	var r: Dictionary = _recipe_by_id[wid]
+	if String(r.get("slot", "")) != "weapon":
+		return {}
+	return r.get("effects", {}) as Dictionary
+
+
+## Kept for the UI and older tests: the bonus of the *selected* Guardian weapon. Combat no longer adds it (4W-01A: it is
+## part of that weapon's own base_damage, see docs/WEAPON-SYSTEM-4W-01A.md).
 func weapon_damage_bonus() -> float:
 	return float(_recipe_by_id.get(active_weapon, {}).get("effects", {}).get("damage_bonus", 0.0))
 
@@ -360,6 +393,11 @@ func underwater_damage_bonus() -> float:
 func armor_damage_reduction() -> float:
 	var arm := float(_recipe_by_id.get(active_armor, {}).get("effects", {}).get("armor_reduce", 0.0))
 	return clampf(arm + _mod_effect_sum("dmg_reduce"), 0.0, 0.60)
+
+
+## 4W-02D: biological resistance of the equipped armour (spore / toxin damage only).
+func armor_bio_resist() -> float:
+	return clampf(float(_recipe_by_id.get(active_armor, {}).get("effects", {}).get("bio_resist", 0.0)), 0.0, 0.60)
 
 
 func bonus_max_hp() -> int:
@@ -403,12 +441,37 @@ func oxygen_drain_mult() -> float:
 	return clampf(m, 0.25, 1.0)
 
 
+## Phase 4W-04: flashlight drain multiplier of the equipped modules (Flux Efficiency Module `energy_save` 0.25 -> x0.75).
+## The same effect key that already lowers oxygen drain; it can only be equipped once, so it never stacks with itself.
+func lamp_drain_mult() -> float:
+	return clampf(1.0 - _mod_effect_sum("energy_save"), 0.25, 1.0)
+
+
 func pressure_immune() -> bool:
 	return bool(_recipe_by_id.get(active_armor, {}).get("effects", {}).get("pressure_immune", false))
 
 
+## Configured effect of a crafted item as a whole percentage (0 while it is not crafted).
+func _crafted_pct(rid: String, key: String) -> int:
+	if not bool(crafted_tech.get(rid, false)):
+		return 0
+	return int(round(float(_recipe_by_id.get(rid, {}).get("effects", {}).get(key, 0.0)) * 100.0))
+
+
+func companion_damage_bonus_pct() -> int:
+	return _crafted_pct("companion_bio_harness", "companion_damage_mult")
+
+
+func companion_stamina_bonus_pct() -> int:
+	return _crafted_pct("companion_bio_harness", "companion_stamina_mult")
+
+
+func companion_armor_pct() -> int:
+	return clampi(_crafted_pct("pressure_companion_gear", "companion_armor"), 0, 60)
+
+
 func companion_damage_mult() -> float:
-	return 1.30 if bool(crafted_tech.get("companion_bio_harness", false)) else 1.0
+	return 1.0 + float(companion_damage_bonus_pct()) / 100.0
 
 
 func companion_aquatic_safe() -> bool:
@@ -666,6 +729,10 @@ func load_dict(d: Dictionary) -> void:
 			crafted_tech[String(rid)] = true
 	active_weapon = String(d.active_weapon)
 	active_armor = String(d.active_armor)
+	# 4W-02A: only legally equipped armour counts (crafted, and an armour recipe). A file naming anything else keeps its
+	# crafted items; the slot is simply empty, so no Max HP or damage bonus comes from an item the explorer never made.
+	if active_armor != "" and (not bool(crafted_tech.get(active_armor, false)) or String(_recipe_by_id.get(active_armor, {}).get("slot", "")) != "armor"):
+		active_armor = ""
 	capsule_state = String(d.capsule_state)
 	capsule_remaining_ms = int(d.capsule_remaining_ms)
 	for k in (d.capsule_spent as Dictionary):

@@ -23,6 +23,10 @@ const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 @export var stable_loot_id := ""
 
 var hp := 3
+## 4W-05B: true for a creature that attacks the explorer (underground hunters, the Abyss lantern stalker, the Crystal Guardian,
+## AETHRON's defense drones). Only these, Phase 4O enemies and 1B bugs take the Venom burn or count as Arc-hop / Blade-sweep
+## secondaries; passive wildlife is hit only when the explorer locks it on purpose. Set at the spawn site; never saved.
+var combat_hostile := false
 var _col: CollisionShape3D
 var _flash_left := 0.0
 

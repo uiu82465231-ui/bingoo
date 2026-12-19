@@ -8,12 +8,13 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/starlit_night/crystal_spire_giant_glow.png" id="5_vhjp7"]
 [ext_resource type="Shader" path="res://shaders/ground_mist.gdshader" id="6_4xpx8"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_jtgb6"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_1dggb"]
 size = Vector3(21, 2.4, 0.8)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_7a8bo"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jtgb6"]
 render_priority = 0
 shader = ExtResource("1_equnt")
+shader_parameter/canopy = null
 shader_parameter/sand = Color(0.16, 0.21, 0.31, 1)
 shader_parameter/sand_dark = Color(0.08, 0.11, 0.18, 1)
 shader_parameter/moss = Color(0.17, 0.4, 0.32, 1)
@@ -23,31 +24,31 @@ shader_parameter/moss_band = 0.48
 shader_parameter/foot_y = null
 shader_parameter/roughness_val = null
 
-[sub_resource type="BoxMesh" id="BoxMesh_vhjp7"]
-material = SubResource("ShaderMaterial_7a8bo")
+[sub_resource type="BoxMesh" id="BoxMesh_7a8bo"]
+material = SubResource("ShaderMaterial_jtgb6")
 size = Vector3(21, 2.4, 0.8)
 subdivide_width = 21
 subdivide_depth = 1
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_4xpx8"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_vhjp7"]
 size = Vector3(0.8, 2.4, 17)
 
-[sub_resource type="BoxMesh" id="BoxMesh_631bb"]
-material = SubResource("ShaderMaterial_7a8bo")
-size = Vector3(0.8, 2.4, 17)
-subdivide_width = 1
-subdivide_depth = 17
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_vivdq"]
-size = Vector3(0.8, 2.4, 17)
-
-[sub_resource type="BoxMesh" id="BoxMesh_24i44"]
-material = SubResource("ShaderMaterial_7a8bo")
+[sub_resource type="BoxMesh" id="BoxMesh_4xpx8"]
+material = SubResource("ShaderMaterial_jtgb6")
 size = Vector3(0.8, 2.4, 17)
 subdivide_width = 1
 subdivide_depth = 17
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_k00ux"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_631bb"]
+size = Vector3(0.8, 2.4, 17)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vivdq"]
+material = SubResource("ShaderMaterial_jtgb6")
+size = Vector3(0.8, 2.4, 17)
+subdivide_width = 1
+subdivide_depth = 17
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_24i44"]
 render_priority = -1
 shader = ExtResource("2_1dggb")
 shader_parameter/caustic_color = null
@@ -55,10 +56,10 @@ shader_parameter/deep_color = null
 shader_parameter/depth_factor = 1.0
 shader_parameter/speed = null
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_0mujj"]
+[sub_resource type="PlaneMesh" id="PlaneMesh_k00ux"]
 size = Vector2(19.5, 15.5)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_4r02d"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0mujj"]
 render_priority = -1
 shader = ExtResource("6_4xpx8")
 shader_parameter/mist_color = Color(0.1, 0.12, 0.32, 0.34)
@@ -66,49 +67,49 @@ shader_parameter/mist_tint = Color(0.42, 0.34, 0.88, 0.2)
 shader_parameter/drift_speed = null
 shader_parameter/density = null
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_t17e8"]
+[sub_resource type="PlaneMesh" id="PlaneMesh_4r02d"]
 size = Vector2(18.5, 14.5)
 
-[node name="CrystalAbyss" type="Node3D" unique_id=1895661471]
+[node name="CrystalAbyss" type="Node3D" unique_id=892241753]
 script = ExtResource("1_1dggb")
 
-[node name="WallNorth" type="StaticBody3D" parent="." unique_id=731137493 groups=["world"]]
+[node name="WallNorth" type="StaticBody3D" parent="." unique_id=1816006073 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 1.2, -81.4)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=109297282]
-shape = SubResource("BoxShape3D_jtgb6")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=1149573009]
+shape = SubResource("BoxShape3D_1dggb")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallNorth" unique_id=570124475]
-mesh = SubResource("BoxMesh_vhjp7")
+[node name="Mesh" type="MeshInstance3D" parent="WallNorth" unique_id=1892737894]
+mesh = SubResource("BoxMesh_7a8bo")
 
-[node name="WallWest" type="StaticBody3D" parent="." unique_id=288955784 groups=["world"]]
+[node name="WallWest" type="StaticBody3D" parent="." unique_id=1082079646 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.6, 1.2, -73)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWest" unique_id=1019934515]
-shape = SubResource("BoxShape3D_4xpx8")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallWest" unique_id=459778736]
+shape = SubResource("BoxShape3D_vhjp7")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallWest" unique_id=863259529]
-mesh = SubResource("BoxMesh_631bb")
+[node name="Mesh" type="MeshInstance3D" parent="WallWest" unique_id=1360982588]
+mesh = SubResource("BoxMesh_4xpx8")
 
-[node name="WallEast" type="StaticBody3D" parent="." unique_id=1359804998 groups=["world"]]
+[node name="WallEast" type="StaticBody3D" parent="." unique_id=569484061 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.4, 1.2, -73)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEast" unique_id=1884739918]
-shape = SubResource("BoxShape3D_vivdq")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallEast" unique_id=1531328592]
+shape = SubResource("BoxShape3D_631bb")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallEast" unique_id=1321691887]
-mesh = SubResource("BoxMesh_24i44")
+[node name="Mesh" type="MeshInstance3D" parent="WallEast" unique_id=583457223]
+mesh = SubResource("BoxMesh_vivdq")
 
-[node name="AbyssCaustics" type="MeshInstance3D" parent="." unique_id=122731925]
+[node name="AbyssCaustics" type="MeshInstance3D" parent="." unique_id=1176247184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0.08, -73)
-material_override = SubResource("ShaderMaterial_k00ux")
+material_override = SubResource("ShaderMaterial_24i44")
 cast_shadow = 0
-mesh = SubResource("PlaneMesh_0mujj")
+mesh = SubResource("PlaneMesh_k00ux")
 
-[node name="AbyssSpireNW" type="Node3D" parent="." unique_id=21739397]
+[node name="AbyssSpireNW" type="Node3D" parent="." unique_id=1952820658]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.2, 0, -78.2)
 script = ExtResource("3_jtgb6")
 pixel_size = 0.01667704672609782
@@ -118,7 +119,7 @@ custom_pivot_px = Vector2(68, 208)
 glow_texture = ExtResource("5_vhjp7")
 occlude_fade = true
 
-[node name="AbyssSpireNE" type="Node3D" parent="." unique_id=1031889358]
+[node name="AbyssSpireNE" type="Node3D" parent="." unique_id=1241035640]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.5, 0, -78)
 script = ExtResource("3_jtgb6")
 pixel_size = 0.017344128595141735
@@ -129,7 +130,7 @@ custom_pivot_px = Vector2(68, 208)
 glow_texture = ExtResource("5_vhjp7")
 occlude_fade = true
 
-[node name="AbyssSpireSW" type="Node3D" parent="." unique_id=1173047529]
+[node name="AbyssSpireSW" type="Node3D" parent="." unique_id=1160209134]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.4, 0, -68.2)
 script = ExtResource("3_jtgb6")
 pixel_size = 0.014675801118966082
@@ -140,7 +141,7 @@ custom_pivot_px = Vector2(68, 208)
 glow_texture = ExtResource("5_vhjp7")
 occlude_fade = true
 
-[node name="AbyssSpireSE" type="Node3D" parent="." unique_id=368986547]
+[node name="AbyssSpireSE" type="Node3D" parent="." unique_id=1286103331]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.4, 0, -68.5)
 script = ExtResource("3_jtgb6")
 pixel_size = 0.015342882988009994
@@ -150,19 +151,19 @@ custom_pivot_px = Vector2(68, 208)
 glow_texture = ExtResource("5_vhjp7")
 occlude_fade = true
 
-[node name="AbyssCoreLight" type="OmniLight3D" parent="." unique_id=1843590040]
+[node name="AbyssCoreLight" type="OmniLight3D" parent="." unique_id=168209903]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 2.6, -74.5)
 light_color = Color(0.46, 0.36, 0.96, 1)
 light_energy = 1.35
 omni_range = 12.0
 
-[node name="AbyssFog" type="MeshInstance3D" parent="." unique_id=268179309]
+[node name="AbyssFog" type="MeshInstance3D" parent="." unique_id=387925399]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0.24, -73)
-material_override = SubResource("ShaderMaterial_4r02d")
+material_override = SubResource("ShaderMaterial_0mujj")
 cast_shadow = 0
-mesh = SubResource("PlaneMesh_t17e8")
+mesh = SubResource("PlaneMesh_4r02d")
 
-[node name="ZoneSign" type="Label3D" parent="." unique_id=1117176930]
+[node name="ZoneSign" type="Label3D" parent="." unique_id=521334973]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 2.2, -70)
 pixel_size = 0.0055
 billboard = 1

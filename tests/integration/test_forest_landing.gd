@@ -240,10 +240,12 @@ func _test_roof() -> void:
 	await t.physics_frames(2)
 	t.check(scene.interior.roof.visible and scene.interior.roof_alpha < 0.35,
 		"load on ramp restores translucent roof immediately", "alpha=%.2f" % scene.interior.roof_alpha)
-	await _walk([Vector3(0, 0, 10.0)], 250)
+	# 4X-fix P1-B: the walk used to stop at z ~10.35, the old apron edge. There the north wall already hides two of the explorer's three
+	# body points (middle and head), so the walls now fade too; 9.6 is clear of the ship's camera shadow (one point at most).
+	await _walk([Vector3(0, 0, 9.6)], 250)
 	await t.physics_frames(20)
-	t.check(scene.interior.roof.visible and scene.interior.roof_alpha >= 0.99,
-		"past ramp silhouette restores opaque roof", "alpha=%.2f" % scene.interior.roof_alpha)
+	t.check(scene.interior.roof.visible and scene.interior.roof_alpha >= 0.99 and scene.interior.wall_alpha >= 0.99,
+		"past ramp silhouette restores opaque roof and walls", "alpha=%.2f walls=%.2f" % [scene.interior.roof_alpha, scene.interior.wall_alpha])
 	# Rapid reversal mid-ramp returns cleanly inside without leaving roof stuck.
 	await _walk([Vector3(0, 0, 12.4)], 250)
 	await t.physics_frames(4)
@@ -274,7 +276,9 @@ func _test_roles() -> void:
 	var pad := _point("Level/Ship/PetPad")
 	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
 	t.check(scene.interact_target != null and scene.interact_target.kind == "pet_pad", "pet pad is the interaction target")
+	t.check(scene._prompt_text().begins_with("[E] Set Lumen to FOLLOW"), "ready pad offers Follow")
 	await _press(&"interact")
+	t.check(scene._prompt_text().begins_with("[E] Set Lumen to WORK"), "following pad offers Work")
 	t.check(state.pet_status == "following" and not state.station.running, "E at pad -> Follow, station stopped")
 	await _press(&"interact")
 	t.check(state.pet_status == "working" and state.station.running, "E again -> Work, station running")
@@ -464,6 +468,14 @@ func _test_death_beacon_pod() -> void:
 		and absf(state.beacon.position.y) < 0.1, "Beacon on the same floor near where you fell")
 	t.check(state.pet_status == "in_pod" and scene.pod_marker != null and not scene.pet.visible, "Lumen in a stasis Pod")
 	t.check(state.bag.is_empty(), "field items moved to the Beacon")
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	var rescue_hint := scene._prompt_text()
+	t.check(rescue_hint.begins_with("Rescue Lumen · Pod ") and rescue_hint.contains(" m N")
+		and not rescue_hint.contains("[E]") and not rescue_hint.contains("FOLLOW"), "pad points north toward the pod", rescue_hint)
+	var before_pad: Vector3 = state.pod_position
+	await _press(&"interact")
+	t.check(state.pet_status == "in_pod" and state.pod_position == before_pad and scene._prompt_text() == rescue_hint,
+		"E at the pad while in pod preserves recovery guidance")
 	# Repeat death while the Beacon is still out.
 	await _walk([Vector3(0, 0, 12.6), Vector3(0, 0, 9.0), Vector3(3, 0, 8.0)], 600)
 	state.bag.add("ore_cyan", 3)
@@ -504,6 +516,13 @@ func _test_death_beacon_pod() -> void:
 	await t.physics_frames(30)
 	await _press(&"interact")
 	t.check(state.pet_status == "following" and scene.pet.visible and scene.pod_marker == null, "Pod opened: Lumen follows again")
+	t.check(scene._next_role() == "work", "rescue immediately restores the Work action")
+	await t.physics_frames(22)  # Finish the 0.34 s recovery pose before returning to the pad.
+	var extra := scene.field_markers.get_node_or_null("PodOpenSequence/LumenRise") as Sprite3D
+	t.check(scene.pet.sprite.is_visible_in_tree() and (extra == null or not extra.is_visible_in_tree()),
+		"one visible Lumen during the rise from the opened Pod")
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	t.check(scene._prompt_text().begins_with("[E] Set Lumen to WORK"), "pad offers Work again after rescue")
 
 
 func _test_save_load_no_duplicates() -> void:
@@ -523,11 +542,13 @@ func _test_save_load_no_duplicates() -> void:
 	t.check(_persistent(scene.state.to_dict()) == _persistent(JSON.parse_string(saved)), "loading twice changes nothing")
 	state = scene.state
 	t.check(_count_pets() == 1 and pets_before == 1, "still exactly one Lumen after loads")
-	# Station timer not advanced or doubled by reloading.
+	# Station timer not advanced or doubled by reloading; real [E] Pet Pad -> Work -> save/reload -> Follow.
 	var pad := _point("Level/Ship/PetPad")
 	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
-	state.assign_role("work", true)
-	scene.pet.set_status("working", true)
+	if state.pet_status != "following":
+		await _press(&"interact")
+	await _press(&"interact")
+	t.check(state.pet_status == "working" and state.station.running, "real E at pad sets Lumen to Work before save")
 	await t.physics_frames(30)
 	scene.save_game()
 	var left := state.station.time_left_ms
@@ -536,6 +557,28 @@ func _test_save_load_no_duplicates() -> void:
 	t.check(absf(state.station.time_left_ms - left) < 100.0, "station timer restored, not restarted or doubled",
 		"%.0f vs %.0f ms" % [state.station.time_left_ms, left])
 	t.check(not scene.interior.roof.visible, "loading a save made inside the ship keeps the roof hidden")
+	await _place(Vector3(pad.x - 0.3, 0.45, pad.z - 0.9), pad)
+	await t.physics_frames(2)
+	var work_prompt := scene._prompt_text()
+	t.check(scene.interact_target != null and scene.interact_target.kind == "pet_pad"
+		and work_prompt.begins_with("[E] Set Lumen to FOLLOW (now: WORK)"),
+		"post-reload pad offers Follow with Work as current role", work_prompt)
+	t.check(scene.hud._ship_hud.visible and scene.hud._ship_hud.offer == work_prompt,
+		"Ship HUD mirrors post-reload Pet Pad prompt", scene.hud._ship_hud.offer)
+	await _press(&"interact")
+	t.check(state.pet_status == "following" and not state.station.running
+		and scene._prompt_text().begins_with("[E] Set Lumen to WORK (now: FOLLOW)"),
+		"real E post-reload switches Lumen from Work to Follow", scene._prompt_text())
+	var locker := _point("Level/Ship/CargoLocker")
+	await _place(Vector3(locker.x, 0.45, locker.z + 1.1), locker)
+	t.check(scene.interact_target != null and scene.interact_target.kind == "locker"
+		and scene._prompt_text().begins_with("[E] Deposit ore") and scene.hud._ship_hud.offer == scene._prompt_text(),
+		"nearby CargoLocker prompt matches Ship HUD", scene._prompt_text())
+	var station := _point("Level/Ship/BatteryStation")
+	await _place(Vector3(station.x, 0.45, station.z + 1.1), station)
+	t.check(scene.interact_target != null and scene.interact_target.kind == "station"
+		and scene._prompt_text().contains("Craft cell") and scene.hud._ship_hud.offer == scene._prompt_text(),
+		"nearby BatteryStation prompt matches Ship HUD", scene._prompt_text())
 	# Load in the field shows the roof.
 	await _place(Vector3(0, 0, 8), Vector3(0, 0.9, 5))
 	await t.physics_frames(2)

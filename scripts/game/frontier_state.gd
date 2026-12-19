@@ -195,14 +195,16 @@ func moisture_at(wx: float, wz: float) -> float:
 	return 0.65 * noise2(wx, wz, s, 37, 24.0) + 0.35 * noise2(wx, wz, s, 53, 10.0)
 
 
+## Sprint 12A: the macro biome of the chunk holding (wx, wz) (BiomeMapS12: four large seamless regions; the protected starter
+## valley keeps the pre-Sprint 12 noise, legacy_biome_at).
 func biome_at(wx: float, wz: float) -> String:
-	var elev := elevation_at(wx, wz)
-	var moist := moisture_at(wx, wz)
-	if moist > 0.55:
-		return "biolum_wetlands"
-	if elev > 0.54:
-		return "crystal_highlands"
-	return "giant_root_forest"
+	var c := world_to_chunk(Vector3(wx, 0.0, wz))
+	return BiomeMapS12.chunk_biome(c.x, c.y, world_seed)
+
+
+## The pre-Sprint 12 noise biome (~24 m patches of the three original biomes).
+func legacy_biome_at(wx: float, wz: float) -> String:
+	return BiomeMapS12.legacy_biome_at(wx, wz, world_seed)
 
 
 ## Main amber-lit Frontier trail corridor from Frontier Gate (36, 5) heading east.
@@ -217,19 +219,20 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 	var rect := chunk_rect(cx, cz)
 	var floor_rects := free_rects_for_chunk(cx, cz)
 	var is_partial := is_reserved(cx, cz)
-	var center := rect.get_center()
-	# Guarantee all 3 biomes appear cleanly along the initial exploration band while still seed-driven!
-	var b := biome_at(center.x, center.y)
-	if cx == 0 and cz == 0:
-		b = "giant_root_forest"
-	elif cx == 1 and cz == 0:
-		b = "biolum_wetlands"
-	elif cx == 2 and cz == 0:
-		b = "crystal_highlands"
+	# Sprint 12A macro biomes (BiomeMapS12; (0,0) forest, (1,0) wetlands, (2,0) highlands and the starter valley are protected).
+	var b := BiomeMapS12.chunk_biome(cx, cz, s)
+	var crater := b == BiomeMapS12.CRATER
 
 	var has_road := (cz == 0 and cx >= 0 and not is_partial)
+	# Sprint 12B Shallow Sea: open water with islands / sandbars / beaches instead of a pond (SeaIslandsS12).
+	var sea_lay := SeaIslandsS12.layout(cx, cz, s)
+	var sea := bool(sea_lay.get("sea", false))
+	# Sprint 12B: 3D impact craters are planned first; the chunk's content then keeps off their rim bands.
+	var craters: Array = []
+	if crater:
+		craters = CratersS12.plan(cx, cz, s, rect, has_road, is_partial, [])
 	var water_rect := Rect2()
-	if b == "biolum_wetlands" and not is_partial:
+	if b == "biolum_wetlands" and not is_partial and not sea:
 		# Organic curved pond placed strictly away from the main road (z 2.8..7.2) and >= 2.0m inside chunk edges
 		var wy := rect.position.y + (9.0 if has_road else 3.8)
 		var wh := 3.6 if has_road else 6.2
@@ -240,11 +243,25 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 	# Deterministic resource nodes (permanent IDs owned strictly by this chunk)
 	var nodes: Array[Dictionary] = []
 	var node_count := 2 + (_hash_i(cx, cz, s, 89) % 2)   # 2..3 nodes per chunk
+	if crater:
+		node_count = 1   # Sprint 12A Crater Plains: one cyan ore seam in the open regolith
 	for i in range(node_count):
 		var u := 0.18 + _hash_f(cx * 7 + i, cz * 13 + i, s, 101 + i) * 0.64
 		var v := 0.18 + _hash_f(cx * 11 + i, cz * 5 + i, s, 211 + i) * 0.64
 		var nx := snappedf(rect.position.x + u * CHUNK_SIZE, 0.1)
 		var nz := snappedf(rect.position.y + v * CHUNK_SIZE, 0.1)
+		if sea:   # Sprint 12B: resource nodes stand on dry island land only
+			var isp := SeaIslandsS12.island_spot(sea_lay, i, s, 1.0, 101 + i)
+			if isp == Vector2.INF:
+				continue
+			nx = isp.x
+			nz = isp.y
+		elif not craters.is_empty():
+			var csp := _off_rim(Vector2(nx, nz), craters, cx, cz, s, 101 + i, rect)
+			if csp == Vector2.INF:
+				continue
+			nx = csp.x
+			nz = csp.y
 		# Keep off main trail, out of curved pond, and clear of Cave Entrance
 		if has_road and nz > 2.3 and nz < 7.7:
 			nz = rect.position.y + (1.4 if i % 2 == 0 else 11.4)
@@ -259,7 +276,10 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 		var item_id := "ore_cyan"
 		var kind := "frontier_ore"
 		var max_charges := 2
-		if b == "giant_root_forest":
+		if crater:
+			item_id = "ore_cyan"
+			kind = "frontier_ore"
+		elif b == "giant_root_forest":
 			item_id = "fruit_forest" if i % 2 == 1 else "ore_cyan"
 			kind = "frontier_gather" if item_id == "fruit_forest" else "frontier_ore"
 		elif b == "biolum_wetlands":
@@ -298,11 +318,27 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 
 	# Biome-distinct scenic clusters & landmark (keeps wide Rover & walk corridors clear!)
 	var prop_count := 6 + (_hash_i(cx, cz, s, 307) % 3)
+	if crater:
+		prop_count = 1 + (_hash_i(cx, cz, s, 307) % 2)   # Sprint 12A: 1..2 rocks, the horizon stays open
+	elif sea:
+		prop_count = 3 + (_hash_i(cx, cz, s, 307) % 2)   # Sprint 12B: 3..4 on the islands (they are small)
 	for j in range(prop_count):
 		var pu := 0.09 + _hash_f(cx * 17 + j, cz * 19 + j, s, 401 + j) * 0.82
 		var pv := 0.09 + _hash_f(cx * 23 + j, cz * 29 + j, s, 503 + j) * 0.82
 		var px := snappedf(rect.position.x + pu * CHUNK_SIZE, 0.1)
 		var pz := snappedf(rect.position.y + pv * CHUNK_SIZE, 0.1)
+		if sea:
+			var psp := SeaIslandsS12.island_spot(sea_lay, j + 3, s, 0.8, 401 + j)
+			if psp == Vector2.INF:
+				continue
+			px = psp.x
+			pz = psp.y
+		elif not craters.is_empty():
+			var cpp := _off_rim(Vector2(px, pz), craters, cx, cz, s, 401 + j, rect)
+			if cpp == Vector2.INF:
+				continue
+			px = cpp.x
+			pz = cpp.y
 		if has_road and pz > 2.1 and pz < 7.9:
 			continue
 		if water_rect.size.x > 0.0 and pond_radial(Vector2(px, pz), water_rect) <= 1.05:
@@ -319,7 +355,9 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 		if too_close:
 			continue
 		var pkind := "tree"
-		if b == "giant_root_forest":
+		if crater:
+			pkind = "rock_low" if j % 2 == 0 else ("crystal_spire" if _hash_i(cx, cz, s, 719) % 3 == 0 else "rock_outcrop")
+		elif b == "giant_root_forest":
 			match j % 5:
 				0: pkind = "giant_tree" if (_hash_i(cx, cz, s, 701) % 2 == 0) else "root_arch"
 				1: pkind = "flora_cups"
@@ -342,8 +380,15 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 
 	# Deterministic, bounded Frontier wildlife (max 2 per full chunk, 0 on narrow partial strips)
 	var wildlife: Array[Dictionary] = []
-	if not is_partial:
-		if b == "biolum_wetlands" and water_rect.size.x > 0.0:
+	if not is_partial and not crater:   # Sprint 12A: the Crater Plains are quiet (no ambient wildlife)
+		if sea:
+			# Sprint 12B: the wetland moths hover over the first island (harmless fliers, the strider's prey)
+			var ic: Vector2 = (sea_lay.islands[0] as Dictionary).c
+			wildlife.append({"id": "fw_%d_%d_0" % [cx, cz], "species": "wetland_moth",
+				"home": Vector3(ic.x - 0.8, 0.65, ic.y), "anchor": Vector3(ic.x, 0.65, ic.y)})
+			wildlife.append({"id": "fw_%d_%d_1" % [cx, cz], "species": "wetland_moth",
+				"home": Vector3(ic.x + 1.0, 0.72, ic.y + 0.4), "anchor": Vector3(ic.x, 0.72, ic.y)})
+		elif b == "biolum_wetlands" and water_rect.size.x > 0.0:
 			var wc := water_rect.get_center()
 			wildlife.append({
 				"id": "fw_%d_%d_0" % [cx, cz],
@@ -388,6 +433,8 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 	var harvest_nodes: Array[Dictionary] = []
 	if not is_partial:
 		var hcount := 2 + (_hash_i(cx, cz, s, 919) % 2)   # 2..3 per full chunk
+		if crater:
+			hcount = 1 + (_hash_i(cx, cz, s, 919) % 2)    # Sprint 12A: 1..2 basalt / crystal outcrops
 		for hi in range(hcount):
 			var hx := 0.0
 			var hz := 0.0
@@ -399,6 +446,14 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 				var hv := 0.12 + _hash_f(cx * 5 + hi, cz * 17 + hi + attempt, s, salt_v) * 0.76
 				hx = snappedf(rect.position.x + hu * CHUNK_SIZE, 0.1)
 				hz = snappedf(rect.position.y + hv * CHUNK_SIZE, 0.1)
+				if sea:
+					var hsp := SeaIslandsS12.island_spot(sea_lay, hi * 3 + attempt + 7, s, 1.0, salt_u)
+					if hsp == Vector2.INF:
+						continue
+					hx = hsp.x
+					hz = hsp.y
+				if CratersS12.on_rim_list(Vector2(hx, hz), craters, 0.7):
+					continue
 				if has_road and hz > 2.0 and hz < 8.0:
 					hz = rect.position.y + (1.2 if (hi + attempt) % 2 == 0 else 11.8)
 				if water_rect.size.x > 0.0 and pond_radial(Vector2(hx, hz), water_rect) <= 1.18:
@@ -430,7 +485,12 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 			var h_item := "alien_wood"
 			var h_type := "tree"
 			var h_charges := 3
-			if b == "giant_root_forest":
+			if crater:
+				if hi % 2 == 0:
+					h_item = "basalt_core"; h_type = "rock"; h_charges = 3
+				else:
+					h_item = "crystal_fragment"; h_type = "vein"; h_charges = 2
+			elif b == "giant_root_forest":
 				match hi % 3:
 					0: h_item = "alien_wood"; h_type = "tree"; h_charges = 3
 					1: h_item = "lumina_sap"; h_type = "tree"; h_charges = 3
@@ -471,11 +531,26 @@ func generate_chunk_spec(cx: int, cz: int) -> Dictionary:
 		"biome": b,
 		"has_road": has_road,
 		"water_rect": water_rect,
+		"sea": sea,
+		"sea_layout": sea_lay,
+		"craters": craters,
 		"nodes": nodes,
 		"harvest_nodes": harvest_nodes,
 		"props": props,
 		"wildlife": wildlife,
 	}
+
+
+## Sprint 12B: `p` if it is off every crater rim band, else the first seeded spot in the chunk that is (Vector2.INF if none).
+static func _off_rim(p: Vector2, craters: Array, cx: int, cz: int, s: int, salt: int, rect: Rect2) -> Vector2:
+	if not CratersS12.on_rim_list(p, craters, 0.7):
+		return p
+	for k in 10:
+		var q := Vector2(snappedf(rect.position.x + (0.12 + _hash_f(cx * 3 + k, cz * 7 - k, s, salt + 37 * k) * 0.76) * CHUNK_SIZE, 0.1),
+			snappedf(rect.position.y + (0.12 + _hash_f(cx * 5 - k, cz * 3 + k, s, salt + 53 * k) * 0.76) * CHUNK_SIZE, 0.1))
+		if not CratersS12.on_rim_list(q, craters, 0.7):
+			return q
+	return Vector2.INF
 
 
 ## Phase 4O clearings: settlement rects (+1.5 m) and a 3 m circle round each dungeon gate.
@@ -575,6 +650,16 @@ static func pond_shore_point(water_rect: Rect2, angle: float, target_radial := 0
 
 
 func water_blocks_footprint(corners: Array[Vector2], center_xz: Vector2, cx: int, cz: int) -> bool:
+	var s := world_seed if world_seed > 0 else DEFAULT_SEED
+	if SeaIslandsS12.is_sea_chunk(cx, cz, s):   # Sprint 12B: any sea water under the footprint (centre, corners, edge midpoints)
+		var pts: Array[Vector2] = [center_xz]
+		pts.append_array(corners)
+		for i in range(corners.size()):
+			pts.append((corners[i] + corners[(i + 1) % corners.size()]) * 0.5)
+		for pt in pts:
+			if SeaIslandsS12.water_at(pt, s):
+				return true
+		return false
 	var spec := generate_chunk_spec(cx, cz)
 	var wr: Rect2 = spec.water_rect
 	if wr.size.x <= 0.0:
@@ -595,9 +680,45 @@ func water_at(pos: Vector3) -> bool:
 	if not is_in_frontier(pos):
 		return false
 	var c := world_to_chunk(pos)
-	var spec := generate_chunk_spec(c.x, c.y)
-	var wr: Rect2 = spec.water_rect
+	var s := world_seed if world_seed > 0 else DEFAULT_SEED
+	if SeaIslandsS12.is_sea_chunk(c.x, c.y, s):   # Sprint 12B Shallow Sea (cached layout, no spec rebuild)
+		return SeaIslandsS12.water_at(Vector2(pos.x, pos.z), s)
+	var wr := pond_rect(c.x, c.y)
 	return wr.size.x > 0.0 and pond_radial(Vector2(pos.x, pos.z), wr) <= POND_WATER_RADIUS
+
+
+## The chunk's wetland pond rect (Rect2() when none), cached per seed: water_at runs every physics tick.
+var _pond_cache: Dictionary = {}
+var _pond_cache_seed := -1
+
+
+func pond_rect(cx: int, cz: int) -> Rect2:
+	var s := world_seed if world_seed > 0 else DEFAULT_SEED
+	if _pond_cache_seed != s:
+		_pond_cache.clear()
+		_pond_cache_seed = s
+	var k := Vector2i(cx, cz)
+	if not _pond_cache.has(k):
+		_pond_cache[k] = generate_chunk_spec(cx, cz).water_rect
+	return _pond_cache[k]
+
+
+## Sprint 12B: crater rims / floors block a Build Mode footprint (centre, corners and edge midpoints).
+func crater_blocks_footprint(corners: Array[Vector2], center_xz: Vector2, cx: int, cz: int) -> bool:
+	var s := world_seed if world_seed > 0 else DEFAULT_SEED
+	if BiomeMapS12.chunk_biome(cx, cz, s) != BiomeMapS12.CRATER:
+		return false
+	var spec := generate_chunk_spec(cx, cz)
+	if (spec.get("craters", []) as Array).is_empty():
+		return false
+	var pts: Array[Vector2] = [center_xz]
+	pts.append_array(corners)
+	for i in range(corners.size()):
+		pts.append((corners[i] + corners[(i + 1) % corners.size()]) * 0.5)
+	for pt in pts:
+		if CratersS12.in_crater(pt, spec, 0.2):
+			return true
+	return false
 
 
 func tick(delta: float, on_home_planet: bool) -> void:

@@ -10,7 +10,7 @@ const TEX_POD_CLOSED := preload("res://assets/sprites/polish_1b/lumen-pod/pod_cl
 const TEX_POD_UNLATCHED := preload("res://assets/sprites/polish_1b/lumen-pod/pod_unlatched.png")
 const TEX_POD_OPEN := preload("res://assets/sprites/polish_1b/lumen-pod/pod_open.png")
 const TEX_POD_VAPOR := preload("res://assets/sprites/polish_1b/lumen-pod/pod_vapor.png")
-const TEX_LUMEN_EMERGE := preload("res://assets/sprites/starlit_night/actors/lumen-pod/follow_01.png")
+const POD_OPEN_TIME := 0.24
 const POD_PIXEL_SIZE := 0.0056
 const POD_CLOSED_PIVOT := Vector2(197.0, 282.0)
 const POD_UNLATCHED_PIVOT := Vector2(196.0, 282.0)
@@ -27,18 +27,28 @@ var interact_prompt: InteractPrompt
 var _pulse_t := 0.0
 
 
+static func _field_texture(id: String, fallback: Texture2D) -> Texture2D:
+	var art := SpriteManifest.study_texture(id)
+	return art if art else fallback
+
+
 func _ready() -> void:
 	super()
 	prop = ForestProp.new()
 	prop.name = "Prop"
 	if kind == "pod" or asset_key == "ship/stasis_pod":
-		prop.custom_texture = TEX_POD_CLOSED
+		prop.custom_texture = _field_texture("rescue_closed", TEX_POD_CLOSED)
 		prop.custom_pivot_px = POD_CLOSED_PIVOT
 		prop.smooth_alpha = true
 		prop.pixel_size = POD_PIXEL_SIZE
 	elif ResourceLoader.exists("res://assets/sprites/starlit_night/beacon_hd.png"):
-		prop.custom_texture = load("res://assets/sprites/starlit_night/beacon_hd.png")
-		prop.glow_texture = load("res://assets/sprites/starlit_night/beacon_hd_glow.png")
+		var signal_art := SpriteManifest.study_texture("rescue_beacon")
+		if signal_art:
+			prop.custom_texture = signal_art
+			light_color = Color("ffb34e")
+		else:
+			prop.custom_texture = load("res://assets/sprites/starlit_night/beacon_hd.png")
+			prop.glow_texture = load("res://assets/sprites/starlit_night/beacon_hd_glow.png")
 		prop.custom_pivot_px = Vector2(128.0, 224.0)
 		prop.smooth_alpha = true
 		prop.pixel_size = 0.0068
@@ -64,6 +74,9 @@ func _ready() -> void:
 	ring = _create_ring()
 	interact_prompt = InteractPromptScript.new()
 	interact_prompt.name = "InteractPrompt"
+	# The dome and signal mast fill the old prompt height. Reuse the nameplate
+	# position while selected so the action stays above either silhouette.
+	interact_prompt.base_height = label.position.y
 	add_child(interact_prompt)
 	if kind == "pod" or asset_key == "ship/stasis_pod":
 		interact_prompt.set_prompt("[E] FREE LUMEN", Color(0.32, 0.98, 0.90, 1.0))
@@ -79,6 +92,7 @@ func _process(delta: float) -> void:
 
 func update_prompt(selected: bool, delta: float) -> void:
 	if interact_prompt:
+		label.visible = not selected
 		interact_prompt.update_selected(selected, delta)
 
 
@@ -131,14 +145,14 @@ func _spawn_pod_open_sequence() -> void:
 	SfxSynthScript.play_tone(seq, &"pod_open")
 
 	var vertical := 1.0 / cos(deg_to_rad(45.0))
-	var pod_closed := _pod_layer("PodClosedStage", TEX_POD_CLOSED, POD_CLOSED_PIVOT, vertical)
+	var pod_closed := _pod_layer("PodClosedStage", _field_texture("rescue_closed", TEX_POD_CLOSED), POD_CLOSED_PIVOT, vertical)
 	seq.add_child(pod_closed)
 
-	var pod_unlatched := _pod_layer("PodUnlatchedStage", TEX_POD_UNLATCHED, POD_UNLATCHED_PIVOT, vertical)
+	var pod_unlatched := _pod_layer("PodUnlatchedStage", _field_texture("rescue_unlatched", TEX_POD_UNLATCHED), POD_UNLATCHED_PIVOT, vertical)
 	pod_unlatched.visible = false
 	seq.add_child(pod_unlatched)
 
-	var pod_open := _pod_layer("PodOpenStage", TEX_POD_OPEN, POD_OPEN_PIVOT, vertical)
+	var pod_open := _pod_layer("PodOpenStage", _field_texture("rescue_open", TEX_POD_OPEN), POD_OPEN_PIVOT, vertical)
 	pod_open.visible = false
 	seq.add_child(pod_open)
 
@@ -156,20 +170,6 @@ func _spawn_pod_open_sequence() -> void:
 	steam.visible = false
 	seq.add_child(steam)
 
-	var lumen := Sprite3D.new()
-	lumen.name = "LumenRise"
-	SpriteFx.configure_character(lumen, 1.0, 0.0032)
-	lumen.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
-	lumen.shaded = false
-	lumen.render_priority = 7
-	lumen.texture = TEX_LUMEN_EMERGE
-	lumen.offset = Vector2(-18.0, -6.0)
-	lumen.position = Vector3(0.0, 0.42, 0.16)
-	lumen.scale = Vector3(0.42, 0.42 * vertical, 0.42)
-	lumen.modulate = Color(1.0, 1.0, 1.0, 1.0)
-	lumen.visible = false
-	seq.add_child(lumen)
-
 	var glow := OmniLight3D.new()
 	glow.name = "OpenGlow"
 	glow.light_color = Color(0.28, 0.98, 0.92)
@@ -178,7 +178,7 @@ func _spawn_pod_open_sequence() -> void:
 	glow.position = Vector3(0.0, 1.0, 0.12)
 	seq.add_child(glow)
 
-	# 0.00s closed -> 0.10s unlatched + vapor burst -> 0.24s open + chime -> 0.30s Lumen emerges.
+	# 0.00s closed -> 0.10s unlatched + vapor burst -> 0.24s open + chime -> the live pet takes over when the shell opens.
 	# At 1.15s seq cleans up cleanly (seamless handoff to persistent ReleasedPodShell at pod_open pose).
 	var tw := seq.create_tween()
 	tw.tween_interval(0.10)
@@ -190,16 +190,12 @@ func _spawn_pod_open_sequence() -> void:
 	tw.parallel().tween_property(steam, "modulate:a", 0.0, 0.62)
 
 	var main_tw := seq.create_tween()
-	main_tw.tween_interval(0.24)
+	main_tw.tween_interval(POD_OPEN_TIME)
 	main_tw.tween_property(pod_unlatched, "visible", false, 0.0)
 	main_tw.tween_property(pod_open, "visible", true, 0.0)
 	main_tw.tween_callback(Callable(SfxSynthScript, "play_tone").bind(seq, &"lumen_chime"))
-	main_tw.tween_interval(0.06)
-	main_tw.tween_property(lumen, "visible", true, 0.0)
-	main_tw.tween_property(lumen, "position:y", 1.50, 0.60).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	main_tw.parallel().tween_property(lumen, "scale", Vector3(1.0, 1.0 * vertical, 1.0), 0.40).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	main_tw.tween_property(lumen, "modulate:a", 0.0, 0.25)
-	main_tw.parallel().tween_property(glow, "light_energy", 0.0, 0.25)
+	main_tw.tween_interval(0.90 - POD_OPEN_TIME)
+	main_tw.tween_property(glow, "light_energy", 0.0, 0.25)
 	main_tw.tween_callback(seq.queue_free)
 
 
@@ -219,7 +215,7 @@ static func make_open_pod_shell() -> Node3D:
 	holder.name = "ReleasedPodShell"
 	var p := ForestProp.new()
 	p.name = "Prop"
-	p.custom_texture = TEX_POD_OPEN
+	p.custom_texture = _field_texture("rescue_open", TEX_POD_OPEN)
 	p.custom_pivot_px = POD_OPEN_PIVOT
 	p.smooth_alpha = true
 	p.pixel_size = POD_PIXEL_SIZE

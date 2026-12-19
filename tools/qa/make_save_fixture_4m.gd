@@ -63,11 +63,14 @@ func _initialize() -> void:
 		ids["%s@%s" % [mid, str(e[1])]] = String(r.id)
 	s.locker.stacks.clear()
 	I.refresh()
-	# Spawn 2.0 m north of the input storage's centre, inside its 2.4 m interact range, on the landing side of the
-	# low SouthEdge fence (z 18.5..19). The floor behind the fence is not static ground, so a checkpoint there is
-	# sent back to the ship on load; the old spawn (6, 9.4) needed a walk round the fence's east end that a slow
-	# CI runner (~2 fps) did not finish. [E] reaches the storage over the fence.
-	s.checkpoint_position = (op.structures[ids["industrial_storage@0.0"]].position as Vector3) + Vector3(0.0, 0.0, -2.0)
+	# The factory stands on Seeded Frontier ground south of the landing's SouthEdge fence (z 18.5..19). The save marks the
+	# Frontier chunks under it as discovered, so the real Frontier floor loads and the explorer can legitimately stand
+	# on the factory side. Spawn 1.6 m west of the input storage's centre, inside its 2.4 m interact range with a clear
+	# line of sight. (4W-05A: [E] no longer reaches through the fence, so the old spawn north of the fence cannot work.)
+	s.frontier.ensure_seed()
+	for ck in [Vector2i(-2, 1), Vector2i(-1, 1), Vector2i(-2, 0)]:
+		s.frontier.mark_discovered(ck.x, ck.y)
+	s.checkpoint_position = (op.structures[ids["industrial_storage@0.0"]].position as Vector3) + Vector3(-1.6, 0.0, 0.0)
 	op.structures[ids["power_unit@1.0"]].power_ms = 900000
 	var gen := String(ids["biofuel_generator@6.0"])
 	for i in 4:

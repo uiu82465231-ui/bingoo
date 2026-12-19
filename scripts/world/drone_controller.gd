@@ -41,6 +41,9 @@ var auto_returns := 0
 var max_range_seen := 0.0
 var _last_hp := 0
 var _rendered := ""
+var _rotor_sprite: Sprite3D
+var _rotor_frames: Array[Texture2D] = []
+var _rotor_phase := 0.0
 
 
 func setup(p_host) -> void:
@@ -99,12 +102,25 @@ func _build_body() -> void:
 		fp.name = "DroneSprite"
 		fp.custom_texture = load("res://assets/sprites/starlit_night/drone_hd.png")
 		fp.glow_texture = load("res://assets/sprites/starlit_night/drone_hd_glow.png")
+		var art := SpriteManifest.study_texture("wild_drone_hd")
+		if art:
+			fp.custom_texture = art
+			fp.glow_texture = null
 		fp.custom_pivot_px = Vector2(96.0, 128.0)
 		fp.smooth_alpha = true
 		fp.pixel_size = 0.0064
 		fp.shaded = false
 		fp.cast_shadow = false
 		vis.add_child(fp)
+		if art:
+			_rotor_sprite = fp.sprite
+			_rotor_frames.append(art)
+			for i in range(1, 4):
+				var frame := SpriteManifest.study_texture("survey_rotor_%d" % i)
+				if not frame:
+					_rotor_frames.clear()
+					break
+				_rotor_frames.append(frame)
 	else:
 		var hull := _std(Color(0.85, 0.9, 0.95))
 		var dark := _std(Color(0.1, 0.12, 0.15))
@@ -351,6 +367,9 @@ func tick(delta: float) -> void:
 
 
 func _fly(delta: float) -> void:
+	if _rotor_sprite and not _rotor_frames.is_empty():
+		_rotor_phase = fposmod(_rotor_phase + delta * 24.0, _rotor_frames.size())
+		_rotor_sprite.texture = _rotor_frames[int(_rotor_phase)]
 	var alt := launch_point.y + float(cfg("altitude", 3.5))
 	var p := body.global_position
 	if not (is_finite(p.x) and is_finite(p.y) and is_finite(p.z)):
@@ -497,7 +516,7 @@ func pin_text() -> String:
 	var dr := drone()
 	var q := dr.site_position(dr.pin)
 	var p: Vector3 = host.player.global_position
-	var d := Vector2(q.x - p.x, q.z - p.z)
+	var d := WorldWrap.wrapped_delta_xz(Vector2(p.x, p.z), Vector2(q.x, q.z))   # shortest way across the world seam
 	var dirs := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 	var ang := fposmod(atan2(d.x, -d.y), TAU)
 	var label: String = dirs[int(round(ang / (TAU / 8.0))) % 8]

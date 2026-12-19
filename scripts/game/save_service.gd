@@ -104,6 +104,24 @@ func snapshot(state: GameState1B) -> Dictionary:
 		body["exploration_4t"] = state.exp4t.to_dict()
 	if state.beacons4u != null:
 		body["beacons_4u"] = state.beacons4u.to_dict()
+	if state.farm != null and not state.farm.is_default():
+		body["farming_s3"] = state.farm.to_dict()
+	if state.surv3 != null:
+		var sv: Dictionary = state.surv3.to_dict()
+		if not state.surv3.is_default():
+			body["survival_s3"] = sv
+	if state.dest5 != null and not state.dest5.is_default():
+		body["destructible_s5"] = state.dest5.to_dict()
+	if state.dig6 != null and not state.dig6.is_default():
+		body["dig_s6"] = state.dig6.to_dict()
+	if state.symb8 != null and not state.symb8.is_default():
+		body["symbiosis_s8"] = state.symb8.to_dict()
+	if state.weather9 != null and not state.weather9.is_default():
+		body["weather_s9"] = state.weather9.to_dict()
+	if state.journal10 != null and not state.journal10.is_default():
+		body["journal_s10"] = state.journal10.to_dict()
+	if state.habitat.enabled:
+		body["habitat_s14"] = state.habitat.to_dict()
 	body["phase2b"] = state.p2b.to_dict()
 	return body
 

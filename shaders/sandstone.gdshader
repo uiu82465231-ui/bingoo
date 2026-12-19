@@ -4,6 +4,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back;
 // Painted sandstone for cliff and ridge boxes: warm layered strata on the
 // faces, a mossy band under the top edge, and darker damp rock at the foot.
 // World-space, so faces of separate boxes (and chunks) line up.
+uniform bool canopy = false;
 uniform vec3 sand : source_color = vec3(0.74, 0.64, 0.50);
 uniform vec3 sand_dark : source_color = vec3(0.55, 0.46, 0.36);
 uniform vec3 moss : source_color = vec3(0.50, 0.53, 0.25);
@@ -63,6 +64,26 @@ void fragment() {
 		col = mix(col, moss, m * 0.32);
 		// Damp foot.
 		col *= mix(0.72, 1.0, smoothstep(foot_y, foot_y + 0.6, y));
+	}
+	if (canopy) {
+		// Stagger the stone joints. Sample from world coordinates even across chunks.
+		vec2 cut = floor(vec2(along,y)*24.)/24.;
+		float ledge = (cut.y + noise2d(vec2(cut.x*.74, 4.))*.42)*1.76;
+		float joint = cut.x*.73 + floor(ledge)*.43 + .08*fract(ledge);
+		float facet = hash21(vec2(floor(joint),floor(ledge)));
+		float trim = step(.92,fract(ledge));
+		if(world_normal.y < .5){
+			col = mix(col,mix(sand_dark,sand,.30+.6*facet),.52);
+			col *= .86+.16*step(.3,fract(ledge));
+			col += trim*vec3(.115,.055,.063);
+			col *= 1.-.29*step(.958,fract(joint));
+			float overhang = top_y-cut.y-.39*noise2d(vec2(cut.x*3.,3.));
+			col = mix(col,mix(moss,top_color,facet),.72*step(overhang,.10));
+		} else {
+			float patch_n = noise2d(floor(world_pos.xz*18.)*.09);
+			col *= .74 + floor(patch_n*4.)*.073;
+			col += vec3(.13,.076,.023)*step(.95,hash21(floor(world_pos.xz*vec2(6.,12.))));
+		}
 	}
 	ALBEDO = col;
 	ROUGHNESS = roughness_val;

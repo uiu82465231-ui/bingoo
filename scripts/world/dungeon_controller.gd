@@ -496,7 +496,7 @@ func tick(_delta: float) -> void:
 	for i in defs.size():
 		if room_rect(zone_id, i).has_point(Vector2(pp.x, pp.z)):
 			visited["%s:%s" % [zone_id, String(defs[i].id)]] = true
-	var paused: bool = host.player.ui_modal_open
+	var paused: bool = host.combat_paused()
 	for e in enemies:
 		if is_instance_valid(e.node):
 			(e.node as Enemy4O).paused = paused
@@ -548,7 +548,7 @@ func enter(did: String) -> bool:
 	host.apply_world_surface_state()
 	apply_world()
 	var dest := entry_point(did)
-	host.player.reset_to(dest)
+	host.player.teleport_to(dest)
 	host.last_safe_position = dest
 	host.camera_rig.snap_to_target()
 	SfxSynthScript.play_tone(self, &"deposit")
@@ -570,7 +570,7 @@ func leave(reason := "") -> void:
 	var dest := Vector3(g.x, 0.0, g.y + 2.2)
 	if host.frontier_ctl:
 		host.frontier_ctl.ensure_floor_for(dest)
-	host.player.reset_to(dest)
+	host.player.teleport_to(dest)
 	host.last_safe_position = dest
 	host.camera_rig.snap_to_target()
 	_sync_gates()

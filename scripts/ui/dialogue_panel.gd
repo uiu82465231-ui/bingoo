@@ -35,6 +35,7 @@ func setup(p_host) -> void:
 	layer = 19
 	visible = false
 	_build()
+	CanopyUi.install(self)
 
 
 func _style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -47,7 +48,7 @@ func _style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.content_margin_right = 12
 	sb.content_margin_top = 10
 	sb.content_margin_bottom = 10
-	return sb
+	return CanopyUi.apply(sb)
 
 
 func _build() -> void:
@@ -143,11 +144,11 @@ func open_npc(nid: String) -> void:
 	var d := cdb.npc(nid)
 	line = String((d.get("lines", {}) as Dictionary).get("greet", "..."))
 	visible = true
-	if host and host.player:
+	if host and host.has_method("acquire_modal"):
+		host.acquire_modal(&"dialogue_ui")
+	elif host and host.player:
 		host.player.ui_modal_open = true
 		host.player.clear_orders()
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_layout()
 	refresh()
 
@@ -157,13 +158,13 @@ func close() -> void:
 		return
 	visible = false
 	npc_id = ""
-	if host and host.player:
+	if host and host.has_method("release_modal"):
+		host.release_modal(&"dialogue_ui")
+	elif host and host.player:
 		host.player.ui_modal_open = false
 		host.player._shoot_needs_release = true
 	if host and host.settlement_ctl:
 		host.settlement_ctl.close_dialogue()
-	if host and host.hide_os_cursor and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 
 ## Called by ForestLanding._handle_input while open. Returns true (input consumed).
@@ -212,6 +213,8 @@ func _header(text: String) -> void:
 func refresh() -> void:
 	if npc_id == "":
 		return
+	if host != null and host.has_method("sync_ui_focus"):
+		host.call_deferred("sync_ui_focus")   # 4W-05D D3: rebuilt buttons freed the focused one
 	for c in _body.get_children():
 		_body.remove_child(c)
 		c.queue_free()
@@ -223,7 +226,15 @@ func refresh() -> void:
 	_sub.text = "%s · %s · %s %+d (%s)   ·   %d Star Credits" % [String(d.role).capitalize(), String(cdb.settlement(String(d.settlement)).name),
 		String(cdb.faction(fid).name), civ.reputation(fid), civ.tier_name(fid), host.state.market.credits]
 	var tex_path := ART_DIR + "%s.png" % String(d.portrait)
-	if ResourceLoader.exists(tex_path):
+	var sheet := SpriteManifest.study_texture(String(d.sprite))
+	if sheet and sheet.get_size()==Vector2(320,960):
+		var portrait := AtlasTexture.new()
+		portrait.atlas = sheet
+		portrait.region = Rect2(0,480,80,80)
+		_portrait.texture = portrait
+		_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_portrait_fallback.text = ""
+	elif ResourceLoader.exists(tex_path):
 		_portrait.texture = load(tex_path)
 		_portrait_fallback.text = ""
 	else:

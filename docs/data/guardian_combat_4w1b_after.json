@@ -1,0 +1,1632 @@
+{
+ "note": "Real-input agent fights (tests/qa/test_guardian_real_4v3_qa.gd). The agent reacts in one physics frame and reads the marked areas; a win shows the fight can be won, not that it is fair or fun to a person (NEEDS HUMAN REVIEW). nd_* = no-dodge mode (stands and shoots): a loss is the expected result. Guardian HP 5400 / 6000 / 10200.",
+ "phase": "4W-01B",
+ "runs": {
+  "exp_kryolith": {
+   "between_fights_heal": {
+    "broths_used": 1,
+    "hp_after": 5,
+    "hp_before": 2
+   },
+   "difficulty": "explorer",
+   "fight": {
+    "attacks_avoided": {
+     "crystal_eruption": 3,
+     "crystal_quake": 3,
+     "resonance_beam": 5
+    },
+    "attacks_executed": {
+     "crystal_eruption": 3,
+     "crystal_quake": 4,
+     "resonance_beam": 5
+    },
+    "avg_damage_per_hit": 23.7,
+    "boss_hp_end": 0,
+    "boss_max_hp": 6000.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "difficulty": "explorer",
+    "effective_dps": 91.5,
+    "first_hit_at_s": 28.1,
+    "frames": 3934,
+    "hazards_peak": 3,
+    "hazards_spawned": 7,
+    "healing_used": 0,
+    "hits_landed": 253,
+    "hits_taken": 1,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "crystal_quake": 1
+    },
+    "player_hp_end": 4,
+    "player_hp_start": 5,
+    "recover_windows": 12,
+    "seconds": 65.57,
+    "telegraphs": 13,
+    "weak_point_seconds": 9.5,
+    "weak_windows": 4,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only)",
+   "guardian": "kryolith",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 16
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "crystal_eruption": 2,
+     "crystal_quake": 3,
+     "resonance_beam": 7
+    },
+    "attacks_executed": {
+     "crystal_eruption": 2,
+     "crystal_quake": 3,
+     "resonance_beam": 7
+    },
+    "avg_damage_per_hit": 22.5,
+    "boss_hp_end": 0,
+    "boss_max_hp": 6000.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "difficulty": "explorer",
+    "effective_dps": 88.9,
+    "first_hit_at_s": -1.0,
+    "frames": 4049,
+    "hazards_peak": 3,
+    "hazards_spawned": 5,
+    "healing_used": 0,
+    "hits_landed": 267,
+    "hits_taken": 0,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {},
+    "player_hp_end": 4,
+    "player_hp_start": 4,
+    "recover_windows": 12,
+    "seconds": 67.48,
+    "telegraphs": 14,
+    "weak_point_seconds": 7.2,
+    "weak_windows": 3,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (53.0, 0.0, -10.5)",
+    "pedestal": "(53.0, 0.0, -10.5)",
+    "player": "(52.73767, 0.001, -9.775571)",
+    "walk": "{ \"reached\": true, \"failed_at\": -1, \"end\": (52.73767, 0.001, -9.775571), \"min_y\": 0.00100006524008 }"
+   },
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  },
+  "exp_neravoss": {
+   "between_fights_heal": {
+    "broths_used": 1,
+    "hp_after": 5,
+    "hp_before": 2
+   },
+   "difficulty": "explorer",
+   "exit": {
+    "diving": false,
+    "max_oxygen": 150.0,
+    "oxygen": 149.3,
+    "pos": "(51.8, 0.03494, -23.2)"
+   },
+   "exit_refill": {
+    "oxygen_at_surface": 85.6,
+    "refill_s": 2.55
+   },
+   "fight": {
+    "attacks_avoided": {
+     "pressure_pulse": 7,
+     "tidal_charge": 3
+    },
+    "attacks_executed": {
+     "current_surge": 6,
+     "pressure_pulse": 8,
+     "tidal_charge": 3
+    },
+    "avg_damage_per_hit": 27.4,
+    "boss_hp_end": 0,
+    "boss_max_hp": 10200.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "difficulty": "explorer",
+    "effective_dps": 111.5,
+    "first_hit_at_s": 62.7,
+    "frames": 5489,
+    "hazards_peak": 0,
+    "hazards_spawned": 0,
+    "healing_used": 0,
+    "hits_landed": 372,
+    "hits_taken": 1,
+    "oxygen_min": 72.4,
+    "oxygen_start": 138.3,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "pressure_pulse": 1
+    },
+    "player_hp_end": 3,
+    "player_hp_start": 4,
+    "recover_windows": 16,
+    "seconds": 91.48,
+    "telegraphs": 19,
+    "weak_point_seconds": 6.4,
+    "weak_windows": 3,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only); plus crafted Basic Rebreather and Pressure Suit (materials granted, real recipes)",
+   "guardian": "neravoss",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "prep": [
+    "craft_basic_rebreather:ok",
+    "craft_pressure_suit:ok"
+   ],
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 16
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "pressure_pulse": 8,
+     "tidal_charge": 4
+    },
+    "attacks_executed": {
+     "current_surge": 5,
+     "pressure_pulse": 8,
+     "tidal_charge": 4
+    },
+    "avg_damage_per_hit": 27.9,
+    "boss_hp_end": 0,
+    "boss_max_hp": 10200.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "difficulty": "explorer",
+    "effective_dps": 112.4,
+    "first_hit_at_s": -1.0,
+    "frames": 5446,
+    "hazards_peak": 0,
+    "hazards_spawned": 0,
+    "healing_used": 0,
+    "hits_landed": 365,
+    "hits_taken": 0,
+    "oxygen_min": 93.3,
+    "oxygen_start": 133.7,
+    "phase_end": 3,
+    "player_hits_by_attack": {},
+    "player_hp_end": 5,
+    "player_hp_start": 5,
+    "recover_windows": 17,
+    "seconds": 90.77,
+    "telegraphs": 18,
+    "weak_point_seconds": 8.5,
+    "weak_windows": 4,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (54.0, 0.0, -72.0)",
+    "pedestal": "(54.0, 0.0, -72.0)",
+    "player": "(54.20616, 0.001001, -70.43502)",
+    "walk": "{ \"start\": (53.32565, 0.001001, -66.95438), \"end\": (54.22928, 0.001001, -70.26052), \"min_y\": 0.00100060435943, \"max_y\": 0.00100060435943, \"max_step\": 0.05026165768504, \"reached\": true, \"path\": [(53.3296, 0.001001, -66.95757), (53.3385, 0.001001, -66.96313), (53.35176, 0.001001, -66.9708), (53.36887, 0.001001, -66.98032), (53.38939, 0.001001, -66.99149), (53.4129, 0.001001, -67.00409), (53.43905, 0.001001, -67.01797), (53.46754, 0.001001, -67.03297), (53.4981, 0.001001, -67.04897), (53.53047, 0.001001, -67.06585), (53.56445, 0.001001, -67.0835), (53.59985, 0.001001, -67.10183), (53.63649, 0.001001, -67.12077), (53.67424, 0.001001, -67.14023), (53.71296, 0.001001, -67.16016), (53.75254, 0.001001, -67.18051), (53.78935, 0.001001, -67.20424), (53.82371, 0.001001, -67.23096), (53.85591, 0.001001, -67.26031), (53.8862, 0.001001, -67.29198), (53.9148, 0.001001, -67.32571), (53.94193, 0.001001, -67.36125), (53.96774, 0.001001, -67.39839), (53.99239, 0.001001, -67.43694), (54.01602, 0.001001, -67.47672), (54.03875, 0.001001, -67.51761), (54.06069, 0.001001, -67.55946), (54.08193, 0.001001, -67.60218), (54.10254, 0.001001, -67.64565), (54.12261, 0.001001, -67.68979), (54.1422, 0.001001, -67.73451), (54.16136, 0.001001, -67.77975), (54.18015, 0.001001, -67.82545), (54.1986, 0.001001, -67.87156), (54.21677, 0.001001, -67.91802), (54.23467, 0.001001, -67.9648), (54.25235, 0.001001, -68.01185), (54.26519, 0.001001, -68.05878), (54.27377, 0.001001, -68.10561), (54.27859, 0.001001, -68.15235), (54.28008, 0.001001, -68.19901), (54.27864, 0.001001, -68.24558), (54.27461, 0.001001, -68.2921), (54.2683, 0.001001, -68.33856), (54.25998, 0.001001, -68.38497), (54.24988, 0.001001, -68.43134), (54.24284, 0.001001, -68.47803), (54.2385, 0.001001, -68.52501), (54.23655, 0.001001, -68.57224), (54.23671, 0.001001, -68.6197), (54.23872, 0.001001, -68.66735), (54.24237, 0.001001, -68.71518), (54.24747, 0.001001, -68.76316), (54.25385, 0.001001, -68.81128), (54.25672, 0.001001, -68.85915), (54.2565, 0.001001, -68.90681), (54.25355, 0.001001, -68.95428), (54.24818, 0.001001, -69.00159), (54.24533, 0.001001, -69.0491), (54.24468, 0.001001, -69.09681), (54.24599, 0.001001, -69.14468), (54.24902, 0.001001, -69.1927), (54.25357, 0.001001, -69.24086), (54.25483, 0.001001, -69.28876), (54.25319, 0.001001, -69.33645), (54.24898, 0.001001, -69.38394), (54.24714, 0.001001, -69.43163), (54.24739, 0.001001, -69.47948), (54.2495, 0.001001, -69.52748), (54.25323, 0.001001, -69.57562), (54.25376, 0.001001, -69.62351), (54.25148, 0.001001, -69.67119), (54.2467, 0.001001, -69.71867), (54.24437, 0.001001, -69.76634), (54.24419, 0.001001, -69.81419), (54.2459, 0.001001, -69.86218), (54.24929, 0.001001, -69.91032), (54.25415, 0.001001, -69.95856), (54.25569, 0.001001, -70.00655), (54.25429, 0.001001, -70.05431), (54.2503, 0.001001, -70.10188), (54.24402, 0.001001, -70.14925)] }"
+   },
+   "swim_in": {
+    "end": "(54.24605, 0.001, -66.3882)",
+    "oxygen_after": 138.6,
+    "reached": true
+   },
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  },
+  "exp_vespara": {
+   "between_fights_heal": {
+    "broths_used": 0,
+    "hp_after": 5,
+    "hp_before": 5
+   },
+   "difficulty": "explorer",
+   "fight": {
+    "attacks_avoided": {
+     "claw_rush": 5,
+     "spore_bloom": 1,
+     "sweeping_claw": 3
+    },
+    "attacks_executed": {
+     "claw_rush": 5,
+     "spore_bloom": 1,
+     "sweeping_claw": 3
+    },
+    "avg_damage_per_hit": 35.7,
+    "boss_hp_end": 0,
+    "boss_max_hp": 5400.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "difficulty": "explorer",
+    "effective_dps": 136.2,
+    "first_hit_at_s": -1.0,
+    "frames": 2379,
+    "hazards_peak": 2,
+    "hazards_spawned": 2,
+    "healing_used": 0,
+    "hits_landed": 151,
+    "hits_taken": 0,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {},
+    "player_hp_end": 5,
+    "player_hp_start": 5,
+    "recover_windows": 9,
+    "seconds": 39.65,
+    "telegraphs": 8,
+    "weak_point_seconds": 9.0,
+    "weak_windows": 5,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only)",
+   "guardian": "vespara",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 16
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "claw_rush": 4,
+     "spore_bloom": 1,
+     "sweeping_claw": 3
+    },
+    "attacks_executed": {
+     "claw_rush": 4,
+     "spore_bloom": 1,
+     "sweeping_claw": 3
+    },
+    "avg_damage_per_hit": 34.3,
+    "boss_hp_end": 0,
+    "boss_max_hp": 5400.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "difficulty": "explorer",
+    "effective_dps": 143.2,
+    "first_hit_at_s": -1.0,
+    "frames": 2263,
+    "hazards_peak": 2,
+    "hazards_spawned": 2,
+    "healing_used": 0,
+    "hits_landed": 157,
+    "hits_taken": 0,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {},
+    "player_hp_end": 5,
+    "player_hp_start": 5,
+    "recover_windows": 8,
+    "seconds": 37.72,
+    "telegraphs": 9,
+    "weak_point_seconds": 7.3,
+    "weak_windows": 4,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (-13.5, 0.0, -10.9)",
+    "pedestal": "(-13.5, 0.0, -10.9)",
+    "player": "(-12.69613, 0.001, -10.1548)",
+    "walk": "{ \"start\": (-9.719845, 0.001, -11.19514), \"end\": (-12.69613, 0.001, -10.1548), \"min_y\": -0.00095307501033, \"max_y\": 0.00100004998967, \"max_step\": 0.07500021904707, \"reached\": true, \"path\": [(-9.786671, 0.001, -11.16109), (-9.853497, 0.001, -11.12704), (-9.920322, 0.001, -11.09299), (-9.987148, 0.001, -11.05894), (-10.05397, 0.001, -11.02489), (-10.1208, 0.001, -10.99084), (-10.18763, 0.001, -10.9568), (-10.25445, 0.001, -10.92275), (-10.32128, 0.001, -10.8887), (-10.3881, 0.001, -10.85465), (-10.45493, 0.001, -10.8206), (-10.52176, 0.001, -10.78655), (-10.58858, 0.001, -10.7525), (-10.65541, 0.001, -10.71845), (-10.72223, 0.001, -10.6844), (-10.78906, 0.001, -10.65035), (-10.85588, 0.001, -10.61631), (-10.92271, 0.001, -10.58226), (-10.98954, -0.000953, -10.54821), (-11.05631, 0.000531, -10.51416), (-11.12311, 0.000451, -10.48012), (-11.18993, 0.000929, -10.44607), (-11.25676, 0.000991, -10.41202), (-11.32358, 0.000999, -10.37798), (-11.39041, 0.001, -10.34393), (-11.45724, 0.001, -10.30988), (-11.52406, 0.001, -10.27583), (-11.59089, 0.001, -10.24178), (-11.65771, 0.001, -10.20773), (-11.72454, 0.001, -10.17368), (-11.79136, 0.001, -10.13963), (-11.86269, 0.001, -10.16281), (-11.92952, 0.001, -10.12876), (-12.00085, 0.001, -10.15194), (-12.06767, 0.001, -10.11789), (-12.139, 0.001, -10.14106), (-12.21033, 0.001, -10.16424), (-12.27716, 0.001, -10.13019), (-12.34849, 0.001, -10.15337), (-12.41531, 0.001, -10.11932), (-12.48664, 0.001, -10.14249), (-12.55797, 0.001, -10.16567), (-12.6248, 0.001, -10.13162), (-12.69613, 0.001, -10.1548)] }"
+   },
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  },
+  "hc_kryolith": {
+   "between_fights_heal": {
+    "broths_used": 1,
+    "hp_after": 5,
+    "hp_before": 3
+   },
+   "difficulty": "hardcore",
+   "fight": {
+    "attacks_avoided": {
+     "crystal_eruption": 3,
+     "crystal_quake": 8,
+     "resonance_beam": 9
+    },
+    "attacks_executed": {
+     "crystal_eruption": 3,
+     "crystal_quake": 9,
+     "resonance_beam": 9
+    },
+    "avg_damage_per_hit": 24.5,
+    "boss_hp_end": 0,
+    "boss_max_hp": 6000.0,
+    "damage_taken": 2,
+    "deaths": 0,
+    "difficulty": "hardcore",
+    "effective_dps": 72.8,
+    "first_hit_at_s": 58.3,
+    "frames": 4942,
+    "hazards_peak": 5,
+    "hazards_spawned": 13,
+    "healing_used": 0,
+    "hits_landed": 245,
+    "hits_taken": 1,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "crystal_quake": 1
+    },
+    "player_hp_end": 3,
+    "player_hp_start": 5,
+    "recover_windows": 21,
+    "seconds": 82.37,
+    "telegraphs": 21,
+    "weak_point_seconds": 14.5,
+    "weak_windows": 9,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only)",
+   "guardian": "kryolith",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 16
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "crystal_eruption": 5,
+     "crystal_quake": 5,
+     "resonance_beam": 9
+    },
+    "attacks_executed": {
+     "crystal_eruption": 5,
+     "crystal_quake": 5,
+     "resonance_beam": 9
+    },
+    "avg_damage_per_hit": 22.0,
+    "boss_hp_end": 0,
+    "boss_max_hp": 6000.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "difficulty": "hardcore",
+    "effective_dps": 89.6,
+    "first_hit_at_s": -1.0,
+    "frames": 4020,
+    "hazards_peak": 5,
+    "hazards_spawned": 22,
+    "healing_used": 0,
+    "hits_landed": 272,
+    "hits_taken": 0,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {},
+    "player_hp_end": 5,
+    "player_hp_start": 5,
+    "recover_windows": 19,
+    "seconds": 67.0,
+    "telegraphs": 19,
+    "weak_point_seconds": 6.0,
+    "weak_windows": 5,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (53.0, 0.0, -10.5)",
+    "pedestal": "(53.0, 0.0, -10.5)",
+    "player": "(53.56654, 0.001, -9.584269)",
+    "walk": "{ \"reached\": true, \"failed_at\": -1, \"end\": (53.56654, 0.001, -9.584269), \"min_y\": 0.00098561844788 }"
+   },
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  },
+  "hc_neravoss": {
+   "between_fights_heal": {
+    "broths_used": 2,
+    "hp_after": 5,
+    "hp_before": 1
+   },
+   "difficulty": "hardcore",
+   "exit": {
+    "diving": false,
+    "max_oxygen": 150.0,
+    "oxygen": 149.0,
+    "pos": "(51.8, 0.03494, -23.2)"
+   },
+   "exit_refill": {
+    "oxygen_at_surface": 123.6,
+    "refill_s": 1.02
+   },
+   "fight": {
+    "attacks_avoided": {
+     "pressure_pulse": 8,
+     "tidal_charge": 7
+    },
+    "attacks_executed": {
+     "current_surge": 6,
+     "pressure_pulse": 10,
+     "tidal_charge": 7
+    },
+    "avg_damage_per_hit": 28.3,
+    "boss_hp_end": 0,
+    "boss_max_hp": 10200.0,
+    "damage_taken": 2,
+    "deaths": 0,
+    "difficulty": "hardcore",
+    "effective_dps": 115.4,
+    "first_hit_at_s": 28.4,
+    "frames": 5302,
+    "hazards_peak": 0,
+    "hazards_spawned": 0,
+    "healing_used": 0,
+    "hits_landed": 360,
+    "hits_taken": 2,
+    "oxygen_min": 87.7,
+    "oxygen_start": 138.3,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "pressure_pulse": 2
+    },
+    "player_hp_end": 2,
+    "player_hp_start": 4,
+    "recover_windows": 23,
+    "seconds": 88.37,
+    "telegraphs": 24,
+    "weak_point_seconds": 8.9,
+    "weak_windows": 7,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only); plus crafted Basic Rebreather and Pressure Suit (materials granted, real recipes)",
+   "guardian": "neravoss",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "prep": [
+    "craft_basic_rebreather:ok",
+    "craft_pressure_suit:ok"
+   ],
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 16
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "pressure_pulse": 13,
+     "tidal_charge": 4
+    },
+    "attacks_executed": {
+     "current_surge": 9,
+     "pressure_pulse": 13,
+     "tidal_charge": 4
+    },
+    "avg_damage_per_hit": 26.9,
+    "boss_hp_end": 0,
+    "boss_max_hp": 10200.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "difficulty": "hardcore",
+    "effective_dps": 99.0,
+    "first_hit_at_s": -1.0,
+    "frames": 6180,
+    "hazards_peak": 0,
+    "hazards_spawned": 0,
+    "healing_used": 0,
+    "hits_landed": 379,
+    "hits_taken": 0,
+    "oxygen_min": 105.7,
+    "oxygen_start": 133.3,
+    "phase_end": 3,
+    "player_hits_by_attack": {},
+    "player_hp_end": 5,
+    "player_hp_start": 5,
+    "recover_windows": 26,
+    "seconds": 103.0,
+    "telegraphs": 28,
+    "weak_point_seconds": 5.8,
+    "weak_windows": 4,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (54.0, 0.0, -72.0)",
+    "pedestal": "(54.0, 0.0, -72.0)",
+    "player": "(53.68392, 0.001, -70.77486)",
+    "walk": "{ \"reached\": true, \"failed_at\": -1, \"end\": (53.54042, 0.001, -70.82353), \"min_y\": 0.00099996558856 }"
+   },
+   "swim_in": {
+    "end": "(54.24605, 0.001, -66.3882)",
+    "oxygen_after": 138.6,
+    "reached": true
+   },
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  },
+  "hc_vespara": {
+   "between_fights_heal": {
+    "broths_used": 1,
+    "hp_after": 5,
+    "hp_before": 2
+   },
+   "difficulty": "hardcore",
+   "fight": {
+    "attacks_avoided": {
+     "claw_rush": 5,
+     "spore_bloom": 3,
+     "sweeping_claw": 4
+    },
+    "attacks_executed": {
+     "claw_rush": 6,
+     "spore_bloom": 3,
+     "sweeping_claw": 4
+    },
+    "avg_damage_per_hit": 33.7,
+    "boss_hp_end": 0,
+    "boss_max_hp": 5400.0,
+    "damage_taken": 3,
+    "deaths": 0,
+    "difficulty": "hardcore",
+    "effective_dps": 129.2,
+    "first_hit_at_s": 18.9,
+    "frames": 2508,
+    "hazards_peak": 8,
+    "hazards_spawned": 12,
+    "healing_used": 0,
+    "hits_landed": 160,
+    "hits_taken": 3,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "spore_bloom": 3
+    },
+    "player_hp_end": 2,
+    "player_hp_start": 5,
+    "recover_windows": 12,
+    "seconds": 41.8,
+    "telegraphs": 13,
+    "weak_point_seconds": 6.8,
+    "weak_windows": 5,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only)",
+   "guardian": "vespara",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 16
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "claw_rush": 5,
+     "spore_bloom": 3,
+     "sweeping_claw": 3
+    },
+    "attacks_executed": {
+     "claw_rush": 5,
+     "spore_bloom": 3,
+     "sweeping_claw": 4
+    },
+    "avg_damage_per_hit": 34.1,
+    "boss_hp_end": 0,
+    "boss_max_hp": 5400.0,
+    "damage_taken": 3,
+    "deaths": 0,
+    "difficulty": "hardcore",
+    "effective_dps": 142.2,
+    "first_hit_at_s": 14.9,
+    "frames": 2278,
+    "hazards_peak": 4,
+    "hazards_spawned": 12,
+    "healing_used": 0,
+    "hits_landed": 158,
+    "hits_taken": 3,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "spore_bloom": 3
+    },
+    "player_hp_end": 2,
+    "player_hp_start": 5,
+    "recover_windows": 11,
+    "seconds": 37.97,
+    "telegraphs": 12,
+    "weak_point_seconds": 6.8,
+    "weak_windows": 5,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (-13.5, 0.0, -10.9)",
+    "pedestal": "(-13.5, 0.0, -10.9)",
+    "player": "(-13.04815, 0.001, -10.20021)",
+    "walk": "{ \"reached\": true, \"failed_at\": -1, \"end\": (-13.04815, 0.001, -10.20021), \"min_y\": 0.00010910001583 }"
+   },
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  },
+  "imp_kryolith_venom": {
+   "between_fights_heal": {
+    "broths_used": 1,
+    "hp_after": 5,
+    "hp_before": 2
+   },
+   "difficulty": "standard",
+   "fight": {
+    "attacks_avoided": {
+     "crystal_eruption": 1,
+     "crystal_quake": 2,
+     "resonance_beam": 3
+    },
+    "attacks_executed": {
+     "crystal_eruption": 1,
+     "crystal_quake": 3,
+     "resonance_beam": 3
+    },
+    "avg_damage_per_hit": 40.9,
+    "boss_hp_end": 0,
+    "boss_max_hp": 6000.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 179.6,
+    "first_hit_at_s": 29.7,
+    "frames": 2005,
+    "hazards_peak": 2,
+    "hazards_spawned": 2,
+    "healing_used": 0,
+    "hits_landed": 140,
+    "hits_taken": 1,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "crystal_quake": 1
+    },
+    "player_hp_end": 4,
+    "player_hp_start": 5,
+    "recover_windows": 7,
+    "seconds": 33.42,
+    "telegraphs": 9,
+    "weak_point_seconds": 5.8,
+    "weak_windows": 3,
+    "weapon": "venom_pulse_weapon",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); weapon venom_pulse_weapon crafted from granted materials (+ vespara attunement set); stand-off 6.0-10.0 m, fires within 13.0 m; 3 Restorative Broth granted (Quickbar slot 3, used between fights only)",
+   "guardian": "kryolith",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 20
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "crystal_eruption": 1,
+     "crystal_quake": 3,
+     "resonance_beam": 4
+    },
+    "attacks_executed": {
+     "crystal_eruption": 1,
+     "crystal_quake": 3,
+     "resonance_beam": 4
+    },
+    "avg_damage_per_hit": 37.8,
+    "boss_hp_end": 0,
+    "boss_max_hp": 6000.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 170.6,
+    "first_hit_at_s": -1.0,
+    "frames": 2110,
+    "hazards_peak": 4,
+    "hazards_spawned": 4,
+    "healing_used": 0,
+    "hits_landed": 152,
+    "hits_taken": 0,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {},
+    "player_hp_end": 4,
+    "player_hp_start": 4,
+    "recover_windows": 8,
+    "seconds": 35.17,
+    "telegraphs": 9,
+    "weak_point_seconds": 4.4,
+    "weak_windows": 3,
+    "weapon": "venom_pulse_weapon",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (53.0, 0.0, -10.5)",
+    "pedestal": "(53.0, 0.0, -10.5)",
+    "player": "(53.20433, 0.001, -8.937447)",
+    "walk": "{ \"reached\": true, \"failed_at\": -1, \"end\": (53.20433, 0.001, -8.937447), \"min_y\": 0.00100000866223 }"
+   },
+   "weapon": "venom_pulse_weapon",
+   "weapon_interval_ms": 218.2
+  },
+  "imp_neravoss_lance": {
+   "between_fights_heal": {
+    "broths_used": 1,
+    "hp_after": 5,
+    "hp_before": 2
+   },
+   "difficulty": "standard",
+   "exit": {
+    "diving": false,
+    "max_oxygen": 150.0,
+    "oxygen": 150.0,
+    "pos": "(51.8, 0.03494, -23.2)"
+   },
+   "exit_refill": {
+    "oxygen_at_surface": 150.0,
+    "refill_s": 0.0
+   },
+   "fight": {
+    "attacks_avoided": {
+     "pressure_pulse": 10,
+     "tidal_charge": 1
+    },
+    "attacks_executed": {
+     "current_surge": 8,
+     "pressure_pulse": 11,
+     "tidal_charge": 1
+    },
+    "avg_damage_per_hit": 56.3,
+    "boss_hp_end": 0,
+    "boss_max_hp": 10200.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 117.3,
+    "first_hit_at_s": 74.3,
+    "frames": 5219,
+    "hazards_peak": 0,
+    "hazards_spawned": 0,
+    "healing_used": 0,
+    "hits_landed": 181,
+    "hits_taken": 1,
+    "oxygen_min": 103.6,
+    "oxygen_start": 138.3,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "pressure_pulse": 1
+    },
+    "player_hp_end": 3,
+    "player_hp_start": 4,
+    "recover_windows": 19,
+    "seconds": 86.98,
+    "telegraphs": 21,
+    "weak_point_seconds": 1.7,
+    "weak_windows": 1,
+    "weapon": "crystal_resonance_weapon",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); weapon crystal_resonance_weapon crafted from granted materials (+ kryolith attunement set); stand-off 6.0-10.0 m, fires within 13.0 m; 3 Restorative Broth granted (Quickbar slot 3, used between fights only); plus crafted Basic Rebreather and Pressure Suit (materials granted, real recipes)",
+   "guardian": "neravoss",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "prep": [
+    "craft_basic_rebreather:ok",
+    "craft_pressure_suit:ok"
+   ],
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 20
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "pressure_pulse": 8,
+     "tidal_charge": 5
+    },
+    "attacks_executed": {
+     "current_surge": 4,
+     "pressure_pulse": 8,
+     "tidal_charge": 5
+    },
+    "avg_damage_per_hit": 62.6,
+    "boss_hp_end": 0,
+    "boss_max_hp": 10200.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 135.1,
+    "first_hit_at_s": -1.0,
+    "frames": 4529,
+    "hazards_peak": 0,
+    "hazards_spawned": 0,
+    "healing_used": 0,
+    "hits_landed": 162,
+    "hits_taken": 0,
+    "oxygen_min": 127.6,
+    "oxygen_start": 133.7,
+    "phase_end": 3,
+    "player_hits_by_attack": {},
+    "player_hp_end": 5,
+    "player_hp_start": 5,
+    "recover_windows": 17,
+    "seconds": 75.48,
+    "telegraphs": 18,
+    "weak_point_seconds": 7.6,
+    "weak_windows": 5,
+    "weapon": "crystal_resonance_weapon",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (54.0, 0.0, -72.0)",
+    "pedestal": "(54.0, 0.0, -72.0)",
+    "player": "(54.579, 0.001, -70.81596)",
+    "walk": "{ \"start\": (55.78753, 0.001, -68.44406), \"end\": (54.66528, 0.001, -70.64664), \"min_y\": 0.00099998991936, \"max_y\": 0.00099998991936, \"max_step\": 0.05159899219871, \"reached\": true, \"path\": [(55.78477, 0.001, -68.44947), (55.77959, 0.001, -68.45966), (55.77225, 0.001, -68.47405), (55.76302, 0.001, -68.49216), (55.75212, 0.001, -68.51356), (55.73975, 0.001, -68.53785), (55.72607, 0.001, -68.5647), (55.71124, 0.001, -68.5938), (55.6954, 0.001, -68.62489), (55.67866, 0.001, -68.65773), (55.66114, 0.001, -68.69212), (55.64291, 0.001, -68.72789), (55.62408, 0.001, -68.76486), (55.6047, 0.001, -68.80289), (55.58484, 0.001, -68.84187), (55.56456, 0.001, -68.88168), (55.5439, 0.001, -68.92221), (55.52291, 0.001, -68.96339), (55.50164, 0.001, -69.00515), (55.48011, 0.001, -69.04741), (55.45835, 0.001, -69.09011), (55.4364, 0.001, -69.1332), (55.41426, 0.001, -69.17664), (55.39198, 0.001, -69.22039), (55.36955, 0.001, -69.2644), (55.347, 0.001, -69.30865), (55.32435, 0.001, -69.35311), (55.30161, 0.001, -69.39776), (55.27877, 0.001, -69.44257), (55.25587, 0.001, -69.48752), (55.2329, 0.001, -69.5326), (55.20988, 0.001, -69.57779), (55.1868, 0.001, -69.62308), (55.16368, 0.001, -69.66846), (55.14052, 0.001, -69.71391), (55.11732, 0.001, -69.75944), (55.09409, 0.001, -69.80502), (55.07084, 0.001, -69.85066), (55.04756, 0.001, -69.89635), (55.02427, 0.001, -69.94207), (55.00095, 0.001, -69.98783), (54.97762, 0.001, -70.03362), (54.95427, 0.001, -70.07944), (54.93091, 0.001, -70.12529), (54.90754, 0.001, -70.17116), (54.88416, 0.001, -70.21705), (54.86076, 0.001, -70.26295), (54.83736, 0.001, -70.30888), (54.81396, 0.001, -70.35481), (54.79055, 0.001, -70.40076), (54.76714, 0.001, -70.44672), (54.74371, 0.001, -70.49268), (54.72029, 0.001, -70.53866)] }"
+   },
+   "swim_in": {
+    "end": "(54.24605, 0.001, -66.3882)",
+    "oxygen_after": 138.6,
+    "reached": true
+   },
+   "weapon": "crystal_resonance_weapon",
+   "weapon_interval_ms": 460.0
+  },
+  "imp_vespara_shotgun": {
+   "between_fights_heal": {
+    "broths_used": 1,
+    "hp_after": 5,
+    "hp_before": 4
+   },
+   "difficulty": "standard",
+   "fight": {
+    "attacks_avoided": {
+     "claw_rush": 4,
+     "spore_bloom": 3,
+     "sweeping_claw": 3
+    },
+    "attacks_executed": {
+     "claw_rush": 5,
+     "spore_bloom": 3,
+     "sweeping_claw": 3
+    },
+    "avg_damage_per_hit": 90.9,
+    "boss_hp_end": 0,
+    "boss_max_hp": 5400.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 147.6,
+    "first_hit_at_s": 16.1,
+    "frames": 2195,
+    "hazards_peak": 3,
+    "hazards_spawned": 9,
+    "healing_used": 0,
+    "hits_landed": 59,
+    "hits_taken": 1,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "spore_bloom": 1
+    },
+    "player_hp_end": 4,
+    "player_hp_start": 5,
+    "recover_windows": 10,
+    "seconds": 36.58,
+    "telegraphs": 10,
+    "weak_point_seconds": 6.5,
+    "weak_windows": 4,
+    "weapon": "plasma_shotgun",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); weapon plasma_shotgun crafted from granted materials; stand-off 3.8-6.4 m, fires within 7.2 m; 3 Restorative Broth granted (Quickbar slot 3, used between fights only)",
+   "guardian": "vespara",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 22
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "claw_rush": 3,
+     "spore_bloom": 2,
+     "sweeping_claw": 3
+    },
+    "attacks_executed": {
+     "claw_rush": 5,
+     "spore_bloom": 2,
+     "sweeping_claw": 3
+    },
+    "avg_damage_per_hit": 90.3,
+    "boss_hp_end": 0,
+    "boss_max_hp": 5400.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 157.6,
+    "first_hit_at_s": 13.0,
+    "frames": 2056,
+    "hazards_peak": 3,
+    "hazards_spawned": 6,
+    "healing_used": 0,
+    "hits_landed": 59,
+    "hits_taken": 1,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "spore_bloom": 1
+    },
+    "player_hp_end": 4,
+    "player_hp_start": 5,
+    "recover_windows": 8,
+    "seconds": 34.27,
+    "telegraphs": 11,
+    "weak_point_seconds": 4.8,
+    "weak_windows": 3,
+    "weapon": "plasma_shotgun",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (-13.5, 0.0, -10.9)",
+    "pedestal": "(-13.5, 0.0, -10.9)",
+    "player": "(-12.8005, 0.001, -10.45368)",
+    "walk": "{ \"start\": (-9.459263, 0.001, -12.15616), \"end\": (-12.8005, 0.001, -10.45368), \"min_y\": -0.00168552726973, \"max_y\": 0.0013953759335, \"max_step\": 0.07500021904707, \"reached\": true, \"path\": [(-9.526089, 0.001, -12.12212), (-9.592915, 0.001, -12.08807), (-9.65974, 0.001, -12.05402), (-9.726566, 0.001, -12.01997), (-9.793392, 0.001, -11.98592), (-9.860218, 0.001, -11.95187), (-9.927044, 0.001, -11.91782), (-9.99387, 0.001, -11.88377), (-10.0607, 0.001, -11.84972), (-10.12752, 0.001, -11.81567), (-10.19435, 0.001, -11.78162), (-10.26117, 0.001, -11.74758), (-10.328, 0.001, -11.71353), (-10.39482, 0.001, -11.67948), (-10.46165, 0.001, -11.64543), (-10.52848, 0.001, -11.61138), (-10.5953, 0.001, -11.57733), (-10.66213, 0.001, -11.54328), (-10.72895, 0.001, -11.50923), (-10.79578, 0.001, -11.47518), (-10.86261, 0.001, -11.44113), (-10.92943, 0.001, -11.40709), (-10.99626, -0.001686, -11.37304), (-11.06304, 0.001395, -11.33895), (-11.12985, 0.000022, -11.3049), (-11.19668, 0.000873, -11.27085), (-11.2635, 0.000984, -11.2368), (-11.33033, 0.000998, -11.20276), (-11.39715, 0.001, -11.16871), (-11.46398, 0.001, -11.13466), (-11.53081, 0.001, -11.10061), (-11.59763, 0.001, -11.06656), (-11.66446, 0.001, -11.03251), (-11.73128, 0.001, -10.99846), (-11.79811, 0.001, -10.96441), (-11.86494, 0.001, -10.93036), (-11.93176, 0.001, -10.89631), (-11.99859, 0.001, -10.86227), (-12.06541, 0.001, -10.82822), (-12.13224, 0.001, -10.79417), (-12.19907, 0.001, -10.76012), (-12.26589, 0.001, -10.72607), (-12.33272, 0.001, -10.69202), (-12.39954, 0.001, -10.65797), (-12.46637, 0.001, -10.62392), (-12.53319, 0.001, -10.58987), (-12.60002, 0.001, -10.55582), (-12.66685, 0.001, -10.52178), (-12.73367, 0.001, -10.48773), (-12.8005, 0.001, -10.45368)] }"
+   },
+   "weapon": "plasma_shotgun",
+   "weapon_interval_ms": 580.0
+  },
+  "nd_kryolith": {
+   "difficulty": "standard",
+   "fight": {
+    "attacks_avoided": {
+     "crystal_eruption": 1,
+     "crystal_quake": 1
+    },
+    "attacks_executed": {
+     "crystal_eruption": 1,
+     "crystal_quake": 3,
+     "resonance_beam": 2
+    },
+    "avg_damage_per_hit": 26.5,
+    "boss_hp_end": 3004,
+    "boss_max_hp": 6000.0,
+    "damage_taken": 5,
+    "deaths": 1,
+    "difficulty": "standard",
+    "effective_dps": 110.7,
+    "first_hit_at_s": 6.7,
+    "frames": 1623,
+    "hazards_peak": 2,
+    "hazards_spawned": 2,
+    "healing_used": 0,
+    "hits_landed": 113,
+    "hits_taken": 5,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 2,
+    "player_hits_by_attack": {
+     "crystal_eruption": 1,
+     "crystal_quake": 2,
+     "resonance_beam": 2
+    },
+    "player_hp_end": 0,
+    "player_hp_start": 5,
+    "recover_windows": 5,
+    "seconds": 27.05,
+    "telegraphs": 0,
+    "weak_point_seconds": 5.8,
+    "weak_windows": 3,
+    "weapon": "pulse_rifle",
+    "won": false
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only)",
+   "guardian": "kryolith",
+   "harness_fail_lines": [
+    "FAIL: kryolith defeated by real input in 27.1 s (deaths 1, hits taken 5, 0 attacks)"
+   ],
+   "mode": "no_dodge (stands and shoots)",
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  },
+  "nd_neravoss": {
+   "difficulty": "standard",
+   "fight": {
+    "attacks_avoided": {},
+    "attacks_executed": {
+     "pressure_pulse": 2,
+     "tidal_charge": 1
+    },
+    "avg_damage_per_hit": 29.4,
+    "boss_hp_end": 8787,
+    "boss_max_hp": 10200.0,
+    "damage_taken": 4,
+    "deaths": 1,
+    "difficulty": "standard",
+    "effective_dps": 123.9,
+    "first_hit_at_s": 1.4,
+    "frames": 684,
+    "hazards_peak": 0,
+    "hazards_spawned": 0,
+    "healing_used": 0,
+    "hits_landed": 48,
+    "hits_taken": 3,
+    "oxygen_min": 126.8,
+    "oxygen_start": 138.3,
+    "phase_end": 1,
+    "player_hits_by_attack": {
+     "pressure_pulse": 2,
+     "tidal_charge": 1
+    },
+    "player_hp_end": 0,
+    "player_hp_start": 4,
+    "recover_windows": 2,
+    "seconds": 11.4,
+    "telegraphs": 0,
+    "weak_point_seconds": 1.7,
+    "weak_windows": 1,
+    "weapon": "pulse_rifle",
+    "won": false
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only); plus crafted Basic Rebreather and Pressure Suit (materials granted, real recipes)",
+   "guardian": "neravoss",
+   "harness_fail_lines": [
+    "FAIL: neravoss defeated by real input in 11.4 s (deaths 1, hits taken 3, 0 attacks)"
+   ],
+   "mode": "no_dodge (stands and shoots)",
+   "prep": [
+    "craft_basic_rebreather:ok",
+    "craft_pressure_suit:ok"
+   ],
+   "swim_in": {
+    "end": "(54.24605, 0.001, -66.3882)",
+    "oxygen_after": 138.6,
+    "reached": true
+   },
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  },
+  "nd_vespara": {
+   "difficulty": "standard",
+   "fight": {
+    "attacks_avoided": {},
+    "attacks_executed": {
+     "claw_rush": 1,
+     "spore_bloom": 1,
+     "sweeping_claw": 3
+    },
+    "avg_damage_per_hit": 32.3,
+    "boss_hp_end": 3525,
+    "boss_max_hp": 5400.0,
+    "damage_taken": 5,
+    "deaths": 1,
+    "difficulty": "standard",
+    "effective_dps": 128.7,
+    "first_hit_at_s": 0.6,
+    "frames": 874,
+    "hazards_peak": 3,
+    "hazards_spawned": 3,
+    "healing_used": 0,
+    "hits_landed": 58,
+    "hits_taken": 5,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 2,
+    "player_hits_by_attack": {
+     "claw_rush": 1,
+     "spore_bloom": 1,
+     "sweeping_claw": 3
+    },
+    "player_hp_end": 0,
+    "player_hp_start": 5,
+    "recover_windows": 4,
+    "seconds": 14.57,
+    "telegraphs": 0,
+    "weak_point_seconds": 1.6,
+    "weak_windows": 1,
+    "weapon": "pulse_rifle",
+    "won": false
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only)",
+   "guardian": "vespara",
+   "harness_fail_lines": [
+    "FAIL: vespara defeated by real input in 14.6 s (deaths 1, hits taken 5, 0 attacks)"
+   ],
+   "mode": "no_dodge (stands and shoots)",
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  },
+  "std_kryolith": {
+   "between_fights_heal": {
+    "broths_used": 1,
+    "hp_after": 5,
+    "hp_before": 2
+   },
+   "difficulty": "standard",
+   "fight": {
+    "attacks_avoided": {
+     "crystal_eruption": 5,
+     "crystal_quake": 2,
+     "resonance_beam": 8
+    },
+    "attacks_executed": {
+     "crystal_eruption": 5,
+     "crystal_quake": 3,
+     "resonance_beam": 8
+    },
+    "avg_damage_per_hit": 22.5,
+    "boss_hp_end": 0,
+    "boss_max_hp": 6000.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 89.9,
+    "first_hit_at_s": 22.4,
+    "frames": 4006,
+    "hazards_peak": 4,
+    "hazards_spawned": 14,
+    "healing_used": 0,
+    "hits_landed": 267,
+    "hits_taken": 1,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "crystal_quake": 1
+    },
+    "player_hp_end": 4,
+    "player_hp_start": 5,
+    "recover_windows": 16,
+    "seconds": 66.77,
+    "telegraphs": 17,
+    "weak_point_seconds": 5.8,
+    "weak_windows": 3,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only)",
+   "guardian": "kryolith",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 16
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "crystal_eruption": 6,
+     "crystal_quake": 3,
+     "resonance_beam": 8
+    },
+    "attacks_executed": {
+     "crystal_eruption": 6,
+     "crystal_quake": 3,
+     "resonance_beam": 9
+    },
+    "avg_damage_per_hit": 21.6,
+    "boss_hp_end": 0,
+    "boss_max_hp": 6000.0,
+    "damage_taken": 0,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 81.9,
+    "first_hit_at_s": -1.0,
+    "frames": 4395,
+    "hazards_peak": 4,
+    "hazards_spawned": 18,
+    "healing_used": 0,
+    "hits_landed": 277,
+    "hits_taken": 0,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {},
+    "player_hp_end": 4,
+    "player_hp_start": 4,
+    "recover_windows": 17,
+    "seconds": 73.25,
+    "telegraphs": 18,
+    "weak_point_seconds": 5.8,
+    "weak_windows": 3,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (53.0, 0.0, -10.5)",
+    "pedestal": "(53.0, 0.0, -10.5)",
+    "player": "(53.26462, 0.001, -8.965368)",
+    "walk": "{ \"reached\": true, \"failed_at\": -1, \"end\": (53.26462, 0.001, -8.965368), \"min_y\": 0.00100004079286 }"
+   },
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  },
+  "std_neravoss": {
+   "between_fights_heal": {
+    "broths_used": 1,
+    "hp_after": 5,
+    "hp_before": 2
+   },
+   "difficulty": "standard",
+   "exit": {
+    "diving": false,
+    "max_oxygen": 150.0,
+    "oxygen": 149.2,
+    "pos": "(51.8, 0.03494, -23.2)"
+   },
+   "exit_refill": {
+    "oxygen_at_surface": 101.3,
+    "refill_s": 1.92
+   },
+   "fight": {
+    "attacks_avoided": {
+     "pressure_pulse": 10,
+     "tidal_charge": 3
+    },
+    "attacks_executed": {
+     "current_surge": 7,
+     "pressure_pulse": 12,
+     "tidal_charge": 3
+    },
+    "avg_damage_per_hit": 27.0,
+    "boss_hp_end": 0,
+    "boss_max_hp": 10200.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 104.9,
+    "first_hit_at_s": 30.8,
+    "frames": 5835,
+    "hazards_peak": 0,
+    "hazards_spawned": 0,
+    "healing_used": 0,
+    "hits_landed": 377,
+    "hits_taken": 1,
+    "oxygen_min": 91.3,
+    "oxygen_start": 138.3,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "pressure_pulse": 1
+    },
+    "player_hp_end": 3,
+    "player_hp_start": 4,
+    "recover_windows": 21,
+    "seconds": 97.25,
+    "telegraphs": 24,
+    "weak_point_seconds": 5.2,
+    "weak_windows": 3,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only); plus crafted Basic Rebreather and Pressure Suit (materials granted, real recipes)",
+   "guardian": "neravoss",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "prep": [
+    "craft_basic_rebreather:ok",
+    "craft_pressure_suit:ok"
+   ],
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 16
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "pressure_pulse": 8,
+     "tidal_charge": 4
+    },
+    "attacks_executed": {
+     "current_surge": 6,
+     "pressure_pulse": 12,
+     "tidal_charge": 4
+    },
+    "avg_damage_per_hit": 27.2,
+    "boss_hp_end": 0,
+    "boss_max_hp": 10200.0,
+    "damage_taken": 4,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 107.8,
+    "first_hit_at_s": 15.4,
+    "frames": 5676,
+    "hazards_peak": 0,
+    "hazards_spawned": 0,
+    "healing_used": 0,
+    "hits_landed": 374,
+    "hits_taken": 4,
+    "oxygen_min": 117.7,
+    "oxygen_start": 133.3,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "pressure_pulse": 4
+    },
+    "player_hp_end": 1,
+    "player_hp_start": 5,
+    "recover_windows": 22,
+    "seconds": 94.6,
+    "telegraphs": 22,
+    "weak_point_seconds": 6.9,
+    "weak_windows": 4,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (54.0, 0.0, -72.0)",
+    "pedestal": "(54.0, 0.0, -72.0)",
+    "player": "(53.56819, 0.001, -71.01213)",
+    "walk": "{ \"reached\": true, \"failed_at\": -1, \"end\": (53.56781, 0.001, -71.12035), \"min_y\": 0.00099999143276 }"
+   },
+   "swim_in": {
+    "end": "(54.24605, 0.001, -66.3882)",
+    "oxygen_after": 138.6,
+    "reached": true
+   },
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  },
+  "std_vespara": {
+   "between_fights_heal": {
+    "broths_used": 1,
+    "hp_after": 5,
+    "hp_before": 4
+   },
+   "difficulty": "standard",
+   "fight": {
+    "attacks_avoided": {
+     "claw_rush": 5,
+     "spore_bloom": 3,
+     "sweeping_claw": 4
+    },
+    "attacks_executed": {
+     "claw_rush": 5,
+     "spore_bloom": 3,
+     "sweeping_claw": 4
+    },
+    "avg_damage_per_hit": 33.8,
+    "boss_hp_end": 0,
+    "boss_max_hp": 5400.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 130.7,
+    "first_hit_at_s": 32.7,
+    "frames": 2479,
+    "hazards_peak": 3,
+    "hazards_spawned": 9,
+    "healing_used": 0,
+    "hits_landed": 158,
+    "hits_taken": 1,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "spore_bloom": 1
+    },
+    "player_hp_end": 4,
+    "player_hp_start": 5,
+    "recover_windows": 12,
+    "seconds": 41.32,
+    "telegraphs": 11,
+    "weak_point_seconds": 7.3,
+    "weak_windows": 5,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "fixture": "explorer placed outside the arena; starter loadout (weapon tier 1, armour tier 0, modules 0); 3 Restorative Broth granted (Quickbar slot 3, used between fights only)",
+   "guardian": "vespara",
+   "harness_fail_lines": [],
+   "mode": "reads telegraphs, strafes + dashes",
+   "reload": {
+    "claimed": true,
+    "core_count": 1,
+    "defeated": true,
+    "items": 16
+   },
+   "rematch_fight": {
+    "attacks_avoided": {
+     "claw_rush": 5,
+     "spore_bloom": 3,
+     "sweeping_claw": 2
+    },
+    "attacks_executed": {
+     "claw_rush": 5,
+     "spore_bloom": 3,
+     "sweeping_claw": 2
+    },
+    "avg_damage_per_hit": 34.6,
+    "boss_hp_end": 0,
+    "boss_max_hp": 5400.0,
+    "damage_taken": 1,
+    "deaths": 0,
+    "difficulty": "standard",
+    "effective_dps": 145.0,
+    "first_hit_at_s": 15.9,
+    "frames": 2235,
+    "hazards_peak": 3,
+    "hazards_spawned": 9,
+    "healing_used": 0,
+    "hits_landed": 155,
+    "hits_taken": 1,
+    "oxygen_min": 100.0,
+    "oxygen_start": 100.0,
+    "phase_end": 3,
+    "player_hits_by_attack": {
+     "spore_bloom": 1
+    },
+    "player_hp_end": 4,
+    "player_hp_start": 5,
+    "recover_windows": 10,
+    "seconds": 37.25,
+    "telegraphs": 11,
+    "weak_point_seconds": 7.6,
+    "weak_windows": 5,
+    "weapon": "pulse_rifle",
+    "won": true
+   },
+   "rematch_reward": {
+    "cores": 1,
+    "items_gained": 5,
+    "pending_after": false
+   },
+   "repeat_e": {
+    "confirm_asked": true,
+    "items_delta": 0,
+    "rematch_started": false
+   },
+   "reward_walk": {
+    "interact_target": "guardian_reward @ (-13.5, 0.0, -10.9)",
+    "pedestal": "(-13.5, 0.0, -10.9)",
+    "player": "(-12.99988, 0.001, -10.136)",
+    "walk": "{ \"reached\": true, \"failed_at\": -1, \"end\": (-12.99988, 0.001, -10.136), \"min_y\": -0.00095307035372 }"
+   },
+   "weapon": "pulse_rifle",
+   "weapon_interval_ms": 240.0
+  }
+ }
+}

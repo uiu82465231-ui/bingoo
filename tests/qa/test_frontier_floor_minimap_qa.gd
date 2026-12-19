@@ -48,28 +48,11 @@ func _walk_input(scene: ForestLanding, actions: Array[String], ticks: int, dash_
 	var fall_loaded := []
 	var fall_collider := ""
 	var respawned := false
-	# Explorer walks via RMB click orders (WASD is disabled on foot); Rover still drives via WASD!
-	var on_foot := not scene.player.in_vehicle
-	var dir_xz := Vector3.ZERO
-	if on_foot:
-		for a in actions:
-			if a == "move_up":
-				dir_xz.z -= 1.0
-			elif a == "move_down":
-				dir_xz.z += 1.0
-			elif a == "move_left":
-				dir_xz.x -= 1.0
-			elif a == "move_right":
-				dir_xz.x += 1.0
-		if dir_xz.length_squared() > 0.01:
-			dir_xz = dir_xz.normalized()
-	else:
-		for a in actions:
-			Input.action_press(a)
+	# V3-01: the explorer walks with the real move_* actions (Input.get_vector), exactly like a player and like the Rover.
+	# (This helper used to turn the keys into RMB click orders, a path the shipped game does not have: 4V2-02.)
+	for a in actions:
+		Input.action_press(a)
 	for t in range(ticks):
-		if on_foot and dir_xz != Vector3.ZERO and (t % 20 == 0 or not scene.player.click_orders.has_move_order):
-			var goal := scene.player.global_position + dir_xz * 12.0
-			scene.player.click_orders.place_order({"valid": true, "kind": "floor", "surface": goal}, scene.player.global_position)
 		if t == dash_at_tick:
 			Input.action_press("dash")
 		await physics_frame
@@ -89,11 +72,8 @@ func _walk_input(scene: ForestLanding, actions: Array[String], ticks: int, dash_
 		if scene.dying or p.y < -1.5 or (p.distance_to(scene.spawn.global_position) < 4.0 and last_grounded.distance_to(scene.spawn.global_position) > 15.0):
 			respawned = true
 			break
-	if on_foot:
-		scene.player.click_orders.clear_move()
-	else:
-		for a in actions:
-			Input.action_release(a)
+	for a in actions:
+		Input.action_release(a)
 	await _wait_physics(2)
 	return {
 		"last_grounded": last_grounded,
@@ -227,14 +207,16 @@ func _run() -> void:
 	else:
 		_check(false, "DroneController missing")
 
-	# --- 10. World outer edge barrier check at cx=MAX_COORD ---
+	# --- 10. Sprint 2: the world outer edge at cx=MAX_COORD wraps (no wall, no fall) ---
 	var edge_x := FrontierState.ORIGIN.x + float(FrontierState.MAX_COORD + 1) * FrontierState.CHUNK_SIZE - 1.5
 	scene.player.reset_to(Vector3(edge_x, 0.0, 5.0))
 	scene.frontier_ctl.ensure_floor_for(scene.player.global_position)
 	await _wait_physics(10)
+	var wraps_before: int = scene.wrap_ctl.wraps
 	var r_edge := await _walk_input(scene, ["move_right"], 120)
-	_check(float(r_edge.min_y) >= -0.20 and not bool(r_edge.respawned) and r_edge.first_fall == null,
-		"World outer edge at cx=%d blocks fall with cliff boundary (min_y=%.3f, end_x=%.2f)" % [
+	_check(float(r_edge.min_y) >= -0.20 and not bool(r_edge.respawned) and r_edge.first_fall == null \
+			and scene.wrap_ctl.wraps > wraps_before and r_edge.end_pos.x < WorldWrap.MIN_X + 40.0,
+		"World outer edge at cx=%d wraps to the west edge without falling (min_y=%.3f, end_x=%.2f)" % [
 			FrontierState.MAX_COORD, float(r_edge.min_y), r_edge.end_pos.x])
 
 	# --- 11. Save (K) + Reload near (0,0)->(0,-1) seam ---

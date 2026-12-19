@@ -13,6 +13,8 @@ import os
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFS = os.path.join(ROOT, "data", "definitions")
 
+# Phase 4W-01A: Venom / Tidal attack_interval_ms are the 240 ms Pulse chassis; their Guardian equipment fire_rate_mult
+# (1.10 / 1.15 in guardians_4r.json) is applied once at runtime (218 / 209 ms). Shotgun base_damage is PER PELLET (15 x 5; 4W-05B: 13 -> 15, Venom 38 -> 26, Tidal 42 -> 25).
 WEAPONS = [
     {
         "weapon_id": "pulse_rifle",
@@ -43,7 +45,7 @@ WEAPONS = [
         "weapon_id": "plasma_shotgun",
         "weapon_family": "plasma_shotgun",
         "name": "Plasma Shotgun",
-        "base_damage": 11,
+        "base_damage": 15,
         "attack_interval_ms": 580,
         "range": 7.5,
         "projectile_speed": 28.0,
@@ -56,13 +58,13 @@ WEAPONS = [
         "weak_point_multiplier": 1.15,
         "armor_penetration": 0.10,
         "environment_bonus": "close_quarters",
-        "status_effect": "knockback",
+        "status_effect": "none",
         "starter": False,
         "guardian_req": "",
         "craft_cost": {"steel_plate": 2, "ore_cyan": 3, "battery": 1},
         "color": [1.0, 0.58, 0.25],
         "icon_path": "res://assets/sprites/sandbox_4s/item_plasma_shotgun.png",
-        "desc": "5-pellet close-quarters plasma spread: huge burst up close with distance falloff.",
+        "desc": "5-pellet close-quarters plasma spread: strongest up close, falls off fast with distance (no knockback).",
     },
     {
         "weapon_id": "crystal_resonance_weapon",
@@ -93,8 +95,8 @@ WEAPONS = [
         "weapon_id": "venom_pulse_weapon",
         "weapon_family": "venom_rifle",
         "name": "Venom Pulse Rifle",
-        "base_damage": 38,
-        "attack_interval_ms": 220,
+        "base_damage": 26,
+        "attack_interval_ms": 240,
         "range": 14.5,
         "projectile_speed": 38.0,
         "energy_cost": 2,
@@ -112,7 +114,7 @@ WEAPONS = [
         "craft_cost": {"brood_shard": 2, "venom_gland": 2},
         "color": [0.60, 1.0, 0.38],
         "icon_path": "res://assets/sprites/sandbox_4s/item_venom_pulse_weapon.png",
-        "desc": "Rapid bio-plasma rifle applying corrosive 8/s Venom DoT for 3s (refreshes cleanly).",
+        "desc": "Rapid bio-plasma rifle: hits on hostile creatures and Guardians apply a corrosive 8/s Venom burn for 3 s (refreshes, never stacks).",
     },
     {
         "weapon_id": "arc_blaster",
@@ -168,8 +170,8 @@ WEAPONS = [
         "weapon_id": "tidal_pulse_weapon",
         "weapon_family": "tidal_cannon",
         "name": "Tidal Pulse Cannon",
-        "base_damage": 42,
-        "attack_interval_ms": 210,
+        "base_damage": 25,
+        "attack_interval_ms": 240,
         "range": 15.0,
         "projectile_speed": 40.0,
         "energy_cost": 2,
@@ -187,7 +189,7 @@ WEAPONS = [
         "craft_cost": {"abyssal_shard": 2, "leviathan_scale": 1, "abyssal_resonance_tissue": 1},
         "color": [0.28, 0.94, 1.0],
         "icon_path": "res://assets/sprites/sandbox_4s/item_tidal_pulse_weapon.png",
-        "desc": "Hydrodynamic Guardian pulse cannon with +35% underwater damage bonus and rapid cadence.",
+        "desc": "Hydrodynamic Guardian pulse cannon: rapid cadence on land, +35% damage while diving.",
     },
 ]
 
@@ -256,7 +258,7 @@ BASE_UTILITIES = [
         "cost": {"alien_wood": 3, "steel_plate": 1},
         "power_w": 0,
         "storage_slots": 8,
-        "desc": "Compact field camp hub providing local storage, rest recovery, and basic supply access.",
+        "desc": "Field camp crate: stores up to 8 stacks of raw materials that nearby crafting can use.",
         "icon_path": "res://assets/sprites/sandbox_4s/item_expedition_supply_station.png",
     },
     {
@@ -266,7 +268,7 @@ BASE_UTILITIES = [
         "cost": {"steel_plate": 2, "ore_cyan": 1},
         "power_w": 0,
         "storage_slots": 6,
-        "desc": "Stores spare weapons/armor and supports instant 1-click Loadout Preset switching.",
+        "desc": "Opens your Loadout Presets in the field for 1-click switching.",
         "icon_path": "res://assets/sprites/sandbox_4s/item_equipment_rack.png",
     },
     {
@@ -276,7 +278,7 @@ BASE_UTILITIES = [
         "cost": {"refined_alloy": 2, "battery": 1},
         "power_w": 5,
         "storage_slots": 0,
-        "desc": "Repairs nearby damaged outpost structures and recharges explorer suit energy.",
+        "desc": "Recharges weapon energy and applies a Repair Kit to a damaged defense within 10 m.",
         "icon_path": "res://assets/sprites/sandbox_4s/item_repair_terminal.png",
     },
     {
@@ -296,7 +298,7 @@ BASE_UTILITIES = [
         "cost": {"steel_plate": 2, "crystal_fragment": 2},
         "power_w": 0,
         "storage_slots": 0,
-        "desc": "Showcases attuned Planet Guardian holograms (Vespara, Kryolith, Neravoss) without duplicating Cores.",
+        "desc": "Shows which Planet Guardians you have attuned (Vespara, Kryolith, Neravoss).",
         "icon_path": "res://assets/sprites/sandbox_4s/item_guardian_trophy_display.png",
     },
 ]
@@ -326,7 +328,7 @@ SUPPLIES = [
         "effects": {"water": 40.0, "stamina_boost_s": 20.0},
         "max_stack": 10,
         "icon_path": "res://assets/sprites/sandbox_4s/item_mineral_drink.png",
-        "desc": "Crisp mineral infusion: +40 Water and 20s sustained sprint stamina.",
+        "desc": "Crisp mineral infusion: restores +40 Water.",
     },
     {
         "id": "abyssal_supply_pack",
@@ -376,6 +378,17 @@ EXPEDITION_PROFILES = [
 ]
 
 
+# Phase 4W-04: items found or bought (not crafted in the Armory) that the Quickbar / Inventory can use.
+CONSUMABLES = [
+    {
+        "id": "medpatch",
+        "name": "Medpatch",
+        "effects": {"heal_hp": 2},
+        "desc": "Healer's patch: restores +2 HP at once. Use it from [I] Inventory or the Quickbar. Not usable while down or at full HP.",
+    },
+]
+
+
 def main():
     out_4s = {
         "version": 1,
@@ -388,6 +401,7 @@ def main():
         "base_utilities": BASE_UTILITIES,
         "base_themes": BASE_THEMES,
         "supplies": SUPPLIES,
+        "consumables": CONSUMABLES,
         "expedition_profiles": EXPEDITION_PROFILES,
     }
     with open(os.path.join(DEFS, "sandbox_4s.json"), "w", encoding="utf-8") as f:

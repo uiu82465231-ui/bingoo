@@ -238,6 +238,11 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 		var why := String(placement_hook.call(module_id, pos, rot_deg, layer_id))
 		if why != "":
 			return {"ok": false, "reason": why}
+	if layer_id == "surface":
+		# Sprint 2: saved buildings stay in canonical overworld coordinates (never straddle a wrap seam).
+		for c in corners:
+			if not WorldWrap.is_canonical(Vector3(c.x, 0.0, c.y)):
+				return {"ok": false, "reason": "Across the planet seam: step over it to build there"}
 	if layer_id != "surface":
 		if not is_underground_module(module_id) and not is_habitat_module(module_id) and not is_industrial_module(module_id) and not is_construction_module(module_id):
 			return {"ok": false, "reason": "Use Underground modules [1-7] below surface"}
@@ -292,6 +297,8 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 				var fc: Vector2i = frontier_chunks[k]
 				if frontier.water_blocks_footprint(corners, Vector2(pos.x, pos.z), fc.x, fc.y):
 					return {"ok": false, "reason": "Cannot build on Frontier wetland water"}
+				if frontier.crater_blocks_footprint(corners, Vector2(pos.x, pos.z), fc.x, fc.y):
+					return {"ok": false, "reason": "Cannot build on an impact crater"}
 		# Check rotated footprint against all protected keep-out zones (SAT)
 		for kz in defs.get("keepout_zones", []):
 			var kr := _rect_from_arr(kz.rect)
@@ -336,6 +343,35 @@ func validate_placement(module_id: String, pos: Vector3, rot_deg: float, ignore_
 		if _polys_overlap(my_poly, other_poly):
 			return {"ok": false, "reason": "Overlaps existing %s" % String(module_def(smid).get("name", smid))}
 	return {"ok": true, "reason": "", "zone": zone_name, "elevation": elev}
+
+
+## 4W-05C: "" when a 4S base utility (storage, terminal, beacon: ~1 x 0.9 m) may stand at `pos` on `layer_id`,
+## otherwise why not. Reuses the same keep-out, protected-area and cavern rules as Build Mode modules; it adds
+## no new restriction (no build-zone requirement, as before). Changes nothing.
+func utility_site_block(pos: Vector3, layer_id: String) -> String:
+	var corners := _footprint_corners(pos, Vector2(1.0, 0.9), 0.0)
+	if layer_id == "surface":
+		for kz in defs.get("keepout_zones", []):
+			if _polys_overlap(corners, _rect_corners(_rect_from_arr(kz.rect))):
+				return String(kz.get("reason", "Blocked area"))
+	else:
+		var spec: Dictionary = ug.spec_for(layer_id) if ug != null else CaveGenerator.generate_layer(FrontierState.DEFAULT_SEED, layer_id)
+		if spec.is_empty():
+			return "Unknown underground layer"
+		var ly: float = float(spec.layer_y)
+		for c in corners:
+			if not CaveGenerator.point_in_walkable(spec, c):
+				return "Outside cavern floor"
+			if CaveGenerator.water_at(spec, Vector3(c.x, ly, c.y)):
+				return "Cannot build on subterranean water"
+		for key_pt in ["entry_pos", "exit_pos", "next_layer_pos", "shortcut_up_pos"]:
+			var pt = spec.get(key_pt, null)
+			if pt is Vector3 and Vector2(pos.x - (pt as Vector3).x, pos.z - (pt as Vector3).z).length() < 2.2:
+				return "Keep clear of cavern shaft"
+		var bar = spec.get("boss_arena_rect", null)
+		if bar is Rect2 and _polys_overlap(corners, _rect_corners(bar as Rect2)):
+			return "Cannot build inside Aethron arena"
+	return protected_hit(corners, layer_id)
 
 
 # --- Phase 4M: protected areas (nests, egg access) ---------------------------

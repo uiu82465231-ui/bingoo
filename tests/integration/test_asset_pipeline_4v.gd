@@ -16,6 +16,7 @@ func run(runner) -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	AssetLibrary4V.clear_test_overrides()
 	_fallbacks()
+	_strip_layout()
 	_sheet_slicing()
 	await _boot()
 	scene.save_path = T_SAVE
@@ -38,7 +39,7 @@ func _write_sheet(id: String, path: String, mutate_cell := Vector2i(-1, -1)) -> 
 		for c in int(st.frames):
 			if Vector2i(c, row) == mutate_cell:
 				continue
-			img.fill_rect(Rect2i(c * fw + fw / 2 - 12, row * fh + int(s.pivot[1]) - 40, 24, 40), Color(0.4, 0.9, 0.8, 1.0))
+			img.fill_rect(Rect2i(c * fw + fw / 2 - 12, row * fh + maxi(0, int(s.pivot[1]) - 40), 24, 40), Color(0.4, 0.9, 0.8, 1.0))
 		row += 1
 	img.save_png(path)
 
@@ -127,3 +128,20 @@ func _in_scene() -> void:
 	b._load_sprites()
 	t.check(b.art_source == "night" and (b._textures["idle_01"] as Texture2D).get_width() == 224, "only 1 of 6 Vespara poses delivered: the complete night-pack set stays (no mixed scales)")
 	b.free()
+
+func _strip_layout() -> void:
+	var bad := DIR+"old_single.png"
+	Image.create(64,64,false,Image.FORMAT_RGBA8).save_png(bad)
+	AssetLibrary4V.test_overrides["vfx.1"] = bad
+	t.check(AssetLibrary4V.sheet_frames("vfx.1").is_empty(), "legacy single VFX cell cannot become six clipped frames")
+	AssetLibrary4V.clear_test_overrides()
+	for i in range(1,10):
+		var id := "vfx.%d"%i if i<=4 else "env.cave.l%d_kit"%(i-4)
+		var count := 6 if i<=4 else 4
+		var edge := 64 if i<=4 else 128
+		var path := DIR+"strip_%d.png"%i
+		_write_sheet(id,path)
+		AssetLibrary4V.test_overrides[id] = path
+		var cells: Array = AssetLibrary4V.sheet_frames(id).get("burst" if i<=4 else "props",[])
+		t.check(cells.size()==count and cells[-1].region==Rect2((count-1)*edge,0,edge,edge), id+" horizontal strip reaches the last cell")
+	AssetLibrary4V.clear_test_overrides()

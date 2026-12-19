@@ -23,6 +23,12 @@ signal mine_requested(target: Interactable)
 
 @export_group("Combat")
 @export var max_hp := 5
+## Share of incoming damage absorbed by Guardian armour / modules (0..0.6, set by ForestLanding each frame). HP is whole numbers,
+## so the absorbed part is carried: over many hits the HP lost matches (1 - reduction) of the damage dealt, never below 0 for a hit.
+var damage_reduction := 0.0
+## 4W-02D: extra cut of biological damage only (spore gas, Spore Bloom), from the equipped Guardian armour.
+var bio_resist := 0.0
+var _dmg_carry := 0.0
 @export var fire_interval := 0.24
 @export var shot_range := 30.0
 @export var shot_damage := 1
@@ -86,17 +92,32 @@ var climb_s := 1.45
 var _climb_points: Array[Vector3] = []
 var _climb_lengths: Array[float] = []
 var _climb_t := 0.0
+## Sprint 6 freeform climbing ("free_climb" traverse): hold Shift (handbrake key) and walk into a steep climbable cliff to grab it;
+## W / S climb up / down, A / D move along the face, Space lets go; stamina (ClimbRulesS6) drains while hanging, the top edge mantles
+## onto the ledge. The Phase 3 fixed-path start_climb() ("climb" traverse) is unchanged.
+const FREE_CLIMB := "free_climb"
+var climb6 := ClimbRulesS6.new()
+var sim_climb_hold := false
+var _wall_n := Vector3.ZERO
 
 ## Phase 4A: aboard the rover. The body is hidden, not simulated and not
 ## collidable; the level keeps its position on the rover seat.
 var in_vehicle := false
 ## After leaving the rover a held shoot button must be released first.
 var _shoot_needs_release := false
+## Phase 4W-05A: true while an LMB press was consumed by a UI control (prevents click-through firing).
+var _mouse_shoot_blocked_by_ui := false
 ## Phase 4B: flying the survey drone. The explorer stands still at the launch
 ## point (visible, physics on) and takes no input; the drone reads WASD.
 var remote_control := false
 var build_mode_active := false
 var ui_modal_open := false
+## Phase 4W-01B: external water current (Neravoss Current Surge). Added to the move_and_slide step only (walls and floors
+## still collide), never stored in velocity, capped in speed and duration, and it never takes input away.
+const CURRENT_MAX_SPEED := 3.5
+const CURRENT_MAX_S := 0.25
+var current_push := Vector3.ZERO
+var _current_left := 0.0
 var frontier_water_check: Callable
 ## After the drone returns, held movement keys must be released first.
 var _move_needs_release := false
@@ -156,11 +177,19 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_sim_dash_request = false
 		_pending_click = null
+		_mouse_shoot_blocked_by_ui = false
+		velocity = Vector3.ZERO
 		dash.clear_buffer()
 		if click_orders:
 			click_orders.cancel()
 		_move_needs_release = true
 		_shoot_needs_release = true
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.is_action(&"shoot"):
+		# Block world firing if GUI handles this click; _unhandled_input clears the flag when the click reaches the world.
+		_mouse_shoot_blocked_by_ui = event.pressed
 
 
 static func _dash_modifiers_blocked() -> bool:
@@ -181,8 +210,10 @@ static func dash_event_allowed(event: InputEvent) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if build_mode_active or ui_modal_open:
+	if build_mode_active or ui_modal_open or movement_locked or is_down or remote_control or in_vehicle:
 		return
+	if event is InputEventMouseButton and event.is_action_pressed(&"shoot"):
+		_mouse_shoot_blocked_by_ui = false
 	if click_orders and event is InputEventMouseButton and event.is_action_pressed(&"click_order"):
 		_pending_click = event.position
 		get_viewport().set_input_as_handled()
@@ -233,6 +264,12 @@ func _physics_process(delta: float) -> void:
 		_step_climb(delta)
 		_update_visual()
 		return
+	if traverse == FREE_CLIMB:
+		_pending_click = null
+		_step_free_climb(delta)
+		_sim_dash_request = false
+		_update_visual()
+		return
 	var float_y := water_float_y(global_position)
 	if diving:
 		traverse = "dive"
@@ -254,7 +291,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			move_input = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 			want_dash = Input.is_action_just_pressed(&"dash") and not _dash_modifiers_blocked()
-			want_shoot = false if build_mode_active else Input.is_action_pressed(&"shoot")
+			want_shoot = false if (build_mode_active or _mouse_shoot_blocked_by_ui) else Input.is_action_pressed(&"shoot")
 	_sim_dash_request = false
 	if remote_control:
 		_sim_dash_request = false
@@ -270,7 +307,7 @@ func _physics_process(delta: float) -> void:
 
 	var move_basis := Basis.from_euler(Vector3(deg_to_rad(-45.0), 0.0, 0.0)) if use_sim_input else _camera_basis()
 	_wish = MovementMath.camera_relative(move_input, move_basis)
-	if click_orders and click_orders.has_move_order and not use_sim_input and not is_down and not movement_locked and not remote_control:
+	if click_orders and click_orders.has_move_order and not use_sim_input and not is_down and not movement_locked and not remote_control and not ui_modal_open:
 		if _wish != Vector3.ZERO or want_dash:
 			click_orders.clear_move()
 		else:
@@ -280,10 +317,16 @@ func _physics_process(delta: float) -> void:
 			want_shoot = false
 		else:
 			_shoot_needs_release = false
+	if traverse == "walk":
+		if is_on_floor():
+			climb6.rest(int(roundf(delta * 1000.0)))
+		if not want_dash and _try_free_climb():
+			_update_visual()
+			return
 	if is_diving:
 		# Underwater diving allows waterproof energy pulse firing (LMB vs Neravoss) & sprint swim (Space).
 		var hold_sprint := false
-		if not use_sim_input and not is_down and not movement_locked and not remote_control:
+		if not use_sim_input and not is_down and not movement_locked and not remote_control and not ui_modal_open:
 			hold_sprint = Input.is_action_pressed(&"dash") and not _dash_modifiers_blocked()
 		dive_sprinting = hold_sprint and _wish.length_squared() > 0.01
 		want_dash = false
@@ -328,7 +371,19 @@ func _physics_process(delta: float) -> void:
 				velocity.x = 0.0
 			if not ok_z:
 				velocity.z = 0.0
+	var push := Vector3.ZERO
+	if _current_left > 0.0 and not is_down and not in_vehicle:
+		push = Vector3(current_push.x, 0.0, current_push.z)
+		_current_left = maxf(0.0, _current_left - delta)
+	if _current_left <= 0.0:
+		current_push = Vector3.ZERO   # the push ends with its window; nothing lingers
+	velocity += push
 	move_and_slide()
+	if visual and traverse == "walk" and not dash.is_active() and not in_vehicle and not movement_locked and not _wish.is_zero_approx():
+		visual.track_step(get_position_delta(), _camera_basis())
+	elif visual and traverse in ["swim", "dive"]:
+		visual.face_travel(get_position_delta(), _camera_basis())
+	velocity -= push
 
 	if global_position.y < layer_base_y + kill_height:
 		push_warning("Player fell below kill height at %s; respawning." % global_position)
@@ -360,12 +415,29 @@ func _physics_process(delta: float) -> void:
 func _has_ground_support(foot_pos: Vector3) -> bool:
 	if not is_nan(water_float_y(foot_pos)):
 		return true
+	var space := get_world_3d().direct_space_state
 	var support := PhysicsRayQueryParameters3D.create(foot_pos + Vector3.UP * 0.48,
 		foot_pos + Vector3.DOWN * 1.85, ShotResolver.LAYER_WORLD, [get_rid()])
-	return not get_world_3d().direct_space_state.intersect_ray(support).is_empty()
+	if not space.intersect_ray(support).is_empty():
+		return true
+	# Sprint 8 / 12A: riding a Canopy Titan, the loaded ground ~7.5 m below the deck is real support (dash off its back);
+	# this used to work only where a pond or a tall prop happened to lie under the deck edge. Voids still stop the explorer.
+	if _on_megafauna_deck():
+		var far := PhysicsRayQueryParameters3D.create(foot_pos + Vector3.UP * 0.48, foot_pos + Vector3.DOWN * 9.5,
+			ShotResolver.LAYER_WORLD, [get_rid()])
+		return not space.intersect_ray(far).is_empty()
+	return false
 
 
-const LOCKABLE_RESOURCE_KINDS := ["ore", "frontier_ore", "cave_vein", "uw_resource", "frontier_gather", "wetland_pollen", "route_fruit", "harvest_node", "creature_loot", "destructible_wall"]
+func _on_megafauna_deck() -> bool:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.3, global_position + Vector3.DOWN * 0.4,
+		ShotResolver.LAYER_WORLD, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var col: Variant = hit.get("collider")
+	return col is Node and (col as Node).is_in_group("megafauna_deck")
+
+
+const LOCKABLE_RESOURCE_KINDS := ["ore", "frontier_ore", "cave_vein", "uw_resource", "frontier_gather", "wetland_pollen", "route_fruit", "harvest_node", "creature_loot", "destructible_wall", "destructible_s5"]
 
 func _pick_mineral(screen_pos: Vector2, hit: Dictionary) -> Interactable:
 	var hit_col = hit.get("collider")
@@ -427,8 +499,22 @@ func _resolve_click_hit(screen_pos: Vector2) -> Dictionary:
 
 
 func clear_orders() -> void:
-	_drop_orders()
+	# 4W-05A: cancel pending click/move/buffered dash requests without resetting dash cooldown
+	# (opening Esc or a menu must never grant a free dash cooldown reset).
+	_pending_click = null
+	if click_orders:
+		click_orders.cancel()
+	_sim_dash_request = false
+	dash.clear_buffer()
+	_wish = Vector3.ZERO
 	_shoot_needs_release = true
+
+
+func require_shoot_release() -> void:
+	_shoot_needs_release = true
+	_pending_click = null
+	_sim_dash_request = false
+	dash.clear_buffer()
 
 
 func _update_aim() -> void:
@@ -474,6 +560,7 @@ func _set_aim_direction(d: Vector3) -> void:
 		aim_pivot.basis = Basis.looking_at(d, Vector3.UP)
 	if visual:
 		visual.set_aim_screen_x(d.dot(_camera_right()))
+		visual.track_aim(d, _camera_basis(), click_orders != null and click_orders.has_locked_target())
 
 
 func _point_flashlight(target: Vector3) -> void:
@@ -502,14 +589,21 @@ func _update_visual() -> void:
 	if visual == null:
 		return
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.2
-	visual.set_traverse(traverse)
+	visual.track_aim(aim_dir, _camera_basis(), click_orders != null and click_orders.has_locked_target())
+	visual.set_traverse("climb" if traverse == FREE_CLIMB else traverse)
 	visual.update_state(_hit_left > 0.0, dash.is_active(), _shoot_anim_left > 0.0, moving)
 
 
 # --- Actions -------------------------------------------------------------
 
-## Fire one hitscan shot toward target. Respects the fire cooldown unless
-## `force` is true (tests). Returns the ShotResolver result.
+## Fire one attack of the equipped weapon toward target. Respects the fire cooldown unless `force` is true (tests).
+## Returns the ShotResolver result of the aim ray, plus (4W-01A) weapon_id, interval_s, deliveries (targets damaged) and pellets_hit.
+##
+## Phase 4W-01A pipeline (docs/WEAPON-SYSTEM-4W-01A.md):
+##   cooldown  = attack_interval_ms / Guardian fire_rate_mult of THIS weapon (SandboxState4S.weapon_interval_s)
+##   raw hit   = SandboxState4S.effective_damage(weapon, distance, false, diving, hop)  (all weapons, the rifle included)
+##   delivery  = one apply_shot per target per attack: shotgun pellets that hit the same target are summed, never dropped
+##   Guardians / AETHRON convert raw themselves (take_hit); ordinary creatures get WeaponCombat4W.creature_units (carry)
 func fire_at(target: Vector3, force := false) -> Dictionary:
 	if is_down:
 		return {}
@@ -518,7 +612,6 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 	var d := MovementMath.flat_direction(global_position, target, 0.25)
 	if d != Vector3.ZERO:
 		_set_aim_direction(d)
-	fire_cooldown.trigger()
 	var exclude: Array[RID] = [get_rid()]
 	var muzzle := muzzle_socket.global_position
 	var s4s: SandboxState4S = null
@@ -526,10 +619,15 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 	if par != null and "state" in par and par.state != null and par.state.s4s != null:
 		s4s = par.state.s4s
 	var wdef: Dictionary = s4s.active_weapon_def() if s4s != null else {}
+	var wid := String(wdef.get("weapon_id", "pulse_rifle"))
+	var interval_s := s4s.weapon_interval_s(wid) if s4s != null else fire_interval
+	fire_cooldown.trigger(interval_s)
 	var pattern := String(wdef.get("attack_pattern", "hitscan"))
 	var eff_range := float(wdef.get("range", shot_range)) if not wdef.is_empty() else shot_range
 	var res := ShotResolver.resolve(get_world_3d().direct_space_state, _body_center(),
 		muzzle, target, exclude, eff_range)
+	res["weapon_id"] = wid
+	res["interval_s"] = interval_s
 	last_shot = res
 	_shoot_anim_left = visual.manifest.total_duration_sec("player_shoot") if visual and visual.manifest else 0.2
 	if visual:
@@ -537,11 +635,13 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 		visual.on_shot(res.direction)
 	var fx_parent := get_tree().current_scene if get_tree().current_scene else get_parent()
 	# Phase 4U: each weapon family has its own sound.
-	SfxSynth.play_tone(self, SfxSynth.WEAPON_KINDS.get(String(wdef.get("weapon_id", "pulse_rifle")), &"wpn_pulse"), -10.0)
+	SfxSynth.play_tone(self, SfxSynth.WEAPON_KINDS.get(wid, &"wpn_pulse"), -10.0)
 	var wcol_arr: Array = wdef.get("color", [0.35, 0.92, 1.0])
 	var wcol := Color(float(wcol_arr[0]), float(wcol_arr[1]), float(wcol_arr[2]), 0.92)
+	var hits := {}   # instance id -> {node, raw, pellets, res}
 	if pattern == "melee_arc":
-		# S1 Plasma Blade: 120-degree melee arc sweep (zero energy, hits enemies within range)
+		# S1 Plasma Blade: 120-degree melee arc sweep (zero energy). 4W-01A: needs a clear line from the explorer to the target
+		# (no hits through walls), a similar height (no hits across cave layers) and a living target.
 		var fwd: Vector3 = res.direction
 		fwd.y = 0.0
 		if fwd.length_squared() < 0.001:
@@ -549,39 +649,41 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 		fwd = fwd.normalized()
 		ActionJuice.spawn_burst(fx_parent, global_position + fwd * 1.4 + Vector3.UP * 0.8, wcol, 10, 3.0, 0.12, 0.24)
 		for node in get_tree().get_nodes_in_group("enemy"):
-			if node is Node3D and is_instance_valid(node) and node.has_method("apply_shot"):
+			if node is Node3D and node.has_method("apply_shot") and ClickOrders.is_target_alive(node) and _secondary_eligible(node):
 				var delta_v := (node as Node3D).global_position - global_position
+				if absf(delta_v.y) > MELEE_MAX_DY:
+					continue
 				delta_v.y = 0.0
 				var dist := delta_v.length()
-				if dist <= eff_range and (dist < 0.2 or fwd.dot(delta_v.normalized()) >= 0.5):
-					node.apply_shot(int(roundf(s4s.effective_damage("plasma_blade", dist, false, diving))), res)
+				if dist <= eff_range and (dist < 0.2 or fwd.dot(delta_v.normalized()) >= 0.5) and _clear_line_to(node as Node3D, exclude):
+					_queue_hit(hits, node, _raw_damage(s4s, wid, dist, 0), res)
 					res["hit"] = true
 	elif pattern == "cone_spread":
-		# S1 Plasma Shotgun: 5-pellet cone spread with distance falloff
+		# S1 Plasma Shotgun: independent rays (pellets) across a 32-degree fan, each with its own falloff and its own cover.
 		var pellets := maxi(3, int(wdef.get("pellets", 5)))
 		var base_dir: Vector3 = res.direction
+		var pellets_fired := 0
 		for pi in pellets:
-			var ang := deg_to_rad(-16.0 + (32.0 * float(pi) / float(pellets - 1)))
+			var ang := deg_to_rad(-SHOTGUN_HALF_SPREAD_DEG + (2.0 * SHOTGUN_HALF_SPREAD_DEG * float(pi) / float(pellets - 1)))
 			var rdir: Vector3 = base_dir.rotated(Vector3.UP, ang)
 			var pres := ShotResolver.resolve(get_world_3d().direct_space_state, _body_center(),
 				muzzle, muzzle + rdir * eff_range, exclude, eff_range)
+			pellets_fired += 1
 			if pres.hit:
 				var pc = pres.collider
-				if pc is Object and (pc as Object).has_method("apply_shot"):
+				if pc is Node and (pc as Object).has_method("apply_shot"):
 					var dist_p := global_position.distance_to(pres.position)
-					var pdmg := int(roundf(s4s.effective_damage("plasma_shotgun", dist_p, false, diving))) if s4s != null else shot_damage
-					pc.apply_shot(pdmg, pres)
+					_queue_hit(hits, pc, _raw_damage(s4s, wid, dist_p, 0), pres)
 				ActionJuice.spawn_burst(fx_parent, pres.position, wcol, 4, 2.0, 0.09, 0.22)
+		res["pellets_fired"] = pellets_fired
 	else:
 		if res.hit:
 			var c = res.collider
-			if c is Object and (c as Object).has_method("apply_shot"):
+			if c is Node and (c as Object).has_method("apply_shot"):
 				var dist_h := global_position.distance_to(res.position)
-				var hdmg := shot_damage
-				if s4s != null and s4s.primary_weapon != "pulse_rifle":
-					hdmg = int(roundf(s4s.effective_damage(s4s.primary_weapon, dist_h, false, diving)))
-				c.apply_shot(hdmg, res)
-				# S1 Arc Blaster: chain lightning to up to 2 nearby hostile enemies (never hits allies/companions/NPCs)
+				_queue_hit(hits, c, _raw_damage(s4s, wid, dist_h, 0), res)
+				# S1 Arc Blaster: chain lightning to up to 2 nearby hostile enemies (never hits allies/companions/NPCs).
+				# 4W-01A: hops skip dead targets and need a clear line from the previous target.
 				if pattern == "chain_arc" and s4s != null:
 					var hops := int(wdef.get("chain_hops", 2))
 					var hit_nodes := [c]
@@ -589,24 +691,160 @@ func fire_at(target: Vector3, force := false) -> Dictionary:
 					for h in range(1, hops + 1):
 						var best_n: Node3D = null
 						var best_d := 6.5
+						var cands: Array = []
 						for en in get_tree().get_nodes_in_group("enemy"):
-							if en is Node3D and is_instance_valid(en) and not hit_nodes.has(en) and en.has_method("apply_shot"):
+							if en is Node3D and not hit_nodes.has(en) and en.has_method("apply_shot") and _secondary_eligible(en):
 								var d_en := (en as Node3D).global_position.distance_to(prev_pos)
 								if d_en < best_d:
-									best_d = d_en
-									best_n = en as Node3D
+									cands.append([d_en, en])
+						cands.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+						for cd in cands:   # nearest first; one line-of-sight ray per candidate until one is clear
+							if ClickOrders.is_target_alive(cd[1]) and _clear_line_between(prev_pos, cd[1] as Node3D, exclude):
+								best_d = float(cd[0])
+								best_n = cd[1] as Node3D
+								break
 						if best_n == null:
 							break
 						hit_nodes.append(best_n)
-						var cdmg := int(roundf(s4s.effective_damage("arc_blaster", best_d, false, diving, h)))
-						best_n.apply_shot(cdmg, res)
+						_queue_hit(hits, best_n, _raw_damage(s4s, wid, best_d, h), res)
 						prev_pos = best_n.global_position + Vector3.UP * 0.8
 						ActionJuice.spawn_burst(fx_parent, prev_pos, wcol, 8, 2.4, 0.10, 0.28)
 			SpriteFx.spawn_impact(fx_parent, res.position, res.normal)
-			if s4s != null and s4s.primary_weapon != "pulse_rifle":
+			if wid != "pulse_rifle":
 				ActionJuice.spawn_burst(fx_parent, res.position, wcol, 7, 2.2, 0.10, 0.25)
+	var delivered := _deliver_hits(hits, wid, s4s, fx_parent)
+	res["deliveries"] = delivered.size()
+	var pellets_on_targets := 0
+	for e in hits.values():
+		pellets_on_targets += int(e.pellets)
+	res["pellets_hit"] = pellets_on_targets
+	last_deliveries = delivered
+	_attack_feedback(res, fx_parent)
 	shot_fired.emit(res)
 	return res
+
+
+const MELEE_MAX_DY := 1.6
+const SHOTGUN_HALF_SPREAD_DEG := 16.0
+## Phase 4W-01A diagnostics (not saved): what the last attack delivered, per target.
+var last_deliveries: Array = []
+var _feedback_cd := 0.0
+
+
+func _raw_damage(s4s: SandboxState4S, wid: String, dist: float, hop: int) -> float:
+	if s4s == null:
+		return float(WeaponCombat4W.REFERENCE_DAMAGE_FALLBACK) * float(shot_damage)
+	return s4s.effective_damage(wid, dist, false, diving, hop)
+
+
+func _queue_hit(hits: Dictionary, node: Object, raw: float, hit_res: Dictionary) -> void:
+	var key := node.get_instance_id()
+	if hits.has(key):
+		hits[key].raw = float(hits[key].raw) + raw
+		hits[key].pellets = int(hits[key].pellets) + 1
+	else:
+		hits[key] = {"node": node, "raw": raw, "pellets": 1, "res": hit_res}
+
+
+## One apply_shot per target. Guardians / AETHRON receive the raw weapon damage and the weapon id; ordinary creatures receive
+## integer creature units (Pulse Rifle shot = shot_damage = 1) with the fraction carried on the creature.
+func _deliver_hits(hits: Dictionary, wid: String, s4s: SandboxState4S, fx_parent: Node) -> Array:
+	var out: Array = []
+	var ref := WeaponCombat4W.reference_damage(s4s)
+	for key in hits:
+		var e: Dictionary = hits[key]
+		var node: Object = e.node
+		if not is_instance_valid(node) or not ClickOrders.is_target_alive(node):
+			continue
+		var raw := float(e.raw)
+		var hres: Dictionary = (e.res as Dictionary).duplicate()
+		hres["weapon_id"] = wid
+		hres["raw_damage"] = raw
+		hres["pellets_hit"] = int(e.pellets)
+		if node is GuardianBoss or node is AethronBoss:
+			node.apply_shot(int(round(raw)), hres)
+			out.append({"target": node, "raw": raw, "pellets": int(e.pellets), "units": -1})
+			continue
+		var carry := float(node.get_meta(WeaponCombat4W.CARRY_META, 0.0))
+		var cu := WeaponCombat4W.creature_units(raw, ref, float(shot_damage), carry)
+		node.set_meta(WeaponCombat4W.CARRY_META, float(cu[1]))
+		var dealt := int(cu[0])
+		if dealt > 0:
+			node.apply_shot(dealt, hres)
+		elif node is Node3D and fx_parent != null and (node as Node3D).is_inside_tree():
+			# below one unit: the hit counts (carried) but takes no HP yet; show a small graze so the hit still reads
+			ActionJuice.spawn_burst(fx_parent, (node as Node3D).global_position + Vector3.UP * 0.8, Color(1.0, 0.9, 0.6, 0.7), 3, 1.2, 0.06, 0.18)
+		out.append({"target": node, "raw": raw, "pellets": int(e.pellets), "units": dealt})
+		# 4W-05B: the Venom burn reaches hostile creatures too (same rate / duration / refresh rule as on Guardians).
+		var rate := _venom_rate(wid)
+		if rate > 0.0 and node is Node3D:
+			CreatureVenom.apply_to(node as Node3D, rate, ref, float(shot_damage))
+	return out
+
+
+## 4W-05B: dot_dps of the crafted Guardian equipment of the weapon that fired (0 for every other weapon).
+func _venom_rate(wid: String) -> float:
+	var par := get_parent()
+	if par == null or not ("state" in par) or par.state == null or par.state.guardian4r == null:
+		return 0.0
+	return float(WeaponCombat4W.guardian_weapon_effects(par.state.guardian4r, wid).get("dot_dps", 0.0))
+
+
+## 4W-05B: a secondary target of an Arc hop or a Blade sweep. Passive wildlife (a plain WildlifeBody) and a sleeping Guardian
+## are only hit when the explorer locked them on purpose; hostile creatures, engaged Guardians and AETHRON are always eligible.
+func _secondary_eligible(node: Object) -> bool:
+	var locked: bool = click_orders != null and click_orders.has_locked_target() and click_orders.target == node
+	if node is WildlifeBody and not CreatureVenom.is_hostile_creature(node):
+		return locked
+	# a hop or a sweep never starts a Guardian encounter: a sleeping Guardian is only hit on purpose (locked)
+	if node is GuardianBoss and not (node as GuardianBoss).is_engaged():
+		return locked
+	return true
+
+
+## Clear world line from the explorer's body to `node` (melee).
+func _clear_line_to(node: Node3D, exclude: Array[RID]) -> bool:
+	return _clear_line_between(_body_center(), node, exclude)
+
+
+func _clear_line_between(from: Vector3, node: Node3D, exclude: Array[RID]) -> bool:
+	var to := (node.call("aim_center") as Vector3) if node.has_method("aim_center") else node.global_position + Vector3.UP * 0.8
+	var q := PhysicsRayQueryParameters3D.create(from, to, ShotResolver.LAYER_WORLD, exclude)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.is_empty() or hit.collider == node
+
+
+## 4W-01A feedback for a locked target the attack could not reach: "BLOCKED" (cover) or "OUT OF RANGE". Rate-limited.
+func _attack_feedback(res: Dictionary, fx_parent: Node) -> void:
+	if click_orders == null or not click_orders.has_locked_target() or click_orders.target is Interactable:
+		return
+	var tgt: Node3D = click_orders.target as Node3D
+	if tgt == null or int(res.get("deliveries", 0)) > 0:
+		return
+	# game time (physics frames), not the wall clock: the same in a slow frame, a pause or a fixed-fps test run
+	var now := float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
+	if now < _feedback_cd:
+		return
+	var tdist := global_position.distance_to(tgt.global_position)
+	var wrange := shot_range
+	var par := get_parent()
+	if par != null and "state" in par and par.state != null and par.state.s4s != null:
+		wrange = float(par.state.s4s.weapon_def(String(res.get("weapon_id", "pulse_rifle"))).get("range", shot_range))
+	var txt := ""
+	if tdist > wrange + 0.5:
+		txt = "OUT OF RANGE"
+	elif bool(res.get("hit", false)) and res.get("collider") != tgt:
+		txt = "BLOCKED"
+	if txt == "":
+		return
+	_feedback_cd = now + 1.2
+	last_feedback = txt
+	if fx_parent != null:
+		ActionJuice.spawn_floating_text(fx_parent, (res.get("position", global_position) as Vector3) + Vector3.UP * 0.4 if txt == "BLOCKED" else global_position + Vector3.UP * 2.2,
+			txt, Color(0.75, 0.85, 1.0) if txt == "BLOCKED" else Color(1.0, 0.72, 0.45), 22, 0.7)
+
+
+var last_feedback := ""
 
 
 ## Water float height under `p`, or NAN when not over a water area.
@@ -634,6 +872,7 @@ func start_climb(points: Array) -> bool:
 		_climb_lengths.append(_climb_points[i - 1].distance_to(_climb_points[i]))
 	_climb_t = 0.0
 	traverse = "climb"
+	if visual: visual.face_travel(_climb_points[-1] - _climb_points[0], _camera_basis())
 	velocity = Vector3.ZERO
 	dash.reset()
 	if click_orders:
@@ -666,14 +905,189 @@ func _step_climb(delta: float) -> void:
 		reset_physics_interpolation()
 
 
+# --- Sprint 6 freeform climbing ----------------------------------------------------------------------------------------
+
+func is_free_climbing() -> bool:
+	return traverse == FREE_CLIMB
+
+
+func _climb_held() -> bool:
+	if use_sim_input:
+		return sim_climb_hold
+	return Input.is_action_pressed(&"handbrake") and not ui_modal_open
+
+
+func _is_climbable_collider(col: Object) -> bool:
+	var n := col as Node
+	var depth := 0
+	while n != null and depth < 5:
+		if n.is_in_group("climbable"):
+			return true
+		n = n.get_parent()
+		depth += 1
+	return false
+
+
+## Chest-height probe for a climbable wall in flat direction `dir`: {normal (flat, unit), top_y, collider} or {} when none.
+func probe_climb_wall(dir: Vector3) -> Dictionary:
+	var d := Vector3(dir.x, 0.0, dir.z)
+	if d.length_squared() < 0.0001 or not is_inside_tree():
+		return {}
+	d = d.normalized()
+	var space := get_world_3d().direct_space_state
+	var excl: Array[RID] = [get_rid()]
+	var from := global_position + Vector3(0.0, 0.9, 0.0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + d * 0.85, ShotResolver.LAYER_WORLD, excl)
+	q.collide_with_areas = false
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return {}
+	var n: Vector3 = hit.normal
+	var hp: Vector3 = hit.position
+	var nf := Vector3(n.x, 0.0, n.z)
+	if nf.length_squared() < 0.0001:
+		return {}
+	nf = nf.normalized()
+	var top_from := hp - nf * 0.3 + Vector3(0.0, ClimbRulesS6.MAX_WALL_H + 0.5, 0.0)
+	var tq := PhysicsRayQueryParameters3D.create(top_from, Vector3(top_from.x, global_position.y - 0.2, top_from.z), ShotResolver.LAYER_WORLD, excl)
+	tq.collide_with_areas = false
+	var top := space.intersect_ray(tq)
+	if top.is_empty():
+		return {}
+	var top_y := float((top.position as Vector3).y)
+	if not ClimbRulesS6.is_climbable(n, _is_climbable_collider(hit.collider), top_y - global_position.y):
+		return {}
+	return {"normal": nf, "top_y": top_y, "collider": hit.collider}
+
+
+func _try_free_climb() -> bool:
+	if not _climb_held() or _wish.length_squared() < 0.01 or not is_on_floor():
+		return false
+	var chk := climb6.can_start({"modal": ui_modal_open, "down": is_down, "locked": movement_locked, "vehicle": in_vehicle,
+		"remote": remote_control, "swimming": traverse != "walk", "fixed_climb": false})
+	if not bool(chk.ok):
+		return false
+	var probe := probe_climb_wall(_wish)
+	if probe.is_empty():
+		return false
+	_wall_n = probe.normal
+	traverse = FREE_CLIMB
+	climb6.on_start()
+	velocity = Vector3.ZERO
+	dash.reset()
+	if click_orders:
+		click_orders.cancel()
+	if visual:
+		visual.face_travel(-_wall_n, _camera_basis())
+	return true
+
+
+func _step_free_climb(delta: float) -> void:
+	var ms := int(roundf(delta * 1000.0))
+	if ui_modal_open or is_down or movement_locked or in_vehicle or remote_control:
+		end_free_climb(false)
+		return
+	var mi := Vector2.ZERO
+	var let_go := _sim_dash_request
+	if use_sim_input:
+		mi = sim_move
+	else:
+		mi = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+		let_go = let_go or Input.is_action_just_pressed(&"dash")
+	if let_go:
+		end_free_climb(true)
+		return
+	var n := _wall_n
+	var tangent := Vector3(-n.z, 0.0, n.x)
+	var cam_right := Vector3.RIGHT if use_sim_input else _camera_basis().x
+	if tangent.dot(Vector3(cam_right.x, 0.0, cam_right.z)) < 0.0:
+		tangent = -tangent
+	var up_in := -mi.y
+	velocity = Vector3.UP * up_in * ClimbRulesS6.CLIMB_SPEED + tangent * mi.x * ClimbRulesS6.SIDE_SPEED - n * 0.8
+	move_and_slide()
+	if not climb6.step(ms, mi.length() > 0.2, _climb_held()):
+		end_free_climb(false)
+		return
+	var probe := probe_climb_wall(-n)
+	if probe.is_empty():
+		if up_in > 0.1 and try_mantle(n):
+			return
+		end_free_climb(false)
+		return
+	_wall_n = probe.normal
+	if up_in < -0.1 and is_on_floor():
+		end_free_climb(false)
+
+
+## Top of the cliff: step onto the ledge behind the face when the explorer's body fits there (no clipping into Layer-1).
+func try_mantle(n: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var excl: Array[RID] = [get_rid()]
+	var over := global_position - n * 0.6
+	var q := PhysicsRayQueryParameters3D.create(over + Vector3(0.0, 2.2, 0.0), over + Vector3(0.0, -0.4, 0.0), ShotResolver.LAYER_WORLD, excl)
+	q.collide_with_areas = false
+	var hit := space.intersect_ray(q)
+	if hit.is_empty() or not ClimbRulesS6.is_floor_normal(hit.normal as Vector3):
+		return false
+	var land: Vector3 = (hit.position as Vector3) + Vector3(0.0, 0.03, 0.0)
+	var cs := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if cs != null and cs.shape != null:
+		var sq := PhysicsShapeQueryParameters3D.new()
+		sq.shape = cs.shape
+		sq.transform = Transform3D(cs.global_basis, land + (cs.global_position - global_position) + Vector3(0.0, 0.02, 0.0))
+		sq.collision_mask = ShotResolver.LAYER_WORLD
+		sq.exclude = excl
+		if not space.intersect_shape(sq, 1).is_empty():
+			return false
+	global_position = land
+	velocity = Vector3.ZERO
+	traverse = "walk"
+	climb6.on_mantle()
+	reset_physics_interpolation()
+	return true
+
+
+## Let go of the wall: normal gravity takes over, pushed a little off the face (a hop with Space).
+func end_free_climb(hop: bool) -> void:
+	if traverse != FREE_CLIMB:
+		return
+	traverse = "walk"
+	velocity = _wall_n * (2.4 if hop else 0.8) + (Vector3.UP * 1.6 if hop else Vector3.ZERO)
+
+
 func request_dash() -> void:
 	_sim_dash_request = true
 
 
-func take_hit(amount: int, _from: Vector3 = Vector3.ZERO) -> void:
+## Healing from items and abilities (the one place HP goes up outside a respawn). Capped at max HP; nothing happens while down.
+func heal(amount: int) -> void:
+	if is_down or amount <= 0:
+		return
+	hp = mini(max_hp, hp + amount)
+	health_changed.emit(hp, max_hp)
+
+
+## Phase 4W-01B: a short horizontal push (m/s) for up to CURRENT_MAX_S seconds; re-applied each frame while the current lasts.
+func apply_current(v: Vector3, duration := 0.1) -> void:
+	current_push = Vector3(v.x, 0.0, v.z).limit_length(CURRENT_MAX_SPEED)
+	_current_left = clampf(duration, 0.0, CURRENT_MAX_S)
+
+
+## Diagnostics (not saved): where the last damage came from (QA reads it to tell Guardian hits from other sources).
+var last_hit_from := Vector3.ZERO
+
+
+func take_hit(amount: int, _from: Vector3 = Vector3.ZERO, bio := false) -> void:
 	if is_down or amount <= 0 or in_vehicle:
 		return
-	hp = maxi(0, hp - amount)
+	last_hit_from = _from
+	var dealt := amount
+	var cut := 1.0 - (1.0 - damage_reduction) * (1.0 - (bio_resist if bio else 0.0))
+	if cut > 0.0:
+		_dmg_carry += float(amount) * (1.0 - cut)
+		dealt = int(floor(_dmg_carry + 0.0001))
+		_dmg_carry -= float(dealt)
+	hp = maxi(0, hp - dealt)
 	_hit_left = hit_stun
 	if visual:
 		visual.update_state(true, false, false, false)
@@ -702,9 +1116,45 @@ func respawn() -> void:
 	reset_to(spawn_transform.origin)
 
 
-## Restore HP, timers and position (R key / test fixtures).
+## Full restore: HP to Max HP, downed state cleared, timers and position reset. Only for a NEW game, a legitimate respawn
+## (the Clone Bay), a save restore (the scene then writes the saved HP back) and the R key / test fixtures. Scene transitions
+## (caves, layers, dungeons, Beacon travel) use `teleport_to`, which never heals (4W-04).
 func reset_to(position_: Vector3) -> void:
+	_move_to(position_)
+	hp = max_hp
+	is_down = false
+	health_changed.emit(hp, max_hp)
+
+
+## Phase 4W-04: an ordinary scene transition. Same motion / order / timer reset as `reset_to` but HP, Max HP and the downed
+## state are left exactly as they are: entering or leaving a cave, changing layer, entering a dungeon or travelling by Beacon
+## must never heal and must never revive a downed explorer.
+func teleport_to(position_: Vector3) -> void:
+	_move_to(position_)
+	health_changed.emit(hp, max_hp)
+
+
+## Sprint 2 toroidal overworld: carried across a seam by a whole lattice vector. Unlike
+## `teleport_to` nothing else changes (velocity, dash, traverse state, orders keep running):
+## every stored world point moves by the same vector and the physics interpolation restarts
+## from the new spot, so the camera never sees a 2 km interpolated sweep.
+func wrap_shift(shift: Vector3) -> void:
+	global_position += shift
+	aim_point += shift
+	aim_surface += shift
+	sim_aim_point += shift
+	for i in _climb_points.size():
+		_climb_points[i] += shift
+	if click_orders:
+		click_orders.wrap_shift(shift)
+	reset_physics_interpolation()
+
+
+func _move_to(position_: Vector3) -> void:
 	_pending_click = null
+	_dmg_carry = 0.0
+	current_push = Vector3.ZERO
+	_current_left = 0.0
 	if click_orders:
 		click_orders.cancel()
 	_set_in_vehicle(false)
@@ -713,14 +1163,11 @@ func reset_to(position_: Vector3) -> void:
 	global_position = position_
 	velocity = Vector3.ZERO
 	traverse = "walk"
-	hp = max_hp
-	is_down = false
 	_hit_left = 0.0
 	_shoot_anim_left = 0.0
 	dash.reset()
 	fire_cooldown.reset()
 	reset_physics_interpolation()
-	health_changed.emit(hp, max_hp)
 
 
 # --- Helpers -------------------------------------------------------------
