@@ -289,6 +289,32 @@ func _build_wreck() -> void:
 	decor.add_child(wreck)
 
 
+func sync_repair() -> void:
+	var habitat: HabitatStateS14 = host.state.habitat
+	for bay in SpaceMeshS13.CORE_BAYS:
+		var marker: Node3D = core_bays.get(bay.id)
+		if not is_instance_valid(marker):
+			continue
+		var fitted: bool = habitat.enabled and bay.id in habitat.installed
+		marker.set_meta("filled", fitted)
+		var assembly := marker.get_node_or_null("Assembly") as Node3D
+		if fitted and assembly == null:
+			assembly = Node3D.new()
+			assembly.name = "Assembly"
+			marker.add_child(assembly)
+			var tint: Color = bay.color
+			ExpeditionS15.geometry(assembly, "hex", Vector3.ZERO, Vector3(0.82, 0.42, 0.82), tint.darkened(0.64))
+			ExpeditionS15.geometry(assembly, "ring", Vector3.UP * 0.20, Vector3(0.74, 0.52, 0.74), tint, true)
+			ExpeditionS15.geometry(assembly, "crystal", Vector3.UP * 0.28, Vector3(0.34, 0.45, 0.34), tint, true)
+		elif not fitted and assembly != null:
+			marker.remove_child(assembly)
+			assembly.queue_free()
+
+
 func debug() -> Dictionary:
-	return {"sky": sky_material != null, "cosmos_bakes": cosmos_bakes, "horizon_shown": horizon_shown, "habitat": habitat_restyled, "relay": relay != null,
+	var fitted := []
+	for id in core_bays:
+		if core_bays[id].get_meta("filled", false):
+			fitted.append(id)
+	return {"fitted_bays": fitted, "sky": sky_material != null, "cosmos_bakes": cosmos_bakes, "horizon_shown": horizon_shown, "habitat": habitat_restyled, "relay": relay != null,
 		"wreck": wreck != null, "core_bays": core_bays.keys()}

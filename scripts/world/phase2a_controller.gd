@@ -88,7 +88,7 @@ func apply_world() -> void:
 
 
 func _sync_boss(force := false) -> void:
-	var alive: bool = p2().nest.boss_alive
+	var alive: bool = p2().nest.boss_alive and not host.state.habitat.enabled
 	if alive:
 		if boss == null or not is_instance_valid(boss):
 			boss = ENEMY_SCENE.instantiate() as PrototypeEnemy

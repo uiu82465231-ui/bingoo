@@ -91,6 +91,10 @@ var _dot_acc := 0.0
 var dot_damage_total := 0.0
 
 
+var _standard_body: Node3D
+var _standard := false
+
+
 func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater := false, p_rematch := false) -> void:
 	host = p_host
 	guardian_id = gid
@@ -99,19 +103,24 @@ func setup(p_host, gid: String, p_home: Vector3, p_arena: Rect2, p_underwater :=
 	underwater_only = p_underwater
 	is_rematch = p_rematch
 	def = host.state.guardians.guardian_def(gid)
-	display_name = String(def.get("name", gid.capitalize())) + (" (Rematch)" if is_rematch else "")
-	max_hp = float(def.get("max_hp", 600))
+	_standard = host.state.habitat.enabled
+	var encounter: Dictionary = ExpeditionS15.ENCOUNTERS[gid] if _standard else {}
+	display_name = String(encounter.get("name", def.get("name", gid.capitalize()))) + (" (Rematch)" if is_rematch else "")
+	max_hp = float(encounter.get("hp", def.get("max_hp", 600)))
 	hp = max_hp
 	difficulty = String(host.state.p2.difficulty) if host.state != null and host.state.p2 != null else "standard"
 	_prof = GuardianAttacks4W.profile(difficulty)
-	_gdef = GuardianAttacks4W.guardian(gid)
+	_gdef = ExpeditionS15.encounter_attacks(gid) if _standard else GuardianAttacks4W.guardian(gid)
 	phase = 1
 	add_to_group("enemy")
 	add_to_group("guardian_boss")
 	collision_layer = 4 # Enemy layer (AimResolver & ShotResolver hit natively!)
 	collision_mask = 1
 	position = home_pos
-	_load_sprites()
+	if not _standard:
+		_load_sprites()
+	else:
+		art_source = "expedition"
 	_build_body()
 	boss_state = BossState.DEFEATED if (not is_rematch and host.state.guardians.is_defeated(gid)) else BossState.DORMANT
 	if boss_state == BossState.DEFEATED:
@@ -179,23 +188,27 @@ func _build_body() -> void:
 	cs.shape = cyl
 	cs.position.y = 1.4
 	add_child(cs)
-	_prop = ForestProp.new()
-	_prop.name = "Prop"
-	_prop.custom_texture = _textures.get("idle_01")
-	_prop.glow_texture = _glows.get("idle_01")
-	_prop.custom_pivot_px = Vector2(192.0, 360.0) if art_source == "slot" else Vector2(112.0, 176.0)
-	_prop.smooth_alpha = true
-	_prop.pixel_size = art_pixel_size
-	_prop.shaded = not canopy_art
-	add_child(_prop)
-	add_child(ClickFeedbackScript.make_contact_shadow(1.35, 0.95))
-	_light = OmniLight3D.new()
-	_light.name = "BossLight"
-	_light.position = Vector3(0.0, 1.4, 0.0)
-	_light.light_color = _accent_color()
-	_light.light_energy = 1.6
-	_light.omni_range = 7.5
-	add_child(_light)
+	if _standard:
+		_standard_body = ExpeditionS15.boss_body(self, guardian_id)
+		add_child(ClickFeedbackScript.make_contact_shadow(1.35, 0.95))
+	else:
+		_prop = ForestProp.new()
+		_prop.name = "Prop"
+		_prop.custom_texture = _textures.get("idle_01")
+		_prop.glow_texture = _glows.get("idle_01")
+		_prop.custom_pivot_px = Vector2(192.0, 360.0) if art_source == "slot" else Vector2(112.0, 176.0)
+		_prop.smooth_alpha = true
+		_prop.pixel_size = art_pixel_size
+		_prop.shaded = not canopy_art
+		add_child(_prop)
+		add_child(ClickFeedbackScript.make_contact_shadow(1.35, 0.95))
+		_light = OmniLight3D.new()
+		_light.name = "BossLight"
+		_light.position = Vector3(0.0, 1.4, 0.0)
+		_light.light_color = _accent_color()
+		_light.light_energy = 1.6
+		_light.omni_range = 7.5
+		add_child(_light)
 	_warn_label = Label3D.new()
 	_warn_label.name = "WarnLabel"
 	_warn_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -228,6 +241,8 @@ func _build_body() -> void:
 
 
 func _accent_color() -> Color:
+	if _standard:
+		return ExpeditionS15.ENCOUNTERS[guardian_id].tint
 	match guardian_id:
 		"vespara": return Color(0.95, 0.25, 0.65)
 		"kryolith": return Color(0.42, 0.72, 1.0)
@@ -239,7 +254,8 @@ func state_name() -> String:
 
 
 func phase_title() -> String:
-	var names: Array = def.get("phase_names", ["Phase 1", "Phase 2", "Phase 3"])
+	var names: Array = ExpeditionS15.ENCOUNTERS[guardian_id].phases if _standard \
+		else def.get("phase_names", ["Phase 1", "Phase 2", "Phase 3"])
 	return String(names[clampi(phase - 1, 0, names.size() - 1)])
 
 
@@ -288,6 +304,10 @@ func apply_shot(raw_dmg: int, shot_res: Dictionary = {}) -> void:
 func take_hit(raw_dmg: float, _from: Vector3 = Vector3.ZERO, weapon_id := "", pellets := 1) -> void:
 	if boss_state == BossState.DEFEATED or hp <= 0.0:
 		return
+	if _standard and (host.combat_paused() or host.player == null or not _player_inside(host.player)):
+		return
+	if _standard and boss_state == BossState.RESETTING:
+		return
 	if underwater_only and host != null and not host.state.uw.diving:
 		last_damage_taken = 0.0
 		_spawn_status_popup("DIVE [V] TO ENGAGE!", Color(0.42, 0.94, 1.0))
@@ -309,7 +329,7 @@ func take_hit(raw_dmg: float, _from: Vector3 = Vector3.ZERO, weapon_id := "", pe
 		"weak_point": weak_point_open,
 		"weak_point_mult": float(st.guardians.defs.get("weak_point_multiplier", 1.75)),
 		"weak_point_bonus": float(fx.get("weak_point_bonus", 0.0)),
-		"armor": float(def.get("armor", 1.0)),
+		"armor": (0.90 if _standard else float(def.get("armor", 1.0))),
 		"armor_ignored": weak_point_open or scanned,
 		"armor_pen": float(wdef.get("armor_penetration", 0.0)),
 	})
@@ -507,7 +527,7 @@ func _enter_state(s: BossState) -> void:
 	var was := boss_state
 	boss_state = s
 	_state_t = 0.0
-	weak_point_open = s == BossState.RECOVERING and bool(attack.get("heavy", false))
+	weak_point_open = s == BossState.RECOVERING and (_standard or bool(attack.get("heavy", false)))
 	attack_warning = String(attack.get("name", _telegraph_label())) if s == BossState.TELEGRAPH else ""
 	if s == BossState.AWAKENING:
 		if host != null:
@@ -520,18 +540,21 @@ func _enter_state(s: BossState) -> void:
 		_gap = 0.6
 	elif s == BossState.RECOVERING:
 		recover_windows += 1
+		if _standard:
+			SfxSynth.play_tone(self, &"switch_clack", -18.0)
 		if weak_point_open:
 			weak_windows += 1
 	elif s == BossState.TELEGRAPH:
 		if attack.is_empty():
 			# entered from outside the scheduler (tests): the first attack of the phase pattern, deterministic
-			var pat := GuardianAttacks4W.pattern(guardian_id, phase)
+			var pat := GuardianAttacks4W.pattern(guardian_id, phase, _gdef)
 			if not pat.is_empty():
 				_make_attack(String(pat[0]))
 		if is_inside_tree() and host != null:
 			var rcol := Color(1.0, 0.22, 0.56, 0.78) if guardian_id == "vespara" else (Color(0.68, 0.36, 1.0, 0.78) if guardian_id == "kryolith" else Color(0.24, 0.90, 1.0, 0.78))
 			SfxSynth.play_tone(self, SfxSynth.GUARDIAN_CUES.get(guardian_id, &"gdn_vespara_warn"), -6.0)
-			last_telegraph = ActionJuiceScript.spawn_guardian_telegraph(host, global_position, 1.5, guardian_id, rcol, float(attack.get("t_tel", 0.9)))
+			if not _standard:
+				last_telegraph = ActionJuiceScript.spawn_guardian_telegraph(host, global_position, 1.5, guardian_id, rcol, float(attack.get("t_tel", 0.9)))
 			_spawn_attack_telegraphs()
 	if canopy_art:
 		# Render on the transition tick, including the frame when zones arm.
@@ -551,6 +574,9 @@ func _physics_process(delta: float) -> void:
 	if host.has_method("combat_paused") and host.combat_paused():
 		return
 	# 4W-01A: the Venom status runs on game time even while the AI is paused (it is the target's state, not its behaviour).
+	if _standard and is_engaged() and not _player_inside(host.player):
+		_enter_state(BossState.RESETTING)
+		return
 	if _tick_dot(delta):
 		return
 	if not ai_enabled:
@@ -562,6 +588,9 @@ func _physics_process(delta: float) -> void:
 	_flash_t = maxf(0.0, _flash_t - delta)
 	if _prop and _prop.sprite:
 		_prop.sprite.modulate = Color(1.5, 0.6, 0.6) if _flash_t > 0.0 else Color.WHITE
+	if _standard_body:
+		_standard_body.rotation.y += delta * (1.5 if boss_state == BossState.TELEGRAPH else 0.55)
+		_standard_body.position.y = 1.4 + sin(_t * 2.5) * 0.11
 	_tick_hazards(delta)
 
 	var player: PlayerController = host.player
@@ -594,7 +623,7 @@ func _physics_process(delta: float) -> void:
 		BossState.DORMANT:
 			_set_pose("idle_01" if int(floor(_t * 2.0)) % 2 == 0 else "idle_02")
 			_warn_label.visible = false
-			if in_arena and nest_holds_arena():
+			if in_arena and not _standard and nest_holds_arena():
 				# 4W-05B: walking into the nest clearing is the Brood Mother's fight; Vespara keeps sleeping (a deliberate hit on
 				# Vespara still starts its encounter, and the Brood Mother then withdraws: see Phase2AController).
 				if not _nest_hint_shown:
@@ -631,7 +660,7 @@ func _physics_process(delta: float) -> void:
 			if _prop and not (canopy_art and _prop.custom_texture is AtlasTexture):
 				_prop.flip = player.global_position.x > global_position.x
 			if _gap <= 0.0:
-				var pick := GuardianAttacks4W.pick_attack(guardian_id, phase, _cursor, dist)
+				var pick := GuardianAttacks4W.pick_attack(guardian_id, phase, _cursor, dist, _gdef)
 				if String(pick.id) != "":
 					_cursor = int(pick.cursor)
 					_make_attack(String(pick.id))
@@ -685,7 +714,7 @@ func _physics_process(delta: float) -> void:
 
 ## Build the attack instance (shapes are fixed here, except the direction of tracking attacks during the telegraph).
 func _make_attack(aid: String) -> void:
-	var a := GuardianAttacks4W.attack_def(guardian_id, aid)
+	var a: Dictionary = _gdef.get("attacks", {}).get(aid, {})
 	if a.is_empty():
 		attack = {}
 		return
@@ -713,6 +742,14 @@ func _make_attack(aid: String) -> void:
 			ln = GuardianAttacks4W.lane_length(arena_grid, b2, dir, ln, arena_rect)
 			inst["len"] = ln
 			shapes.append({"shape": GuardianAttacks4W.rect(b2, dir, ln, float(a.get("half_width", 0.9))), "delay": 0.0, "active_s": float(a.get("execute_s", 0.3))})
+		"sweep":
+			var active := float(a.get("execute_s", 0.2))
+			var radius := float(a.get("radius", 5.0))
+			for index in 3:
+				var offset := deg_to_rad(float(index - 1) * 39.0)
+				shapes.append({"shape": GuardianAttacks4W.fan(b2, dir.rotated(offset), radius,
+					deg_to_rad(18.0)), "delay": float(index) * active, "active_s": active})
+			inst["t_exec"] = active * 3.0
 		"fan":
 			shapes.append({"shape": GuardianAttacks4W.fan(b2, dir, float(a.get("radius", 3.5)), deg_to_rad(float(a.get("half_angle_deg", 60.0)))), "delay": 0.0, "active_s": float(a.get("execute_s", 0.15))})
 		"circle":
@@ -827,6 +864,8 @@ func _tick_tracking(delta: float, p2: Vector2) -> void:
 
 
 func _start_execute() -> void:
+	if _standard:
+		SfxSynth.play_tone(self, &"wpn_tidal", -19.0)
 	executed_counts[String(attack.get("id", ""))] = int(executed_counts.get(String(attack.get("id", "")), 0)) + 1
 	if String(attack.get("kind", "")) == "zones":
 		# placed zones become timed hazards now (Spore Bloom arms; Crystal Eruption bursts, then lingers)
@@ -890,12 +929,31 @@ func _cancel_attack() -> void:
 	attack = {}
 
 
+func _player_inside(player: PlayerController) -> bool:
+	if player == null or player.is_down or player.in_vehicle or (underwater_only and not host.state.uw.diving):
+		return false
+	var p := player.global_position
+	return absf(p.y - home_pos.y) <= 2.0 and arena_rect.has_point(Vector2(p.x, p.z))
+
+
 func _player_in(shape: Dictionary, player: PlayerController, p2: Vector2) -> bool:
 	if player == null or player.is_down or player.in_vehicle:
 		return false
 	if absf(player.global_position.y - global_position.y) > float(GuardianAttacks4W.data().get("body_vertical_tolerance_m", 3.0)):
 		return false
-	return GuardianAttacks4W.contains(shape, p2)
+	if not GuardianAttacks4W.contains(shape, p2):
+		return false
+	if not _standard:
+		return true
+	if not _player_inside(player):
+		return false
+	var origin: Vector2 = shape.get("c", shape.get("o", p2))
+	var target := player.global_position + Vector3.UP * 0.8
+	var source := Vector3(origin.x, global_position.y + 0.8, origin.y)
+	if source.distance_squared_to(target) < 0.01:
+		return true
+	var query := PhysicsRayQueryParameters3D.create(source, target, 1)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## 4W-02D: attacks that are biological, for the armour's spore / toxin resistance. Claws are physical.

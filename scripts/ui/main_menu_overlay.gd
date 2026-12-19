@@ -310,7 +310,10 @@ func _render_main() -> void:
 	_content.add_child(b_cont)
 
 	_add_nav("Sandbox Armory, Loadouts, Companions & Batch Craft", "Menu_sandbox_4s", "sandbox_4s")
-	_add_nav("Guardian Arsenal, Suit Modules & Ship Energy Capsule", "Menu_guardians", "guardians")
+	if host.state.habitat.enabled:
+		_add_nav("Alien Guardians & Ship Assemblies", "Menu_guardians", "guardians")
+	else:
+		_add_nav("Guardian Arsenal, Suit Modules & Ship Energy Capsule", "Menu_guardians", "guardians")
 	_add_nav("New Game Setup", "Menu_new_game", "new_game")
 	_add_nav("Load / Export / Import Save", "Menu_save", "save")
 	_add_nav("First Planet Story & Completion (7 Chapters)", "Menu_story", "story")
@@ -665,6 +668,17 @@ func _render_guardians() -> void:
 	)
 	hrow.add_child(btop)
 	if host == null or host.state == null or host.state.guardian4r == null:
+		return
+	if host.state.habitat.enabled:
+		var habitat: HabitatStateS14 = host.state.habitat
+		_content.add_child(_mk_label("Installed %d/3 · Ship Repair Console" % habitat.installed.size(),
+			14, Color("a2e7c0")))
+		for gid in ExpeditionS15.ENCOUNTERS:
+			var encounter: Dictionary = ExpeditionS15.ENCOUNTERS[gid]
+			var part: String = encounter.part
+			var status := "Installed" if part in habitat.installed else ("Acquired" if part in habitat.claimed_parts else "Missing")
+			_content.add_child(_mk_label("%s · %s · %s" % [
+				encounter.name, HabitatControllerS14.PART_NAMES[part], status], 13, encounter.tint))
 		return
 	var g4r: GuardianProgression4R = host.state.guardian4r
 	var bag: Inventory = host.state.bag

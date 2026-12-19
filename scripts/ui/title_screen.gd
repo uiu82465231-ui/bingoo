@@ -282,7 +282,7 @@ func _render_main() -> void:
 	b_cont.pressed.connect(func() -> void: continue_save())
 	_content.add_child(b_cont)
 
-	var b_new := _styled_btn("Play / New World", CanopyUi.HONEY, CanopyUi.GLOW, 15, CanopyUi.HONEY_DARK)
+	var b_new := _styled_btn("Start / New Game", CanopyUi.HONEY, CanopyUi.GLOW, 15, CanopyUi.HONEY_DARK)
 	b_new.name = "Btn_title_new_world"
 	b_new.pressed.connect(func() -> void:
 		screen = "new_world"
@@ -354,7 +354,7 @@ func _render_new_world() -> void:
 
 	var ddesc := "Explorer: 0.5x survival drain, relaxed exploration." if ng_difficulty == "explorer" else (
 		"Hardcore: 1.5x survival drain, downed pets are permanently lost." if ng_difficulty == "hardcore"
-		else "Standard: balanced survival, crafting, and Guardian progression."
+		else "Standard difficulty: balanced survival, crafting, and boss encounters."
 	)
 	var desc_lbl := _mk_label(ddesc, 11, CanopyUi.INK_MUTED)
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -381,7 +381,10 @@ func _render_new_world() -> void:
 	)
 	srow.add_child(b_rnd)
 
-	var spawn_note := _mk_label("Spawns Explorer at a seed-derived safe clearing coordinate (>= 2.0 m dry ground clearance).", 11, INK_OK)
+	var rules_note := "Space Survival · Restore the habitat, grow supplies and recover three ship systems."
+	if host != null and not host.space_survival_at_start():
+		rules_note = "Legacy rules · Original Guardian Core progression."
+	var spawn_note := _mk_label(rules_note, 11, INK_OK)
 	spawn_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_content.add_child(spawn_note)
 
@@ -537,3 +540,14 @@ func _styled_btn(txt: String, bg: Color, _fg: Color, sz: int, _border: Color) ->
 	b.add_theme_stylebox_override("disabled", disabled)
 	CanopyUi.focus(b)
 	return b
+
+
+func release_controls() -> Dictionary:
+	var buttons := {}
+	if is_open:
+		for node in _content.find_children("*", "Button", true, false):
+			var button := node as Button
+			if button.is_visible_in_tree() and not button.is_queued_for_deletion():
+				var point := button.get_global_rect().get_center()
+				buttons[String(button.name)] = [point.x, point.y, button.disabled]
+	return {"open": is_open, "screen": screen, "buttons": buttons}

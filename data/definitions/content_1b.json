@@ -1,5 +1,8 @@
 {
   "items": [
+    {"id": "thruster_core", "name": "Thruster Core", "kind": "resource", "max_stack": 1},
+    {"id": "life_support_regulator", "name": "Life-Support Regulator", "kind": "resource", "max_stack": 1},
+    {"id": "quantum_nav_core", "name": "Quantum Nav-Core", "kind": "resource", "max_stack": 1},
     {
       "id": "oxygen_capsule",
       "name": "Oxygen Capsule",

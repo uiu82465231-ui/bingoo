@@ -9,6 +9,7 @@ const EVA_DRAIN := 100.0 / 180.0
 const REFILL_PER_S := 22.0
 const EMERGENCY_O2 := 24.0
 const GRID_RADIUS := 20.0
+const PARTS := ["thruster_core", "life_support_regulator", "quantum_nav_core"]
 const PROTECTION := ["rad_lining", "pressure_seal", "spore_filter", "thermal_sheet"]
 const FIXED_PLOTS := {
 	"habitat_plot_a": [13.2, 0.0, 12.25],
@@ -35,6 +36,8 @@ var relay_on := true
 var energy_kj := 0.0
 var planters_online := false
 var installed: Array = []
+var claimed_parts: Array = []
+var expedition_complete := false
 
 # Transient context from the live scene.
 var refilling := false
@@ -92,14 +95,15 @@ func step_exposure(kind: String, delta: float, interval: float) -> bool:
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "repaired": repaired, "relay_on": relay_on,
 		"energy_kj": energy_kj, "planters_online": planters_online, "installed": installed.duplicate(),
-		"recovery_bound": recovery_bound, "console_seen": console_seen}
+		"recovery_bound": recovery_bound, "console_seen": console_seen,
+		"claimed_parts": claimed_parts.duplicate(), "expedition_complete": expedition_complete}
 
 
 func restore(value: Variant) -> bool:
 	if not value is Dictionary or value.get("version") != VERSION:
 		return false
 	for key in value:
-		if key not in ["version", "repaired", "relay_on", "energy_kj", "planters_online", "installed", "recovery_bound", "console_seen"]:
+		if key not in ["version", "repaired", "relay_on", "energy_kj", "planters_online", "installed", "recovery_bound", "console_seen", "claimed_parts", "expedition_complete"]:
 			return false
 	var recovery: Variant = value.get("recovery_bound", false)
 	var inspected: Variant = value.get("console_seen", false)
@@ -113,11 +117,16 @@ func restore(value: Variant) -> bool:
 		return false
 	if not value.get("installed") is Array:
 		return false
-	var seen: Array = []
-	for part in value.installed:
-		if part not in ["thruster_core", "life_support_regulator", "quantum_nav_core"] or part in seen:
+	var seen: Array = value.installed
+	var claims: Variant = value.get("claimed_parts", seen)
+	var completed: Variant = value.get("expedition_complete", false)
+	if not _valid_parts(seen) or not claims is Array or not _valid_parts(claims) or not completed is bool:
+		return false
+	for part in seen:
+		if part not in claims:
 			return false
-		seen.append(part)
+	if completed and seen.size() != PARTS.size():
+		return false
 	if not value.repaired and (energy > 0.0 or value.planters_online or recovery):
 		return false
 	repaired = value.repaired
@@ -126,9 +135,20 @@ func restore(value: Variant) -> bool:
 	relay_on = value.relay_on
 	energy_kj = float(energy)
 	planters_online = value.planters_online
-	installed = seen
+	installed = seen.duplicate()
+	claimed_parts = claims.duplicate()
+	expedition_complete = completed
 	enabled = true
 	return true
+
+static func _valid_parts(parts: Array) -> bool:
+	var seen: Array = []
+	for part in parts:
+		if part not in PARTS or part in seen:
+			return false
+		seen.append(part)
+	return true
+
 
 func crop_step_ms(delta: float) -> int:
 	_crop_ms_carry += delta * 1000.0

@@ -114,6 +114,10 @@ static func _get_wav(kind: StringName) -> AudioStreamWAV:
 static func _build_wav(kind: StringName) -> AudioStreamWAV:
 	var duration := 0.28
 	match kind:
+		&"ship_startup":
+			duration = 1.3
+		&"ship_ignition", &"ship_departure":
+			duration = 2.2
 		&"pod_open":
 			duration = 0.55
 		&"lumen_chime", &"lumen_work":
@@ -171,6 +175,15 @@ static func _build_wav(kind: StringName) -> AudioStreamWAV:
 		var fade_in := smoothstep(0.0, minf(0.05, duration * 0.2), t)
 		var sample := 0.0
 		match kind:
+			&"ship_startup":
+				var hz := 84.0 if t < 0.42 else (128.0 if t < 0.82 else 182.0)
+				var segment := minf(fmod(t, 0.42) * 14.0, 1.0)
+				sample = (0.21 * sin(TAU * hz * t) + 0.09 * sin(TAU * hz * 2.0 * t)) * segment * env
+			&"ship_ignition", &"ship_departure":
+				prev = lerpf(prev, rng.randf_range(-1.0, 1.0), 0.18)
+				var low := sin(TAU * (52.0 * t + 24.0 * t * t))
+				var spool := smoothstep(0.03, 0.43, t) * env * env
+				sample = (prev * 0.44 + low * 0.28) * spool
 			&"pod_open":
 				var latch := sin(TAU * 180.0 * t) * exp(-t * 28.0) * 0.65
 				var hiss := rng.randf_range(-1.0, 1.0) * smoothstep(0.04, 0.14, t) * env * 0.25

@@ -17,3 +17,4 @@ The three assemblies use the existing ship locker, which has unlimited capacity 
 ## Checkpoint log
 
 - S15-A audited the repository, base CI, required handoff documents, SaveV3, Guardians, Inventory, scene and modal life cycles, the existing test harnesses and export workflow. Clean Godot import completed on the locked base.
+- S15-B through S15-F integrated the Standard Guardian definitions, ship assembly transactions, physical console and bay updates, and the engine finale. The focused suite passed 132 checks and clean import completed. Full expedition QA proceeds separately.

@@ -98,6 +98,7 @@ func close() -> void:
 	if not visible and active_tab == "":
 		return
 	active_tab = ""
+	_launch_confirm = false
 	visible = false
 	if host and host.has_method("release_modal"):
 		host.release_modal(&"phase4j_ui")
@@ -168,7 +169,16 @@ func handle_input(pressed: Callable) -> bool:
 	return false
 
 
+const ASSEMBLY_ICONS := {
+	"thruster_core": preload("res://assets/sprites/guardians_4r/item_abyssal_shard.png"),
+	"life_support_regulator": preload("res://assets/sprites/guardians_4r/item_resonant_bio_tissue.png"),
+	"quantum_nav_core": preload("res://assets/sprites/guardians_4r/item_resonant_crystal.png"),
+}
+
+
 func _icon_for(item_id: String) -> Texture2D:
+	if ASSEMBLY_ICONS.has(item_id):
+		return ASSEMBLY_ICONS[item_id]
 	if _icon_cache.has(item_id):
 		return _icon_cache[item_id]
 	var tex: Texture2D = null
@@ -359,6 +369,7 @@ func _render_habitat_fabricator() -> void:
 	scroll.add_child(list)
 	if not st.habitat.planters_online:
 		var start := _styled_button("Commission three hydroponic planters · 2 kJ", Color("193f45"), Color("89e6dc"), 14)
+		start.name = "Act_commission_hydroponics"
 		start.disabled = not can_craft or st.habitat.energy_kj < 2.0
 		start.pressed.connect(commission_hydroponics)
 		list.add_child(start)
@@ -383,6 +394,7 @@ func _render_habitat_fabricator() -> void:
 		info.add_child(_mk_label(" · ".join(details), 13, Color("a5c5d9")))
 		var already := st.tools.has(output_id)
 		var btn := _styled_button("Installed" if already else "Craft", Color("193f45"), Color("89e6dc"), 14)
+		btn.name = "Act_" + id
 		btn.disabled = already or not can_craft or not CraftInfo.can_afford(st, cost)
 		btn.pressed.connect(craft_habitat_recipe.bind(id))
 		row.add_child(btn)
@@ -409,6 +421,9 @@ func craft_habitat_recipe(id: String) -> String:
 	return error
 
 
+var _launch_confirm := false
+
+
 func _render_ship_repair() -> void:
 	var installed: Array = host.state.habitat.installed
 	_header_sub.text = "Ship Repair Console"
@@ -430,8 +445,48 @@ func _render_ship_repair() -> void:
 		var part := _mk_label(HabitatControllerS14.PART_NAMES[id], 15, Color("dbeaf2"))
 		part.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		labels.add_child(part)
-		labels.add_child(_mk_label("INSTALLED" if fitted else "MISSING", 13,
-			Color("a2e7c0") if fitted else Color("ffd387")))
+		var acquired: bool = host.state.locker.count(id) == 1
+		var status := "INSTALLED" if fitted else ("ACQUIRED" if acquired else "MISSING")
+		labels.add_child(_mk_label(status, 13, Color("a2e7c0") if fitted or acquired else Color("ffd387")))
+		if acquired and not fitted:
+			var install := _styled_button("Install", Color("183b4a"), Color("5498ae"))
+			install.name = "Act_install_" + id
+			install.pressed.connect(_install_ship_part.bind(id))
+			labels.add_child(install)
+	for gid: String in ExpeditionS15.ENCOUNTERS:
+		var encounter: Dictionary = ExpeditionS15.ENCOUNTERS[gid]
+		if encounter.part not in host.state.habitat.claimed_parts:
+			_body_host.add_child(_wrapped("%s · %s\nPrep: %s" % [
+				encounter.name, encounter.region, encounter.prep], 12, Color("b4cbd9")))
+	if host.state.habitat.expedition_complete:
+		_body_host.add_child(_mk_label("Expedition Complete", 17, Color("a2e7c0")))
+	elif installed.size() == HabitatStateS14.PARTS.size():
+		var line := "Ready for Launch · confirm departure" if _launch_confirm else "Repair Complete"
+		_body_host.add_child(_mk_label(line, 17, Color("a2e7c0")))
+		if _launch_confirm:
+			_body_host.add_child(_wrapped("Thrusters ready · Life support stable · Navigation locked\nYour world will be saved before liftoff.",
+				13, Color("b4cbd9")))
+		var launch := _styled_button("Confirm Launch" if _launch_confirm else "Run Launch Checks",
+			Color("183b4a"), Color("5498ae"), 15)
+		launch.name = "Act_confirm_launch" if _launch_confirm else "Act_launch_checks"
+		launch.pressed.connect(_advance_launch)
+		_body_host.add_child(launch)
+
+
+func _install_ship_part(part: String) -> void:
+	if host.habitat_ctl.install_assembly(part):
+		refresh()
+
+
+func _advance_launch() -> void:
+	if not host.habitat_ctl.console_in_use() or host.state.habitat.installed.size() != HabitatStateS14.PARTS.size():
+		return
+	if _launch_confirm:
+		host._request_save("expedition_launch")
+	else:
+		_launch_confirm = true
+		SfxSynth.play_tone(self, &"lumen_chime", -13.0)
+		refresh()
 
 
 # --- 1. Inventory Panel ([I]) ----------------------------------------------
@@ -1353,7 +1408,7 @@ func industry_action(action: String, a: Variant = "", b: Variant = "") -> String
 ## Web QA: centres of the Companion / Industry tab's action buttons (real mouse clicks).
 func _comp_button_points() -> Dictionary:
 	var out := {}
-	if not is_open() or not (active_tab in ["companions", "industry", "ug_map"]):
+	if not is_open() or not (active_tab in ["companions", "industry", "ug_map", "habitat_fabricator", "habitat_ship_console"]):
 		return out
 	for b in _body_host.find_children("Act_*", "Button", true, false):
 		var btn := b as Button

@@ -742,6 +742,44 @@ func mine_hit(node_id: String) -> String:
 
 ## Standard death in the field. `drop_position` must already be a safe,
 ## reachable floor point on the level where the player died.
+func claim_ship_part(gid: String) -> bool:
+	if not habitat.enabled or not ExpeditionS15.ENCOUNTERS.has(gid) or not guardians.is_defeated(gid):
+		return false
+	var part: String = ExpeditionS15.ENCOUNTERS[gid].part
+	if part in habitat.claimed_parts or part in habitat.installed or locker.count(part) != 0:
+		return false
+	if locker.add(part, 1) != 0:
+		return false
+	habitat.claimed_parts.append(part)
+	changed.emit("ship_part_claimed")
+	return true
+
+
+func install_ship_part(part: String) -> bool:
+	if not habitat.enabled or part not in HabitatStateS14.PARTS or part not in habitat.claimed_parts:
+		return false
+	if part in habitat.installed or not locker.remove({part: 1}):
+		return false
+	habitat.installed.append(part)
+	changed.emit("ship_part_installed")
+	return true
+
+
+func valid_ship_parts() -> bool:
+	for gid in ExpeditionS15.ENCOUNTERS:
+		var part: String = ExpeditionS15.ENCOUNTERS[gid].part
+		var expected := int(part in habitat.claimed_parts and part not in habitat.installed)
+		if locker.count(part) != expected or bag.count(part) != 0:
+			return false
+		if expected == 1 and (not habitat.enabled or not guardians.is_defeated(gid)):
+			return false
+		if beacon != null:
+			for stack in beacon.loot:
+				if stack.item_id == part:
+					return false
+	return true
+
+
 ## Returns {"beacon": "created"|"kept"|"none", "kept_items": Array, "pod": bool,
 ## "ember": ""|"pod"|"recovered"|"dead"} (Phase 2A Emberling outcome).
 func die(drop_position: Vector3, pet_position: Vector3, clone_bay: Vector3, ember_position := Vector3.ZERO) -> Dictionary:
@@ -1252,6 +1290,8 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				s.beacons4u.load_dict(d.beacons_4u)
 	if d.has("habitat_s14") and (save_version != 3 or not s.habitat.restore(d.habitat_s14)):
 		errs.append("invalid habitat_s14 block")
+	elif not s.valid_ship_parts():
+		errs.append("invalid ship assembly inventory or claim")
 	# Sprint 3 farming and water / meals blocks (optional; strict; need SaveV3 and the placed utilities they refer to).
 	if d.has("farming_s3"):
 		if save_version != 3:

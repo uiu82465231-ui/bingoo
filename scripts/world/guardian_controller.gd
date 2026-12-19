@@ -39,6 +39,7 @@ var pedestals: Dictionary = {}       # gid -> Interactable
 var altars: Dictionary = {}          # gid -> Interactable (Phase 4R Resonance Altar for Rematches)
 var active_boss: GuardianBoss = null
 var _vent_bubble_t := 0.0
+var _reef_fixture: Node3D
 ## Phase 4W-01B rematch confirmation (existing "press E again to confirm" convention, cf. the survey station):
 ## the altar charges for ALTAR_ARM_S after it appears (it replaces the pedestal on the same spot, so the claim press and a
 ## mashed E cannot reach it), the first E asks, a second E between CONFIRM_MIN_GAP_S and CONFIRM_WINDOW_S later starts the
@@ -91,15 +92,34 @@ func _chunk_loaded(chunk_name: String) -> bool:
 	return host.rover_ctl != null and host.rover_ctl.resident.has(chunk_name)
 
 
+func arena_for(gid: String) -> Dictionary:
+	if host.state.habitat.enabled and gid == "neravoss":
+		return ExpeditionS15.TIDAL_ARENA
+	return ARENAS[gid]
+
+
 func _sync_all() -> void:
 	if not on_forest():
 		_clear_all()
 		return
+	var standard: bool = host.state.habitat.enabled
+	var show_fixture := standard and _chunk_loaded("ShallowGlowReef")
+	if show_fixture and not is_instance_valid(_reef_fixture):
+		_reef_fixture = Node3D.new()
+		_reef_fixture.position = ExpeditionS15.REEF_VENT + Vector3.LEFT * 1.6
+		add_child(_reef_fixture)
+		ExpeditionS15.geometry(_reef_fixture, "hex", Vector3.UP * 0.30, Vector3(1.0, 0.6, 1.0), Color("24394d"))
+		ExpeditionS15.geometry(_reef_fixture, "ring", Vector3.UP * 0.68, Vector3(0.9, 0.5, 0.9), Color("59e9ff"), true)
+	elif not show_fixture and is_instance_valid(_reef_fixture):
+		_reef_fixture.queue_free()
+		_reef_fixture = null
 	for gid: String in GuardianState.GUARDIAN_IDS:
-		var cfg: Dictionary = ARENAS[gid]
+		var cfg := arena_for(gid)
 		var loaded := _chunk_loaded(String(cfg.chunk))
 		var defeated: bool = host.state.guardians.is_defeated(gid)
 		var claimed: bool = host.state.guardians.is_reward_claimed(gid)
+		if standard:
+			claimed = ExpeditionS15.ENCOUNTERS[gid].part in host.state.habitat.claimed_parts
 		var g4r: GuardianProgression4R = host.state.guardian4r if host.state else null
 		var rematch_on: bool = g4r != null and g4r.rematch_active.has(gid)
 		var rematch_pend: bool = g4r != null and g4r.rematch_pending.has(gid)
@@ -146,9 +166,15 @@ func _spawn_pedestal(gid: String, pos: Vector3) -> void:
 	it.target_id = gid
 	it.prompt = "Claim Guardian Core"
 	it.range_m = 2.2
-	it.needs_facing = true
+	it.needs_facing = not host.state.habitat.enabled
 	it.position = pos
 	add_child(it)
+	pedestals[gid] = it
+	if host.state.habitat.enabled:
+		var tint: Color = ExpeditionS15.ENCOUNTERS[gid].tint
+		ExpeditionS15.geometry(it, "hex", Vector3.UP * 0.36, Vector3(0.98, 0.72, 0.98), tint.darkened(0.74))
+		ExpeditionS15.geometry(it, "crystal", Vector3.UP * 1.06, Vector3(0.58, 0.68, 0.58), tint, true)
+		return
 	var fp := ForestProp.new()
 	fp.name = "Prop"
 	if ResourceLoader.exists("res://assets/sprites/starlit_night/guardian_core_pedestal.png"):
@@ -164,7 +190,6 @@ func _spawn_pedestal(gid: String, pos: Vector3) -> void:
 	l.light_energy = 2.0
 	l.omni_range = 5.5
 	it.add_child(l)
-	pedestals[gid] = it
 
 
 func _spawn_altar(gid: String, pos: Vector3) -> void:
@@ -197,7 +222,15 @@ func _spawn_altar(gid: String, pos: Vector3) -> void:
 
 func _on_guardian_defeated(gid: String) -> void:
 	var gname := String(host.state.guardians.guardian_def(gid).get("name", gid))
-	host.hud.show_toast("%s defeated! Claim the Guardian Core [E]" % gname, 4.0)
+	if host.state.habitat.enabled:
+		var encounter: Dictionary = ExpeditionS15.ENCOUNTERS[gid]
+		var reward: String = HabitatControllerS14.PART_NAMES[encounter.part]
+		if host.state.guardian4r.rematch_pending.has(gid):
+			host.hud.show_toast("%s rematch complete · claim materials [E]" % encounter.name, 4.0)
+		elif reward != "":
+			host.hud.show_toast("%s defeated · claim %s [E]" % [encounter.name, reward], 4.0)
+	else:
+		host.hud.show_toast("%s defeated! Claim the Guardian Core [E]" % gname, 4.0)
 	SfxSynthScript.play_tone(self, &"pod_open")
 	_sync_all()
 	host._autosave("guardian_defeated_" + gid)
@@ -255,6 +288,18 @@ func tick(delta: float) -> void:
 		if dp.distance_to(ARENAS["kryolith"].home) <= 9.0:
 			if host.state.guardians.mark_scanned("kryolith"):
 				host.hud.show_toast("Drone scanned Kryolith! Weak point unlocked in Guardian Codex", 3.5)
+	if host.state.habitat.enabled:
+		if host.state.uw.diving and _chunk_loaded("ShallowGlowReef") and not host.combat_paused() \
+				and not host.player.is_down and host.player.global_position.distance_to(ExpeditionS15.REEF_VENT) <= 2.1:
+			var air: UnderwaterState = host.state.uw
+			if air.oxygen < air.max_oxygen():
+				air.oxygen = minf(air.max_oxygen(), air.oxygen + 22.0 * delta)
+				_vent_bubble_t += delta
+				if _vent_bubble_t >= 0.5:
+					_vent_bubble_t = 0.0
+					ActionJuiceScript.spawn_burst(self, ExpeditionS15.REEF_VENT + Vector3.UP * 0.35,
+						Color("64ecff"), 4, 1.25, 0.08, 0.4)
+		return
 	# Crystal Abyss Oxygen Vent refills O2 during Neravoss underwater battle
 	if host.state.uw.diving and _chunk_loaded("CrystalAbyss"):
 		if host.player.global_position.distance_to(OXYGEN_VENT_POS) <= 2.8:
@@ -267,6 +312,9 @@ func tick(delta: float) -> void:
 
 func prompt_for(it: Interactable) -> String:
 	if it.kind == "guardian_reward":
+		if host.state.habitat.enabled:
+			var part: String = ExpeditionS15.ENCOUNTERS[it.target_id].part
+			return "[E] Claim %s · routed to Ship Locker" % HabitatControllerS14.PART_NAMES[part]
 		var gdef: Dictionary = host.state.guardians.guardian_def(it.target_id)
 		var core_name := String(gdef.get("core_id", "core")).replace("_", " ").capitalize()
 		return "[E] Claim %s & Guardian Materials" % core_name
@@ -319,6 +367,17 @@ func interact(it: Interactable) -> bool:
 		return true
 	if it.kind != "guardian_reward":
 		return false
+	if host.state.habitat.enabled:
+		if host.state.claim_ship_part(it.target_id):
+			var part: String = ExpeditionS15.ENCOUNTERS[it.target_id].part
+			var bonus: Dictionary = host.state.guardians.claim_reward(it.target_id, host.state.bag, host.state.locker)
+			if bonus.ok and host.state.guardian4r != null:
+				host.state.guardian4r.on_first_clear_claimed(it.target_id, host.state.bag, host.state.locker)
+			host.hud.show_toast("%s secured in the Ship Locker" % HabitatControllerS14.PART_NAMES[part], 4.2)
+			SfxSynthScript.play_tone(self, &"lumen_chime")
+			_sync_all()
+			host._autosave("ship_part_" + it.target_id)
+		return true
 	var res: Dictionary = host.state.guardians.claim_reward(it.target_id, host.state.bag, host.state.locker)
 	if not res.ok:
 		host.hud.show_toast(String(res.reason), 2.2)

@@ -713,7 +713,7 @@ func refresh_boss(boss) -> void:
 			_boss_status.text = "HP %d / %d" % [int(ceil(ab.hp)), int(ceil(ab.max_hp))]
 			_boss_status.add_theme_color_override("font_color", CanopyUi.PARCH)
 		return
-	var base_armor := float(boss.def.get("armor", 1.0))
+	var base_armor := 0.90 if boss.host.state.habitat.enabled else float(boss.def.get("armor", 1.0))
 	var scanned: bool = boss.host != null and boss.host.state.guardians.is_scanned(boss.guardian_id)
 	if boss.weak_point_open:
 		_boss_status.text = "HP %d / %d  ·  WEAK POINT EXPOSED (1.75x DMG)" % [int(ceil(boss.hp)), int(boss.max_hp)]
@@ -731,6 +731,22 @@ func refresh_boss(boss) -> void:
 
 func _refresh_guardians(state: GameState1B) -> void:
 	if _guardian_panel == null or state.guardians == null:
+		return
+	if state.habitat.enabled:
+		var expedition_sig := "space|%s|%d|%s" % [JSON.stringify(state.guardians.records),
+			state.habitat.installed.size(), str(state.habitat.expedition_complete)]
+		if expedition_sig == _guardian_sig:
+			return
+		_guardian_sig = expedition_sig
+		guardian_summary = state.guardians.progress_summary("locked")
+		_guardian_title.text = "SHIP REPAIR %d/3" % state.habitat.installed.size()
+		var expedition_rows: PackedStringArray = []
+		for gid: String in ExpeditionS15.ENCOUNTERS:
+			var encounter: Dictionary = ExpeditionS15.ENCOUNTERS[gid]
+			var prefix := "[x]" if state.guardians.is_defeated(gid) else "[ ]"
+			expedition_rows.append("%s %s" % [prefix, encounter.name])
+		_guardian_rows.text = "\n".join(expedition_rows)
+		_guardian_goal.text = "Expedition Complete" if state.habitat.expedition_complete else "Ship Repair Console"
 		return
 	var cap := String(state.guardian4r.capsule_state) if state.guardian4r != null else "locked"
 	var sig := "%s|%s|%s" % [JSON.stringify(state.guardians.records), cap, state.planet_id]

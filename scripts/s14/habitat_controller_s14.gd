@@ -16,6 +16,8 @@ var host: ForestLanding
 var points: Dictionary = {}
 var _props: Dictionary = {}
 var _warning := ""
+var _was_refilling := false
+var _was_charging := false
 var _visual_mode := -1
 
 
@@ -204,6 +206,14 @@ func tick(delta: float, ppos: Vector3, underground: bool) -> void:
 	if underground and host.ug_ctl.suit_air_supply:
 		supply = HabitatStateS14.REFILL_PER_S
 	var exposure := exposure_at(ppos, outside, diving, not on_home)
+	if outside and on_home and exposure.warning.is_empty() and host.guardian_ctl != null:
+		var point := WorldWrap.wrap_xz(Vector2(ppos.x, ppos.z))
+		if diving and host.guardian_ctl.arena_for("neravoss").rect.has_point(point) and not state.tools.has("pressure_seal"):
+			exposure = {"warning": "Reef pressure · Pressure Seal reduces O2 drain", "interval": 0.0, "drain": 1.15}
+		elif not diving and host.guardian_ctl.arena_for("vespara").rect.has_point(point) and not state.tools.has("spore_filter"):
+			exposure = {"warning": "Grove spores · Spore Filter reduces O2 drain", "interval": 0.0, "drain": 1.24}
+		elif not diving and host.guardian_ctl.arena_for("kryolith").rect.has_point(point) and not state.tools.has("thermal_sheet"):
+			exposure = {"warning": "Highland cold · Thermal Protection reduces O2 drain", "interval": 0.0, "drain": 1.16}
 	if state.uw.is_over_pressure() and not state.tools.has("pressure_seal") and not state.guardian4r.pressure_immune():
 		exposure.warning = "High pressure · use a Pressure Seal or surface [V]"
 	drain *= float(exposure.drain)
@@ -216,6 +226,12 @@ func tick(delta: float, ppos: Vector3, underground: bool) -> void:
 			h.charging = false
 		else:
 			state.flashlight_charge += gain
+	if h.refilling and not _was_refilling and state.uw.oxygen < state.uw.max_oxygen() - 6.0:
+		SfxSynth.play_tone(self, &"machine_hum", -20.0)
+	if h.charging and not _was_charging:
+		SfxSynth.play_tone(self, &"lift_whir", -20.0)
+	_was_refilling = h.refilling
+	_was_charging = h.charging
 	var low := state.uw.oxygen / state.uw.max_oxygen() <= 0.3
 	var warning: String = ""
 	if state.uw.oxygen <= 0.0:
@@ -230,8 +246,8 @@ func tick(delta: float, ppos: Vector3, underground: bool) -> void:
 		_warning = warning
 		if not warning.is_empty():
 			host.hud.show_warning(warning, 3.0)
-			if low:
-				SfxSynth.play_tone(self, &"suit_alarm")
+			if low or warning.begins_with("Low suit power") or warning == h.hazard:
+				SfxSynth.play_tone(self, &"suit_alarm", -17.0)
 	if suffocating or exposed:
 		host.player.take_hit(1, ppos)
 
@@ -264,9 +280,34 @@ func exposure_at(pos: Vector3, outside: bool, diving: bool, offworld: bool) -> D
 	return none
 
 
+func console_in_use() -> bool:
+	var console: Interactable = points.get(CONSOLE)
+	return is_instance_valid(console) and host.state.habitat.enabled and not host.player.is_down \
+		and host.state.planet_id == Phase2BState.HOME and not host.state.uw.diving \
+		and host.phase4j_ui.active_tab == CONSOLE and host.phase4j_ui.is_open() \
+		and host.player.global_position.distance_to(console.global_position) <= console.range_m + 0.2
+
+
+func install_assembly(part: String) -> bool:
+	if not console_in_use() or not host.state.install_ship_part(part):
+		return false
+	host.space_art.sync_repair()
+	var line := "%s installed" % PART_NAMES[part]
+	if host.state.habitat.installed.size() == 3:
+		line = "Repair complete · run the launch checks at this console"
+	host.hud.show_toast(line, 3.5)
+	SfxSynth.play_tone(self, &"shipyard_weld", -13.0)
+	host._autosave("install_" + part)
+	return true
+
+
 func objective() -> String:
 	var state := host.state
 	var h := state.habitat
+	if h.expedition_complete:
+		return "Expedition Complete · the habitat and ship remain available"
+	if h.installed.size() == 3:
+		return "Repair Complete · open the Ship Repair Console for launch checks"
 	if not h.repaired:
 		if state.bag.count("ore_cyan") < 2:
 			return "Mine 2 cyan ore at the landing site [E]"
@@ -278,4 +319,6 @@ func objective() -> String:
 		if state.farm.planted_count() == 0:
 			return "Fabricate an O2 Algae Culture and plant it at a hydroponic planter [E]"
 		return "Feed the planter with Raw Water and let it grow. Check the Ship Repair Console."
-	return "Ship Repair Console · find three missing assemblies"
+	if h.claimed_parts.size() > h.installed.size():
+		return "Install the recovered assemblies at the Ship Repair Console · %d/3 installed" % h.installed.size()
+	return "Explore the Guardian arenas · visit the Ship Repair Console for routes · %d/3 installed" % h.installed.size()

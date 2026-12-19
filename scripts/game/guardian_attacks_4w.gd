@@ -41,8 +41,9 @@ static func profile(difficulty: String) -> Dictionary:
 		"hazard_count_delta": 0, "hazard_duration_mult": 1.0, "damage_cap": 99, "heavy_damage_add": 0}))
 
 
-static func pattern(gid: String, phase: int) -> Array:
-	var pats: Array = guardian(gid).get("patterns", [])
+static func pattern(gid: String, phase: int, config: Dictionary = {}) -> Array:
+	var source := guardian(gid) if config.is_empty() else config
+	var pats: Array = source.get("patterns", [])
 	if pats.is_empty():
 		return []
 	return pats[clampi(phase - 1, 0, pats.size() - 1)]
@@ -54,13 +55,14 @@ static func gap_s(gid: String, phase: int, prof: Dictionary) -> float:
 
 
 ## Next attack: the first pattern entry from `cursor` whose range rule holds at `dist`. Returns {id, cursor} ("" = none in range).
-static func pick_attack(gid: String, phase: int, cursor: int, dist: float) -> Dictionary:
-	var pat := pattern(gid, phase)
+static func pick_attack(gid: String, phase: int, cursor: int, dist: float, config: Dictionary = {}) -> Dictionary:
+	var source := guardian(gid) if config.is_empty() else config
+	var pat := pattern(gid, phase, source)
 	var n := pat.size()
 	for k in n:
 		var idx := (cursor + k) % n
 		var aid := String(pat[idx])
-		var a := attack_def(gid, aid)
+		var a: Dictionary = source.attacks.get(aid, {})
 		if dist >= float(a.get("min_range", 0.0)) and dist <= float(a.get("max_range", 99.0)):
 			return {"id": aid, "cursor": (idx + 1) % n}
 	return {"id": "", "cursor": cursor}

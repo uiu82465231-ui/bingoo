@@ -42,6 +42,9 @@ class Canvas extends Control:
 			for bc in st.beacons4u.beacons():
 				if String(bc.layer) == "surface":
 					b = b.expand(Vector2((bc.pos as Vector3).x, (bc.pos as Vector3).z))
+		if st.habitat.enabled and st.beacon != null and st.beacon.planet_id == Phase2BState.HOME:
+			var marker := WorldWrap.wrap_pos(st.beacon.position)
+			b = b.expand(Vector2(marker.x, marker.z))
 		var ws := WorldMap4T.waystone_marker(host)
 		if ws.is_finite():
 			b = b.expand(ws)
@@ -80,6 +83,13 @@ class Canvas extends Control:
 			picked.emit(px_to_world(ev.position))
 			accept_event()
 
+	func _release_marker(at: Vector3, title: String, tint: Color) -> void:
+		var pos := WorldWrap.wrap_pos(at)
+		var point := world_to_px(Vector2(pos.x, pos.z))
+		draw_circle(point, 4.5, tint)
+		draw_string(ThemeDB.fallback_font, point + Vector2(7, 4), title,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, tint)
+
 	func _draw() -> void:
 		_fit()
 		var st: GameState1B = host.state
@@ -110,6 +120,15 @@ class Canvas extends Control:
 		draw_rect(Rect2(world_to_px(CORE.position), CORE.size * scale_px), Color(0.25, 0.75, 0.65, 0.5), false, 1.5)
 		var hp := world_to_px(SHIP)
 		draw_rect(Rect2(hp - Vector2(5, 5), Vector2(10, 10)), Color(1.0, 0.72, 0.30), true)
+		if st.habitat.enabled:
+			_release_marker(HomeControllerS11.CENTER, "Habitat", Color("8de8d9"))
+			_release_marker(SpaceArtControllerS13.WRECK_POS, "Crashed Starship", Color("ffd083"))
+			for gid in ExpeditionS15.ENCOUNTERS:
+				if st.guardians.is_discovered(gid):
+					var encounter: Dictionary = ExpeditionS15.ENCOUNTERS[gid]
+					_release_marker(host.guardian_ctl.arena_for(gid).home, encounter.name, encounter.tint)
+			if st.beacon != null and st.beacon.planet_id == Phase2BState.HOME:
+				_release_marker(st.beacon.position, "Recovery Marker", Color("ff95a7"))
 		# Settlements / dungeon gates from the minimap markers.
 		if host.hud and host.hud.minimap:
 			for m in host.hud.minimap.civ_markers:

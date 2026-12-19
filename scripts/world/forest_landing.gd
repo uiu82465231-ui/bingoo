@@ -139,6 +139,7 @@ var journal_ctl: JournalControllerS10
 var cam_ctl: CameraControlS11
 var home_ctl: HomeControllerS11
 var space_art: SpaceArtControllerS13
+var finale: FinaleS15
 var utility_ctl: UtilityController4S
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
@@ -387,6 +388,9 @@ func _ready() -> void:
 	habitat_ctl = HabitatControllerS14.new()
 	add_child(habitat_ctl)
 	habitat_ctl.setup(self)
+	finale = FinaleS15.new()
+	add_child(finale)
+	finale.setup(self)
 	title_screen = TitleScreen.new()
 	title_screen.name = "TitleScreen"
 	title_screen.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -468,6 +472,13 @@ func _commit_action(action: String) -> void:
 		new_game(confirm)
 	elif action == "new_hardcore":
 		new_game(confirm, "hardcore")
+	elif action == "expedition_launch":
+		if finale and not finale.active and phase4j_ui._launch_confirm and habitat_ctl.console_in_use():
+			if save_game(action, confirm):
+				finale.start()
+	elif action == "expedition_complete":
+		if finale and finale.ending:
+			finale.save_result(save_game(action, confirm))
 	else:
 		save_game(action, confirm)
 
@@ -485,7 +496,7 @@ func save_game(reason := "", confirm := false) -> bool:
 	if ok:
 		_conflict_action = ""
 	elif saver.last_status == SaveService.Status.CONFLICT:
-		_conflict_action = "manual"
+		_conflict_action = reason if reason.begins_with("expedition_") else "manual"
 	if not ok:
 		hud.show_toast("Save failed: %s" % saver.last_error, 4.0)
 	elif reason == "manual":
@@ -775,6 +786,10 @@ static func canonical_surface_point(pos: Vector3, st: GameState1B) -> Vector3:
 
 ## Make the scene match `state` (load, new game, death).
 func _apply_world() -> void:
+	if finale:
+		finale.close()
+	if space_art:
+		space_art.sync_repair()
 	mining = null
 	mining_node = null
 	if ship_rest != null:
@@ -849,6 +864,9 @@ func _apply_world() -> void:
 	gate.set_open(state.shortcut_open)
 	if not _enemy_patrol.is_empty():
 		enemy.reset_at(_enemy_patrol[0], _enemy_patrol)
+	# The landing trail is a preparation area in the expedition. The prototype patrol belongs to Legacy.
+	enemy.visible = not state.habitat.enabled
+	enemy.process_mode = Node.PROCESS_MODE_DISABLED if state.habitat.enabled else Node.PROCESS_MODE_INHERIT
 	for n in get_tree().get_nodes_in_group("ore_nodes"):
 		var ore := n as OreNode
 		ore.show_charges(int(state.ore_charges.get(ore.target_id, 0)))
@@ -1096,7 +1114,10 @@ func _process(_delta: float) -> void:
 
 
 func _objective_text() -> String:
-	if state.habitat.enabled and habitat_ctl and state.beacon == null and state.planet_id == Phase2BState.HOME:
+	if state.habitat.enabled and habitat_ctl and state.planet_id == Phase2BState.HOME:
+		if state.beacon != null and state.beacon.planet_id == Phase2BState.HOME:
+			return "Recovery Marker %.0f m · %s" % [
+				WorldWrap.wrapped_distance(player.global_position, state.beacon.position), habitat_ctl.objective()]
 		return habitat_ctl.objective()
 	# Beacon and pet rescues outrank the survey and River Glade hints.
 	if state.planet_id == Phase2BState.HOME and state.beacon == null and state.pet_status != GameState1B.STATUS_IN_POD \
@@ -1679,6 +1700,8 @@ func release_pause(source: StringName) -> void:
 ## 4W-05D D3: the control tree of the modal that currently owns the keyboard (the Esc menu above any ordinary panel, then the
 ## ordinary panels). Null when no modal with focusable controls is open (Star Map and lost focus are driven by their own keys).
 func _active_modal_root() -> Node:
+	if finale and finale.active:
+		return finale.focus_root()
 	if title_screen != null and title_screen.is_open:
 		return title_screen.focus_root()
 	if menu_ui != null and menu_ui.is_open:
@@ -1872,6 +1895,9 @@ func _move_input() -> Vector2:
 
 
 func _handle_input() -> void:
+	if finale and finale.active:
+		_sim_actions.clear()
+		return
 	if title_screen != null and title_screen.is_open:
 		player.clear_orders()
 		if _pressed(&"star_map_close"):
@@ -2893,6 +2919,8 @@ func debug_state() -> Dictionary:
 		"world_wrap": wrap_ctl.debug() if wrap_ctl else {},
 		"exploration_4t": exploration_ctl.debug() if exploration_ctl else {},
 		"beacons_4u": beacon_ctl.debug() if beacon_ctl else {},
+		"title_s15": title_screen.release_controls() if title_screen else {},
+		"finale_s15": finale.debug() if finale else {},
 		"habitat_s14": state.habitat.to_dict() if state.habitat.enabled else {},
 		"suit_oxygen": state.uw.oxygen,
 		"survival_s3": farm_ctl.debug() if farm_ctl else {},
@@ -2954,6 +2982,9 @@ func debug_state() -> Dictionary:
 			"looted": state.camp.looted, "gate_open": ($Level/ForestCamp/Gate/Solid as CollisionShape3D).disabled},
 		"game_time_s": snappedf(state.game_time_ms / 1000.0, 0.1),
 		"fps": Engine.get_frames_per_second(),
+		"performance_s15": {"frame_ms": get_process_delta_time() * 1000.0,
+			"nodes": get_tree().get_node_count(), "objects": Performance.get_monitor(Performance.OBJECT_COUNT),
+			"orphans": Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)},
 	}
 
 
@@ -2965,6 +2996,10 @@ func _boss_debug(cam: Camera3D) -> Dictionary:
 		var b: GuardianBoss = guardian_ctl.bosses[gid]
 		if is_instance_valid(b):
 			out[gid] = {
+				"name": b.display_name,
+				"pos": _vec(b.global_position),
+				"attack_seq": b.attack_seq,
+				"danger": _release_danger(b) if state.habitat.enabled else [],
 				"hp": snappedf(b.hp, 0.1),
 				"max_hp": snappedf(b.max_hp, 0.1),
 				"phase": b.phase,
@@ -2973,6 +3008,17 @@ func _boss_debug(cam: Camera3D) -> Dictionary:
 				"screen": _v2(cam.unproject_position(b.aim_center())),
 			}
 	return out
+
+
+func _release_danger(boss: GuardianBoss) -> Array:
+	var zones := boss.danger_zones()
+	for zone in zones:
+		var shape: Dictionary = zone.shape.duplicate()
+		for key in shape:
+			if shape[key] is Vector2:
+				shape[key] = _v2(shape[key])
+		zone.shape = shape
+	return zones
 
 
 func _vec(v: Vector3) -> Array:
