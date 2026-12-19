@@ -9,6 +9,7 @@ var game: ForestLanding
 var player: PlayerController
 var passed := 0
 var failed := 0
+var capture_saves := OS.get_cmdline_user_args().has("--capture-saves")
 
 
 func _initialize() -> void:
@@ -66,8 +67,15 @@ func _use(target: Interactable) -> bool:
 	return true
 
 
-func _counter_at(pos: Vector3) -> float:
-	return Vector2(pos.x - player.global_position.x, pos.z - player.global_position.z).length()
+func _capture(label: String) -> void:
+	if not capture_saves:
+		return
+	var path := "user://test_saves/s14_evidence"
+	DirAccess.make_dir_recursive_absolute(path)
+	var snapshot := game.saver.snapshot(game.state)
+	snapshot.checkpoint_position = GameState1B.vec_to_array(player.global_position)
+	var file := FileAccess.open("%s/%s.json" % [path, label], FileAccess.WRITE)
+	file.store_string(JSON.stringify(snapshot))
 
 
 func _run() -> void:
@@ -76,7 +84,6 @@ func _run() -> void:
 	game = (load(LANDING) as PackedScene).instantiate()
 	game.save_path = SAVE
 	game.survival_rules = "space"
-	game.enemy_ai_enabled = false
 	game.load_save_on_start = false
 	root.add_child(game)
 	current_scene = game
@@ -88,6 +95,8 @@ func _run() -> void:
 	player.use_sim_aim = true
 	await _frames(8)
 	_test_save_rules()
+	_test_hazard_positions()
+	_capture("01-launch")
 	if not await _standard_loop():
 		_check(false, "complete Standard survival route")
 	game.queue_free()
@@ -120,6 +129,32 @@ func _test_save_rules() -> void:
 	_check(dive.oxygen == dive.max_oxygen(), "refill is capped at suit capacity")
 
 
+func _test_hazard_positions() -> void:
+	var targets := {}
+	for z in range(80, 800, 32):
+		for x in range(80, 800, 32):
+			var biome := game.state.frontier.biome_at(x, z)
+			if not targets.has(biome):
+				targets[biome] = Vector3(x, 0.0, z)
+	var protection := {
+		BiomeMapS12.CRATER: "rad_lining", BiomeMapS12.FOREST: "spore_filter",
+		BiomeMapS12.SEA: "pressure_seal", BiomeMapS12.HIGHLANDS: "thermal_sheet",
+	}
+	for biome: String in protection:
+		if not targets.has(biome):
+			_check(false, "surface biome %s found" % biome)
+			continue
+		var p: Vector3 = targets[biome]
+		var diving := biome == BiomeMapS12.SEA
+		var exposure := game.habitat_ctl.exposure_at(p, true, diving, false)
+		var wrapped := game.habitat_ctl.exposure_at(p + Vector3(WorldWrap.WIDTH, 0.0, -WorldWrap.HEIGHT), true, diving, false)
+		_check(exposure.warning != "" and exposure == wrapped, "%s warns at the same wrapped location" % biome)
+		game.state.tools.append(protection[biome])
+		_check(game.habitat_ctl.exposure_at(p, true, diving, false).warning == "", "%s gear mitigates its hazard" % biome)
+		game.state.tools.erase(protection[biome])
+		_check(game.habitat_ctl.exposure_at(p, false, diving, false).warning == "", "%s stops at shelter" % biome)
+
+
 func _standard_loop() -> bool:
 	_check(game.state.habitat.enabled and game.state.p2.difficulty == "standard" and game.state.bag.is_empty(),
 		"new Standard game starts without resource grants")
@@ -150,6 +185,7 @@ func _standard_loop() -> bool:
 	if not await _use(h.points[HabitatControllerS14.GENERATOR]):
 		return false
 	_check(game.state.habitat.repaired, "repair consumes the mined ore and starts life support")
+	_capture("02-habitat")
 	print("METRIC repair_seconds=%.2f" % (game.state.game_time_ms / 1000.0))
 	await _press(&"craft")
 	_check(game.state.bag.count("water_raw") == 1, "produce Raw Water from the powered condenser")
@@ -195,6 +231,7 @@ func _standard_loop() -> bool:
 	_check(game.state.farm.stage("habitat_plot_a") == FarmingState.STAGE_GROWING, "powered simulation reaches visibly growing stage")
 	await _frames(2700)
 	_check(game.state.farm.is_mature("habitat_plot_a"), "powered simulation reaches harvest-ready stage")
+	_capture("03-hydroponics")
 	if not await _use(plot.get_node("Use")):
 		return false
 	print("METRIC harvest_seconds=%.2f" % (game.state.game_time_ms / 1000.0))
@@ -227,4 +264,16 @@ func _standard_loop() -> bool:
 		return false
 	_check(game.phase4j_ui.active_tab == "habitat_ship_console" and game.state.habitat.installed.is_empty(),
 		"ship console opens with all three parts missing")
+	_capture("04-console")
+	await _press(&"star_map_close")
+	_check(not game.phase4j_ui.is_open(), "Esc closes the station panel")
+	if not await _walk(center):
+		return false
+	var before_z := player.global_position.z
+	player.sim_move = Vector2(0.0, 1.0)
+	await _frames(65)
+	player.sim_move = Vector2.ZERO
+	_check(player.global_position.z > before_z + 0.3 and game.home_ctl.player_inside
+		and player.global_position.z < center.z + HomeControllerS11.R_IN, "solid habitat wall stops movement while the roof is cut away")
+	print("METRIC scene_nodes=%d objects=%d" % [root.get_tree().get_node_count(), Performance.get_monitor(Performance.OBJECT_COUNT)])
 	return true

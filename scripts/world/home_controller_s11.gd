@@ -266,6 +266,8 @@ func prompt_for(it: Interactable) -> String:
 		KIND_BED:
 			if host.ship_rest.resting:
 				return "Resting at home: +1 HP every %ds · [E] or moving stops" % int(host.ship_rest.seconds_per_hp())
+			if host.state.habitat.enabled and host.state.habitat.repaired:
+				return "[E] Habitat refuge · rest, save and set recovery point"
 			return "[E] Rest on the bedroll (heal + save)"
 		KIND_CHEST:
 			return "[E] Open your storage (bag + ship locker)"
@@ -295,6 +297,8 @@ func _bed() -> void:
 		_toast("You get up from the bedroll", 1.6)
 		return
 	saves += 1
+	if host.state.habitat.enabled and host.state.habitat.repaired:
+		host.state.habitat.recovery_bound = true
 	host._request_save("manual")   # the same save as [K] (locks, Web storage, conflict rules)
 	if sr.start():
 		_toast("Resting at home: stay still, +1 HP every %ds · game saved" % int(sr.seconds_per_hp()), 2.6)

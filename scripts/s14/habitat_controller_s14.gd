@@ -153,12 +153,12 @@ func service(it: Interactable) -> bool:
 			host.hud.show_toast(String(result.reason), 2.6)
 		return true
 	if it.kind == RELAY:
-		if not h.repaired or h.energy_kj > HabitatStateS14.STORAGE_KJ - 16.0:
+		if not h.repaired or h.energy_kj > HabitatStateS14.STORAGE_KJ - HabitatStateS14.RELAY_CELL_KJ:
 			host.hud.show_toast("Repair the Habitat first or leave room for a cell.", 2.8)
 		elif state.bag.remove({"battery": 1}):
-			h.energy_kj += 16.0
+			h.energy_kj += HabitatStateS14.RELAY_CELL_KJ
 			h.relay_on = true
-			host.hud.show_toast("Habitat Relay online · 16 kJ added.", 2.6)
+			host.hud.show_toast("Habitat Relay online · %d kJ added." % HabitatStateS14.RELAY_CELL_KJ, 2.6)
 			host._autosave("habitat_relay_cell")
 		else:
 			host.hud.show_toast("Bring a Power Cell for the Habitat Relay.", 2.6)

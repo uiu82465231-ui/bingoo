@@ -509,7 +509,8 @@ func _render_inventory() -> void:
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(info)
 			var rcol: Color = RARITY_COLORS.get(String(e.rarity), Color(0.86, 0.92, 1.0))
-			info.add_child(_mk_label("%s  [%s]" % [String(e.name), String(e.category).replace("_", " ").capitalize()], 14, rcol))
+			var item_label := HabitatStateS14.farm_item_label(String(e.item_id), String(e.name)) if st.habitat.enabled else String(e.name)
+			info.add_child(_mk_label("%s  [%s]" % [item_label, String(e.category).replace("_", " ").capitalize()], 14, rcol))
 			info.add_child(_mk_label(String(e.source_line), 11, Color(0.72, 0.82, 0.92)))
 
 			var cnt_lbl := _mk_label(String(e.count_text), 14, Color(1.0, 0.88, 0.48))
@@ -601,6 +602,8 @@ func _populate_item_detail(dv: VBoxContainer, item_id: String, st: GameState1B, 
 	var tdef := reg.tool_info(item_id) if reg != null else {}
 	var db_item: Dictionary = host._db.item(item_id)
 	var dname := String(tdef.get("name", rdef.get("display_name", db_item.get("name", item_id))))
+	if st.habitat.enabled:
+		dname = HabitatStateS14.farm_item_label(item_id, dname)
 	var desc := String(tdef.get("description", rdef.get("description", "Explorer field item.")))
 	var rarity := String(rdef.get("rarity", "common"))
 

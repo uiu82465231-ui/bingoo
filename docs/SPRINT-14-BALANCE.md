@@ -15,15 +15,18 @@ The S3 alternative cultures remain valid. Starleaf supplies the same O2 Algae in
 | EVA oxygen | 100 units, 0.556 units/s in neutral air on Standard, about 180 seconds |
 | Refilling | 22 units/s in powered habitat, near the powered relay, aboard ship or at an underground air source |
 | Oxygen Capsule | Restores up to 60 units. It consumes one item from the carried bag. |
-| Emergency refuge | The unpowered dome sustains breathable air up to 24 units. Clone Bay recovery also provides the reserve. |
+| Emergency refuge | The unpowered dome sustains breathable air up to 24 units. Clone Bay recovery also provides the reserve. After repairing the dome, resting in the Habitat refuge sets a new recovery point. |
 | Suit power | Existing headlamp field, capacity 40, initial power 12, nominal drain 1/s while on, Power Cell restores up to 25 |
 | Charger | 7 suit units/s, costing 0.2 kJ per suit unit |
 | Habitat storage | 90 kJ, 24 kJ on the first successful repair, 0.5 kW idle load, up to 4 kW solar generation based on the existing planetary light level |
-| Habitat Relay | Can be switched off. One carried Power Cell adds 16 kJ and restarts the relay. |
+| Habitat Relay | Can be switched off. One carried Power Cell adds 14 kJ and restarts the relay. |
 | Fabrication | 1 kJ on success, including the three culture recipes |
 | Crater Plains | Radiation beyond the starter valley. Rad Lining removes the 1.15× air drain and periodic injury. |
 | Alien Sea | Diving uses the canonical tank and existing depth pressure. Pressure Seal prevents pressure injury. |
 | Xenogrove | Spores raise air drain to 1.9×. Install a Spore Filter. |
 | Crystal Highlands | Temperature raises air drain to 1.3× and causes occasional injury. Thermal Protection mitigates surface exposure. |
 
-The tests print timestamps from gameplay simulation as `METRIC` lines. Hardware and display runtime measurements are recorded separately in the QA document.
+
+## Standard route measurements
+
+The gameplay scene reported 22.03 s from New Game to generator repair, 27.13 s to the first planting and feeding, and 109.50 s to the first harvest. The harvest time includes the route's deliberate wait before pressing E. The plant's simulation target is 75 s of powered time, and time spent in the test's Inventory interval was paused. Refilling a completely empty 100-unit tank takes approximately 4.55 s with powered air. The nearest starter cyan deposit is about 8.9 m straight-line from spawn, and the habitat centre is about 16.4 m away. Walls and mineable props add distance to the walk.

@@ -581,7 +581,7 @@ func space_survival_at_start() -> bool:
 	if survival_rules != "":
 		return survival_rules == "space"
 	if OS.has_feature("web"):
-		return JavaScriptBridge.eval("new URLSearchParams(location.search).get('rules') !== 'legacy'", true) == true
+		return bool(JavaScriptBridge.eval("new URLSearchParams(location.search).get('rules') !== 'legacy'", true))
 	return OS.get_environment("STARLIT_RULES") != "legacy" and not OS.get_cmdline_user_args().has("--legacy-survival")
 
 
@@ -904,7 +904,7 @@ func _physics_process(delta: float) -> void:
 		hud.show_warning("Oxygen depleted! Press [V] to surface", 2.0)
 	if ev.get("pressure_dmg", 0) > 0 and not player.is_down:
 		player.take_hit(int(ev.pressure_dmg), player.global_position)
-		hud.show_warning("High pressure! Craft Pressure-resistant suit or ascend", 2.0)
+		hud.show_warning("High pressure · use a Pressure Seal or surface [V]" if state.habitat.enabled else "High pressure! Craft Pressure-resistant suit or ascend", 2.0)
 
 	# The rover moves first: while driving it carries the explorer, so the
 	# location, chunk streamers and checks below all see the vehicle position.
@@ -1469,8 +1469,12 @@ func _finish_death() -> void:
 		if frontier_ctl:
 			frontier_ctl.ensure_floor_for(gate_drop)
 	var pet_ground := safe_pod_ground(_ground_point(pet.global_position))
-	var result := state.die(last_safe_position, pet_ground, clone_bay.global_position, phase2a.ember_ground())
-	player.reset_to(clone_bay.global_position)
+	var habitat_recovery := state.habitat.enabled and state.habitat.recovery_bound and state.planet_id == Phase2BState.HOME
+	var recovery := HomeControllerS11.CENTER if habitat_recovery else clone_bay.global_position
+	var result := state.die(last_safe_position, pet_ground, recovery, phase2a.ember_ground())
+	if habitat_recovery:
+		state.location = "planet"
+	player.reset_to(recovery)
 	_last_hp = player.hp
 	player.set_flashlight(false)
 	pet.set_status(state.pet_status, true)
@@ -1480,7 +1484,7 @@ func _finish_death() -> void:
 	player.movement_locked = true
 	player.visual.set_override(&"revive")
 	_revive_left = 0.27
-	var msg := "Revived at the Clone Bay with your basic tools."
+	var msg := "Revived at the Habitat refuge." if habitat_recovery else "Revived at the Clone Bay with your basic tools."
 	match result.beacon:
 		"created":
 			msg += " Field items dropped in a Beacon."

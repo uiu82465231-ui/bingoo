@@ -12,7 +12,7 @@ The Sprint 13 branch and clean checkout resolved to `da6bbd384858f3ccd5f9d550811
 | Power and habitat | Reuse the existing solar light calculation and the S11/S13 dome, wall colliders, airlock and cutaway. The fixed habitat has a small local energy reserve. Its repair, charger, fabricator, crops and life support draw from that reserve. |
 | Position, biomes, weather, occlusion | Resolve surface hazards through the existing wrapped macro-biome lookup. Preserve dedicated dive and underground hazard zones. Keep the S11 roof cutaway separate from the static-world occlusion scan. |
 | Pause and input | Keep global pause and Esc ownership. Ordinary gameplay modals keep the wider simulation policy. EVA resource and hazard timers wait while the player is input-blocked by a modal. |
-| QA Guard and Web QA | The workflow has 10 Web matrix groups covering 19 browser scripts. Legacy QA uses an explicit rules selection. Production coverage starts a Standard game and verifies survival and persistence through scene entry points. |
+| QA Guard and Web QA | The workflow has 10 Web matrix groups covering 21 browser scripts. Legacy QA uses an explicit rules selection. Production coverage starts a Standard game and verifies survival and persistence through scene entry points. |
 
 ## Compatibility and verification
 

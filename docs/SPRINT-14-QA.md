@@ -9,7 +9,7 @@
 | Save compatibility | Production route and model tests | Historical SaveV3 fixture, malformed JSON, unsupported version, invalid habitat energy, growing plot, repeated load, post-harvest state |
 | Exports | GitHub branch workflow | WebGL2 and Windows x64 export. Verify SHA-256 manifests and compare the build revision with the feature branch. |
 
-Run the standalone suites through `tools/qa/qa_guard.sh`. The Web workflow retains its pre-existing completion and timeout checks. The production suite uses an isolated save path.
+Run the standalone suites through `tools/qa/qa_guard.sh`. The Web workflow retains its pre-existing completion and timeout checks. The production suite uses an isolated save path. It recorded 45 successful checks, including four biome profiles at matching wrapped positions, a real airlock passage and a solid wall with the roof cut away. The model suite recorded 36 successful checks, including relay and capsule transactions and saved recovery binding. The run ended at 3,638 scene-tree nodes and 9,947 Godot objects in headless mode. That sample measures a three-planter scene and does not establish a rendered FPS or large-farm scaling result.
 
 ## Bug register
 

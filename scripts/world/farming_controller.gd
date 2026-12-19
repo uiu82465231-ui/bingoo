@@ -417,7 +417,7 @@ func _style_plot(n: Node3D, uid: String, lbl: Label3D) -> void:
 func _plot_label(uid: String, lbl: Label3D, cid: String) -> void:
 	var f := farm()
 	if host.state.habitat.enabled:
-		lbl.text = _hydro_prompt(uid)
+		lbl.text = _crop_label(cid) if cid != "" else "Hydroponic Planter"
 		lbl.modulate = Color("a2ecdf")
 		return
 	if cid == "":
@@ -475,12 +475,8 @@ func owns(it: Interactable) -> bool:
 
 
 func _item_name(iid: String) -> String:
-	if host.state.habitat.enabled:
-		if HabitatStateS14.SEEDS.has(iid):
-			return HabitatStateS14.SEEDS[iid]
-		if HabitatStateS14.CROPS.has(iid):
-			return HabitatStateS14.CROPS[iid]
-	return String(host.state.db.item(iid).get("name", iid))
+	var label := String(host.state.db.item(iid).get("name", iid))
+	return HabitatStateS14.farm_item_label(iid, label) if host.state.habitat.enabled else label
 
 
 func _crop_label(id: String) -> String:

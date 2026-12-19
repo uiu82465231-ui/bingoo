@@ -160,6 +160,14 @@ func protected_areas(layer_id: String) -> Array:
 	var out: Array = []
 	if layer_id == "surface" and exp4t != null:
 		out.append_array(exp4t.protected_circles())
+	if layer_id == "surface" and habitat != null and habitat.enabled:
+		var center := HomeControllerS11.CENTER
+		out.append({"x": center.x, "z": center.z, "r": 2.1, "id": "habitat_dome",
+			"reason": "Leave the Habitat airlock clear"})
+		for uid: String in HabitatStateS14.FIXED_PLOTS:
+			var plot: Array = HabitatStateS14.FIXED_PLOTS[uid]
+			out.append({"x": float(plot[0]), "z": float(plot[2]), "r": 0.7, "id": uid,
+				"reason": "Leave the hydroponic planters clear"})
 	if comp == null or comp.reg == null:
 		return out
 	for n in comp.reg.nests():
@@ -312,7 +320,8 @@ func tick(delta: float, freeze_suit := false) -> Dictionary:
 	if farm != null and surv3 != null:
 		var wet := planet_id == Phase2BState.HOME and planet != null and planet.is_raining()
 		if planet_id == Phase2BState.HOME and not (habitat.enabled and freeze_suit):
-			farm.tick_ms(dt_ms_4r, wet, weather9.crop_growth_pm() if weather9 != null else 1000)
+			var farm_ms := habitat.crop_step_ms(delta) if habitat.enabled else dt_ms_4r
+			farm.tick_ms(farm_ms, wet, weather9.crop_growth_pm() if weather9 != null else 1000)
 		surv3.tick_ms(dt_ms_4r, wet)
 	if dest5 != null and planet_id == Phase2BState.HOME:
 		dest5.tick_ms(dt_ms_4r)

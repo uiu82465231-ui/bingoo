@@ -4,6 +4,7 @@ extends RefCounted
 
 const VERSION := 1
 const STORAGE_KJ := 90.0
+const RELAY_CELL_KJ := 14.0
 const EVA_DRAIN := 100.0 / 180.0
 const REFILL_PER_S := 22.0
 const EMERGENCY_O2 := 24.0
@@ -28,6 +29,7 @@ const USES := {"O2 Algae": "Oxygen Capsules", "Energy Crystals": "Power Cells", 
 
 var enabled := false
 var repaired := false
+var recovery_bound := false
 var relay_on := true
 var energy_kj := 0.0
 var planters_online := false
@@ -39,6 +41,7 @@ var charging := false
 var hazard := ""
 var _airless_s := 0.0
 var _exposure_s := 0.0
+var _crop_ms_carry := 0.0
 
 
 func life_support() -> bool:
@@ -87,11 +90,18 @@ func step_exposure(kind: String, delta: float, interval: float) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "repaired": repaired, "relay_on": relay_on,
-		"energy_kj": energy_kj, "planters_online": planters_online, "installed": installed.duplicate()}
+		"energy_kj": energy_kj, "planters_online": planters_online, "installed": installed.duplicate(),
+		"recovery_bound": recovery_bound}
 
 
 func restore(value: Variant) -> bool:
-	if not value is Dictionary or value.size() != 6 or value.get("version") != VERSION:
+	if not value is Dictionary or value.get("version") != VERSION:
+		return false
+	for key in value:
+		if key not in ["version", "repaired", "relay_on", "energy_kj", "planters_online", "installed", "recovery_bound"]:
+			return false
+	var recovery: Variant = value.get("recovery_bound", false)
+	if not recovery is bool:
 		return false
 	for key in ["repaired", "relay_on", "planters_online"]:
 		if not value.get(key) is bool:
@@ -106,15 +116,27 @@ func restore(value: Variant) -> bool:
 		if part not in ["thruster_core", "life_support_regulator", "quantum_nav_core"] or part in seen:
 			return false
 		seen.append(part)
-	if not value.repaired and (energy > 0.0 or value.planters_online):
+	if not value.repaired and (energy > 0.0 or value.planters_online or recovery):
 		return false
 	repaired = value.repaired
+	recovery_bound = recovery
 	relay_on = value.relay_on
 	energy_kj = float(energy)
 	planters_online = value.planters_online
 	installed = seen
 	enabled = true
 	return true
+
+func crop_step_ms(delta: float) -> int:
+	_crop_ms_carry += delta * 1000.0
+	var elapsed := floori(_crop_ms_carry)
+	_crop_ms_carry -= elapsed
+	return elapsed
+
+
+static func farm_item_label(id: String, fallback: String) -> String:
+	return String(CROPS.get(id, SEEDS.get(id, fallback)))
+
 
 func planted_powered(entry: Dictionary) -> bool:
 	if not life_support() or entry.is_empty() or entry.get("layer") != "surface":

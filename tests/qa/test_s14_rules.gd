@@ -11,6 +11,7 @@ func _initialize() -> void:
 	test_farming(state)
 	test_equipment(state)
 	test_tank(state)
+	test_relay_and_recovery(state)
 	print("PASSED %d FAILED %d" % [passed, failed])
 	quit(1 if failed else 0)
 
@@ -98,3 +99,15 @@ func test_tank(st: GameState1B) -> void:
 	st.uw.oxygen = 0.0
 	st.die(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 	check(not st.uw.diving and st.uw.oxygen == HabitatStateS14.EMERGENCY_O2, "Clone Bay recovery provides only the emergency reserve")
+
+func test_relay_and_recovery(st: GameState1B) -> void:
+	# Two Energy Crystal crops yield three cells. Feeding them back must lose energy even with free water.
+	check(3.0 * HabitatStateS14.RELAY_CELL_KJ < 2.0 * 21.6 + 3.0, "battery-to-relay processing cannot create net energy")
+	st.habitat.recovery_bound = true
+	var snapshot := SaveService.new().snapshot(st)
+	var loaded := GameState1B.new(st.db)
+	check(SaveService.new().import_json(JSON.stringify(snapshot), loaded) == SaveService.Status.OK
+		and loaded.habitat.recovery_bound, "habitat recovery binding persists")
+	snapshot.habitat_s14.erase("recovery_bound")
+	check(SaveService.new().import_json(JSON.stringify(snapshot), loaded) == SaveService.Status.OK
+		and not loaded.habitat.recovery_bound, "older habitat blocks default to Clone Bay recovery")
