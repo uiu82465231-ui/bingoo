@@ -42,7 +42,10 @@ func setup(p_host) -> void:
 	host = p_host
 	layer = 60
 	settings = SettingsState.new()
-	settings.load_saved()
+	var loaded := settings.load_saved()
+	if not loaded and OS.has_feature("web") and host.space_survival_at_start():
+		settings.set_graphics_preset("low")
+		settings.pixel_filter = false
 	settings.apply_to_engine()
 	settings.apply_graphics.call_deferred(host)
 	_build_ui()

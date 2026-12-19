@@ -249,9 +249,15 @@ func _render() -> void:
 	title_lbl.add_theme_constant_override("outline_size", 6)
 	_banner_box.add_child(title_lbl)
 
-	var sub_lbl := _mk_label("VERDANT MOON · OBLIQUE 2.5D SURVIVAL SANDBOX", 12, CanopyUi.PARCH)
+	var tagline := "SPACE SURVIVAL · EXPEDITION V1" if host != null and host.space_survival_at_start() \
+		else "VERDANT MOON · OBLIQUE 2.5D SURVIVAL SANDBOX"
+	var sub_lbl := _mk_label(tagline, 12, CanopyUi.PARCH)
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner_box.add_child(sub_lbl)
+	if host != null and host.space_survival_at_start():
+		var build := _mk_label("V1 · %s" % host.build_short_sha, 11, CanopyUi.CREAM_DIM)
+		build.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_banner_box.add_child(build)
 
 	if _status_msg != "":
 		var st_lbl := _mk_label(_status_msg, 12, Color("ffb09c") if _status_bad else Color("cfeab8"))

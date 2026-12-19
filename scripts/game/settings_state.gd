@@ -185,6 +185,8 @@ func apply_graphics(scene: Node) -> Dictionary:
 		for n in scene.find_children("*", "DirectionalLight3D", true, false):
 			(n as DirectionalLight3D).shadow_enabled = bool(g.shadows)
 			suns += 1
+		if scene is ForestLanding:
+			(scene as ForestLanding).apply_world_graphics(self)
 		var vp := scene.get_viewport()
 		if vp != null:
 			vp.msaa_3d = int(g.msaa) as Viewport.MSAA

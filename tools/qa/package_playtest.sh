@@ -17,6 +17,17 @@ cp "$exe" "$out/STARLiT-$short/STARLiT.exe"
 cp data/build_info.json "$out/STARLiT-$short/build-info.json"
 cp docs/PLAYTEST-README-4W06.txt "$out/STARLiT-$short/README.txt"
 cp docs/OWNER-PLAYTEST-CHECKLIST-4X.md "$out/STARLiT-$short/OWNER-PLAYTEST-CHECKLIST-4X.md"
-( cd "$out" && zip -qr "STARLiT-$short-windows-x64.zip" "STARLiT-$short" && sha256sum "STARLiT-$short-windows-x64.zip" "STARLiT-$short/STARLiT.exe" > SHA256SUMS.txt && cat SHA256SUMS.txt )
+cp docs/RELEASE-NOTES-V1.md "$out/STARLiT-$short/RELEASE-NOTES-V1.md"
+(
+  cd "$out/STARLiT-$short"
+  sha256sum STARLiT.exe build-info.json README.txt RELEASE-NOTES-V1.md > SHA256SUMS.txt
+  sha256sum -c SHA256SUMS.txt
+)
+(
+  cd "$out"
+  zip -qr "STARLiT-$short-windows-x64.zip" "STARLiT-$short"
+  sha256sum "STARLiT-$short-windows-x64.zip" > SHA256SUMS.txt
+  sha256sum -c SHA256SUMS.txt
+)
 rm -rf "$out/STARLiT-$short"
 ls -l "$out"

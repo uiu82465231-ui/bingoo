@@ -140,6 +140,7 @@ var cam_ctl: CameraControlS11
 var home_ctl: HomeControllerS11
 var space_art: SpaceArtControllerS13
 var finale: FinaleS15
+var _world_pixel_filter: CanvasLayer
 var utility_ctl: UtilityController4S
 var cave_ctl: CaveController
 var ug_ctl: UndergroundController
@@ -178,15 +179,15 @@ func _ready() -> void:
 	var study := SpriteManifest.study_id()
 	if SpriteManifest.review_id() != "" and save_path == SaveService.DEFAULT_PATH:
 		save_path = "user://field_review_%s.json" % study
-	var world_filter := CanvasLayer.new()
-	world_filter.layer = -1
-	add_child(world_filter)
+	_world_pixel_filter = CanvasLayer.new()
+	_world_pixel_filter.layer = -1
+	add_child(_world_pixel_filter)
 	var surface := ColorRect.new()
 	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pixel_material := ShaderMaterial.new()
 	pixel_material.shader = preload("res://shaders/quarter_pixel.gdshader")
 	surface.material = pixel_material
-	world_filter.add_child(surface)
+	_world_pixel_filter.add_child(surface)
 	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.querySelector('canvas')?.addEventListener('contextmenu', e => e.preventDefault());", true)
@@ -449,6 +450,8 @@ func _request_save(action: String) -> void:
 		var js := "if (navigator.locks) { navigator.locks.request(%s, () => window.starlitSaveLocked(%s)).catch(() => window.starlitSaveLocked('lock_failed')); true } else { false }"
 		if not JavaScriptBridge.eval(js % [JSON.stringify("STARLiT/" + save_path), JSON.stringify(action)], true):
 			hud.show_toast("Save failed: browser locking requires HTTPS or localhost", 5.0)
+			if action == "expedition_complete" and finale:
+				finale.save_result(false)
 		return
 	_commit_action(action)
 
@@ -456,6 +459,8 @@ func _request_save(action: String) -> void:
 func _on_web_save_lock(args: Array) -> void:
 	if args[0] == "lock_failed":
 		hud.show_toast("Save failed: browser could not lock storage", 5.0)
+		if finale and finale.ending:
+			finale.save_result(false)
 		return
 	_commit_action(String(args[0]))
 
@@ -547,11 +552,17 @@ func load_game(at_boot := false) -> SaveService.Status:
 		var fresh_dg: bool = fresh.planet_id == Phase2BState.HOME and fresh.in_dungeon() and dungeon_ctl != null
 		if fresh_dg:
 			fresh.checkpoint_position = dungeon_ctl.safe_load_point(fresh.dungeons, fresh.checkpoint_position)
+		var expedition_dive := fresh.habitat.enabled and fresh.uw.diving and fresh.planet_id == Phase2BState.HOME
+		if expedition_dive and not _in_dive_corridor(fresh.checkpoint_position):
+			# Earlier Standard snapshots could pair a diving suit with its last dry checkpoint.
+			fresh.checkpoint_position = ExpeditionS15.REEF_VENT
 		var fresh_layer := fresh.ug.current_layer if fresh_ug else "surface"
 		var on_const_deck: bool = fresh.planet_id == Phase2BState.HOME and fresh.construction.has_walkable_deck_at(fresh.checkpoint_position, fresh_layer)
 		var recovered := not fresh_dg and not on_const_deck and (not _supported_checkpoint(fresh.checkpoint_position, fresh_ug, fresh.ug) \
 			or (fresh.planet_id == Phase2BState.HOME and not fresh_ug and forest_route.unsafe_checkpoint(fresh.checkpoint_position)))
-		var route_safe = forest_route.safe_point_for(fresh.checkpoint_position) if recovered and fresh.planet_id == Phase2BState.HOME else null
+		var route_safe: Variant = null
+		if recovered and fresh.planet_id == Phase2BState.HOME:
+			route_safe = ExpeditionS15.REEF_VENT if expedition_dive else forest_route.safe_point_for(fresh.checkpoint_position)
 		if route_safe == null and recovered and fresh.planet_id == Phase2BState.HOME:
 			# On the survey ramp (streamed) or off the ridge: nearest survey safe point.
 			route_safe = survey_route.safe_point_for(fresh.checkpoint_position)
@@ -764,12 +775,24 @@ func _sync_player_into_state() -> void:
 	_apply_pending_heal()
 	state.hp = player.hp
 	state.checkpoint_position = player.global_position if state.location == "ship" else last_safe_position
+	if state.habitat.enabled and state.uw.diving and state.planet_id == Phase2BState.HOME:
+		state.checkpoint_position = player.global_position if _in_dive_corridor(player.global_position) else ExpeditionS15.REEF_VENT
 	if dying:
 		state.checkpoint_position = clone_bay.global_position
 	elif rover_ctl:
 		rover_ctl.sync_into_state()
 	# Sprint 2: overworld saves always store canonical (wrapped) coordinates.
 	state.checkpoint_position = canonical_surface_point(state.checkpoint_position, state)
+
+
+static func _in_dive_corridor(pos: Vector3) -> bool:
+	if not pos.is_finite() or absf(pos.y) > 0.6:
+		return false
+	var local := Vector2(pos.x, pos.z)
+	for id in UnderwaterState.UW_ZONE_IDS:
+		if (RoverController.BOUNDS[id] as Rect2).has_point(local):
+			return true
+	return false
 
 
 ## Sprint 2: `pos` folded into the toroidal wrap rectangle when it is an overworld point of the
@@ -790,6 +813,8 @@ func _apply_world() -> void:
 		finale.close()
 	if space_art:
 		space_art.sync_repair()
+	if menu_ui and menu_ui.settings:
+		apply_world_graphics(menu_ui.settings)
 	mining = null
 	mining_node = null
 	if ship_rest != null:
@@ -1062,6 +1087,14 @@ func _physics_process_paused(delta: float) -> void:
 
 func _process_paused(delta: float) -> void:
 	_process(delta)
+
+
+func apply_world_graphics(preference: SettingsState) -> void:
+	if _world_pixel_filter:
+		_world_pixel_filter.visible = preference.pixel_filter
+	if OS.has_feature("web"):
+		var low_web := state.habitat.enabled and preference.graphics_preset == "low"
+		get_viewport().scaling_3d_scale = 0.75 if low_web else 1.0
 
 
 func _load_build_info() -> void:
@@ -2876,6 +2909,7 @@ func debug_state() -> Dictionary:
 	return {
 		"pos": _vec(player.global_position),
 		"screen": _v2(cam.unproject_position(player.global_position + Vector3.UP * 0.9)),
+		"viewport_s15": _v2(get_viewport().get_visible_rect().size),
 		"hp": player.hp,
 		"location": state.location,
 		"roof_visible": interior.roof.visible if interior.roof else null,

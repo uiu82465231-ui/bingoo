@@ -335,6 +335,7 @@ func refresh() -> void:
 		sb.content_margin_bottom = 6
 		b.add_theme_stylebox_override("normal", CanopyUi.apply(sb))
 	for c in _body_host.get_children():
+		_body_host.remove_child(c)
 		c.queue_free()
 	match active_tab:
 		"inventory":
@@ -469,7 +470,7 @@ func _render_ship_repair() -> void:
 		var launch := _styled_button("Confirm Launch" if _launch_confirm else "Run Launch Checks",
 			Color("183b4a"), Color("5498ae"), 15)
 		launch.name = "Act_confirm_launch" if _launch_confirm else "Act_launch_checks"
-		launch.pressed.connect(_advance_launch)
+		launch.pressed.connect(_advance_launch.bind(_launch_confirm))
 		_body_host.add_child(launch)
 
 
@@ -478,8 +479,9 @@ func _install_ship_part(part: String) -> void:
 		refresh()
 
 
-func _advance_launch() -> void:
-	if not host.habitat_ctl.console_in_use() or host.state.habitat.installed.size() != HabitatStateS14.PARTS.size():
+func _advance_launch(confirm: bool) -> void:
+	if confirm != _launch_confirm or not host.habitat_ctl.console_in_use() \
+			or host.state.habitat.installed.size() != HabitatStateS14.PARTS.size():
 		return
 	if _launch_confirm:
 		host._request_save("expedition_launch")

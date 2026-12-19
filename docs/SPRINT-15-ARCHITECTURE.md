@@ -18,3 +18,4 @@ The three assemblies use the existing ship locker, which has unlimited capacity 
 
 - S15-A audited the repository, base CI, required handoff documents, SaveV3, Guardians, Inventory, scene and modal life cycles, the existing test harnesses and export workflow. Clean Godot import completed on the locked base.
 - S15-B through S15-F integrated the Standard Guardian definitions, ship assembly transactions, physical console and bay updates, and the engine finale. The focused suite passed 132 checks and clean import completed. Full expedition QA proceeds separately.
+- Release QA added the production Standard Web matrix group and a native New World-to-ending suite. The arena-route probe passed 39 checks, including the three live claims, all installed bays, explicit launch, Continue World and a fresh-process reload. The probe started with a fresh world and omitted the farm opening. The full native and Web suites report separately.

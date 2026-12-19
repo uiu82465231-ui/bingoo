@@ -234,6 +234,12 @@ jobs:
           timeout 5m tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_s14_rules.gd
           timeout 8m tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_s14_survival_qa.gd
 
+      - name: Sprint 15 assembly and SaveV3 rules
+        run: timeout 5m tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_s15_rules.gd
+
+      - name: Sprint 15 native Standard expedition
+        run: timeout 10m tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_s15_release.gd
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web
@@ -283,6 +289,8 @@ jobs:
             suites: "web_playthrough_4u.mjs:8799"
           - group: alpha-4v
             suites: "web_playthrough_4v.mjs:8800"
+          - group: space-survival-release
+            suites: "web_space_survival_release.mjs:8801"
     name: web-qa (${{ matrix.group }})
     steps:
       - name: Checkout exact commit (tests and fixtures)
@@ -328,10 +336,14 @@ jobs:
             sleep 2
             curl -fsS "http://127.0.0.1:${port}/build-info.json" | grep -q "${GITHUB_SHA}"
             log="/tmp/qa_${suite%.mjs}.log"
+            url="http://127.0.0.1:${port}/index.html"
+            if [ "${{ matrix.group }}" != "space-survival-release" ]; then
+              url="${url}?noenemy&rules=legacy"
+            fi
             # 4W-05E E2: hard per-suite wall clock (a hung browser can no longer idle until the 90 min job timeout) and a
             # completion check: exit 0 alone is not enough, the suite must have printed passing checks and no failing one.
             set +e   # the bash -e shell would exit on the failing pipeline before the verdict / diagnostic below runs
-            timeout --kill-after=30 3300 node "tests/web/${suite}" "http://127.0.0.1:${port}/index.html?noenemy&rules=legacy" /tmp/web_qa_out 2>&1 | tee "${log}"
+            timeout --kill-after=30 3300 node "tests/web/${suite}" "${url}" /tmp/web_qa_out 2>&1 | tee "${log}"
             code=${PIPESTATUS[0]}
             set -e
             if ! tools/qa/web_suite_check.sh "${suite}" "${log}" "${code}"; then

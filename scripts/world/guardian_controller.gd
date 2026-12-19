@@ -39,7 +39,19 @@ var pedestals: Dictionary = {}       # gid -> Interactable
 var altars: Dictionary = {}          # gid -> Interactable (Phase 4R Resonance Altar for Rematches)
 var active_boss: GuardianBoss = null
 var _vent_bubble_t := 0.0
+var _reef_recovery_t := 0.0
 var _reef_fixture: Node3D
+var _standard_arenas: Dictionary = {}
+const STANDARD_COVER := {
+	"vespara": [Vector3(-12.75, 0, -6.75), Vector3(-7.4, 0, -11.1)],
+	"kryolith": [Vector3(47.8, 0, -14.6), Vector3(57.5, 0, -8.0)],
+	"neravoss": [Vector3(47.6, 0, -41.9), Vector3(56.5, 0, -44.1)],
+}
+const STANDARD_ENTRY := {
+	"vespara": Vector3(-6.15, 0, -7.9),
+	"kryolith": Vector3(51.8, 0, -17.6),
+	"neravoss": ExpeditionS15.REEF_VENT,
+}
 ## Phase 4W-01B rematch confirmation (existing "press E again to confirm" convention, cf. the survey station):
 ## the altar charges for ALTAR_ARM_S after it appears (it replaces the pedestal on the same spot, so the claim press and a
 ## mashed E cannot reach it), the first E asks, a second E between CONFIRM_MIN_GAP_S and CONFIRM_WINDOW_S later starts the
@@ -82,6 +94,13 @@ func _clear_all() -> void:
 		if is_instance_valid(altars[gid]):
 			altars[gid].queue_free()
 	altars.clear()
+	for arena in _standard_arenas.values():
+		if is_instance_valid(arena):
+			arena.queue_free()
+	_standard_arenas.clear()
+	if is_instance_valid(_reef_fixture):
+		_reef_fixture.queue_free()
+		_reef_fixture = null
 	active_boss = null
 	confirm_gid = ""
 
@@ -116,6 +135,7 @@ func _sync_all() -> void:
 	for gid: String in GuardianState.GUARDIAN_IDS:
 		var cfg := arena_for(gid)
 		var loaded := _chunk_loaded(String(cfg.chunk))
+		_sync_release_arena(gid, standard and loaded)
 		var defeated: bool = host.state.guardians.is_defeated(gid)
 		var claimed: bool = host.state.guardians.is_reward_claimed(gid)
 		if standard:
@@ -157,6 +177,49 @@ func _sync_all() -> void:
 				if is_instance_valid(altars[gid]):
 					altars[gid].queue_free()
 				altars.erase(gid)
+
+
+func _sync_release_arena(gid: String, resident: bool) -> void:
+	if not resident:
+		var arena: Node3D = _standard_arenas.get(gid)
+		if is_instance_valid(arena):
+			arena.queue_free()
+		_standard_arenas.erase(gid)
+		return
+	if _standard_arenas.has(gid):
+		return
+	var arena := Node3D.new()
+	arena.name = "ExpeditionArena_" + gid
+	add_child(arena)
+	_standard_arenas[gid] = arena
+	var encounter: Dictionary = ExpeditionS15.ENCOUNTERS[gid]
+	var tint: Color = encounter.tint
+	for at: Vector3 in STANDARD_COVER[gid]:
+		var cover := StaticBody3D.new()
+		cover.name = "BasaltCover"
+		cover.position = at + Vector3.UP * 0.6
+		cover.collision_layer = 1
+		cover.collision_mask = 0
+		var size := Vector3(1.15, 1.2, 0.94)
+		var shape := BoxShape3D.new()
+		shape.size = size
+		var collider := CollisionShape3D.new()
+		collider.shape = shape
+		cover.add_child(collider)
+		ExpeditionS15.geometry(cover, "block", Vector3.ZERO, size, tint.darkened(0.83))
+		ExpeditionS15.geometry(cover, "hex", Vector3.UP * 0.66, Vector3(0.85, 0.20, 0.66), tint.darkened(0.28), true)
+		arena.add_child(cover)
+	var entry: Vector3 = STANDARD_ENTRY[gid]
+	var label := Label3D.new()
+	label.text = encounter.name if gid != "neravoss" else "Tidal Conduit · Reef Vent"
+	label.font_size = 29
+	label.outline_size = 7
+	label.pixel_size = 0.008
+	label.modulate = tint
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position = entry + Vector3.UP * 1.55
+	label.visibility_range_end = 13.0
+	arena.add_child(label)
 
 
 func _spawn_pedestal(gid: String, pos: Vector3) -> void:
@@ -299,6 +362,13 @@ func tick(delta: float) -> void:
 					_vent_bubble_t = 0.0
 					ActionJuiceScript.spawn_burst(self, ExpeditionS15.REEF_VENT + Vector3.UP * 0.35,
 						Color("64ecff"), 4, 1.25, 0.08, 0.4)
+			if host.player.hp < host.player.max_hp:
+				_reef_recovery_t += delta
+				if _reef_recovery_t >= 1.8:
+					_reef_recovery_t -= 1.8
+					host.player.heal(1)
+		else:
+			_reef_recovery_t = 0.0
 		return
 	# Crystal Abyss Oxygen Vent refills O2 during Neravoss underwater battle
 	if host.state.uw.diving and _chunk_loaded("CrystalAbyss"):

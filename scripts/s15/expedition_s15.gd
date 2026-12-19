@@ -8,7 +8,7 @@ const ENCOUNTERS := {
 	"vespara": {"name": "Spore Sovereign", "part": "life_support_regulator", "region": "Xenogrove · west clearing",
 		"tint": Color("ed65f7"), "hp": 260.0, "prep": "Spore Filter · Power Cells",
 		"phases": ["Grove Contact", "Resonating Bloom", "Spore Saturation"]},
-	"kryolith": {"name": "Rift Monolith", "part": "quantum_nav_core", "region": "Crystal Highlands · east terraces",
+	"kryolith": {"name": "Rift Monolith", "part": "quantum_nav_core", "region": "Crystal Highlands · southern passage from the Alien Sea pool",
 		"tint": Color("b68cff"), "hp": 300.0, "prep": "Thermal Protection · Headlamp · Oxygen Capsules",
 		"phases": ["Rift Contact", "Gravity Lens", "Rift Cascade"]},
 }
