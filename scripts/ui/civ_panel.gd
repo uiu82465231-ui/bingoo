@@ -216,7 +216,7 @@ func tracker_text() -> String:
 func tick(_delta: float) -> void:
 	if tracker == null:
 		return
-	var show: bool = host.state.planet_id == Phase2BState.HOME and not visible
+	var show: bool = host.state.planet_id == Phase2BState.HOME and not host.state.habitat.enabled and not visible
 	tracker.visible = show
 	if show:
 		var txt := shown_tracker_text()

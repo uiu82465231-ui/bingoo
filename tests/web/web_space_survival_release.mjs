@@ -40,7 +40,13 @@ async function screenPoint(point, s = null) {
 const shot = name => page.screenshot({ path: join(out, `${name}.png`) });
 async function metrics(stage) {
   const s = await state();
-  console.log(`METRIC ${stage} ${JSON.stringify({ fps: s.fps, ...s.performance_s15, oxygen: s.suit_oxygen, hp: s.hp })}`);
+  const [first, last] = await page.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(start => requestAnimationFrame(() => requestAnimationFrame(end => resolve([start, end]))));
+  }));
+  const { frame_ms: simStepMs, ...counts } = s.performance_s15;
+  console.log(`METRIC ${stage} ${JSON.stringify({
+    fps: s.fps, frame_ms: (last - first) / 2, sim_step_ms: simStepMs, ...counts, oxygen: s.suit_oxygen, hp: s.hp,
+  })}`);
 }
 const count = (s, item, storage = 'bag') => s[storage].filter(stack => stack.item_id === item)
   .reduce((total, stack) => total + stack.count, 0);
@@ -115,7 +121,8 @@ async function walk(x, z, tolerance = 0.55, maxSteps = 95) {
       await stepMove(s, dx, dz, tolerance);
     }
     // Read the explorer after key-up has reached the engine before choosing the next steering input.
-    await page.waitForFunction(t => window.__starlit.game_time_s > t, s.game_time_s + 0.12, { timeout: 12000 });
+    const releasedAt = distance < 2.0 ? (await state()).game_time_s : s.game_time_s + 0.12;
+    await page.waitForFunction(t => window.__starlit.game_time_s > t, releasedAt, { timeout: 12000 });
   }
   throw new Error(`walk stalled at ${(await state()).pos} toward ${x}, ${z}`);
 }
@@ -124,12 +131,14 @@ async function route(points) {
   for (const [x, z, tolerance] of points) await walk(x, z, tolerance);
 }
 
-async function interact(id, tolerance = 0.68) {
-  const p = (await state()).points[id];
+async function interact(id, tolerance = 0.64) {
+  const initial = await state();
+  const p = initial.points[id];
   assert.ok(p, `missing interactable ${id}`);
-  await walk(p[0], p[2], tolerance);
+  const station = id.startsWith('habitat_') && !id.startsWith('habitat_plot_');
+  if (initial.interact_diag.selected !== id) await walk(p[0], p[2], station ? 0.32 : tolerance);
   guard.step(`interact with ${id}`);
-  for (let attempt = 0; attempt < 14; attempt++) {
+  for (let attempt = 0; attempt < 12; attempt++) {
     const s = await state();
     if (s.interact_diag.selected === id) {
       await press('KeyE');
@@ -137,11 +146,17 @@ async function interact(id, tolerance = 0.68) {
       return;
     }
     const target = s.points_screen[id];
-    if (id.startsWith("cyan_landing") && attempt === 0) {
+    if (id.startsWith('cyan_landing') && attempt === 0) {
       await page.mouse.click(...await screenPoint(target, s), { button: 'right', delay: 180 });
     }
-    await page.mouse.move(...await screenPoint([target[0], target[1] + 14], s));
-    await page.waitForTimeout(280);
+    // The prompt follows aim as well as distance. Sweep from the prop through its floor contact.
+    const offset = [0, 10, 20, 28][attempt % 4];
+    await page.mouse.move(...await screenPoint([target[0], target[1] + offset], s));
+    if (station && attempt === 5 && Math.hypot(s.pos[0] - p[0], s.pos[2] - p[2]) > 0.26) {
+      await walk(p[0], p[2], 0.25, 18);
+      guard.step(`interact with ${id}`);
+    }
+    await page.waitForFunction(t => window.__starlit.game_time_s > t, s.game_time_s, { timeout: 12000 });
   }
   throw new Error(`prompt ${id} unavailable: ${(await state()).prompt}`);
 }
