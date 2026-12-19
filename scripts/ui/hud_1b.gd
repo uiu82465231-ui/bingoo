@@ -598,7 +598,8 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 		rec.append("Pod: Lumen waiting")
 	_recovery.text = "\n".join(rec)
 	_recovery.visible = not rec.is_empty()
-	_objective.text = objective
+	var opening_active := state.habitat.enabled and state.exp4q != null and not state.exp4q.opening_done
+	_objective.text = "" if opening_active else objective
 	_refresh_guardians(state)
 	_prompt.text = prompt
 	_ship_hud.refresh(state, player, _objective, _prompt, _toast, _boss_panel.visible)

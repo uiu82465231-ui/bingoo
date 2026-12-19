@@ -89,7 +89,6 @@ func _run() -> void:
 	current_scene = game
 	await _frames(5)
 	game.new_game()
-	game.state.exp4q.skip_opening()
 	player = game.player
 	player.use_sim_input = true
 	player.use_sim_aim = true
@@ -158,6 +157,7 @@ func _test_hazard_positions() -> void:
 func _standard_loop() -> bool:
 	_check(game.state.habitat.enabled and game.state.p2.difficulty == "standard" and game.state.bag.is_empty(),
 		"new Standard game starts without resource grants")
+	_check(game.state.exp4q.current_opening_prompt().title == "Emergency Touchdown", "new Standard game shows the EVA opening")
 	if not await _walk(Vector3(0.0, 0.0, 9.6)):
 		return false
 	for id in ["cyan_landing_a", "cyan_landing_b"]:
@@ -264,6 +264,8 @@ func _standard_loop() -> bool:
 		return false
 	_check(game.phase4j_ui.active_tab == "habitat_ship_console" and game.state.habitat.installed.is_empty(),
 		"ship console opens with all three parts missing")
+	_check(game.state.exp4q.opening_done and game.state.habitat.console_seen,
+		"the survival opening completes after the actual console interaction")
 	_capture("04-console")
 	await _press(&"star_map_close")
 	_check(not game.phase4j_ui.is_open(), "Esc closes the station panel")

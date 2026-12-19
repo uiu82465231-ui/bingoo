@@ -126,6 +126,7 @@ func interact(it: Interactable) -> bool:
 			else:
 				host.hud.show_toast("Restore life support to use the Fabricator.", 3.0)
 		CONSOLE:
+			h.console_seen = true
 			host.phase4j_ui.open_panel("habitat_ship_console")
 		RELAY:
 			if h.repaired:

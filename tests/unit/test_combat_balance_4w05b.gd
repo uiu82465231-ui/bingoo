@@ -102,9 +102,20 @@ func _crystal_weak_point_once() -> void:
 ## Brood Carapace bio_resist reaches only the approved biological sources (static guard; the HP effect is measured in the scene QA).
 func _bio_call_sites() -> void:
 	t.check(GuardianBoss.BIO_ATTACKS == ["spore_bloom"], "4W-05B K4: only Guardian spore_bloom is biological (claws stay physical)")
-	var ug := FileAccess.get_file_as_string("res://scripts/game/underground_state.gd")
-	t.check(ug.contains('ev["hazard_bio"] = in_spore and not in_volc_gas') and ug.contains("heat_exposure < 100.0 and ug_oxygen > 0.0"),
+	var spores := _hazard_event("underground_l2", "spore_gas")
+	var volcano := _hazard_event("underground_l4", "volcanic_gas")
+	var heat := _hazard_event("underground_l4", "thermal_heat")
+	var suffocation := _hazard_event("underground_l4", "", 0.0)
+	t.check(spores.get("hazard_dmg") == 1 and spores.get("hazard_bio") == true
+		and volcano.get("hazard_dmg") == 1 and volcano.get("hazard_bio") == false
+		and heat.get("hazard_dmg") == 1 and heat.get("hazard_bio") == false
+		and suffocation.get("hazard_dmg") == 1 and suffocation.get("hazard_bio") == false,
 		"4W-05B K5: underground hazard is biological only for spores (not volcanic gas, heat or oxygen loss)")
+	var space_spores := _hazard_event("underground_l2", "spore_gas", 0.0, false)
+	var space_air := _hazard_event("underground_l4", "", 0.0, false)
+	t.check(space_spores.get("hazard_dmg") == 1 and space_spores.get("hazard_bio") == true
+		and space_air.get("hazard_dmg") == 0,
+		"4W-05B K5b: shared suit oxygen leaves underground biology intact and is handled independently")
 	var fl := FileAccess.get_file_as_string("res://scripts/world/forest_landing.gd")
 	t.check(fl.contains("player.take_hit(int(ev.oxygen_dmg), player.global_position)") and fl.contains("player.take_hit(int(ev.pressure_dmg), player.global_position)")
 		and fl.contains('player.take_hit(int(_db.tune("thorns.damage", 1)), player.global_position)'),
@@ -114,6 +125,21 @@ func _bio_call_sites() -> void:
 	gs.guardian4r.select_guardian_equipment("brood_carapace_armor")
 	t.check(is_equal_approx(gs.guardian4r.armor_bio_resist(), 0.35) and is_equal_approx(gs.guardian4r.armor_damage_reduction(), 0.22),
 		"4W-05B K7: Brood Carapace keeps bio_resist 0.35 and 22%% reduction")
+
+
+func _hazard_event(layer: String, kind: String, oxygen := 100.0, simulate_oxygen := true) -> Dictionary:
+	var gs := _fresh()
+	gs.ug.enter_layer(layer)
+	gs.ug.ug_oxygen = oxygen
+	var pos := Vector3(1000.0, 0.0, 1000.0)
+	for zone: Dictionary in gs.ug.current_spec().get("hazard_zones", []):
+		if zone.kind == kind:
+			var center := (zone.rect as Rect2).get_center()
+			pos = Vector3(center.x, 0.0, center.y)
+			return gs.ug.tick(14.0, pos, false, false, false, false, gs.uw, false, simulate_oxygen)
+	if kind.is_empty():
+		return gs.ug.tick(14.0, pos, false, false, false, false, gs.uw, false, simulate_oxygen)
+	return {}
 
 
 ## Every Explorer / Standard / Hardcore parameter has a runtime consumer and the profiles order the challenge.

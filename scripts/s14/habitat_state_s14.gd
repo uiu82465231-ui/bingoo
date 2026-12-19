@@ -30,6 +30,7 @@ const USES := {"O2 Algae": "Oxygen Capsules", "Energy Crystals": "Power Cells", 
 var enabled := false
 var repaired := false
 var recovery_bound := false
+var console_seen := false
 var relay_on := true
 var energy_kj := 0.0
 var planters_online := false
@@ -91,17 +92,18 @@ func step_exposure(kind: String, delta: float, interval: float) -> bool:
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "repaired": repaired, "relay_on": relay_on,
 		"energy_kj": energy_kj, "planters_online": planters_online, "installed": installed.duplicate(),
-		"recovery_bound": recovery_bound}
+		"recovery_bound": recovery_bound, "console_seen": console_seen}
 
 
 func restore(value: Variant) -> bool:
 	if not value is Dictionary or value.get("version") != VERSION:
 		return false
 	for key in value:
-		if key not in ["version", "repaired", "relay_on", "energy_kj", "planters_online", "installed", "recovery_bound"]:
+		if key not in ["version", "repaired", "relay_on", "energy_kj", "planters_online", "installed", "recovery_bound", "console_seen"]:
 			return false
 	var recovery: Variant = value.get("recovery_bound", false)
-	if not recovery is bool:
+	var inspected: Variant = value.get("console_seen", false)
+	if not recovery is bool or not inspected is bool:
 		return false
 	for key in ["repaired", "relay_on", "planters_online"]:
 		if not value.get(key) is bool:
@@ -120,6 +122,7 @@ func restore(value: Variant) -> bool:
 		return false
 	repaired = value.repaired
 	recovery_bound = recovery
+	console_seen = inspected
 	relay_on = value.relay_on
 	energy_kj = float(energy)
 	planters_online = value.planters_online
