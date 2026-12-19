@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "oxygen_capsule",
+      "name": "Oxygen Capsule",
+      "kind": "consumable",
+      "max_stack": 6
+    },
+    {
+      "id": "rad_lining",
+      "name": "Rad Lining",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "pressure_seal",
+      "name": "Pressure Seal",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "spore_filter",
+      "name": "Spore Filter",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
+      "id": "thermal_sheet",
+      "name": "Thermal Protection",
+      "kind": "tool",
+      "max_stack": 1
+    },
+    {
       "id": "ore_cyan",
       "name": "Cyan ore",
       "kind": "resource",
@@ -1118,6 +1148,157 @@
     }
   ],
   "recipes": [
+    {
+      "id": "craft_algae_culture",
+      "station_id": "habitat_fabricator",
+      "inputs": [
+        {
+          "item_id": "ore_cyan",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "seed_glowroot",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_crystal_culture",
+      "station_id": "habitat_fabricator",
+      "inputs": [
+        {
+          "item_id": "ore_cyan",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "seed_sungrain",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_polymer_culture",
+      "station_id": "habitat_fabricator",
+      "inputs": [
+        {
+          "item_id": "ore_cyan",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "seed_dewberry",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_oxygen_capsule",
+      "station_id": "habitat_fabricator",
+      "inputs": [
+        {
+          "item_id": "glowroot",
+          "count": 2
+        },
+        {
+          "item_id": "ore_cyan",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "oxygen_capsule",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_crystal_cell",
+      "station_id": "habitat_fabricator",
+      "inputs": [
+        {
+          "item_id": "sungrain",
+          "count": 2
+        }
+      ],
+      "output": {
+        "item_id": "battery",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_rad_lining",
+      "station_id": "habitat_fabricator",
+      "inputs": [
+        {
+          "item_id": "ore_cyan",
+          "count": 2
+        },
+        {
+          "item_id": "dewberry",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "rad_lining",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_pressure_seal",
+      "station_id": "habitat_fabricator",
+      "inputs": [
+        {
+          "item_id": "ore_cyan",
+          "count": 1
+        },
+        {
+          "item_id": "dewberry",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "pressure_seal",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_spore_filter",
+      "station_id": "habitat_fabricator",
+      "inputs": [
+        {
+          "item_id": "dewberry",
+          "count": 2
+        }
+      ],
+      "output": {
+        "item_id": "spore_filter",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
+    {
+      "id": "craft_thermal_sheet",
+      "station_id": "habitat_fabricator",
+      "inputs": [
+        {
+          "item_id": "sungrain",
+          "count": 1
+        },
+        {
+          "item_id": "dewberry",
+          "count": 1
+        }
+      ],
+      "output": {
+        "item_id": "thermal_sheet",
+        "count": 1
+      },
+      "duration_ms": 0
+    },
     {
       "id": "craft_battery",
       "station_id": "battery_station",
@@ -2442,6 +2623,12 @@
     }
   ],
   "stations": [
+    {
+      "id": "habitat_fabricator",
+      "name": "Habitat Fabricator",
+      "kind": "craft",
+      "power_per_cycle": 1
+    },
     {
       "id": "battery_station",
       "name": "Battery station",

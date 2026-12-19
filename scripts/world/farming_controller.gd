@@ -31,6 +31,7 @@ var _shore_left := 0.0
 var _wraps_seen := -1
 var _shore := Vector3.INF
 var _mats: Dictionary = {}
+var _seed_selection := ""
 
 
 func setup(p_host) -> void:
@@ -202,6 +203,10 @@ func _util_entries() -> Array:
 	for e in host.state.s4s.placed_utilities:
 		if UTIL_KINDS.has(String(e.id)) and String(e.layer) == "surface":
 			out.append(e)
+	var habitat: HabitatStateS14 = host.state.habitat
+	if habitat.enabled and habitat.planters_online:
+		for uid: String in HabitatStateS14.FIXED_PLOTS:
+			out.append(FarmingState.fixed_plot(uid))
 	return out
 
 
@@ -411,6 +416,10 @@ func _style_plot(n: Node3D, uid: String, lbl: Label3D) -> void:
 
 func _plot_label(uid: String, lbl: Label3D, cid: String) -> void:
 	var f := farm()
+	if host.state.habitat.enabled:
+		lbl.text = _hydro_prompt(uid)
+		lbl.modulate = Color("a2ecdf")
+		return
 	if cid == "":
 		lbl.text = "Farm Plot\n[E] Plant"
 		lbl.modulate = Color(0.85, 0.85, 0.9)
@@ -466,7 +475,49 @@ func owns(it: Interactable) -> bool:
 
 
 func _item_name(iid: String) -> String:
+	if host.state.habitat.enabled:
+		if HabitatStateS14.SEEDS.has(iid):
+			return HabitatStateS14.SEEDS[iid]
+		if HabitatStateS14.CROPS.has(iid):
+			return HabitatStateS14.CROPS[iid]
 	return String(host.state.db.item(iid).get("name", iid))
+
+
+func _crop_label(id: String) -> String:
+	return String(HabitatStateS14.CROPS.get(id, id))
+
+
+func _selected_culture() -> String:
+	if not _seed_selection.is_empty() and host.state.bag.count(_seed_selection) > 0:
+		return _seed_selection
+	return farm().first_seed(host.state.bag)
+
+
+func cycle_culture(it: Interactable) -> bool:
+	if not host.state.habitat.enabled or it == null or it.kind != KIND_PLOT or farm().has_crop(it.target_id):
+		return false
+	var seeds := sdata().seed_items().filter(func(id): return host.state.bag.count(id) > 0)
+	if not seeds.is_empty():
+		_seed_selection = seeds[(seeds.find(_selected_culture()) + 1) % seeds.size()]
+	return true
+
+
+func _hydro_prompt(uid: String) -> String:
+	var f := farm()
+	if not f.has_crop(uid):
+		var sid := _selected_culture()
+		if sid.is_empty():
+			return "Hydroponic Planter · fabricate a culture"
+		return "[E] Plant %s · [Tab] Switch" % _item_name(sid)
+	var crop := _crop_label(f.crop_of(uid))
+	if f.is_mature(uid):
+		return "[E] Harvest %s · %s" % [crop, HabitatStateS14.USES[crop]]
+	if not f.is_watered(uid):
+		return "[E] Feed %s · Raw or Purified Water" % crop
+	var grid: HabitatStateS14 = host.state.habitat
+	var phase := "Culture" if f.stage(uid) == FarmingState.STAGE_SPROUT else "Growing"
+	return "%s · %s %d%% · %s" % [crop, phase, f.progress_pm(uid) / 10.0,
+		"Powered" if grid.planted_powered(f.placed(uid)) else "Waiting for power"]
 
 
 func prompt_for(it: Interactable) -> String:
@@ -475,6 +526,8 @@ func prompt_for(it: Interactable) -> String:
 	match it.kind:
 		KIND_PLOT:
 			var uid := it.target_id
+			if host.state.habitat.enabled:
+				return _hydro_prompt(uid)
 			var f := farm()
 			if not f.has_crop(uid):
 				var sid := f.first_seed(host.state.bag)
@@ -525,12 +578,13 @@ func _interact_plot(uid: String) -> Dictionary:
 	var gs = host.state
 	var r: Dictionary
 	if not f.has_crop(uid):
-		var sid := f.first_seed(gs.bag)
+		var sid := _selected_culture() if gs.habitat.enabled else f.first_seed(gs.bag)
 		if sid == "":
 			_toast("No seeds in your bag. Forage fruit, filaments, sap or pollen for wild seeds.", 2.8)
 			return {"ok": false}
 		r = f.plant(uid, sid, gs.bag)
-		_toast("Planted %s · water it to grow" % String(r.get("name", "")) if bool(r.ok) else String(r.reason))
+		var label := _crop_label(String(r.get("crop_id", ""))) if gs.habitat.enabled else String(r.get("name", ""))
+		_toast("Planted %s · water it to grow" % label if bool(r.ok) else String(r.reason))
 		if bool(r.ok):
 			SfxSynth.play_tone(self, &"deposit")
 			host._autosave("farm_plant")
@@ -542,7 +596,7 @@ func _interact_plot(uid: String) -> Dictionary:
 				bits.append("+%d %s" % [int(r.gave[iid]), _item_name(iid)])
 			for iid: String in r.to_locker:
 				bits.append("%d %s → ship locker" % [int(r.to_locker[iid]), _item_name(iid)])
-			_toast("Harvested %s: %s · [E] again to replant" % [String(r.name), ", ".join(bits)], 3.0)
+			_toast("Harvested %s: %s · [E] again to replant" % [(_crop_label(String(r.crop_id)) if gs.habitat.enabled else String(r.name)), ", ".join(bits)], 3.0)
 			for iid: String in r.gave:
 				gs.res4j.discover_resource(iid)
 			SfxSynth.play_tone(self, &"deposit")
@@ -637,6 +691,8 @@ func effect_text(item_id: String) -> String:
 ## [U]: take a farm building down. The growing seed comes back, a collector's water goes to the bag (rest to the locker), then
 ## the 4S refund (100% of the cost). All through the one utility pipeline; the S3 state is pruned in the same step.
 func dismantle_target(it: Interactable) -> bool:
+	if it != null and HabitatStateS14.FIXED_PLOTS.has(it.target_id):
+		return false
 	if not owns(it) or it.kind == KIND_WATER or it.kind == KIND_GALLEY:
 		return false
 	var gs = host.state

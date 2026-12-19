@@ -339,6 +339,85 @@ func refresh() -> void:
 			CompanionPanel.render(self)
 		"industry":
 			IndustryPanel.render(self)
+		"habitat_fabricator":
+			_render_habitat_fabricator()
+		"habitat_ship_console":
+			_render_ship_repair()
+
+
+func _render_habitat_fabricator() -> void:
+	var st: GameState1B = host.state
+	var db: ContentDB = st.db
+	var can_craft: bool = host.habitat_ctl.can_fabricate() and st.habitat.energy_kj >= 1.0
+	_header_sub.text = "Habitat Fabricator  /  %.1f kJ stored" % st.habitat.energy_kj
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body_host.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	scroll.add_child(list)
+	if not st.habitat.planters_online:
+		var start := _styled_button("Commission three hydroponic planters · 2 kJ", Color("193f45"), Color("89e6dc"), 14)
+		start.disabled = not can_craft or st.habitat.energy_kj < 2.0
+		start.pressed.connect(commission_hydroponics)
+		list.add_child(start)
+	for id: String in HabitatControllerS14.RECIPES:
+		var recipe := db.recipe(id)
+		var output_id := String(recipe.output.item_id)
+		var name_text := String(db.item(output_id).get("name", output_id))
+		name_text = String(HabitatStateS14.SEEDS.get(output_id, name_text))
+		if id == "craft_crystal_cell":
+			name_text = "Power Cell"
+		var cost := CraftInfo.inputs_of(recipe)
+		var details: PackedStringArray = []
+		for item: String in cost:
+			var item_name := String(HabitatStateS14.CROPS.get(item, db.item(item).get("name", item)))
+			details.append("%d/%d %s" % [CraftInfo.have(st, item), int(cost[item]), item_name])
+		var row := HBoxContainer.new()
+		list.add_child(row)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		info.add_child(_mk_label(name_text, 15, Color.WHITE))
+		info.add_child(_mk_label(" · ".join(details), 13, Color("a5c5d9")))
+		var already := st.tools.has(output_id)
+		var btn := _styled_button("Installed" if already else "Craft", Color("193f45"), Color("89e6dc"), 14)
+		btn.disabled = already or not can_craft or not CraftInfo.can_afford(st, cost)
+		btn.pressed.connect(craft_habitat_recipe.bind(id))
+		row.add_child(btn)
+
+
+func commission_hydroponics() -> void:
+	var h: HabitatStateS14 = host.state.habitat
+	if h.planters_online or not host.habitat_ctl.can_fabricate() or not h.draw_energy(2.0):
+		return
+	h.planters_online = true
+	host.farm_ctl.sync_visuals()
+	host._autosave("habitat_planters")
+	refresh()
+
+
+func craft_habitat_recipe(id: String) -> String:
+	if not host.habitat_ctl.can_fabricate() or id not in HabitatControllerS14.RECIPES:
+		return "Requires a powered Habitat Fabricator"
+	var error: String = host.state.craft(id, HabitatControllerS14.FABRICATOR)
+	host.hud.show_toast("Fabrication complete" if error.is_empty() else error, 2.5)
+	if error.is_empty():
+		host._autosave("habitat_fabrication")
+	refresh()
+	return error
+
+
+func _render_ship_repair() -> void:
+	var installed: Array = host.state.habitat.installed
+	_header_sub.text = "Ship Repair Console   /   Installed %d/3" % installed.size()
+	var schematic := _mk_label("        [ THRUSTER ] ─── [ LIFE SUPPORT ] ─── [ NAV CORE ]", 17, Color("79d5eb"))
+	schematic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body_host.add_child(schematic)
+	for id: String in HabitatControllerS14.PART_NAMES:
+		var status := "INSTALLED" if id in installed else "MISSING"
+		_body_host.add_child(_mk_label("%s    [%s]" % [HabitatControllerS14.PART_NAMES[id], status], 16, Color("dbeaf2")))
 
 
 # --- 1. Inventory Panel ([I]) ----------------------------------------------
@@ -565,7 +644,8 @@ func _populate_item_detail(dv: VBoxContainer, item_id: String, st: GameState1B, 
 	if tdef.is_empty():
 		dv.add_child(_mk_label("Owned: %d in Bag · %d in Ship Locker" % [st.bag.count(item_id), st.locker.count(item_id)], 12, Color(0.55, 0.96, 0.84)))
 	var udef: Dictionary = st.s4s.usable_def(item_id) if st.s4s != null else {}
-	if not udef.is_empty():
+	var use_oxygen := st.habitat.enabled and item_id in ["oxygen_capsule", "emergency_oxygen_canister"]
+	if use_oxygen or not udef.is_empty():
 		dv.add_child(HSeparator.new())
 		var urow := HBoxContainer.new()
 		urow.add_theme_constant_override("separation", 8)
@@ -575,6 +655,8 @@ func _populate_item_detail(dv: VBoxContainer, item_id: String, st: GameState1B, 
 		use_btn.disabled = st.bag.count(item_id) + st.locker.count(item_id) < 1
 		use_btn.pressed.connect(func() -> void: use_item(item_id))
 		urow.add_child(use_btn)
+		if use_oxygen:
+			return
 		var qb_btn := _styled_button("To Quickbar", Color(0.12, 0.20, 0.30), Color(1.0, 0.86, 0.50), 12)
 		qb_btn.name = "Act_quickbar_%s" % item_id
 		qb_btn.pressed.connect(func() -> void: _put_on_quickbar(item_id))
@@ -623,7 +705,7 @@ func _render_crafting() -> void:
 			locker_ids[String(lr.id)] = true
 	for rid_v in rids:
 		var rid := String(rid_v)
-		if reg.recipe_category(rid) != craft_cat:
+		if rid in HabitatControllerS14.RECIPES or reg.recipe_category(rid) != craft_cat:
 			continue
 		shown += 1
 		var rec: Dictionary = host._db.recipe(rid)
@@ -749,7 +831,11 @@ func _render_supply_cards(list: VBoxContainer, st: GameState1B) -> int:
 ## 4W-04: the one Use path of the Inventory panel (same call as the Quickbar buttons): atomic, refused without consuming.
 func use_item(item_id: String) -> Dictionary:
 	var st: GameState1B = host.state
-	var r: Dictionary = st.s4s.use_item(item_id, st.bag, st.locker)
+	var r: Dictionary
+	if st.habitat.enabled and item_id in ["oxygen_capsule", "emergency_oxygen_canister"]:
+		r = st.use_oxygen_capsule(item_id)
+	else:
+		r = st.s4s.use_item(item_id, st.bag, st.locker)
 	host.hud.show_toast(String(r.get("message", r.get("reason", ""))), 2.4)
 	if bool(r.ok):
 		SfxSynthScript.play_tone(self, &"craft_done")

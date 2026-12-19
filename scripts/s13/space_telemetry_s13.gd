@@ -18,6 +18,8 @@ const LOW := 0.3
 
 ## O2 ratio the suit shows (0..1) from the live Hud1B gauges.
 static func o2_ratio(hud: Hud1B) -> float:
+	if hud.suit_oxygen_ratio >= 0.0:
+		return hud.suit_oxygen_ratio
 	if hud._dive_panel != null and hud._dive_panel.visible and hud._o2_bar != null:
 		return hud._o2_bar.ratio
 	if hud._ug_panel != null and hud._ug_panel.visible and hud._ug_o2_bar != null:
@@ -42,6 +44,8 @@ static func hazards(hud: Hud1B) -> PackedStringArray:
 		out.append("o2")
 	if power_ratio(hud) <= 0.001:
 		out.append("power")
+	if not hud.suit_hazard.is_empty():
+		out.append("environment")
 	return out
 
 
@@ -61,7 +65,9 @@ static func draw_card(ci: CanvasItem, font: Font, hud: Hud1B, box: StyleBox, ink
 	_icon_bolt(ci, Vector2(86, 59))
 	_text(ci, font, 98, 68, "PWR", 11, PWR_AMBER, px_boost)
 	_bar(ci, Rect2(126, 61, 132, 7), power_ratio(hud), ink, PWR_AMBER)
-	ci.draw_line(Vector2(32, 77), Vector2(262, 77), accent.darkened(0.61))
+	if not hud.suit_notice.is_empty():
+		_text(ci, font, 98, 82, hud.suit_notice, 10, O2_CYAN, px_boost)
+	ci.draw_line(Vector2(32, 85), Vector2(262, 85), accent.darkened(0.61))
 	_text(ci, font, 30, 100, SpaceThemeLabels.display("Food"), 12, paper, px_boost)
 	_bar(ci, Rect2(88, 91, 54, 6), hud._hunger.ratio, ink, RATION_GREEN)
 	_text(ci, font, 152, 100, "H₂O", 12, paper, px_boost)
@@ -73,7 +79,7 @@ static func draw_visor(ci: CanvasItem, size: Vector2, hud: Hud1B) -> void:
 	var hz := hazards(hud)
 	if hz.is_empty() or size.x <= 0.0 or size.y <= 0.0:
 		return
-	var col: Color = {"integrity": HP_RED, "o2": O2_CYAN, "power": PWR_AMBER}[hz[0]]
+	var col: Color = {"integrity": HP_RED, "o2": O2_CYAN, "power": PWR_AMBER, "environment": Color("cf9df0")}[hz[0]]
 	for i in 4:
 		var w := 3.0 * float(i + 1)
 		var c := Color(col.r, col.g, col.b, 0.10 - 0.02 * float(i))

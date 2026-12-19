@@ -125,6 +125,8 @@ var exploration_ctl: ExplorationController4T
 var beacon_ctl: BeaconController4U
 ## Sprint 3: farming, water, cooking (Farm Plots, collectors, Field Stove, galley, shore water).
 var farm_ctl: FarmingController
+var habitat_ctl: HabitatControllerS14
+var survival_rules := ""
 ## Sprint 6: ground digging, mine shafts and the L-1 return ladder (DigWorldS6 rules in state.dig6).
 var dig_ctl: DigControllerS6
 ## Sprint 8: megafauna symbiosis (bait, Sealed Basalt Monoliths, Titan canopy harvest, L-1 tremors). Rules: state.symb8.
@@ -191,6 +193,7 @@ func _ready() -> void:
 	if not _db.is_valid():
 		push_error("1B content invalid: %s" % ", ".join(_db.errors))
 	state = GameState1B.new(_db)
+	state.habitat.enabled = space_survival_at_start()
 	saver = SaveService.new(save_path)
 	var m := SpriteManifest.load_phase_1b()
 	# Enforce 3/4 oblique orthographic camera in the main game (F5 & Web) across loads, cave & rover transitions.
@@ -381,6 +384,9 @@ func _ready() -> void:
 	add_child(home_ctl)
 	home_ctl.setup(self)
 	space_art.setup(self)
+	habitat_ctl = HabitatControllerS14.new()
+	add_child(habitat_ctl)
+	habitat_ctl.setup(self)
 	title_screen = TitleScreen.new()
 	title_screen.name = "TitleScreen"
 	title_screen.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -571,6 +577,14 @@ func load_game(at_boot := false) -> SaveService.Status:
 	return load_status
 
 
+func space_survival_at_start() -> bool:
+	if survival_rules != "":
+		return survival_rules == "space"
+	if OS.has_feature("web"):
+		return JavaScriptBridge.eval("new URLSearchParams(location.search).get('rules') !== 'legacy'", true) == true
+	return OS.get_environment("STARLIT_RULES") != "legacy" and not OS.get_cmdline_user_args().has("--legacy-survival")
+
+
 func _should_show_title_on_boot() -> bool:
 	if not show_title_on_boot:
 		return false
@@ -589,6 +603,7 @@ func _should_show_title_on_boot() -> bool:
 func new_game(confirm := false, difficulty := "standard") -> void:
 	var fresh := GameState1B.new(_db)
 	fresh.p2.difficulty = difficulty
+	fresh.habitat.enabled = space_survival_at_start()
 	fresh.checkpoint_position = spawn.global_position
 	if not saver.save(fresh, save_locked, confirm):
 		if saver.last_status == SaveService.Status.CONFLICT:
@@ -618,6 +633,9 @@ func start_new_world(difficulty := "standard", seed_text := "", world_name := "V
 				extra_avoid.append((n as Node3D).global_position)
 	var spawn_pos := SafeSpawn.pick_safe_spawn(seed_val, get_world_3d() if is_inside_tree() else null, thorns, extra_avoid)
 	var fresh := GameState1B.new(_db)
+	fresh.habitat.enabled = space_survival_at_start()
+	if fresh.habitat.enabled:
+		spawn_pos = spawn.global_position
 	fresh.p2.difficulty = difficulty if difficulty in ["explorer", "standard", "hardcore"] else "standard"
 	fresh.exp4q.world_seed = seed_val
 	var clean_world := world_name.strip_edges()
@@ -871,7 +889,7 @@ func _physics_process(delta: float) -> void:
 		_physics_process_paused(delta)
 		return
 	state.begin_survival()   # 4W-04: needs run from the first frame of active play, never from "the first gather"
-	var ev := state.tick(delta)
+	var ev := state.tick(delta, combat_paused())
 	if ev.produced > 0:
 		hud.show_toast("Battery station: %d cell(s) ready" % state.station.stored, 2.0)
 	if ev.auto_cell:
@@ -969,6 +987,9 @@ func _physics_process(delta: float) -> void:
 		journal_ctl.tick(delta)
 	if home_ctl:
 		home_ctl.tick(delta)
+	if habitat_ctl:
+		habitat_ctl.sync_world()
+		habitat_ctl.tick(delta, ppos, underground)
 	if space_art:
 		space_art.tick(delta)
 	if menu_ui:
@@ -1075,6 +1096,8 @@ func _process(_delta: float) -> void:
 
 
 func _objective_text() -> String:
+	if state.habitat.enabled and habitat_ctl and state.beacon == null and state.planet_id == Phase2BState.HOME:
+		return habitat_ctl.objective()
 	# Beacon and pet rescues outrank the survey and River Glade hints.
 	if state.planet_id == Phase2BState.HOME and state.beacon == null and state.pet_status != GameState1B.STATUS_IN_POD \
 			and state.p2.ember_status() != Phase2AState.STATUS_CRITICAL and state.p2.ember_status() != Phase2AState.STATUS_IN_POD:
@@ -1936,10 +1959,14 @@ func _handle_input() -> void:
 	if _pressed(&"toggle_debug"):
 		hud.toggle_debug()
 	if _pressed(&"craft"):
-		craft_at_station()
+		if not (habitat_ctl and habitat_ctl.service(_valid_interact_target())):
+			craft_at_station()
 	if _pressed(&"dive"):
 		toggle_dive()
-	if _pressed(&"use_o2_canister"):
+	if _pressed(&"use_o2_canister") and state.habitat.enabled:
+		var capsule := "oxygen_capsule" if state.bag.count("oxygen_capsule") > 0 else "emergency_oxygen_canister"
+		phase4j_ui.use_item(capsule)
+	elif _pressed(&"use_o2_canister"):
 		var o2r: Dictionary = state.ug.use_o2_canister(state.bag)
 		if o2r.ok:
 			SfxSynthScript.play_tone(self, &"lumen_chime")
@@ -1947,7 +1974,9 @@ func _handle_input() -> void:
 			_autosave("ug_o2_canister")
 		else:
 			hud.show_toast(String(o2r.reason), 2.0)
-	if _pressed(&"cycle_recipe") and interact_target and industry_ctl and industry_ctl.cycle(interact_target):
+	if _pressed(&"cycle_recipe") and farm_ctl and farm_ctl.cycle_culture(interact_target):
+		pass
+	elif _pressed(&"cycle_recipe") and interact_target and industry_ctl and industry_ctl.cycle(interact_target):
 		pass
 	elif _pressed(&"cycle_recipe") and interact_target and outpost_ctl:
 		if interact_target.kind == "locker":
@@ -2296,6 +2325,10 @@ func _prompt_text() -> String:
 		var s10_prompt := journal_ctl.prompt_for(interact_target)
 		if s10_prompt != "":
 			return s10_prompt
+	if habitat_ctl:
+		var h_prompt := habitat_ctl.prompt_for(interact_target)
+		if h_prompt != "":
+			return h_prompt
 	if home_ctl:
 		var s11_prompt := home_ctl.prompt_for(interact_target)
 		if s11_prompt != "":
@@ -2462,6 +2495,8 @@ func interact() -> void:
 	if symb_ctl and symb_ctl.interact(it):
 		return
 	if journal_ctl and journal_ctl.interact(it):
+		return
+	if habitat_ctl and habitat_ctl.interact(it):
 		return
 	if home_ctl and home_ctl.interact(it):
 		return
@@ -2673,7 +2708,7 @@ func toggle_dive() -> bool:
 		if phase2a and phase2a.ember and state.p2.ember_following():
 			phase2a.ember.visible = true
 		ActionJuice.spawn_burst(self, player.global_position + Vector3(0.0, 0.3, 0.0), Color(0.45, 0.98, 0.92, 0.9), 12, 2.2, 0.12, 0.45)
-		hud.show_toast("Surfaced at Bioluminescent Wetlands · Oxygen refilling", 2.4)
+		hud.show_toast("Surfaced at Alien Sea · return to shelter for O2" if state.habitat.enabled else "Surfaced at Bioluminescent Wetlands · Oxygen refilling", 2.4)
 		_autosave("dive_surface")
 		return true
 
@@ -2854,6 +2889,8 @@ func debug_state() -> Dictionary:
 		"world_wrap": wrap_ctl.debug() if wrap_ctl else {},
 		"exploration_4t": exploration_ctl.debug() if exploration_ctl else {},
 		"beacons_4u": beacon_ctl.debug() if beacon_ctl else {},
+		"habitat_s14": state.habitat.to_dict() if state.habitat.enabled else {},
+		"suit_oxygen": state.uw.oxygen,
 		"survival_s3": farm_ctl.debug() if farm_ctl else {},
 		"dig_s6": dig_ctl.debug() if dig_ctl else {},
 		"symbiosis_s8": symb_ctl.debug() if symb_ctl else {},

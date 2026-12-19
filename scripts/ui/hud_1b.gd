@@ -478,7 +478,26 @@ func is_debug_visible() -> bool:
 	return debug_label != null and debug_label.visible
 
 
+var suit_oxygen_ratio := -1.0
+var suit_notice := ""
+var suit_hazard := ""
+
+
 func refresh(state: GameState1B, player: PlayerController, objective: String, prompt: String, debug: String) -> void:
+	suit_oxygen_ratio = state.uw.oxygen / state.uw.max_oxygen() if state.habitat.enabled else -1.0
+	suit_hazard = state.habitat.hazard if state.habitat.enabled else ""
+	suit_notice = ""
+	if state.habitat.enabled:
+		if state.habitat.refilling:
+			suit_notice = "O2 REFILLING"
+		elif suit_oxygen_ratio <= 0.3:
+			suit_notice = "LOW O2   [N] CAPSULE"
+		elif state.habitat.charging:
+			suit_notice = "SUIT CHARGING"
+		elif not suit_hazard.is_empty():
+			suit_notice = suit_hazard.get_slice(" · ", 0).to_upper()
+		elif state.flashlight_charge / state.flashlight_capacity() <= 0.2:
+			suit_notice = "LOW POWER   [Q] CELL"
 	_hp.max_value = player.max_hp
 	_hp.value = player.hp
 	var cap := state.flashlight_capacity()
@@ -523,17 +542,18 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 			var ldef: Dictionary = state.ug.layer_def()
 			_ug_title.text = "%s · %s · -%dm" % [String(ldef.get("short", "L-1")), String(ldef.get("name", "Cavern")), int(ldef.get("depth_m", 40))]
 			_ug_o2_bar.max_value = 100.0
-			_ug_o2_bar.value = state.ug.ug_oxygen
-			var htxt := "O2 %d%% · Clear" % int(ceil(state.ug.ug_oxygen))
+			var ug_air := state.ug.ug_oxygen if suit_oxygen_ratio < 0.0 else suit_oxygen_ratio * 100.0
+			_ug_o2_bar.value = ug_air
+			var htxt := "O2 %d%% · Clear" % int(ceil(ug_air))
 			var hcol := MINT
 			if state.ug.heat_exposure > 1.0:
-				htxt = "O2 %d%% · EXTREME HEAT %d%%" % [int(ceil(state.ug.ug_oxygen)), int(ceil(state.ug.heat_exposure))]
+				htxt = "O2 %d%% · EXTREME HEAT %d%%" % [int(ceil(ug_air)), int(ceil(state.ug.heat_exposure))]
 				hcol = Color("e8693a")
 			elif state.ug.gas_exposure > 1.0:
-				htxt = "O2 %d%% · TOXIC GAS %d%%" % [int(ceil(state.ug.ug_oxygen)), int(ceil(state.ug.gas_exposure))]
+				htxt = "O2 %d%% · TOXIC GAS %d%%" % [int(ceil(ug_air)), int(ceil(state.ug.gas_exposure))]
 				hcol = Color("b6d96a")
-			elif state.ug.ug_oxygen < 35.0:
-				htxt = "LOW O2 %d%% · Press [N] or find Vent!" % int(ceil(state.ug.ug_oxygen))
+			elif ug_air < 35.0:
+				htxt = "LOW O2 %d%% · Press [N] or find Vent!" % int(ceil(ug_air))
 				hcol = Color("f06a5a")
 			_ug_hazard.text = htxt
 			_ug_hazard.add_theme_color_override("font_color", hcol)

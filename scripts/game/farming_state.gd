@@ -64,18 +64,27 @@ func placed(uid: String) -> Dictionary:
 	var gs = _gs()
 	if gs == null or gs.s4s == null:
 		return {}
+	if gs.habitat.enabled and gs.habitat.planters_online and HabitatStateS14.FIXED_PLOTS.has(uid):
+		return fixed_plot(uid)
 	for e in gs.s4s.placed_utilities:
 		if String(e.uid) == uid and String(e.id) == UTIL_ID:
 			return e
 	return {}
 
 
-static func placed_ids(s4s_state) -> Dictionary:
+static func fixed_plot(uid: String) -> Dictionary:
+	return {"id": UTIL_ID, "uid": uid, "pos": HabitatStateS14.FIXED_PLOTS[uid], "layer": "surface"}
+
+
+static func placed_ids(s4s_state, habitat: HabitatStateS14 = null) -> Dictionary:
 	var out := {}
 	if s4s_state != null:
 		for e in s4s_state.placed_utilities:
 			if String(e.id) == UTIL_ID:
 				out[String(e.uid)] = e
+	if habitat != null and habitat.enabled and habitat.planters_online:
+		for uid: String in HabitatStateS14.FIXED_PLOTS:
+			out[uid] = fixed_plot(uid)
 	return out
 
 
@@ -88,7 +97,7 @@ static func canonical_pos(entry: Dictionary) -> Array:
 
 ## Drops state of plots whose utility is gone (dismantled). Returns the removed uids.
 func prune() -> Array:
-	var ids := placed_ids(_gs().s4s if _gs() != null else null)
+	var ids := placed_ids(_gs().s4s, _gs().habitat) if _gs() != null else {}
 	var gone: Array = []
 	for uid in plots.keys():
 		if not ids.has(uid):
@@ -176,11 +185,22 @@ func planted_count() -> int:
 func tick_ms(dt_ms: int, raining := false, growth_pm := 1000) -> void:
 	if dt_ms <= 0 or plots.is_empty():
 		return
+	var owner = _gs()
+	var habitat: HabitatStateS14 = owner.habitat if owner != null else null
+	var powered_growth := habitat != null and habitat.enabled
+	var entries := placed_ids(owner.s4s, habitat) if powered_growth else {}
 	for uid: String in plots:
 		var r: Dictionary = plots[uid]
 		var cid := String(r.crop_id)
 		var c := _data.crop(cid)
 		if c.is_empty():
+			continue
+		if powered_growth:
+			var wet_ms := mini(dt_ms, int(r.water_ms))
+			var grow_for := mini(wet_ms, maxi(0, int(c.grow_ms) - int(r.elapsed_ms)))
+			if grow_for > 0 and habitat.planted_powered(entries.get(uid, {})) and habitat.draw_energy(float(grow_for) * 0.00024):
+				r.elapsed_ms = int(r.elapsed_ms) + grow_for
+				r.water_ms = int(r.water_ms) - grow_for
 			continue
 		var rain_wet := raining and bool(_data.farm_cfg("rain_waters", true))
 		if rain_wet:
@@ -260,7 +280,12 @@ func harvest(uid: String, bag: Inventory, locker: Inventory) -> Dictionary:
 	var c := _data.crop(crop_of(uid))
 	var gave := {}
 	var to_locker := {}
-	var rewards := {String(c.produce): int(c.yield_n)}
+	var produce := String(c.produce)
+	var owner = _gs()
+	if owner != null and owner.habitat.enabled:
+		# Alternative legacy cultures share processing inputs with their S13 visual family.
+		produce = {"starleaf": "glowroot", "emberpepper": "sungrain"}.get(produce, produce)
+	var rewards := {produce: int(c.yield_n)}
 	if int(c.get("seed_return", 0)) > 0:
 		rewards[String(c.seed)] = int(c.seed_return)
 	for iid: String in rewards:
@@ -275,7 +300,7 @@ func harvest(uid: String, bag: Inventory, locker: Inventory) -> Dictionary:
 	plots.erase(uid)
 	_rem.erase(uid)
 	harvests += 1
-	return {"ok": true, "crop_id": String(c.get("produce", "")), "gave": gave, "to_locker": to_locker, "name": String(c.name)}
+	return {"ok": true, "crop_id": produce, "gave": gave, "to_locker": to_locker, "name": String(c.name)}
 
 
 ## Seed given back when a plot with a growing crop is dismantled (item conservation).
@@ -329,7 +354,7 @@ func to_dict() -> Dictionary:
 	var rows: Array = []
 	var uids := plots.keys()
 	uids.sort()
-	var ids := placed_ids(_gs().s4s if _gs() != null else null)
+	var ids := placed_ids(_gs().s4s, _gs().habitat) if _gs() != null else {}
 	for uid in uids:
 		var r: Dictionary = plots[uid]
 		rows.append({

@@ -154,7 +154,7 @@ static func _build_wav(kind: StringName) -> AudioStreamWAV:
 			duration = 0.45
 		&"victory_sting":
 			duration = 1.40
-		&"raid_alarm":
+		&"raid_alarm", &"suit_alarm":
 			duration = 0.90
 		&"creature_call":
 			duration = 0.40
@@ -301,7 +301,7 @@ static func _build_wav(kind: StringName) -> AudioStreamWAV:
 			&"victory_sting":
 				# Major chord swell (C-E-G-C) that resolves.
 				sample = (sin(TAU * 261.63 * t) + sin(TAU * 329.63 * t) * 0.8 + sin(TAU * 392.0 * t) * 0.7 + sin(TAU * 523.25 * t) * 0.5 * smoothstep(0.3, 0.6, t)) * 0.16 * fade_in * env
-			&"raid_alarm":
+			&"raid_alarm", &"suit_alarm":
 				var af := 700.0 if fmod(t, 0.3) < 0.15 else 520.0
 				sample = signf(sin(TAU * af * t)) * 0.18 * env
 			&"creature_call":

@@ -362,7 +362,7 @@ func claim_aethron_core(bag: Inventory, res4j: HarvestState) -> Dictionary:
 
 # --- Underground Survival Tick (Game Time Only) ----------------------------
 
-func tick(delta: float, ppos: Vector3, near_shelter: bool, near_purifier: bool, near_o2_vent: bool, is_diving: bool, uw_state: UnderwaterState, ui_paused: bool) -> Dictionary:
+func tick(delta: float, ppos: Vector3, near_shelter: bool, near_purifier: bool, near_o2_vent: bool, is_diving: bool, uw_state: UnderwaterState, ui_paused: bool, simulate_oxygen := true) -> Dictionary:
 	var ev := {"hazard_dmg": 0, "warning": ""}
 	if not is_underground() or ui_paused or delta <= 0.0:
 		if not is_underground():
@@ -410,29 +410,32 @@ func tick(delta: float, ppos: Vector3, near_shelter: bool, near_purifier: bool, 
 	else:
 		heat_exposure = maxf(0.0, heat_exposure - delta * 18.0)
 
-	# 3. Underground Oxygen (L-3 diving / deep thin air)
-	var has_rebreather := uw_state != null and uw_state.has_gear("basic_rebreather")
-	if near_o2_vent or in_safe_zone:
-		ug_oxygen = minf(100.0, ug_oxygen + delta * 28.0)
-	elif current_layer == "underground_l3" and is_diving:
-		var o2_rate := 4.5 if has_rebreather else 9.0
-		ug_oxygen = maxf(0.0, ug_oxygen - delta * o2_rate)
-		if ug_oxygen < 30.0:
-			active_hazard = "LOW OXYGEN! Swim to Oxygen Vent or use Emergency O2 Canister"
-	elif current_layer in ["underground_l4", "underground_l5"] and not has_gear("advanced_air_filter") and not has_rebreather:
-		ug_oxygen = maxf(0.0, ug_oxygen - delta * 0.8)
-	else:
-		ug_oxygen = minf(100.0, ug_oxygen + delta * 16.0)
+	# S14 uses the same shelter and vent checks for the canonical tank.
+	ev["air_supply"] = near_o2_vent or in_safe_zone
+	if simulate_oxygen:
+		# 3. Underground Oxygen (L-3 diving / deep thin air)
+		var has_rebreather := uw_state != null and uw_state.has_gear("basic_rebreather")
+		if near_o2_vent or in_safe_zone:
+			ug_oxygen = minf(100.0, ug_oxygen + delta * 28.0)
+		elif current_layer == "underground_l3" and is_diving:
+			var o2_rate := 4.5 if has_rebreather else 9.0
+			ug_oxygen = maxf(0.0, ug_oxygen - delta * o2_rate)
+			if ug_oxygen < 30.0:
+				active_hazard = "LOW OXYGEN! Swim to Oxygen Vent or use Emergency O2 Canister"
+		elif current_layer in ["underground_l4", "underground_l5"] and not has_gear("advanced_air_filter") and not has_rebreather:
+			ug_oxygen = maxf(0.0, ug_oxygen - delta * 0.8)
+		else:
+			ug_oxygen = minf(100.0, ug_oxygen + delta * 16.0)
 
 	# Periodic hazard damage (1 HP every 2500ms while meter maxed / O2 depleted)
-	var lethal := gas_exposure >= 100.0 or heat_exposure >= 100.0 or ug_oxygen <= 0.0
+	var lethal := gas_exposure >= 100.0 or heat_exposure >= 100.0 or (simulate_oxygen and ug_oxygen <= 0.0)
 	if lethal:
 		_dmg_accum_ms += int(round(delta * 1000.0))
 		if _dmg_accum_ms >= 2500:
 			_dmg_accum_ms -= 2500
 			ev.hazard_dmg = 1
 			# 4W-02D: biological only when spore gas is the sole reason for this point (not volcanic gas, heat or air).
-			ev["hazard_bio"] = in_spore and not in_volc_gas and gas_exposure >= 100.0 and heat_exposure < 100.0 and ug_oxygen > 0.0
+			ev["hazard_bio"] = in_spore and not in_volc_gas and gas_exposure >= 100.0 and heat_exposure < 100.0 and (not simulate_oxygen or ug_oxygen > 0.0)
 			ev.warning = active_hazard if active_hazard != "" else "Environmental hazard!"
 	else:
 		_dmg_accum_ms = 0
