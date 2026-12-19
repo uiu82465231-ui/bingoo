@@ -13,3 +13,7 @@ The native expedition suite `tests/qa/test_s15_release.gd` builds on the live S1
 | Legacy | Existing regression and old SaveV3 | Existing CLI suites | Existing ten groups | NOT RUN |
 
 Local exploratory failures and fixes are recorded in the handoff together with final verification status. The same-SHA GitHub run supplies the final result for every CI job.
+
+## First CI attempt
+
+At [c77da6e](https://github.com/uiu82465231-ui/bingoo/actions/runs/50481438198), the native and export jobs and all ten Legacy Web groups succeeded. Standard Web stopped before the first habitat repair after its input route missed the narrow airlock. The local browser separately played through hydroponics and Oxygen Capsule fabrication. It stopped while attempting to consume the capsule from within the relay's supply radius. The suite now routes through a measured airlock approach and waits for actual EVA oxygen drain before using the capsule.

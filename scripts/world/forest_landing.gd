@@ -2955,6 +2955,7 @@ func debug_state() -> Dictionary:
 		"beacons_4u": beacon_ctl.debug() if beacon_ctl else {},
 		"title_s15": title_screen.release_controls() if title_screen else {},
 		"finale_s15": finale.debug() if finale else {},
+		"home_s11": home_ctl.debug() if home_ctl else {},
 		"habitat_s14": state.habitat.to_dict() if state.habitat.enabled else {},
 		"suit_oxygen": state.uw.oxygen,
 		"survival_s3": farm_ctl.debug() if farm_ctl else {},

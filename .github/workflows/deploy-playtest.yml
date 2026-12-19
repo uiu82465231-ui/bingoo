@@ -346,6 +346,9 @@ jobs:
             timeout --kill-after=30 3300 node "tests/web/${suite}" "${url}" /tmp/web_qa_out 2>&1 | tee "${log}"
             code=${PIPESTATUS[0]}
             set -e
+            if [ "${{ matrix.group }}" = "space-survival-release" ]; then
+              cp "${log}" /tmp/web_qa_out/
+            fi
             if ! tools/qa/web_suite_check.sh "${suite}" "${log}" "${code}"; then
               kill $SRV_PID 2>/dev/null || true
               exit 1

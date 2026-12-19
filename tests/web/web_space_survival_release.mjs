@@ -68,28 +68,29 @@ async function click(group, name) {
   throw new Error(`button unavailable: ${name}`);
 }
 
-async function stepMove(s, dx, dz) {
+async function stepMove(s, dx, dz, targetTolerance = 0.0) {
   const yaw = s.camera.yaw_deg * Math.PI / 180;
   const right = dx * Math.cos(yaw) - dz * Math.sin(yaw);
   const down = dx * Math.sin(yaw) + dz * Math.cos(yaw);
   const keys = [];
   if (Math.abs(right) > Math.abs(down) * 0.40) keys.push(right > 0 ? 'KeyD' : 'KeyA');
   if (Math.abs(down) > Math.abs(right) * 0.40) keys.push(down > 0 ? 'KeyS' : 'KeyW');
-  const amount = Math.min(0.46, Math.max(0.10, Math.hypot(dx, dz) / 5));
+  const amount = Math.min(0.42, Math.max(0.07, (Math.hypot(dx, dz) - targetTolerance * 0.5) / 5.6));
   try {
-    for (const key of keys) await page.keyboard.down(key);
+    await Promise.all(keys.map(key => page.keyboard.down(key)));
     await page.waitForFunction(target => window.__starlit.game_time_s >= target || window.__starlit.dying,
       s.game_time_s + amount, { timeout: 12000 });
   } finally {
-    for (const key of keys) await page.keyboard.up(key);
+    await Promise.all(keys.map(key => page.keyboard.up(key)));
   }
 }
-async function walk(x, z, tolerance = 0.55) {
+async function walk(x, z, tolerance = 0.55, maxSteps = 95) {
   guard.step(`walk to ${x}, ${z}`);
   console.log(`WALK ${x},${z} from ${(await state()).pos}`);
-  let last = null;
+  let best = Infinity;
   let stalled = 0;
-  for (let step = 0; step < 95; step++) {
+  let recoveries = 0;
+  for (let step = 0; step < maxSteps; step++) {
     const s = await state();
     if (s.dying) throw new Error('suit failure during route');
     const dx = x - s.pos[0];
@@ -97,16 +98,24 @@ async function walk(x, z, tolerance = 0.55) {
     const distance = Math.hypot(dx, dz);
     if (step > 0 && step % 12 === 0) console.log(`WALK TRACE ${x},${z} pos=${s.pos} fps=${s.fps} locked=${s.input_diag.gameplay_blocked}`);
     if (distance <= tolerance) return;
-    stalled = last && Math.hypot(s.pos[0] - last[0], s.pos[2] - last[2]) < 0.075 ? stalled + 1 : 0;
-    last = s.pos;
-    if (stalled >= 4) {
-      const side = step % 2 === 0 ? 1 : -1;
-      await stepMove(s, -dz / distance * side, dx / distance * side);
+    if (distance < best - 0.08) {
       stalled = 0;
+      best = distance;
     } else {
-      await stepMove(s, dx, dz);
+      stalled++;
     }
-    await page.waitForTimeout(140);
+    if (stalled >= 4) {
+      const side = recoveries % 2 === 0 ? 1 : -1;
+      recoveries++;
+      const backward = recoveries % 3 === 0 ? 0.8 : 0.25;
+      await stepMove(s, (-dz * side - dx * backward) / distance, (dx * side - dz * backward) / distance);
+      stalled = 0;
+      best = Infinity;
+    } else {
+      await stepMove(s, dx, dz, tolerance);
+    }
+    // Read the explorer after key-up has reached the engine before choosing the next steering input.
+    await page.waitForFunction(t => window.__starlit.game_time_s > t, s.game_time_s + 0.12, { timeout: 12000 });
   }
   throw new Error(`walk stalled at ${(await state()).pos} toward ${x}, ${z}`);
 }
@@ -151,7 +160,30 @@ async function saveReload() {
 }
 
 const center = [16.0, 11.85];
-const outside = [15.21, 10.01];
+const outside = [15.04, 9.63, 0.36];
+const airlock = [15.49, 10.67, 0.35];
+
+async function enterHabitat() {
+  if ((await state()).home_s11.inside) return;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await walk(14.42, 9.18, 0.48);
+    await walk(...outside);
+    try {
+      await walk(...airlock, 22);
+      await walk(...center, 0.56, 22);
+      if ((await state()).home_s11.inside) return;
+    } catch (error) {
+      if (!String(error.message).startsWith('walk stalled')) throw error;
+    }
+  }
+  throw new Error('could not cross the marked habitat airlock');
+}
+
+async function exitHabitat() {
+  await walk(...airlock);
+  await walk(...outside);
+  check(!(await state()).home_s11.inside, 'leave through the physical airlock');
+}
 const plot = 'habitat_plot_a';
 const caveRoute = [[5.1, 10.8], [8.9, 11.6], [12.4, 11.9], [12.4, 8.15], [14.7, 8.15]];
 const arenas = {
@@ -265,6 +297,8 @@ await guard.run(async () => {
   await click('title', 'Title_launch');
   await wait('fresh Standard game', () => !window.__starlit.title_s15.open && window.__starlit.habitat_s14.version === 1);
   check((await state()).enemy_ai && !(await state()).bag.length, 'Standard New Game starts without grants or enemy switches');
+  await metrics('landing');
+  await shot('new-standard-world');
   await walk(0, 9.6);
   for (const id of ['cyan_landing_a', 'cyan_landing_b']) {
     for (let cycle = 0; cycle < 2; cycle++) {
@@ -273,7 +307,8 @@ await guard.run(async () => {
       await wait(`mine ${id}`, n => window.__starlit.bag.some(stack => stack.item_id === 'ore_cyan' && stack.count > n), 45000, before);
     }
   }
-  await route([...caveRoute, outside, center]);
+  await route(caveRoute);
+  await enterHabitat();
   await interact('habitat_generator');
   check((await state()).habitat_s14.repaired, 'repair the habitat with mined ore');
   await press('KeyC');
@@ -286,7 +321,8 @@ await guard.run(async () => {
   await click('panel', 'Act_commission_hydroponics');
   await click('panel', 'Act_craft_algae_culture');
   await press('Escape');
-  await route([center, outside, [14.7, 8.15], [12.4, 8.15], [12.4, 11.8]]);
+  await exitHabitat();
+  await route([[14.7, 8.15], [12.4, 8.15], [12.4, 11.8]]);
   await interact(plot);
   await interact(plot);
   await wait('live hydroponics growth', () => window.__starlit.prompt.includes('Harvest'), 360000);
@@ -294,16 +330,20 @@ await guard.run(async () => {
   check(count(await state(), 'glowroot') >= 2, 'grow and harvest O2 Algae');
   await metrics('hydroponics');
   await shot('hydroponics');
-  await route([[12.4, 11.8], [12.4, 8.15], [14.7, 8.15], outside, center]);
+  await route([[12.4, 11.8], [12.4, 8.15], [14.7, 8.15]]);
+  await enterHabitat();
   await interact('habitat_fabricator');
   await click('panel', 'Act_craft_oxygen_capsule');
   check(count(await state(), 'oxygen_capsule') > 0, 'fabricate an Oxygen Capsule from the live harvest');
   await press('Escape');
-  await route([center, outside]);
-  await page.waitForTimeout(1800);
+  await exitHabitat();
+  await walk(14.0, 8.4);
+  await wait('observe EVA oxygen drain', () => window.__starlit.suit_oxygen < 98, 90000);
   const oxygen = (await state()).suit_oxygen;
   await press('KeyN');
-  await wait('use Oxygen Capsule in EVA', before => window.__starlit.suit_oxygen > before && !window.__starlit.bag.some(stack => stack.item_id === 'oxygen_capsule'), 30000, oxygen);
+  await wait('use Oxygen Capsule in EVA', before => window.__starlit.suit_oxygen > before
+    && !window.__starlit.bag.some(stack => stack.item_id === 'oxygen_capsule'), 60000, oxygen);
+  check((await state()).suit_oxygen > oxygen, 'use the crafted capsule away from the habitat refill radius');
 
   await route([[14.7, 8.15], [10, 8], [9.5, 8.5], [7.5, 8.5], [7.5, 6.5], [8, 6], [13, 6],
     [13.5, 5.5], [16.5, 5], [17.5, 4]]);
@@ -333,7 +373,8 @@ await guard.run(async () => {
   await route([[43, -23], [42.5, -22.5], [41.5, -22.5], [40.5, -21.5], [36.5, -21.5], [36, -21],
     [33.5, -21], [33, -20.5], [33, -8.5], [33.5, -8], [33.5, 3.5], [30, 4], [22, 4.5],
     [17.5, 4], [16.5, 5], [13.5, 5.5], [8, 6], [7.5, 6.5], [7.5, 8.5], [9.5, 8.5],
-    [10, 8], [14.7, 8.15], outside, center]);
+    [10, 8], [14.7, 8.15]]);
+  await enterHabitat();
   await interact('habitat_ship_console');
   let installed = 0;
   for (const part of ['thruster_core', 'life_support_regulator', 'quantum_nav_core']) {
