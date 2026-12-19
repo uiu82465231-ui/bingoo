@@ -262,7 +262,8 @@ func _standard_loop() -> bool:
 		and absf(game.state.flashlight_charge - power) < 0.02, "reload preserves harvest, consumable and battery state")
 	if not await _use(h.points[HabitatControllerS14.CONSOLE]):
 		return false
-	_check(game.phase4j_ui.active_tab == "habitat_ship_console" and game.state.habitat.installed.is_empty(),
+	_check(game.phase4j_ui.active_tab == "habitat_ship_console" and game.state.habitat.installed.is_empty()
+		and (game.phase4j_ui._body_host.get_node_or_null("RepairProgress") as Label).text == "Installed 0/3",
 		"ship console opens with all three parts missing")
 	_check(game.state.exp4q.opening_done and game.state.habitat.console_seen,
 		"the survival opening completes after the actual console interaction")

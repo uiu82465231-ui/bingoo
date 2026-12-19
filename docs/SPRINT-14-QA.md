@@ -21,6 +21,7 @@ Run the standalone suites through `tools/qa/qa_guard.sh`. The Web workflow retai
 | The initial Web release interpreted the browser bridge boolean as a legacy selection. | Normalize the bridge value before selecting the rules. |
 | The landing banner still asked new players to fetch Lumen before explaining EVA. | Advance the existing opening banner from S14 milestones including the console visit. |
 | The legacy hazard guard matched a fragment of the source expression and failed when the oxygen owner switched. | Verify actual injury classification for four hazards in legacy mode and separately check oxygen ownership under space rules. |
+| At 800×600 the shared panel header truncated the ship installation count. | Put the count and the three assembly states in the panel body. |
 | The first gameplay test hit ordinary solid props by walking to the centre of ore and through the trader. | The mining route stops within interaction range and the habitat route approaches the airlock around the existing props. |
 
 Windows runtime and hardware GPU verification require their own measurements. A Windows export checks packaging and checksum only.

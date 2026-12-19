@@ -411,13 +411,27 @@ func craft_habitat_recipe(id: String) -> String:
 
 func _render_ship_repair() -> void:
 	var installed: Array = host.state.habitat.installed
-	_header_sub.text = "Ship Repair Console   /   Installed %d/3" % installed.size()
-	var schematic := _mk_label("        [ THRUSTER ] ─── [ LIFE SUPPORT ] ─── [ NAV CORE ]", 17, Color("79d5eb"))
-	schematic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body_host.add_child(schematic)
+	_header_sub.text = "Ship Repair Console"
+	var progress := _mk_label("Installed %d/3" % installed.size(), 18, Color("9de4f3"))
+	progress.name = "RepairProgress"
+	_body_host.add_child(progress)
+	var assembly := HBoxContainer.new()
+	assembly.add_theme_constant_override("separation", 10)
+	_body_host.add_child(assembly)
 	for id: String in HabitatControllerS14.PART_NAMES:
-		var status := "INSTALLED" if id in installed else "MISSING"
-		_body_host.add_child(_mk_label("%s    [%s]" % [HabitatControllerS14.PART_NAMES[id], status], 16, Color("dbeaf2")))
+		var fitted := id in installed
+		var bay := PanelContainer.new()
+		bay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bay.add_theme_stylebox_override("panel", _card_style(Color("192e3a"), Color("5a879b")))
+		assembly.add_child(bay)
+		var labels := VBoxContainer.new()
+		labels.add_theme_constant_override("separation", 6)
+		bay.add_child(labels)
+		var part := _mk_label(HabitatControllerS14.PART_NAMES[id], 15, Color("dbeaf2"))
+		part.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		labels.add_child(part)
+		labels.add_child(_mk_label("INSTALLED" if fitted else "MISSING", 13,
+			Color("a2e7c0") if fitted else Color("ffd387")))
 
 
 # --- 1. Inventory Panel ([I]) ----------------------------------------------
