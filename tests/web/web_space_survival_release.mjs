@@ -136,7 +136,7 @@ async function walk(x, z, tolerance = 0.55, maxSteps = 95) {
   let recoveries = 0;
   for (let step = 0; step < maxSteps; step++) {
     const s = await state();
-    if (s.dying || s.expedition_survival.deaths > initial.expedition_survival.deaths) {
+    if (s.dying || s.expedition_survival.deaths !== 0) {
       throw new Error(`suit failure at ${s.pos}, O2=${s.suit_oxygen.toFixed(1)} lamp=${JSON.stringify(s.flashlight)} last hit=${s.expedition_survival.last_hit_from}`);
     }
     const dx = x - s.pos[0];
@@ -266,13 +266,12 @@ async function fight(gid, part) {
   let recovered = false;
   let fighting = false;
   const start = Date.now();
-  const initial = await state();
   try {
     while (Date.now() - start < 200000) {
       const s = await state();
       if (s.guardians.records[gid].defeated) break;
       const boss = s.boss_rt[gid];
-      assert.ok(boss && !s.dying && s.expedition_survival.deaths === initial.expedition_survival.deaths,
+      assert.ok(boss && !s.dying && s.expedition_survival.deaths === 0,
         `${gid} is active and astronaut alive`);
       if (!watched && boss.state === 'telegraph' && boss.danger.length) {
         watched = true;
@@ -307,7 +306,7 @@ async function fight(gid, part) {
         await stepMove(s, ...movement);
       } else {
         await page.mouse.move(...await screenPoint(boss.screen, s));
-        if (!fighting && boss.attack_seq > 1) {
+        if (!fighting && watched && recovered && boss.attack_seq > 1) {
           await page.mouse.down();
           fighting = true;
         }
@@ -318,7 +317,8 @@ async function fight(gid, part) {
     if (fighting) await page.mouse.up();
   }
   const s = await state();
-  check(s.guardians.records[gid].defeated && watched && recovered, `${gid} real combat, telegraph and recovery`);
+  check(s.guardians.records[gid].defeated && watched && recovered,
+    `${gid} real combat, telegraph and recovery (defeat=${s.guardians.records[gid].defeated}, telegraph=${watched}, recovery=${recovered})`);
   await interact(gid);
   await wait(`engine records the ${part} claim`, item => window.__starlit.locker.some(stack => stack.item_id === item),
     25000, part);

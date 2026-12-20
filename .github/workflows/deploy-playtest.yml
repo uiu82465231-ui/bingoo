@@ -21,20 +21,21 @@ env:
   GODOT_TAG: "4.7.2-stable"
 
 jobs:
-  # 1. Build once per SHA: headless suites, then one Web export uploaded as the
-  #    artifact every Web QA job and the deploy use (no second export).
+  # The native suites and the export jobs validate the same source independently.
   build-and-headless:
     env:
       STARLIT_RULES: legacy
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout exact commit
+      - &checkout_exact_commit
+        name: Checkout exact commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
 
-      - name: Stamp source commit SHA into data/build_info.json
+      - &stamp_build_sha
+        name: Stamp source commit SHA into data/build_info.json
         run: |
           SHORT_SHA="${GITHUB_SHA:0:7}"
           BUILT_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
@@ -48,7 +49,8 @@ jobs:
           EOF
           cat data/build_info.json
 
-      - name: Cache Godot 4.7.2 & Export Templates
+      - &cache_godot
+        name: Cache Godot 4.7.2 & Export Templates
         id: cache-godot
         uses: actions/cache@v4
         with:
@@ -57,7 +59,8 @@ jobs:
             ~/.local/share/godot/export_templates/4.7.2.stable
           key: godot-${{ env.GODOT_TAG }}-linux-x86_64-v1
 
-      - name: Install Godot 4.7.2-stable & matching export templates
+      - &install_godot
+        name: Install Godot 4.7.2-stable & matching export templates
         run: |
           mkdir -p ~/.cache/godot-ci ~/.local/share/godot/export_templates/4.7.2.stable
           if [ ! -x ~/.cache/godot-ci/godot ]; then
@@ -73,7 +76,8 @@ jobs:
           fi
           ~/.cache/godot-ci/godot --version
 
-      - name: Import project resources
+      - &import_project
+        name: Import project resources
         run: ~/.cache/godot-ci/godot --headless --path . --editor --import --quit-after 30
 
       - name: QA guard self-test (controlled failures must exit nonzero)
@@ -240,6 +244,17 @@ jobs:
       - name: Sprint 15 native Standard expedition
         run: timeout 10m tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_s15_release.gd
 
+  # Every browser group downloads this single export while native QA continues.
+  web-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - *checkout_exact_commit
+      - *stamp_build_sha
+      - *cache_godot
+      - *install_godot
+      - *import_project
+
       - name: Export Web Release (single artifact)
         run: |
           mkdir -p build/web
@@ -262,7 +277,7 @@ jobs:
   # 2. Web QA in independent jobs on the SAME artifact (each its own runner,
   #    browser profile and ports). The deploy waits for every group.
   web-qa:
-    needs: build-and-headless
+    needs: web-export
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -369,7 +384,6 @@ jobs:
   # 4W-06: owner playtest package. Built from the SAME commit as the Web artifact; uploaded as a workflow artifact only
   # (never published, never needed by deploy). Windows execution and GPU checks stay with the owner.
   windows-export:
-    needs: build-and-headless
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

@@ -38,3 +38,9 @@ The published logs for the locked S14 run and the first S15 integration both rep
 The first local production run of `0d959fc` passed the New World menu, habitat repair and suit recharge, then waited at a planter with no usable culture. The Web driver now observes the inventory after fabrication and the planter prompt after planting and watering. It retries physical input only while the expected action is absent. On the same production export the updated driver crafted a culture, planted and fed it, and harvested O2 Algae at 3 FPS with zero orphan nodes observed in the farm snapshot.
 
 The `0d959fc` native expedition passed 70 checks headless and again in a rendered Linux capture. The run secured all three real rewards, restored all three ship systems, played the finale, continued the world, and reopened the completed SaveV3 in a fresh process. The rendered capture also confirms that the quickbar and menu button are hidden during the finale and ending. The Linux OpenGL Compatibility driver was Mesa llvmpipe.
+
+## Highlands recovery and independent exports
+
+The browser played through the complete Standard expedition on the `0d959fc` export using the revised input driver. The `3e0c286` CI run reached the Rift Monolith and secured its assembly, then lost the astronaut after the encounter. The old Crystal Stalker's patrol overlaps the reward approach. Its attack suppression was limited to the active boss fight. Standard now keeps this stalker calm when approaching, fighting and leaving the arena. Legacy retains the territorial patrol and lunge.
+
+The browser driver now waits for the visible warning geometry and recovery before firing. Its route checks fail on a death even if the astronaut has already revived before the next waypoint. Web and Windows export jobs can run alongside native regression. Every Web group still uses one production artifact for its exact SHA. The deploy gate still requires native regression and the full browser matrix.

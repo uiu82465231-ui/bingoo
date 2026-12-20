@@ -235,6 +235,9 @@ func _expedition() -> bool:
 		return false
 	if not await _fight("kryolith"):
 		return false
+	var stalker := game.find_child("CrystalGuardian", true, false) as WildlifeBody
+	_check(stalker != null and not stalker.combat_hostile,
+		"the original highland stalker stays non-hostile after the Standard Guardian claim")
 	if not await _route([Vector3(51.8, 0, -15.1), Vector3(51.8, 0, -19.3), Vector3(52.0, 0, -22.7)]):
 		return false
 	await _press(&"dive")
