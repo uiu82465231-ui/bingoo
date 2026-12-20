@@ -274,13 +274,20 @@ try {
   const p1 = (await S(page)).pos;
   check(ok3 && (await S(page)).location === 'planet' && Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) > 1.4, '3 real WASD down the ramp + [Space] dash covers ground fast', `dash ${Math.hypot(p1[0] - p0[0], p1[2] - p0[2]).toFixed(2)} m`);
 
-  // 4. Animation + held weapon (sampled while walking).
+  // 4. Observe the walk animation before releasing the movement key.
   const states = new Set();
-  for (let i = 0; i < 6; i++) {
-    await walkStep(page, 1.0, 0.0);
-    states.add(P(await S(page)).anim_state);
+  for (const key of ['KeyD', 'KeyA']) {
+    await page.keyboard.down(key);
+    try {
+      if (await waitFor(page, () => window.__starlit.presentation_4u?.anim_state === 'walk', null, 5500)) {
+        states.add('walk');
+        break;
+      }
+    } finally {
+      await page.keyboard.up(key);
+    }
   }
-  await page.waitForTimeout(500);
+  await waitFor(page, () => window.__starlit.presentation_4u?.anim_state === 'idle', null, 5500);
   const s4 = await S(page);
   states.add(P(s4).anim_state);
   check(states.has('walk') && states.has('idle') && P(s4).weapon_id === 'pulse_rifle' && P(s4).weapon_visible,

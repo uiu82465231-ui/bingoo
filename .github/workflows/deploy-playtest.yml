@@ -117,7 +117,7 @@ jobs:
         run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4m_qa.gd
 
       - name: Run Phase 4E Living Ecosystem QA
-        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4e_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_phase4e_qa.gd
 
       - name: Run Phase 4N Living Planet QA
         run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4n_qa.gd
