@@ -2911,6 +2911,7 @@ func debug_state() -> Dictionary:
 		"screen": _v2(cam.unproject_position(player.global_position + Vector3.UP * 0.9)),
 		"viewport_s15": _v2(get_viewport().get_visible_rect().size),
 		"hp": player.hp,
+		"expedition_survival": {"deaths": state.deaths, "last_hit_from": _vec(player.last_hit_from)},
 		"location": state.location,
 		"roof_visible": interior.roof.visible if interior.roof else null,
 		"roof_alpha": snappedf(interior.roof_alpha, 0.01),

@@ -106,7 +106,8 @@ try {
   await page.waitForTimeout(350);
 
   let minY = 99.0;
-  const wEnd = Date.now() + 30000;
+  // On software WebGL the same key holds cover less ground per wall-clock second.
+  const wEnd = Date.now() + 65000;
   while (Date.now() < wEnd) {
     const st = await page.evaluate(() => window.__starlit);
     if (st && st.pos) {

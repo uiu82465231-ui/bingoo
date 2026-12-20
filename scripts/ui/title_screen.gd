@@ -23,6 +23,7 @@ var _status_bad := false
 var _root: Control
 var _backdrop: ColorRect
 var _card: PanelContainer
+var _scroll: ScrollContainer
 var _content: VBoxContainer   # parchment inner card body
 var _banner_box: VBoxContainer   # oak banner header (title, subtitle, status)
 var _seed_edit: LineEdit
@@ -75,17 +76,18 @@ func _build_ui() -> void:
 	_card.visible = false
 	_root.add_child(_card)
 
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_card.add_child(sc)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.follow_focus = true
+	_card.add_child(_scroll)
 
 	var stack := VBoxContainer.new()
 	stack.name = "TitleStack"
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.add_theme_constant_override("separation", 8)
-	sc.add_child(stack)
+	_scroll.add_child(stack)
 
 	var banner := PanelContainer.new()
 	banner.name = "TitleBanner"
@@ -556,4 +558,6 @@ func release_controls() -> Dictionary:
 			if button.is_visible_in_tree() and not button.is_queued_for_deletion():
 				var point := button.get_global_rect().get_center()
 				buttons[String(button.name)] = [point.x, point.y, button.disabled]
-	return {"open": is_open, "screen": screen, "buttons": buttons}
+	var clip := _scroll.get_global_rect() if _scroll != null else Rect2()
+	return {"open": is_open, "screen": screen, "buttons": buttons, "status": _status_msg,
+		"scroll": [clip.position.x, clip.position.y, clip.end.x, clip.end.y]}

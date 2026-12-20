@@ -8,6 +8,8 @@ if [ "$code" -ne 0 ]; then
   reason="exit code ${code}"; [ "$code" -eq 124 ] || [ "$code" -eq 137 ] && reason="${reason} (wall-clock timeout)"
 elif ! grep -qE '^[[:space:]]*ok ' "$log"; then reason="no passing check was printed (script ended early?)"
 elif grep -qE '^[[:space:]]*(FAIL|NOT RUN) ' "$log"; then reason="a FAIL / NOT RUN line is present"
+elif [ "$suite" = "web_space_survival_release.mjs" ] && ! grep -qE '^STANDARD EXPEDITION COMPLETE checks=[1-9][0-9]*$' "$log"; then
+  reason="the Standard expedition never confirmed its completed SaveV3 reload"
 fi
 [ -z "$reason" ] && exit 0
 slow=""

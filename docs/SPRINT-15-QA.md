@@ -19,3 +19,16 @@ Local exploratory failures and fixes are recorded in the handoff together with f
 At [c77da6e](https://github.com/uiu82465231-ui/bingoo/actions/runs/50481438198), the native and export jobs and all ten Legacy Web groups succeeded. Standard Web stopped before the first habitat repair after its input route missed the narrow airlock. The local browser separately played through hydroponics and Oxygen Capsule fabrication. It stopped while attempting to consume the capsule from within the relay's supply radius. The suite now routes through a measured airlock approach and waits for actual EVA oxygen drain before using the capsule.
 
 The next exact local run confirmed 69 native expedition checks, the Web SHA check and browser habitat repair. From the prior browser waypoint, the refuge interaction was closer than the charger. Standard Web now verifies station selection at the fixture's physical position before sending E. Standard also hides the optional Legacy civilization tracker so the expedition objective owns the HUD space. A separate native performance fixture rendered 24 planter nodes and ran 12 save/reload cycles with zero orphan nodes and zero net scene node growth.
+
+The published logs for the locked S14 run and the first S15 integration both report 6,833 Legacy Headless checks passed with zero failures. The 6,836 count in the sprint brief differs from those logs. The Legacy test sources remain in place.
+
+## Bug register
+
+| Area | Evidence | Status |
+| --- | --- | --- |
+| Alien Sea save point | The diving suit reloaded at the last dry checkpoint | Fixed and verified in the native expedition before and after the assembly claim |
+| Habitat airlock and charger | Browser steering missed the entrance or selected the refill station beside the charger | Fixed and verified on the exported `659ffca` build |
+| Oxygen Capsule | Passive station refill supplied the difference before the capsule could be used | Fixed in Web QA. The browser used a farm-crafted capsule during EVA on `659ffca` |
+| Xenogrove approach | A browser attempt lost the astronaut during the longer thorn route after leaving the habitat | Web QA exercises the existing Lumen gate route and logs suit state when traversing |
+| Web software rendering | Cloud Chromium reported about 2–3 FPS when rendering the landing and farm with SwiftShader | Record measurements separately from hardware GPU acceptance |
+| Windows runtime | This workspace has no Windows host or target GPU | NOT RUN |

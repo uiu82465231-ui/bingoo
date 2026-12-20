@@ -1,18 +1,17 @@
-STARLiT - owner playtest build (Phase 4W-06 candidate)
-=====================================================
-This folder holds ONE file to run: STARLiT.exe (Windows 10/11, 64-bit, OpenGL 3.3 / Compatibility renderer).
-build-info.json names the exact source commit it was built from.
+STARLiT V1 | Windows x64
+=======================
 
-Launch
-  1. Unzip anywhere. Double-click STARLiT.exe. No installer, no admin rights.
-  2. First start may show Windows SmartScreen ("unknown publisher": the exe is not code-signed): More info -> Run anyway.
-  3. Saves live in %APPDATA%\Godot\app_userdata\STARLiT\ . Delete starlit_1b_save.json there for a fresh start.
-  4. Esc opens the menu (Diagnostics page: reviewed copy for feedback, contains no names / paths / save data).
+Unzip the package and run STARLiT.exe on 64-bit Windows 10 or 11 with
+OpenGL 3.3 support. Start a Standard Space Survival expedition from
+New World, or select Continue to resume an existing SaveV3 world.
+Windows saves are stored in %APPDATA%\Godot\app_userdata\STARLiT\.
+Back up that folder before creating a new world over an existing save.
 
-What was and was NOT verified before you got this
-  Verified in CI / headless Linux: full test suite, 10 browser groups, the exe is a valid PE32+ x86-64 file,
-  the same data pack boots headless without errors.
-  NOT verified: that this exe starts and renders on a real Windows PC / GPU. That is the first thing your run tells us.
-  If it does not start, note the Windows version, GPU and any message, then use the Web build for the same commit instead.
+Open RELEASE-NOTES-V1.md for controls and the expedition objective.
+build-info.json identifies the exact Git commit. SHA256SUMS.txt lists
+checksums for the packaged files. Download the outer checksum from the
+same GitHub Actions artifact to verify the Windows ZIP itself.
 
-Playtest: follow OWNER-PLAYTEST-CHECKLIST-4X.md (tag every note [PASS/FAIL] [BALANCE] [UX] [FUN] [DEFERRED-TRIPO]).
+The GitHub Actions run for the build SHA records the automated test
+results. Use OWNER-PLAYTEST-CHECKLIST-4X.md when testing Windows launch,
+graphics and input on the target hardware.

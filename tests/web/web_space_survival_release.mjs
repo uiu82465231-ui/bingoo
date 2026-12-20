@@ -17,6 +17,7 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
 const guard = createGuard({ name: 'SPACE SURVIVAL RELEASE', pages: () => [page], budgetMs: 44 * 60000 });
 const errors = [];
+let checks = 0;
 page.on('console', message => {
   const line = message.text();
   if (/SCRIPT ERROR|Parse Error|Unexpected runtime error/i.test(line) || message.type() === 'error') errors.push(line);
@@ -28,6 +29,7 @@ const press = key => page.keyboard.press(key, { delay: 160 });
 const wait = (label, predicate, timeout = 35000, arg) => guard.wait(page, predicate, { label, timeout, arg });
 const check = (condition, line) => {
   assert.ok(condition, line);
+  checks++;
   console.log(`ok ${line}`);
 };
 const canvas = page.locator('canvas');
@@ -38,6 +40,17 @@ async function screenPoint(point, s = null) {
   return [rect.x + point[0] * rect.width / width, rect.y + point[1] * rect.height / height];
 }
 const shot = name => page.screenshot({ path: join(out, `${name}.png`) });
+async function setLamp(enabled) {
+  guard.step(enabled ? 'turn on the suit lamp' : 'turn off the suit lamp');
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const s = await state();
+    if (s.flashlight.on === enabled) return;
+    assert.ok(!enabled || s.flashlight.charge > 0, 'the suit lamp has sufficient charge');
+    await press('KeyF');
+    await page.waitForFunction(t => window.__starlit.game_time_s > t, s.game_time_s + 0.3, { timeout: 18000 });
+  }
+  assert.equal((await state()).flashlight.on, enabled, 'suit lamp change reached the engine');
+}
 async function metrics(stage) {
   const s = await state();
   const [first, last] = await page.evaluate(() => new Promise(resolve => {
@@ -62,6 +75,13 @@ async function click(group, name) {
     const s = await state();
     const point = readButton(s, group, name);
     if (point && !point[2] && point[0] > 0 && point[1] > 0) {
+      const clip = group === 'title' && s.title_s15.scroll;
+      if (clip && (point[1] < clip[1] + 6 || point[1] > clip[3] - 6)) {
+        await page.mouse.move(...await screenPoint([(clip[0] + clip[2]) / 2, (clip[1] + clip[3]) / 2], s));
+        await page.mouse.wheel(0, point[1] < clip[1] + 6 ? -240 : 240);
+        await page.waitForTimeout(650);
+        continue;
+      }
       const [x, y] = await screenPoint(point, s);
       if (x > 0 && y > 0 && x < page.viewportSize().width && y < page.viewportSize().height) {
         await page.mouse.click(x, y, { delay: 200 });
@@ -71,7 +91,8 @@ async function click(group, name) {
     }
     await page.waitForTimeout(350);
   }
-  throw new Error(`button unavailable: ${name}`);
+  const s = await state();
+  throw new Error(`button unavailable: ${name} point=${JSON.stringify(readButton(s, group, name))} title=${JSON.stringify(s.title_s15)}`);
 }
 
 async function stepMove(s, dx, dz, targetTolerance = 0.0) {
@@ -92,13 +113,16 @@ async function stepMove(s, dx, dz, targetTolerance = 0.0) {
 }
 async function walk(x, z, tolerance = 0.55, maxSteps = 95) {
   guard.step(`walk to ${x}, ${z}`);
-  console.log(`WALK ${x},${z} from ${(await state()).pos}`);
+  const initial = await state();
+  console.log(`WALK ${x},${z} from ${initial.pos} HP=${initial.hp} O2=${initial.suit_oxygen.toFixed(1)} lamp=${initial.flashlight.on ? initial.flashlight.charge : 'off'}`);
   let best = Infinity;
   let stalled = 0;
   let recoveries = 0;
   for (let step = 0; step < maxSteps; step++) {
     const s = await state();
-    if (s.dying) throw new Error('suit failure during route');
+    if (s.dying || s.expedition_survival.deaths > initial.expedition_survival.deaths) {
+      throw new Error(`suit failure at ${s.pos}, O2=${s.suit_oxygen.toFixed(1)} lamp=${JSON.stringify(s.flashlight)} last hit=${s.expedition_survival.last_hit_from}`);
+    }
     const dx = x - s.pos[0];
     const dz = z - s.pos[2];
     const distance = Math.hypot(dx, dz);
@@ -226,13 +250,18 @@ async function fight(gid, part) {
   let recovered = false;
   let fighting = false;
   const start = Date.now();
+  const initial = await state();
   try {
     while (Date.now() - start < 200000) {
       const s = await state();
       if (s.guardians.records[gid].defeated) break;
       const boss = s.boss_rt[gid];
-      assert.ok(boss && !s.dying, `${gid} is active and astronaut alive`);
-      watched ||= boss.state === 'telegraph';
+      assert.ok(boss && !s.dying && s.expedition_survival.deaths === initial.expedition_survival.deaths,
+        `${gid} is active and astronaut alive`);
+      if (!watched && boss.state === 'telegraph' && boss.danger.length) {
+        watched = true;
+        console.log(`TELEGRAPH ${gid} at ${s.pos} HP=${s.hp} O2=${s.suit_oxygen.toFixed(1)} ${JSON.stringify(s.performance_s15)}`);
+      }
       recovered ||= boss.weak;
       const [x, , z] = s.pos;
       const [bx, , bz] = boss.pos;
@@ -275,6 +304,8 @@ async function fight(gid, part) {
   const s = await state();
   check(s.guardians.records[gid].defeated && watched && recovered, `${gid} real combat, telegraph and recovery`);
   await interact(gid);
+  await wait(`engine records the ${part} claim`, item => window.__starlit.locker.some(stack => stack.item_id === item),
+    25000, part);
   check(count(await state(), part, 'locker') === 1, `${part} awarded through the live pedestal`);
   await metrics(gid);
   await shot(`claim-${gid}`);
@@ -309,12 +340,15 @@ await guard.run(async () => {
   });
   console.log(`RENDER ${renderer} preset=${(await state()).presentation_4u.graphics_preset}`);
   await click('title', 'Btn_title_new_world');
+  await wait('new world options rendered', () => window.__starlit.title_s15.screen === 'new_world');
   await click('title', 'Title_launch');
-  await wait('fresh Standard game', () => !window.__starlit.title_s15.open && window.__starlit.habitat_s14.version === 1);
+  await wait('fresh Standard game', () => !window.__starlit.title_s15.open && window.__starlit.habitat_s14.version === 1, 90000);
   check((await state()).enemy_ai && !(await state()).bag.length, 'Standard New Game starts without grants or enemy switches');
   await metrics('landing');
   await shot('new-standard-world');
-  await walk(0, 9.6);
+  await interact('pet_pad', 0.65);
+  await wait('Lumen follows from the ship', () => window.__starlit.pet === 'following', 45000);
+  await route([[0, 14.0], [0, 12.6], [0, 9.6]]);
   for (const id of ['cyan_landing_a', 'cyan_landing_b']) {
     for (let cycle = 0; cycle < 2; cycle++) {
       const before = count(await state(), 'ore_cyan');
@@ -352,7 +386,11 @@ await guard.run(async () => {
   check(count(await state(), 'oxygen_capsule') > 0, 'fabricate an Oxygen Capsule from the live harvest');
   await press('Escape');
   await exitHabitat();
-  await walk(14.0, 8.4);
+
+  await route([[14.7, 8.15], [12.4, 8.15], [12.4, 11.9], [8.9, 11.6], [5.1, 10.8], [0, 9.6],
+    [-3, 5], [-6.5, 3], [-6.5, 0.1]]);
+  await wait('Lumen opens the old shortcut through the grove', () => window.__starlit.shortcut_open, 60000);
+  check((await state()).pet === 'following', "use Lumen's shorter route into Xenogrove");
   await wait('observe EVA oxygen drain', () => window.__starlit.suit_oxygen < 98, 90000);
   const oxygen = (await state()).suit_oxygen;
   await press('KeyN');
@@ -360,23 +398,21 @@ await guard.run(async () => {
     && !window.__starlit.bag.some(stack => stack.item_id === 'oxygen_capsule'), 60000, oxygen);
   check((await state()).suit_oxygen > oxygen, 'use the crafted capsule away from the habitat refill radius');
 
-  await route([[14.7, 8.15], [10, 8], [9.5, 8.5], [7.5, 8.5], [7.5, 6.5], [8, 6], [13, 6],
-    [13.5, 5.5], [16.5, 5], [17.5, 4]]);
-  await press('KeyF');
-  await route([[17.5, -6], [16.5, -7], [7, -7]]);
-  if ((await state()).flashlight.on) await press('KeyF');
-  await route([[-4.5, -7], [-5, -6.5], [-9.5, -7]]);
+  await route([[-6.5, -4], [-6.5, -6.7], [-9.5, -7]]);
   await fight('vespara', 'life_support_regulator');
   await saveReload();
   check(count(await state(), 'life_support_regulator', 'locker') === 1, 'save and browser reload preserve the first genuine claim');
-  await route([[-6.5, -6.7], [6, -6.6], [7, -7]]);
-  await press('KeyF');
-  await route([[16.5, -7], [17.5, -6], [17.5, 4]]);
-  if ((await state()).flashlight.on) await press('KeyF');
-  await route([[22, 4.5], [30, 4], [30.5, 3.5], [33, 3.5], [33.5, 3], [33.5, -18], [33, -20.5],
+  await route([[-6.5, -6.7], [-6.5, -4], [-6.5, 3], [-3, 5], [0, 9.6], [0, 12.6], [0, 14.0]]);
+  await wait('recover oxygen on the crash ship between expeditions',
+    () => window.__starlit.location === 'ship' && window.__starlit.suit_oxygen >= 97, 90000);
+  await route([[0, 12.6], [0, 9.6], [1.5, 8], [3, 8], [5.5, 5.5], [6.5, 5.5], [7.5, 6.5],
+    [8, 6], [13, 6], [13.5, 5.5], [16.5, 5], [17.5, 4],
+    [22, 4.5], [30, 4], [30.5, 3.5], [33, 3.5], [33.5, 3], [33.5, -18], [33, -20.5],
     [34, -21], [36, -21], [36.5, -21.5], [40.5, -21.5], [41, -20.5], [42, -20.5], [43, -19.5],
     [51.8, -19.5], [51.8, -15.1]]);
+  await setLamp(true);
   await fight('kryolith', 'quantum_nav_core');
+  if ((await state()).flashlight.on) await setLamp(false);
   await route([[51.8, -15.1], [51.8, -19.3], [52, -22.7]]);
   await press('KeyV');
   await wait('dive at the Alien Sea pool', () => window.__starlit.uw.diving);
@@ -395,6 +431,7 @@ await guard.run(async () => {
   for (const part of ['thruster_core', 'life_support_regulator', 'quantum_nav_core']) {
     await click('panel', `Act_install_${part}`);
     installed++;
+    await wait(`engine installs ${part}`, item => window.__starlit.habitat_s14.installed.includes(item), 25000, part);
     const s = await state();
     check(s.habitat_s14.installed.length === installed && s.space_s13.fitted_bays.includes(part)
       && count(s, part, 'locker') === 0, `installation ${installed}/3 consumes a part and lights its bay`);
@@ -428,5 +465,6 @@ await guard.run(async () => {
   await saveReload();
   check((await state()).habitat_s14.expedition_complete && !(await state()).finale_s15.active, 'completed Continue World survives browser reload');
   check(errors.length === 0, `no runtime errors: ${errors.slice(0, 4).join(' | ')}`);
+  console.log(`STANDARD EXPEDITION COMPLETE checks=${checks}`);
 });
 await guard.finish(browser);

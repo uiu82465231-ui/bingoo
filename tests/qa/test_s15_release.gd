@@ -277,6 +277,8 @@ func _expedition() -> bool:
 		return false
 	await _evidence("finale-start")
 	_check(game.finale.active and not game.finale.ending, "explicit launch starts the engine cinematic")
+	_check(not game.menu_ui.visible and not game.hud.get_node("Root").visible,
+		"launch hides the menu button, quickbar and suit HUD")
 	for frame in 1800:
 		if game.finale.ending:
 			break
@@ -286,7 +288,8 @@ func _expedition() -> bool:
 	await _evidence("ending")
 	if not game.finale.ending or not await _button(game.finale, "ContinueWorld"):
 		return false
-	_check(not game.finale.active and game.home_ctl.player_inside, "Continue World restores the play camera and safe checkpoint")
+	_check(not game.finale.active and game.home_ctl.player_inside and game.menu_ui.visible,
+		"Continue World restores the play camera, controls and safe checkpoint")
 	_check(game.load_game() == SaveService.Status.OK and game.state.habitat.expedition_complete
 		and not game.finale.active, "completed SaveV3 reload does not replay launch")
 	return true

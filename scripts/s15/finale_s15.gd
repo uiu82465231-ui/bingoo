@@ -20,6 +20,7 @@ var _save_status: Label
 var _retry: Button
 var _title: Button
 var _hud_visible := true
+var _menu_ui_visible := true
 
 
 func setup(world: ForestLanding) -> void:
@@ -47,6 +48,8 @@ func start() -> void:
 	var hud_root := host.hud.get_node("Root") as Control
 	_hud_visible = hud_root.visible
 	hud_root.hide()
+	_menu_ui_visible = host.menu_ui.visible
+	host.menu_ui.hide()
 	_origin = wreck.global_position
 	_ship = wreck.duplicate(0) as Node3D
 	host.add_child(_ship)
@@ -205,6 +208,7 @@ func close() -> void:
 		host.space_art.wreck.show()
 	host.player.camera.make_current()
 	host.hud.get_node("Root").visible = _hud_visible
+	host.menu_ui.visible = _menu_ui_visible
 	_camera.queue_free()
 	_ship.queue_free()
 	_fade.queue_free()
