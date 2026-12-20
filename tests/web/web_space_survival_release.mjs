@@ -95,6 +95,22 @@ async function click(group, name) {
   throw new Error(`button unavailable: ${name} point=${JSON.stringify(readButton(s, group, name))} title=${JSON.stringify(s.title_s15)}`);
 }
 
+async function performAndObserve(label, input, applied, arg) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (await page.evaluate(applied, arg)) return;
+    await input();
+    guard.step(label);
+    try {
+      await page.waitForFunction(applied, arg, { timeout: 9000 });
+      return;
+    } catch (error) {
+      if (error.name !== 'TimeoutError') throw error;
+    }
+  }
+  const s = await state();
+  throw new Error(`${label}: prompt=${s.prompt} toast=${s.toast} bag=${JSON.stringify(s.bag)}`);
+}
+
 async function stepMove(s, dx, dz, targetTolerance = 0.0) {
   const yaw = s.camera.yaw_deg * Math.PI / 180;
   const right = dx * Math.cos(yaw) - dz * Math.sin(yaw);
@@ -367,13 +383,20 @@ await guard.run(async () => {
   await wait('suit charged', before => window.__starlit.flashlight.charge >= 39 && window.__starlit.flashlight.charge > before, 45000, charge);
   check((await state()).suit_oxygen >= 96, 'recover O2 and suit power inside the dome');
   await interact('habitat_fabricator');
-  await click('panel', 'Act_commission_hydroponics');
-  await click('panel', 'Act_craft_algae_culture');
+  await performAndObserve('commission hydroponics with the live button',
+    () => click('panel', 'Act_commission_hydroponics'), () => window.__starlit.habitat_s14.planters_online);
+  await performAndObserve('fabricate one O2 Algae Culture',
+    () => click('panel', 'Act_craft_algae_culture'),
+    () => window.__starlit.bag.some(stack => stack.item_id === 'seed_glowroot' && stack.count === 1));
+  check(count(await state(), 'seed_glowroot') === 1, 'fabricate the culture before leaving the habitat');
   await press('Escape');
+  await wait('close the Fabricator before planting', () => !window.__starlit.phase4j_ui.open);
   await exitHabitat();
   await route([[14.7, 8.15], [12.4, 8.15], [12.4, 11.8]]);
-  await interact(plot);
-  await interact(plot);
+  await performAndObserve('plant the O2 Algae Culture', () => interact(plot),
+    () => window.__starlit.prompt.includes('Feed O2 Algae'));
+  await performAndObserve('water the O2 Algae Culture', () => interact(plot),
+    () => window.__starlit.prompt.includes('O2 Algae') && window.__starlit.prompt.includes('· Powered'));
   await wait('live hydroponics growth', () => window.__starlit.prompt.includes('Harvest'), 360000);
   await interact(plot);
   check(count(await state(), 'glowroot') >= 2, 'grow and harvest O2 Algae');
@@ -382,7 +405,8 @@ await guard.run(async () => {
   await route([[12.4, 11.8], [12.4, 8.15], [14.7, 8.15]]);
   await enterHabitat();
   await interact('habitat_fabricator');
-  await click('panel', 'Act_craft_oxygen_capsule');
+  await performAndObserve('fabricate one Oxygen Capsule', () => click('panel', 'Act_craft_oxygen_capsule'),
+    () => window.__starlit.bag.some(stack => stack.item_id === 'oxygen_capsule' && stack.count === 1));
   check(count(await state(), 'oxygen_capsule') > 0, 'fabricate an Oxygen Capsule from the live harvest');
   await press('Escape');
   await exitHabitat();

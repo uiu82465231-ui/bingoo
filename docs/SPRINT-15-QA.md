@@ -32,3 +32,9 @@ The published logs for the locked S14 run and the first S15 integration both rep
 | Xenogrove approach | A browser attempt lost the astronaut during the longer thorn route after leaving the habitat | Web QA exercises the existing Lumen gate route and logs suit state when traversing |
 | Web software rendering | Cloud Chromium reported about 2–3 FPS when rendering the landing and farm with SwiftShader | Record measurements separately from hardware GPU acceptance |
 | Windows runtime | This workspace has no Windows host or target GPU | NOT RUN |
+
+## Hydroponics input reliability
+
+The first local production run of `0d959fc` passed the New World menu, habitat repair and suit recharge, then waited at a planter with no usable culture. The Web driver now observes the inventory after fabrication and the planter prompt after planting and watering. It retries physical input only while the expected action is absent. On the same production export the updated driver crafted a culture, planted and fed it, and harvested O2 Algae at 3 FPS with zero orphan nodes observed in the farm snapshot.
+
+The `0d959fc` native expedition passed 70 checks headless and again in a rendered Linux capture. The run secured all three real rewards, restored all three ship systems, played the finale, continued the world, and reopened the completed SaveV3 in a fresh process. The rendered capture also confirms that the quickbar and menu button are hidden during the finale and ending. The Linux OpenGL Compatibility driver was Mesa llvmpipe.
