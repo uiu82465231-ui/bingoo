@@ -50,6 +50,7 @@ var _locked := Vector3.ZERO
 var _target_sid := ""
 var _t := 0.0
 var _phase := 0.0
+var _stride := 0.0
 var _visual: Node3D
 var _tele: MeshInstance3D
 var _tag: Label3D
@@ -89,14 +90,22 @@ func _build_visual() -> void:
 	if tex != null:
 		var spr := Sprite3D.new()
 		spr.name = "Sprite"
-		spr.texture = tex
+		var patrol := SpriteManifest.study_texture("patrol_" + kind)
+		if patrol and patrol.get_size()==Vector2(384,1536):
+			spr.texture = patrol
+			spr.hframes = 4
+			spr.vframes = 16
+			spr.frame_coords = Vector2i(0,4)
+			spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		else:
+			spr.texture = tex
 		spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		spr.pixel_size = 0.0125 if kind in ["ashen_heavy", "crystal_warden"] else 0.011
 		spr.position = Vector3(0.0, hit_center_y, 0.0)
 		_visual.add_child(spr)
 		var gtex := _tex(kind + "_glow.png")
-		if gtex != null:
+		if gtex != null and spr.vframes == 1:
 			var gl := Sprite3D.new()
 			gl.name = "Glow"
 			gl.texture = gtex
@@ -196,8 +205,12 @@ func _enter(s: S) -> void:
 		_tele.visible = false
 
 
+## The explorer's position as the copy nearest to this enemy: after a seam crossing (Sprint 2 toroidal overworld) the enemy is shifted with
+## the lattice but `home` / structure goals are canonical, so every vector below is measured on the shortest toroidal path.
 func _player_pos() -> Vector3:
-	return host.player.global_position if host != null and host.player != null else Vector3(1e6, 0, 1e6)
+	if host == null or host.player == null:
+		return Vector3(1e6, 0, 1e6)
+	return WorldWrap.nearest_image(global_position, host.player.global_position)
 
 
 func _player_ok() -> bool:
@@ -205,11 +218,11 @@ func _player_ok() -> bool:
 
 
 func _flat(a: Vector3, b: Vector3) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length()
+	return WorldWrap.wrapped_distance_xz(a, b)
 
 
 func _physics_process(delta: float) -> void:
-	if not is_alive() or paused:
+	if not is_alive() or paused or ModalFreeze.frozen_host(host):
 		return
 	_t += delta
 	cd = maxf(0.0, cd - delta)
@@ -225,7 +238,7 @@ func _physics_process(delta: float) -> void:
 	if structure_target.is_valid() and (pd > 6.0 or not _player_ok()):
 		var st: Dictionary = structure_target.call(pos)
 		if not st.is_empty():
-			goal = st.pos
+			goal = WorldWrap.nearest_image(pos, st.pos)
 			_target_sid = String(st.sid)
 	var gd := _flat(pos, goal)
 	var player_tgt := _target_sid == ""
@@ -265,17 +278,26 @@ func _physics_process(delta: float) -> void:
 	if bounds.size != Vector2.ZERO:
 		pos.x = clampf(pos.x, bounds.position.x + 0.6, bounds.end.x - 0.6)
 		pos.z = clampf(pos.z, bounds.position.y + 0.6, bounds.end.y - 0.6)
+	var step := pos - global_position
 	global_position = pos
 	if _visual != null:
 		_visual.position.y = sin(_t * 3.0 + _phase) * 0.08 if kind == "security_drone" else 0.0
 		var spr := _visual.get_node_or_null("Sprite") as Sprite3D
-		if spr != null and absf(goal.x - pos.x) > 0.2:
+		if spr and spr.vframes == 16:
+			var cam := get_viewport().get_camera_3d()
+			var heading := spr.frame_coords.y % 8
+			if cam:
+				heading = PlayerVisual.heading(goal-pos if state==S.TELEGRAPH else step,cam.global_basis,heading)
+			_stride = fposmod(_stride + step.length(), 1.0)
+			spr.frame_coords = Vector2i(int(_stride*4.),heading + (8 if state==S.TELEGRAPH else 0))
+		elif spr != null and absf(goal.x - pos.x) > 0.2:
 			spr.flip_h = goal.x < pos.x
 	_update_tag()
 
 
 func _step_to(pos: Vector3, goal: Vector3, spd: float, delta: float, stop_at: float) -> Vector3:
-	var to := Vector3(goal.x - pos.x, 0.0, goal.z - pos.z)
+	var wd := WorldWrap.wrapped_delta(pos, goal)
+	var to := Vector3(wd.x, 0.0, wd.z)
 	var d := to.length()
 	if d <= stop_at or d < 0.001:
 		return pos

@@ -100,12 +100,20 @@ func _qa_a() -> void:
 			missing.append(id)
 	check(missing.is_empty(), "%d slots with a fallback all resolve" % with_fb + ("" if missing.is_empty() else " — missing %s" % str(missing)))
 	var out: Array = []
-	var code := OS.execute("python3", [ProjectSettings.globalize_path("res://tools/art/import_assets_4v.py"), "--self-test"], out, true)
+	var python := _python3()
+	check(python != "", "a Python 3 interpreter is available (%s)" % python)
+	var code := -1 if python == "" else OS.execute(python, [ProjectSettings.globalize_path("res://tools/art/import_assets_4v.py"), "--self-test"], out, true)
 	var txt := "\n".join(out)
-	if code == -1 or txt.contains("No module named"):
-		check(true, "importer self-test skipped (python3 / Pillow not available here; CI runs it)")
-	else:
-		check(code == 0 and txt.contains("self-test: 8 / 8"), "import validator self-test passes (8 / 8)")
+	check(code == 0 and txt.contains("self-test: 8 / 8"), "import validator self-test passes (8 / 8; needs Pillow)")
+
+
+## The first command that really runs Python 3: on Windows `python3` is often only the Microsoft Store alias.
+func _python3() -> String:
+	for cmd: String in ["python3", "python"]:
+		var out: Array = []
+		if OS.execute(cmd, ["--version"], out, true) == 0 and "\n".join(out).begins_with("Python 3"):
+			return cmd
+	return ""
 
 
 func _qa_b() -> void:

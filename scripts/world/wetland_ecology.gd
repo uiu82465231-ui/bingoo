@@ -218,6 +218,8 @@ func _on_moth_fed(lily_idx: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if ModalFreeze.frozen(self):   # 4Y Issue M: moths, reeds and nectar timers wait
+		return
 	elapsed += delta
 	var eco := _eco()
 	var breeze := eco.wind_strength() if eco != null else (0.5 + 0.5 * sin(elapsed * 0.22))

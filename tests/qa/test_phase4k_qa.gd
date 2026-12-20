@@ -311,15 +311,17 @@ func _test_section_d_to_g_playthrough() -> void:
 	_check(boss.boss_state != GuardianBoss.BossState.DORMANT, "AETHRON awakened upon entering Guardian Hall")
 	_check(scene.player.click_orders.lock_target(boss), "RMB Target-Lock locks AETHRON cleanly")
 	# Test Shield vs Weak-Point damage scaling (Aethron scales from real weapon tier damage!)
+	# 4W-01A: apply_shot now uses the damage it is given; 24 raw = one Pulse Rifle shot (what fire_at delivers), the same 30 per
+	# hit at tier 1 that the old code charged for any value.
 	var hp0 := boss.hp
 	boss.shield_active = true
 	boss.weak_point_open = false
-	boss.apply_shot(1, {"position": bpos})
+	boss.apply_shot(24, {"position": bpos, "raw_damage": 24.0, "weapon_id": "pulse_rifle"})
 	var dmg_shielded := hp0 - boss.hp
 	var hp1 := boss.hp
 	boss.shield_active = false
 	boss.weak_point_open = true
-	boss.apply_shot(1, {"position": bpos})
+	boss.apply_shot(24, {"position": bpos, "raw_damage": 24.0, "weapon_id": "pulse_rifle"})
 	var dmg_weak := hp1 - boss.hp
 	_check(dmg_shielded > 0.0 and dmg_weak > dmg_shielded * 2.5, "AETHRON Shield reduces dmg (%.1f) & Weak-Point amplifies 1.75x (%.1f)" % [dmg_shielded, dmg_weak])
 	# Defeat AETHRON with real weapon shots on weak-point exposure
@@ -328,7 +330,7 @@ func _test_section_d_to_g_playthrough() -> void:
 			break
 		boss.shield_active = false
 		boss.weak_point_open = true
-		boss.apply_shot(1, {"position": bpos})
+		boss.apply_shot(24, {"position": bpos, "raw_damage": 24.0, "weapon_id": "pulse_rifle"})
 	await _step(4)
 	_check(scene.state.ug.aethron_defeated and boss.boss_state == GuardianBoss.BossState.DEFEATED, "AETHRON defeated & recorded in UndergroundState")
 	_check(scene.ug_ctl.core_pedestal != null and is_instance_valid(scene.ug_ctl.core_pedestal), "Ancient Technology Core pedestal spawned after Aethron defeat")

@@ -34,6 +34,8 @@ var _last_pos := Vector3.ZERO
 var _skill_left := 0.0
 var _hit_left := 0.0
 var _recovery_left := 0.0
+var _ember_face := 4
+var _ember_sheets := {}
 var _anim4d := {}
 var _anim4d_loaded := false
 var _visual: Node3D
@@ -57,6 +59,12 @@ const EMBER_4D_COUNTS := {
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_load_anim4d()
+	for key in EMBER_4D_COUNTS:
+		var sheet := SpriteManifest.study_texture("ember_" + String(key))
+		if not sheet or sheet.get_size()!=Vector2(80*int(EMBER_4D_COUNTS[key]),640):
+			_ember_sheets.clear()
+			break
+		_ember_sheets[key] = sheet
 	_visual = Node3D.new()
 	_visual.name = "Visual"
 	add_child(_visual)
@@ -216,7 +224,19 @@ func _process(delta: float) -> void:
 		elif status == "working":
 			st = "work"
 		var tex := _anim4d_frame(st, int(floor(_t * 8.0)))
-		if tex != null and _sprite.texture != tex:
+		if not _ember_sheets.is_empty():
+			var cam := get_viewport().get_camera_3d()
+			if cam and vel.length_squared() > .04:
+				_ember_face = PlayerVisual.heading(vel,cam.global_basis,_ember_face)
+			if _sprite.texture != _ember_sheets[st]:
+				_sprite.texture = _ember_sheets[st]
+				_sprite.hframes = EMBER_4D_COUNTS[st]
+				_sprite.vframes = 8
+				_sprite.offset = Vector2(0,36)
+				_sprite.pixel_size = .0125
+				_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			_sprite.frame_coords = Vector2i(int(_t*8.) % _sprite.hframes,_ember_face)
+		elif tex != null and _sprite.texture != tex:
 			_sprite.texture = tex
 	match status:
 		"critical":

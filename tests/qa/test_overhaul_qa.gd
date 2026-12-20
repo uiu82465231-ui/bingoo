@@ -89,7 +89,20 @@ func _run() -> void:
 		await physics_frame
 	check(scene.state.bag.count("ore_cyan") == 1 and int(scene.state.ore_charges[ore.target_id]) == start_charges - 1,
 		"E strike adds 1 cyan ore to Bag and decrements deposit by 1")
-	check(scene.hud._bag_row.get_child_count() >= 2, "HUD Bag row updated with item icon & count")
+	# 4V-06 made the bag row one cell per stack (icon or initials chip + "xN" label), so the old
+	# "row has >= 2 children" test no longer measured anything. Same meaning: the row shows the ore
+	# the player just mined with its icon and its count.
+	var bag_cell_ok := false
+	for cell in scene.hud._bag_row.get_children():
+		if cell.is_queued_for_deletion() or not (cell is HBoxContainer):
+			continue
+		var has_count := false
+		for part in cell.get_children():
+			if part is Label and (part as Label).text == "x1":
+				has_count = true
+		if has_count and cell.get_child_count() >= 2:
+			bag_cell_ok = true
+	check(bag_cell_ok, "HUD Bag row updated with item icon & count")
 
 	# Cancel before strike by moving away
 	var charges_before_cancel := int(scene.state.ore_charges[ore.target_id])

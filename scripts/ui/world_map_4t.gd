@@ -42,6 +42,12 @@ class Canvas extends Control:
 			for bc in st.beacons4u.beacons():
 				if String(bc.layer) == "surface":
 					b = b.expand(Vector2((bc.pos as Vector3).x, (bc.pos as Vector3).z))
+		if st.habitat.enabled and st.beacon != null and st.beacon.planet_id == Phase2BState.HOME:
+			var marker := WorldWrap.wrap_pos(st.beacon.position)
+			b = b.expand(Vector2(marker.x, marker.z))
+		var ws := WorldMap4T.waystone_marker(host)
+		if ws.is_finite():
+			b = b.expand(ws)
 		var pp := Vector2(host.player.global_position.x, host.player.global_position.z)
 		b = b.expand(pp).grow(6.0)
 		bounds = b
@@ -49,10 +55,40 @@ class Canvas extends Control:
 		scale_px = maxf(0.05, s)
 		origin = (size - b.size * scale_px) * 0.5
 
+	## Sprint 12A: a small legend of the four biome colours in the map's top-left corner.
+	func _draw_biome_legend() -> void:
+		var font := ThemeDB.fallback_font
+		var y := 8.0
+		draw_rect(Rect2(4.0, 3.0, 150.0, 4.0 + 14.0 * float(BiomeMapS12.IDS.size())), Color(0.02, 0.025, 0.06, 0.85), true)
+		for id: String in BiomeMapS12.IDS:
+			draw_rect(Rect2(8.0, y, 10.0, 10.0), BiomeMapS12.color_of(id), true)
+			draw_string(font, Vector2(22.0, y + 9.0), BiomeMapS12.display_name(id), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.9, 0.93, 0.96))
+			y += 14.0
+
+	func _draw_seams() -> void:
+		var col := Color(0.55, 0.85, 1.0, 0.45)
+		for x: float in [WorldWrap.MIN_X, WorldWrap.MAX_X]:
+			if x >= bounds.position.x and x <= bounds.end.x:
+				var a := world_to_px(Vector2(x, maxf(bounds.position.y, WorldWrap.MIN_Z)))
+				var b := world_to_px(Vector2(x, minf(bounds.end.y, WorldWrap.MAX_Z)))
+				draw_dashed_line(a, b, col, 1.5, 6.0)
+		for z: float in [WorldWrap.MIN_Z, WorldWrap.MAX_Z]:
+			if z >= bounds.position.y and z <= bounds.end.y:
+				var a := world_to_px(Vector2(maxf(bounds.position.x, WorldWrap.MIN_X), z))
+				var b := world_to_px(Vector2(minf(bounds.end.x, WorldWrap.MAX_X), z))
+				draw_dashed_line(a, b, col, 1.5, 6.0)
+
 	func _gui_input(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			picked.emit(px_to_world(ev.position))
 			accept_event()
+
+	func _release_marker(at: Vector3, title: String, tint: Color) -> void:
+		var pos := WorldWrap.wrap_pos(at)
+		var point := world_to_px(Vector2(pos.x, pos.z))
+		draw_circle(point, 4.5, tint)
+		draw_string(ThemeDB.fallback_font, point + Vector2(7, 4), title,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, tint)
 
 	func _draw() -> void:
 		_fit()
@@ -68,7 +104,8 @@ class Canvas extends Control:
 				var r := FrontierState.chunk_rect(cx, cz)
 				var disc: bool = st.frontier.discovered.has(FrontierState.chunk_key(cx, cz))
 				var a := world_to_px(r.position)
-				var col := Color(0.07, 0.16, 0.14) if disc else Color(0.035, 0.04, 0.07)
+				# Sprint 12A: discovered chunks show their macro biome (Crater Plains / Glow Forest / Shallow Sea / Crystal Highlands)
+				var col := BiomeMapS12.color_of(String(st.frontier.biome_at(r.get_center().x, r.get_center().y))).darkened(0.5) if disc else Color(0.035, 0.04, 0.07)
 				draw_rect(Rect2(a, r.size * scale_px), col, true)
 				draw_rect(Rect2(a, r.size * scale_px), Color(0.12, 0.2, 0.26, 0.6), false, 1.0)
 				if disc:
@@ -76,10 +113,22 @@ class Canvas extends Control:
 					if not f.is_empty():
 						var fr: Rect2 = f.rect
 						draw_rect(Rect2(world_to_px(fr.position), fr.size * scale_px), Color(0.62, 0.46, 0.95, 0.55), true)
+		# Sprint 2: the overworld wraps; seams inside the view are drawn as faint dashed lines
+		# (walking across one continues on the opposite edge of the map).
+		_draw_seams()
 		# Core world (handcrafted areas) always known.
 		draw_rect(Rect2(world_to_px(CORE.position), CORE.size * scale_px), Color(0.25, 0.75, 0.65, 0.5), false, 1.5)
 		var hp := world_to_px(SHIP)
 		draw_rect(Rect2(hp - Vector2(5, 5), Vector2(10, 10)), Color(1.0, 0.72, 0.30), true)
+		if st.habitat.enabled:
+			_release_marker(HomeControllerS11.CENTER, "Habitat", Color("8de8d9"))
+			_release_marker(SpaceArtControllerS13.WRECK_POS, "Crashed Starship", Color("ffd083"))
+			for gid in ExpeditionS15.ENCOUNTERS:
+				if st.guardians.is_discovered(gid):
+					var encounter: Dictionary = ExpeditionS15.ENCOUNTERS[gid]
+					_release_marker(host.guardian_ctl.arena_for(gid).home, encounter.name, encounter.tint)
+			if st.beacon != null and st.beacon.planet_id == Phase2BState.HOME:
+				_release_marker(st.beacon.position, "Recovery Marker", Color("ff95a7"))
 		# Settlements / dungeon gates from the minimap markers.
 		if host.hud and host.hud.minimap:
 			for m in host.hud.minimap.civ_markers:
@@ -114,6 +163,18 @@ class Canvas extends Control:
 				draw_colored_polygon(PackedVector2Array([bp + Vector2(0, -7), bp + Vector2(5, 0), bp + Vector2(0, 7), bp + Vector2(-5, 0)]), bcol)
 				draw_line(bp + Vector2(0, -7), bp + Vector2(0, -12), bcol, 2.0)
 				draw_string(ThemeDB.fallback_font, bp + Vector2(8, -2), String(bc.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, bcol)
+		# Sprint 10: the Antipodal Waystone, once reached (honey star).
+		var wsp := WorldMap4T.waystone_marker(host)
+		if wsp.is_finite():
+			var sp := world_to_px(wsp)
+			var star := PackedVector2Array()
+			for i in 10:
+				var rr := 8.0 if i % 2 == 0 else 3.5
+				var ang := -PI * 0.5 + TAU * float(i) / 10.0
+				star.append(sp + Vector2(cos(ang), sin(ang)) * rr)
+			draw_colored_polygon(star, Color("f5c249"))
+			draw_string(ThemeDB.fallback_font, sp + Vector2(10, 4), "Antipodal Waystone", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("f5c249"))
+		_draw_biome_legend()
 		# Player.
 		var pp := world_to_px(Vector2(host.player.global_position.x, host.player.global_position.z))
 		draw_circle(pp, 5.0, Color.WHITE)
@@ -123,6 +184,19 @@ class Canvas extends Control:
 		WorldMap4T.last_view = {"rect": [gr.position.x, gr.position.y, gr.size.x, gr.size.y],
 			"bounds": [bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y],
 			"scale": scale_px, "origin": [origin.x, origin.y]}
+
+
+## Sprint 10: the Antipodal Waystone's map position (x, z) once the explorer reached it; Vector2.INF before.
+static func waystone_marker(host) -> Vector2:
+	if host == null or host.get("journal_ctl") == null or host.state == null or host.state.get("journal10") == null:
+		return Vector2.INF
+	if not host.state.journal10.antipode_reached:
+		return Vector2.INF
+	var site: Dictionary = host.journal_ctl.site()
+	if site.is_empty():
+		return Vector2.INF
+	var p: Vector3 = site.pos
+	return Vector2(p.x, p.z)
 
 
 ## Builds the Surface view into `body` (Phase4JUI._body_host). `ui` is the Phase4JUI.
@@ -139,6 +213,7 @@ static func render(ui, body: Control) -> void:
 	canvas.name = "WorldMapCanvas"
 	canvas.host = host
 	canvas.mouse_filter = Control.MOUSE_FILTER_STOP
+	canvas.clip_contents = true   # the grid / zones are drawn in world scale: never over the layer tabs or outside the window
 	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	canvas.size_flags_stretch_ratio = 1.8
@@ -169,7 +244,7 @@ static func render(ui, body: Control) -> void:
 			for bc in bl:
 				var bpos: Vector3 = bc.pos
 				side.add_child(ui._mk_label("%s %s · %s · %d m" % ["◆" if bool(bc.active) else "◇", String(bc.name),
-					"active" if bool(bc.active) else "not activated", int(round(bpos.distance_to(host.player.global_position)))],
+					"active" if bool(bc.active) else "not activated", int(round(WorldWrap.wrapped_distance_xz(bpos, host.player.global_position)))],
 					11, Color("5cf2d6") if bool(bc.active) else Color("ffb54d")))
 	side.add_child(ui._mk_label("Waypoints %d / %d · click the map to add" % [e.waypoints.size(), ExplorationState4T.MAX_WAYPOINTS], 13, Color(0.55, 0.98, 0.90)))
 	if not g.is_empty():

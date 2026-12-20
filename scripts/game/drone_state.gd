@@ -77,7 +77,7 @@ func site_in_range(at: Vector3) -> String:
 	var best_d := float(cfg("scan_radius_m", 7.0)) + scan_radius_bonus_m
 	for id: String in site_ids():
 		var q := site_position(id)
-		var d := Vector2(q.x - at.x, q.z - at.z).length()
+		var d := WorldWrap.wrapped_distance_xz(at, q)   # Sprint 4: the drone may be on the far side of the world seam
 		if d <= best_d:
 			best_d = d
 			best = id
@@ -91,7 +91,7 @@ func nearest_unfound(at: Vector3) -> float:
 		if found.has(id):
 			continue
 		var q := site_position(id)
-		best = minf(best, Vector2(q.x - at.x, q.z - at.z).length())
+		best = minf(best, WorldWrap.wrapped_distance_xz(at, q))
 	return best
 
 

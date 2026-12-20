@@ -44,6 +44,7 @@ const QUARRY_ORE := Vector3(33.0, 0.0, 6.6)
 # x 32.5..35.5, east of boulder A), streamed as its own chunk; the hidden cyan vein the drone scans.
 const HOLLOW := Rect2(28.0, -19.0, 8.0, 17.0)            # x 28..36, z -11..-2
 const PIT_GAP_X := Vector2(32.5, 35.5)
+const FRONTIER_GATE_GAP_Z := Vector2(2.6, 7.4)    # east wall opening of the pit onto the Frontier Gate (FrontierState.GATE_POS z 5)
 const HOLLOW_VEIN := Vector3(32.0, 0.0, -7.0)
 const DRONE_CRADLE := Vector3(1.6, 0.0, 7.6)
 const ShipVisual := preload("res://scripts/forest/ship_visual_builder.gd")
@@ -66,6 +67,7 @@ const NIGHT_KEY := {
 const FLOOR_PRIORITY := -3
 const WATER_PRIORITY := -2
 const DECAL_PRIORITY := -1
+const GROUND_SINK := 0.04
 
 var scene_root: Node3D
 var mats := {}
@@ -94,6 +96,7 @@ func _initialize() -> void:
 	_rover_quarry(level)
 	_paint_zone(level)
 	_camp_art(level)
+	_ground_all_props(level)
 	_markers()
 	_actors()
 	_own(scene_root, scene_root)
@@ -652,6 +655,7 @@ func _pond(level: Node) -> void:
 	]:
 		var sp := _sprite_prop(pond, "ShoreRock%d" % sr_idx, "res://assets/sprites/starlit_1b/shore_rock_cluster.png", sr[0], sr[1], sr[2], false)
 		sp.cast_shadow = false
+		sp.walk_through = sr[0].z > 4.0   # Canopy B fix: south-shore dressing borders the ForkBand rover lane
 		sr_idx += 1
 	var sb_idx := 0
 	for sb in [
@@ -660,7 +664,8 @@ func _pond(level: Node) -> void:
 		[Vector3(2.45, 0.0, 2.3), 0.0035, true],
 		[Vector3(-0.75, 0.0, 4.85), 0.0031, false],
 	]:
-		_sprite_prop(pond, "ShoreBoulder%d" % sb_idx, "res://assets/sprites/starlit_1b/shore_crystal_boulder.png", sb[0], sb[1], sb[2])
+		var shore_boulder := _sprite_prop(pond, "ShoreBoulder%d" % sb_idx, "res://assets/sprites/starlit_1b/shore_crystal_boulder.png", sb[0], sb[1], sb[2])
+		shore_boulder.walk_through = sb[0].z > 4.0   # Canopy B fix: south-shore dressing borders the ForkBand rover lane
 		_shadow(pond, sb[0], 0.85, 0.58)
 		sb_idx += 1
 	var reed_idx := 0
@@ -857,7 +862,8 @@ func _detour(level: Node) -> void:
 		tp.set_script(load("res://scripts/forest/thorn_patch.gd"))
 		tp.set("size", t[2])
 		tp.add_to_group("thorns", true)
-	_prop(d, "RockMarker", "forest/rock", Vector3(2.6, 0, 4.2), 0.0045)
+	var marker := _prop(d, "RockMarker", "forest/rock", Vector3(2.6, 0, 4.2), 0.0045)
+	marker.walk_through = true   # Canopy B fix: sits on the ForkBand lane the rover (1.6 m wide) drives
 	_shadow(d, Vector3(2.6, 0, 4.2), 0.65, 0.45)
 	_painted(d, "LanternEntry", "marker_lamp", Vector3(15.4, 0, 5.6), 1.25)
 	_shadow(d, Vector3(15.4, 0, 5.6), 0.42, 0.32)
@@ -894,7 +900,7 @@ func _ores(level: Node) -> void:
 			_cyan_ore_sprite(n, 0.0025)
 		_shadow(n, Vector3(0, 0, -0.1), 0.65, 0.45)
 		_omni(n, "Glow", Vector3(0, 0.7, 0.2), Color(0.75, 0.4, 1.0) if violet else Color(0.3, 1.0, 0.9), 1.3 if violet else 0.9, 3.5)
-		_cylinder_body(n, "Body", Vector3(0, 0, -0.2), 0.45, 0.9)
+		_cylinder_body(n, "Body", Vector3(0, 0, -0.1), 0.48, 1.3)
 
 
 func _decor(level: Node) -> void:
@@ -904,16 +910,18 @@ func _decor(level: Node) -> void:
 	var edge := _node(d, "ForestEdge")
 	for point in [Vector3(-4.4, 1.6, 3.1), Vector3(-1.5, 1.6, 3.25),
 			Vector3(2.3, 1.6, 3.0), Vector3(5.7, 1.6, 3.3), Vector3(9.1, 1.6, 2.8),
-			Vector3(-8.6, 1.4, 9.7), Vector3(-8.4, 1.4, 14.2),
-			Vector3(9.5, 1.4, 7.0), Vector3(9.4, 1.4, 11.5), Vector3(9.7, 1.4, 15.4)]:
+			Vector3(-8.4, 1.4, 14.2),
+			Vector3(9.7, 1.4, 15.4)]:
 		var index := edge.get_child_count()
 		_sprite_prop(edge, "Fern%d" % index, "res://assets/sprites/starlit_1b/prop_alien_ferns.png",
 			point, 0.005 + (index % 3) * 0.0006, index % 2 == 0)
 	for point in [Vector3(-3.3, 0.1, 3.5), Vector3(0.5, 0.1, 3.45),
 			Vector3(4.4, 0.1, 3.5), Vector3(8.2, 0.1, 3.4)]:
-		_prop(edge, "Rock%d" % edge.get_child_count(), "forest/rock", point, 0.007)
+		# Canopy B fix: rim dressing on the blocked side of the existing ridge collider; a footprint would only crowd the 1.6 m rover lane beside it.
+		var rim_rock := _prop(edge, "Rock%d" % edge.get_child_count(), "forest/rock", point, 0.007)
+		rim_rock.walk_through = true
 	var i := 0
-	for z in [-13.0, -9.0, -5.0, -1.0, 3.0, 7.0, 11.0, 15.0]:
+	for z in [-13.4, -9.0, -4.4, -1.0, 3.0, 7.0, 11.0, 15.0]:
 		_prop(d, "TreeW%d" % i, "set/canopy_tree", Vector3(-10.0, 1.4, z), 0.012, i % 2 == 0)
 		_shadow(d, Vector3(-10.0, 1.4, z), 1.1, 0.75)
 		i += 1
@@ -1155,7 +1163,8 @@ func _polish_forest_edges(d: Node) -> void:
 		[flat_tex, Vector3(-7.95, 0.0, 18.2), 0.0052, true, p_flat],
 		[flat_tex, Vector3(8.4, 0.0, 18.2), 0.0052, false, p_flat],
 	]:
-		_sprite_prop(d, "CornerRock%d" % idx, rc[0], rc[1], rc[2], rc[3], true, rc[4])
+		var corner := _sprite_prop(d, "CornerRock%d" % idx, rc[0], rc[1], rc[2], rc[3], true, rc[4])
+		corner.walk_through = true   # Canopy B fix: visual rounding of wall corners; the walls block, these sit on trail lanes
 		_shadow(d, rc[1], 0.85, 0.58)
 		idx += 1
 	# Extra painterly trees & hanging boughs along Ridge crest and forest edges.
@@ -1435,7 +1444,7 @@ func _spore_moon() -> void:
 		_ore_sprite(n, "spore_crystal", 1.0)
 		_shadow(n, Vector3(0, 0, -0.1), 0.65, 0.45)
 		_omni(n, "Glow", Vector3(0, 0.7, 0.2), Color(0.85, 1.0, 0.45), 1.0, 3.5)
-		_cylinder_body(n, "Body", Vector3(0, 0, -0.2), 0.45, 0.9)
+		_cylinder_body(n, "Body", Vector3(0, 0, -0.1), 0.48, 1.3)
 
 
 # --- Phase 3: forest route (river glade) ---------------------------------------
@@ -1708,15 +1717,15 @@ func _camp_art(level: Node) -> void:
 	_omni(camp, "CacheGlow", Vector3(3.0, 0.6, 1.5), Color(1.0, 0.65, 0.25), 0.85, 3.5)
 	# Separated purple thorny brood-egg cluster on the east rock border (distinct from camp hearth/tent).
 	for nv in [
-		[Vector3(4.5, 0.2, -0.8), 2.15, false],
-		[Vector3(5.3, 0.5, 0.8), 2.35, true],
-		[Vector3(4.7, 0.2, 2.4), 2.05, false],
+		[Vector3(4.5, -GROUND_SINK, -0.8), 2.15, false],
+		[Vector3(5.3, -GROUND_SINK, 0.8), 2.35, true],
+		[Vector3(4.7, -GROUND_SINK, 2.4), 2.05, false],
 	]:
 		_painted(camp, "CampNestVines%d" % camp.get_child_count(), "nest_vines", nv[0], nv[1], nv[2])
 	for ne in [
-		["nest_egg", Vector3(4.4, 0.0, 0.1), 1.08, false],
-		["nest_egg", Vector3(5.1, 0.1, 1.5), 1.02, true],
-		["nest_egg_cyan", Vector3(4.6, 0.0, 2.7), 0.94, false],
+		["nest_egg", Vector3(4.4, -GROUND_SINK, 0.1), 1.08, false],
+		["nest_egg", Vector3(5.1, -GROUND_SINK, 1.5), 1.02, true],
+		["nest_egg_cyan", Vector3(4.6, -GROUND_SINK, 2.7), 0.94, false],
 	]:
 		_painted(camp, "CampNestEgg%d" % camp.get_child_count(), ne[0], ne[1], ne[2], ne[3])
 	_omni(camp, "CampNestGlow", Vector3(4.8, 1.0, 1.1), Color(0.86, 0.26, 0.94), 1.75, 5.8)
@@ -1991,7 +2000,11 @@ func _quarry_pit() -> void:
 	_box(chunk, "WallNorthEast", Vector3(PIT_GAP_X.y + wb * 0.5, 0.7, r.position.y - 0.5), Vector3(wb, 1.4, 1.0), mats.rock)
 	_label(chunk, "HollowSign", "HOLLOW ^", Vector3((PIT_GAP_X.x + PIT_GAP_X.y) * 0.5, 1.9, r.position.y + 0.3), Color(1.0, 0.8, 0.4))
 	_box(chunk, "WallSouth", Vector3(cx, 0.7, r.end.y + 0.5), Vector3(r.size.x + 1.0, 1.4, 1.0), mats.rock)
-	_box(chunk, "WallEast", Vector3(r.end.x + 0.5, 0.7, cz), Vector3(1.0, 1.4, r.size.y), mats.rock)
+	# East wall split around the Frontier Gate opening: the walk / drive east into Frontier chunk (0, 0) passes here.
+	var gn := FRONTIER_GATE_GAP_Z.x - r.position.y
+	var gs := r.end.y - FRONTIER_GATE_GAP_Z.y
+	_box(chunk, "WallEastNorth", Vector3(r.end.x + 0.5, 0.7, r.position.y + gn * 0.5), Vector3(1.0, 1.4, gn), mats.rock)
+	_box(chunk, "WallEastSouth", Vector3(r.end.x + 0.5, 0.7, FRONTIER_GATE_GAP_Z.y + gs * 0.5), Vector3(1.0, 1.4, gs), mats.rock)
 	var wn := EAST_GAP_Z.x - r.position.y
 	var ws := r.end.y - EAST_GAP_Z.y
 	_box(chunk, "WallWestNorth", Vector3(r.position.x + 0.5, 0.7, r.position.y + wn * 0.5), Vector3(1.0, 1.4, wn), mats.rock)
@@ -2012,7 +2025,7 @@ func _quarry_pit() -> void:
 	_cyan_ore_sprite(ore, 0.0034)
 	_shadow(ore, Vector3(0, 0, -0.1), 0.85, 0.6)
 	_omni(ore, "Glow", Vector3(0, 0.8, 0.2), Color(0.3, 1.0, 0.9), 1.1, 4.0)
-	_cylinder_body(ore, "Body", Vector3(0, 0, -0.2), 0.55, 1.0)
+	_cylinder_body(ore, "Body", Vector3(0, 0, -0.1), 0.55, 1.3)
 	_label(chunk, "Sign", "CYAN QUARRY", Vector3(QUARRY_ORE.x, 2.2, QUARRY_ORE.z - 0.4), Color(0.5, 1.0, 0.95))
 	_omni(chunk, "PitLight", Vector3(cx, 3.0, cz), Color(0.75, 0.85, 1.0), 0.7, 9.0)
 	_save_chunk(chunk, "quarry_pit")
@@ -2047,7 +2060,7 @@ func _quarry_hollow() -> void:
 	_cyan_ore_sprite(ore, 0.0032)
 	_shadow(ore, Vector3(0, 0, -0.1), 0.85, 0.6)
 	_omni(ore, "Glow", Vector3(0, 0.8, 0.2), Color(0.3, 1.0, 0.9), 1.1, 4.0)
-	_cylinder_body(ore, "Body", Vector3(0, 0, -0.2), 0.55, 1.0)
+	_cylinder_body(ore, "Body", Vector3(0, 0, -0.1), 0.55, 1.3)
 	var rubble := _node(ore, "Rubble")
 	for i in 4:
 		_box(rubble, "Stone%d" % i, Vector3(-0.5 + i * 0.35, 0.12 + (i % 2) * 0.08, 0.2 - (i % 3) * 0.2), Vector3(0.45, 0.3, 0.4), mats.rock, false)
@@ -2213,7 +2226,8 @@ func _crystal_highlands() -> void:
 		["rock_basalt_low", Vector3(55.4, 0.0, -8.2), 0.85, true],
 		["plant_cups", Vector3(50.2, 0.0, -7.2), 0.85, false],
 	]:
-		_painted(chunk, "HighlandProp%d" % chunk.get_child_count(), cr[0], cr[1], cr[2], cr[3])
+		var hp := _painted(chunk, "HighlandProp%d" % chunk.get_child_count(), cr[0], cr[1], cr[2], cr[3])
+		hp.walk_through = String(cr[0]) == "rock_basalt_low"   # Canopy B fix: it sits on the Guardian's firing line from the south entrance
 	_painted(chunk, "HighlandLamp", "marker_lamp", Vector3(51.8, 0.0, -14.8), 1.25)
 	_omni(chunk, "HighlandLampGlow", Vector3(51.8, 1.3, -14.8), Color(1.0, 0.65, 0.24), 1.25, 5.2)
 	_omni(chunk, "CrystalCoreGlow", Vector3(51.8, 2.2, -9.2), Color(0.55, 0.58, 1.0), 1.55, 10.0)
@@ -2554,6 +2568,88 @@ func _store_river_chunks(route: Node3D) -> void:
 			return
 	water.free()
 	bed.free()
+
+
+func _ground_surfaces(level: Node) -> Array[Dictionary]:
+	var surfs: Array[Dictionary] = []
+	for b in level.find_children("*", "StaticBody3D", true, false):
+		var sb := b as StaticBody3D
+		if sb == null or (sb.collision_layer & 1) == 0:
+			continue
+		var ppath := String(sb.name)
+		if ppath in ["Bank", "SouthEdge", "DeckRails"] or String(sb.get_parent().name) in ["PassageGuides", "DeckRails", "Gate"]:
+			continue
+		var bx := sb.position
+		var cur: Node = sb.get_parent()
+		while cur != null and cur != level:
+			if cur is Node3D:
+				bx += (cur as Node3D).position
+			cur = cur.get_parent()
+		for ch in sb.get_children():
+			if not (ch is CollisionShape3D):
+				continue
+			var cs := ch as CollisionShape3D
+			if not (cs.shape is BoxShape3D):
+				continue
+			var sz: Vector3 = (cs.shape as BoxShape3D).size
+			var c: Vector3 = bx + cs.position
+			var top_y: float = c.y + sz.y * 0.5
+			surfs.append({"x0": c.x - sz.x * 0.5, "x1": c.x + sz.x * 0.5, "z0": c.z - sz.z * 0.5, "z1": c.z + sz.z * 0.5, "y": top_y})
+	return surfs
+
+
+func _ground_height_at(surfs: Array[Dictionary], wx: float, wz: float) -> float:
+	var best := 0.0
+	for s in surfs:
+		if wx >= float(s.x0) - 0.02 and wx <= float(s.x1) + 0.02 and wz >= float(s.z0) - 0.02 and wz <= float(s.z1) + 0.02:
+			if float(s.y) > best:
+				best = float(s.y)
+	return best
+
+
+func _ground_all_props(level: Node) -> void:
+	var surfs := _ground_surfaces(level)
+	var shadows: Array[Node3D] = []
+	for n in level.find_children("ContactShadow*", "MeshInstance3D", true, false):
+		shadows.append(n as Node3D)
+	var grounded := 0
+	for holder_path in ["Decor", "ForestRoute/Visual/Dressing", "Pond"]:
+		var root_n := level.get_node_or_null(holder_path)
+		if root_n == null:
+			continue
+		for p in root_n.find_children("*", "ForestProp", true, false):
+			var fp := p as ForestProp
+			if fp == null or not fp.upright:
+				continue
+			var target: Node3D = (fp.get_parent() as Node3D) if (fp.get_parent() != null and fp.get_parent().get_script() == SpriteMotionScript) else fp
+			var fn := (fp.custom_texture.resource_path.get_file() if fp.custom_texture else fp.asset_key).to_lower()
+			if fn.contains("pond_lily") or fn.contains("lily"):
+				continue
+			var world_p := target.position
+			var cur: Node = target.get_parent()
+			while cur != null and cur != level:
+				if cur is Node3D:
+					world_p += (cur as Node3D).position
+				cur = cur.get_parent()
+			var surf_y := _ground_height_at(surfs, world_p.x, world_p.z)
+			var is_tree := fn.contains("tree_") or fn.contains("canopy_tree") or fn.contains("gnarled_tree") or fn.begins_with("pine") or fn.begins_with("oak")
+			var sink := 0.10 if (is_tree and surf_y >= 1.0) else GROUND_SINK
+			var want_y := surf_y - sink
+			var needs_snap := false
+			if is_tree:
+				needs_snap = absf(world_p.y - want_y) > 0.02
+			elif world_p.y > surf_y + 0.05:
+				needs_snap = true
+			elif surf_y < 0.5 and world_p.y >= 0.0 and (fn.contains("rock_basalt") or fn.contains("giant_root") or fn.contains("camp_")):
+				needs_snap = true
+			if needs_snap:
+				var dy := want_y - world_p.y
+				target.position.y += dy
+				grounded += 1
+				for sh in shadows:
+					if is_instance_valid(sh) and absf(sh.position.x - target.position.x) < 0.08 and absf(sh.position.z - target.position.z) < 0.08 and absf(sh.position.y - world_p.y) < 0.12:
+						sh.position.y = want_y + 0.025
+	print("ground_all_props: snapped %d props to exact terrain surface" % grounded)
 
 
 func _markers() -> void:

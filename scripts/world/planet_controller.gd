@@ -272,7 +272,7 @@ func weather_text(p: PlanetState) -> String:
 
 func _hud_line(p: PlanetState, surface: bool) -> void:
 	if host.state.planet_id != Phase2BState.HOME:
-		host.hud.set_weather("")
+		host.hud.set_weather("Local weather unavailable")
 		return
 	var t := weather_text(p)
 	if not surface:

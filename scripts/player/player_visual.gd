@@ -101,6 +101,103 @@ const WEAPON_HELD_STATES := ["idle", "walk", "shoot", "dash"]
 const WEAPON_HAND := {"idle": Vector2(0.27, 0.94), "walk": Vector2(0.27, 0.96), "shoot": Vector2(0.34, 1.06), "dash": Vector2(0.20, 1.00)}
 
 
+# The old 4D boot line is 12 texels from the bottom, its silhouette 156
+# texels high. The new 80px tiles use 4 and 52 respectively at triple pitch.
+const FIELD_PIXEL := ANIM4D_PIXEL_SIZE * 3.0
+const STRIDE_METRES := 64.0 * FIELD_PIXEL
+const HEADINGS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+var travel_heading := 4
+var aim_heading := 4
+var shown_heading := 4
+var walk_phase := 0.0
+var field_active := false
+var _field := {}
+var _targeting := false
+var _ore_heading := -1
+var _swing := 0.0
+var _override_time := 0.0
+
+
+## Undo yaw, retaining the eight equal ground sectors even with foreshortening.
+static func heading(direction: Vector3, view: Basis, previous: int) -> int:
+	var flat := Vector3(direction.x, 0.0, direction.z)
+	if flat.length_squared() < 0.0000001:
+		return previous
+	var right := Vector3(view.x.x, 0, view.x.z).normalized()
+	var north := Vector3.UP.cross(right)
+	return posmod(roundi(atan2(flat.dot(right), flat.dot(north)) * 4.0 / PI), 8)
+
+
+func track_step(step: Vector3, view: Basis) -> void:
+	var flat := Vector3(step.x, 0.0, step.z)
+	if flat.length_squared() < 0.0000001:
+		return
+	travel_heading = heading(flat, view, travel_heading)
+	walk_phase = fposmod(walk_phase + flat.length() / STRIDE_METRES, 1.0)
+
+
+func face_travel(direction: Vector3, view: Basis) -> void:
+	travel_heading = heading(direction, view, travel_heading)
+
+
+func track_aim(direction: Vector3, view: Basis, locked: bool) -> void:
+	aim_heading = heading(direction, view, aim_heading)
+	_targeting = locked
+
+
+func ore_pose(direction: Vector3, swing: MiningAction) -> void:
+	_ore_heading = heading(direction, camera.global_basis if camera else Basis.IDENTITY, travel_heading)
+	# The action owns the strike, including upgraded tools and interrupted swings.
+	_swing = (1.0 - (swing.elapsed_ms - swing.hit_ms) / maxf(1, swing.total_ms - swing.hit_ms)
+		if swing.has_hit else swing.elapsed_ms / swing.hit_ms)
+	_swing = clampf(_swing, 0, 1)
+
+
+func _field_pose(st: String) -> bool:
+	var digging := st == "mine" and _ore_heading >= 0 and _tool_sprite.texture != null
+	var aiming := st == "shoot" or (_targeting and st == "idle")
+	var clip := "aim" if aiming or digging else st
+	if st == "shoot" and not _field.get("shoot", []).is_empty():
+		clip = "shoot"
+	elif st == "mine" and not _field.get("mine", []).is_empty():
+		clip = "mine"
+	elif st in ["idle", "walk"] and not aiming and get_parent() is PlayerController and get_parent().mount_scale != 1.0:
+		if not _field.get("mount", []).is_empty():
+			clip = "mount"
+	if not _field.has(clip) or _field[clip].is_empty():
+		return false
+	shown_heading = _ore_heading if digging else (aim_heading if aiming else travel_heading)
+	var row: Array = _field[clip][shown_heading]
+	var index := int(_anim_t * float(ANIM4D_FPS.get(clip, 5))) % row.size()
+	match clip:
+		"walk": index = floori(walk_phase * row.size())
+		"mine":
+			if digging: index = roundi(_swing * (row.size() - 1))
+		"shoot": index = clampi(int((0.14 - _shoot_pose_left) * row.size() / 0.14), 0, row.size() - 1)
+		"revive": index = mini(int(_override_time * 6), row.size() - 1)
+	_combat_sprite.pixel_size = FIELD_PIXEL
+	_combat_sprite.flip_h = false
+	_set_combat_texture(row[index])
+	_combat_sprite.offset.y = 32.0
+	_combat_sprite.shaded = false
+	_sync_weapon(st)
+	if digging:
+		tool_visible = true
+		_tool_sprite.visible = true
+		var sx := -1.0 if shown_heading > 4 else 1.0
+		_tool_sprite.flip_h = sx < 0
+		_tool_sprite.offset = Vector2(11.0 * sx, 2.0)
+		_tool_sprite.position = _grip(0.30 * sx, 0.92 - 0.12 * _swing)
+		var swing_angle := sx * lerpf(1.05, -0.62, _swing)
+		if camera and SpriteManifest.study_id() == "B":
+			# Fixed-Y billboard ignores local roll. Rotate in the camera plane around the painted grip.
+			_tool_sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+			_tool_sprite.global_basis = camera.global_basis * Basis(Vector3.BACK, swing_angle)
+		else:
+			_tool_sprite.rotation.z = swing_angle
+	return true
+
+
 static func select_state(hit_active: bool, dash_active: bool, shoot_active: bool, moving: bool) -> StringName:
 	if hit_active:
 		return &"hit"
@@ -127,6 +224,9 @@ func _ready() -> void:
 	body.visible = false
 
 	_load_anim4d()
+	if anim_source == "4d":
+		for clip in ["idle", "walk", "aim", "dash", "mine", "shoot", "swim", "climb", "hit", "down", "revive", "mount"]:
+			_field[clip] = SpriteManifest.field_sheet(clip)
 	_combat_pivot = Node3D.new()
 	_combat_pivot.name = "CombatPivot"
 	add_child(_combat_pivot)
@@ -224,6 +324,11 @@ func _apply_body_art() -> void:
 
 ## Show an activity pose (restarts it). Pass &"" to return to normal rules.
 func set_override(anim: StringName) -> void:
+	if anim != &"mine":
+		_ore_heading = -1
+		_swing = 0.0
+	if override_anim != anim:
+		_override_time = 0.0
 	override_anim = anim
 	_sync_combat_visibility()
 	if anim != &"":
@@ -249,7 +354,7 @@ func set_aim_screen_x(screen_x: float) -> void:
 	flipped = MovementMath.resolve_flip(flipped, screen_x, flip_dead_zone)
 	if body:
 		body.flip_h = flipped
-	if _combat_sprite:
+	if _combat_sprite and not field_active:
 		_combat_sprite.flip_h = flipped
 
 
@@ -265,7 +370,7 @@ func on_shot(direction: Vector3) -> void:
 	if is_inside_tree():
 		var burst_parent: Node = get_tree().current_scene if get_tree().current_scene else get_parent()
 		var spark_pos := _muzzle_anchor.global_position if _muzzle_anchor else global_position + Vector3(0.0, 0.9, 0.0)
-		ActionJuiceScript.spawn_burst(burst_parent, spark_pos, weapon_color, 6, 2.2, 0.10, 0.22)
+		ActionJuiceScript.spawn_burst(burst_parent, spark_pos, weapon_color, 6, 2.2, 0.10, 0.22, 1)
 	_muzzle_dir = direction
 	if muzzle_flash.sprite_frames:
 		muzzle_flash.modulate = Color(weapon_color.r, weapon_color.g, weapon_color.b, 1.0).lightened(0.35)
@@ -276,6 +381,7 @@ func on_shot(direction: Vector3) -> void:
 
 
 func on_dash_start(direction: Vector3) -> void:
+	if camera: face_travel(direction, camera.global_basis)
 	if current == &"dash":
 		body.stop()
 		body.play(&"dash")
@@ -301,6 +407,7 @@ func on_hit() -> void:
 
 func _process(delta: float) -> void:
 	_anim_t += delta
+	_override_time += delta
 	_flash_left = maxf(0.0, _flash_left - delta)
 	_shoot_pose_left = maxf(0.0, _shoot_pose_left - delta)
 	if override_anim == &"" and (current == &"walk" or (current == &"shoot" and _moving)):
@@ -410,6 +517,12 @@ func _sync_combat_pose() -> void:
 		if st == "mine" and tool_family != "mining" and _anim4d_frames.has({"cutting": "cut", "harvester": "harvest"}.get(tool_family, "mine")):
 			st = {"cutting": "cut", "harvester": "harvest"}[tool_family]
 		_anim4d_state = st
+		field_active = _field_pose(st)
+		if field_active:
+			return
+		_combat_sprite.pixel_size = anim_pixel_size
+		_combat_sprite.flip_h = flipped
+		_combat_sprite.shaded = true
 		var fps: float = float(ANIM4D_FPS.get(st, 6.0 if st not in ["cut", "harvest", "melee", "mount"] else 10.0))
 		var t_src := _run_frame_t if st == "walk" else _anim_t
 		var idx := int(floor(t_src * fps))
@@ -452,7 +565,15 @@ func set_weapon(wid: String, col: Color) -> void:
 	var sid := "weapon." + wid
 	_weapon_sprite.texture = AssetLibrary4V.texture(sid)
 	_weapon_glow.texture = AssetLibrary4V.glow_for(sid)
+	if not AssetLibrary4V.is_filled(sid):
+		var hand := SpriteManifest.study_texture("hand_" + wid)
+		var glow := SpriteManifest.study_texture("hand_" + wid + "_glow")
+		if hand and glow:
+			_weapon_sprite.texture = hand
+			_weapon_glow.texture = glow
 	var wpx := AssetLibrary4V.pixel_size(sid, WEAPON_PIXEL)
+	if _weapon_sprite.texture and _weapon_sprite.texture.resource_path.contains("/studies/B/"):
+		wpx = .015
 	_weapon_sprite.pixel_size = wpx
 	_weapon_glow.pixel_size = wpx
 
@@ -465,17 +586,35 @@ func set_tool(tid: String, family := "mining") -> void:
 	tool_id = tid
 	var sid := "tool." + tid
 	_tool_sprite.texture = AssetLibrary4V.texture(sid) if tid != "" else null
+	if tid != "" and not AssetLibrary4V.is_filled(sid):
+		var hand := SpriteManifest.study_texture("hand_" + tid)
+		if hand: _tool_sprite.texture = hand
 	_tool_sprite.pixel_size = AssetLibrary4V.pixel_size(sid, WEAPON_PIXEL)
+	if _tool_sprite.texture and _tool_sprite.texture.resource_path.contains("/studies/B/"):
+		_tool_sprite.pixel_size = .016
+
+
+# The character is a Y-billboard. Its hand moves on camera right, not world X.
+# A slight forward offset keeps the hand above the suit on both sides.
+func _grip(x: float, y: float) -> Vector3:
+	if not camera or SpriteManifest.study_id() != "B":
+		return Vector3(x, y, 0.03)
+	var right := camera.global_basis.x.slide(Vector3.UP).normalized()
+	return _combat_pivot.global_basis.inverse() * (right * x + right.cross(Vector3.UP) * .066) + Vector3.UP * y
 
 
 func _sync_tool(st: String) -> void:
 	if _tool_sprite == null:
 		return
+	if _tool_sprite.billboard == BaseMaterial3D.BILLBOARD_DISABLED:
+		_tool_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		_tool_sprite.basis = Basis.IDENTITY
+	_tool_sprite.rotation.z = 0.0
 	tool_visible = anim_source != "4d" and _tool_sprite.texture != null and st in ["mine", "cut", "harvest"]
 	_tool_sprite.visible = tool_visible
 	if tool_visible:
 		var sx := -1.0 if flipped else 1.0
-		_tool_sprite.position = Vector3(0.30 * sx, 0.92, 0.03)
+		_tool_sprite.position = _grip(0.30 * sx, 0.92)
 		_tool_sprite.flip_h = flipped
 		_tool_sprite.offset = Vector2(11.0 * sx, 2.0)
 
@@ -489,10 +628,13 @@ func _sync_weapon(st: String) -> void:
 	if not weapon_visible:
 		return
 	var hand: Vector2 = WEAPON_HAND.get(st, WEAPON_HAND.idle)
-	var sx := -1.0 if flipped else 1.0
-	_weapon_sprite.position = Vector3(hand.x * sx, hand.y, 0.03)
-	_weapon_sprite.flip_h = flipped
-	_weapon_glow.flip_h = flipped
+	var face_left := flipped
+	if st in ["idle", "walk"] and not _targeting and _field.has(st) and not _field[st].is_empty():
+		face_left = travel_heading > 4
+	var sx := -1.0 if face_left else 1.0
+	_weapon_sprite.position = _grip(hand.x * sx, hand.y)
+	_weapon_sprite.flip_h = face_left
+	_weapon_glow.flip_h = face_left
 	_weapon_sprite.offset = Vector2(11.0 * sx, 2.0)
 	_weapon_glow.offset = _weapon_sprite.offset
 
@@ -516,7 +658,7 @@ func _update_combat_motion(delta: float) -> void:
 		target_scale = Vector3(1.02, 0.98, 1.0)
 	elif override_anim == &"recover":
 		target_scale = Vector3(1.04, 0.92, 1.0)
-	elif current == &"walk" or (current == &"shoot" and _moving):
+	elif not field_active and (current == &"walk" or (current == &"shoot" and _moving)):
 		target_y = absf(sin(_anim_t * 11.0)) * 0.06
 		target_scale = Vector3(1.0 - sin(_anim_t * 22.0) * 0.03, 1.0 + sin(_anim_t * 22.0) * 0.04, 1.0)
 		target_rot_z = -0.05 if not flipped else 0.05

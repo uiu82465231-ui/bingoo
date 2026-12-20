@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - playtest
+      - 'feat/starlit-s*'
   workflow_dispatch:
 
 # Cancel superseded runs so an older push can never overwrite a newer build.
@@ -20,18 +21,21 @@ env:
   GODOT_TAG: "4.7.2-stable"
 
 jobs:
-  # 1. Build once per SHA: headless suites, then one Web export uploaded as the
-  #    artifact every Web QA job and the deploy use (no second export).
+  # The native suites and the export jobs validate the same source independently.
   build-and-headless:
+    env:
+      STARLIT_RULES: legacy
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout exact commit
+      - &checkout_exact_commit
+        name: Checkout exact commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
 
-      - name: Stamp source commit SHA into data/build_info.json
+      - &stamp_build_sha
+        name: Stamp source commit SHA into data/build_info.json
         run: |
           SHORT_SHA="${GITHUB_SHA:0:7}"
           BUILT_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
@@ -39,13 +43,14 @@ jobs:
           {
             "sha": "${GITHUB_SHA}",
             "short_sha": "${SHORT_SHA}",
-            "branch": "playtest",
+            "branch": "${GITHUB_REF_NAME}",
             "built_at": "${BUILT_AT}"
           }
           EOF
           cat data/build_info.json
 
-      - name: Cache Godot 4.7.2 & Export Templates
+      - &cache_godot
+        name: Cache Godot 4.7.2 & Export Templates
         id: cache-godot
         uses: actions/cache@v4
         with:
@@ -54,7 +59,8 @@ jobs:
             ~/.local/share/godot/export_templates/4.7.2.stable
           key: godot-${{ env.GODOT_TAG }}-linux-x86_64-v1
 
-      - name: Install Godot 4.7.2-stable & matching export templates
+      - &install_godot
+        name: Install Godot 4.7.2-stable & matching export templates
         run: |
           mkdir -p ~/.cache/godot-ci ~/.local/share/godot/export_templates/4.7.2.stable
           if [ ! -x ~/.cache/godot-ci/godot ]; then
@@ -70,71 +76,78 @@ jobs:
           fi
           ~/.cache/godot-ci/godot --version
 
-      - name: Import project resources
+      - &import_project
+        name: Import project resources
         run: ~/.cache/godot-ci/godot --headless --path . --editor --import --quit-after 30
 
+      - name: QA guard self-test (controlled failures must exit nonzero)
+        run: |
+          export GODOT=~/.cache/godot-ci/godot
+          tools/qa/qa_guard_selftest.sh
+          tools/qa/runner_controls_selftest.sh
+
       - name: Run Main Headless Suite
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/run_tests.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/run_tests.gd
 
       - name: Run Phase 4I Seeded Frontier QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4i_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4i_qa.gd
 
       - name: Run Floor Seam & Scrolling Minimap QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_frontier_floor_minimap_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_frontier_floor_minimap_qa.gd
 
       - name: Run Frontier Wildlife & Playable Cave QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_frontier_wildlife_cave_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_frontier_wildlife_cave_qa.gd
 
       - name: Run Camera 3/4, RMB Walk/Swim & 3-Boss Combat QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_camera_rmb_boss_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_camera_rmb_boss_qa.gd
 
       - name: Run Explorer Field QA (WASD, RMB Target-Lock, Trees & Wildlife)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_explorer_field.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_explorer_field.gd
 
       - name: Run Phase 4J Resource Expansion, Harvesting, Crafting & Machines QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4j_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4j_qa.gd
 
       - name: Run Phase 4K Underground World, Procedural Caves & Vertical Exploration QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4k_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4k_qa.gd
 
       - name: Run Phase 4L-II Advanced Companions QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4l_advanced_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4l_advanced_qa.gd
 
       - name: Run Phase 4M Industrial Automation QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4m_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4m_qa.gd
 
       - name: Run Phase 4E Living Ecosystem QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4e_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_phase4e_qa.gd
 
       - name: Run Phase 4N Living Planet QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4n_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4n_qa.gd
 
       - name: Run Phase 4O QA
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4o_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4o_qa.gd
 
       - name: Run Phase 4O reload soak (100 loads, P1 hotfix)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_reload_soak_4o.gd -- 100
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_reload_soak_4o.gd -- 100
 
       - name: Run Phase 4O memory loop (10 loops)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tools/qa/memory_loop_4o.gd -- 10
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tools/qa/memory_loop_4o.gd -- 10
 
       - name: Run Phase 4P Advanced Engineering & Spaceship QA (incl. 100-load soak)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4p_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4p_qa.gd
 
       - name: Run Phase 4Q First Planet Completion QA (incl. 100-load soak)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4q_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4q_qa.gd
 
       - name: Run Phase 4R Core Survival Sandbox, Guardian Rematch & Energy Capsule QA (incl. 100-load soak)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4r_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4r_qa.gd
 
       - name: Run Phase 4S Player Freedom, 7 Weapons, Loadouts, Companions & Batch Craft QA (incl. 100-load soak)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4s_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4s_qa.gd
 
       - name: Run Phase 4T QA (world exploration)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4t_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4t_qa.gd
 
       - name: Run Phase 4U QA (presentation, beacons, grotto, saves)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4u_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4u_qa.gd
 
       - name: Phase 4U asset audit (QA-A)
         run: |
@@ -142,7 +155,75 @@ jobs:
           python3 tools/art/asset_audit_4u.py --check
 
       - name: Run Phase 4V QA (art slots, audio, UX, saves, 100-load soak)
-        run: ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4v_qa.gd
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_phase4v_qa.gd
+
+      - name: Phase 4V-II audit QA (real-input dash / wall / seam / focus, HUD bag row)
+        run: |
+          tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_audit_4v2_qa.gd
+          tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_overhaul_qa.gd
+          tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_audit_4v3_qa.gd
+
+      - name: Phase 4W-01A weapon QA (intervals, cooldown bypass, shotgun pellets, Guardian weapon effects, save)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_weapon_4w1_qa.gd
+
+      - name: Phase 4W-01B Guardian combat QA (nine attacks, geometry = damage, cleanup, pause, reload, rematch confirm, rewards)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_guardian_combat_4w1b_qa.gd
+
+      - name: Phase 4W-01B real-input Guardian fight (Vespara, starter loadout, claim, save/load, confirmed rematch)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_guardian_real_4v3_qa.gd -- vespara
+
+      - name: Phase 4W-03B early progression scene QA (costs, [C] station choice, utility buildings, lamp warnings, tips, UI fit)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_progression_4w03b_qa.gd
+
+      - name: Phase 4W-04 survival and recovery scene QA (HP across transitions, Medpatch / Broth, activation, rest, Efficiency Module, pause rules)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_survival_recovery_4w04_qa.gd
+
+      - name: Phase 4W-05A core integrity scene QA (true pause, ownership, Guardian pause, input isolation, E/C wall reachability)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_core_integrity_4w05a_qa.gd
+
+      - name: Phase 4W-05B combat balance scene QA (Venom on creatures, Arc / Blade secondaries, bands, bio resistance, Vespara / Brood Mother ownership)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_combat_balance_4w05b_qa.gd
+
+      - name: 4W-05D modal policy x AETHRON QA
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_modal_policy_4w05d_qa.gd
+
+      - name: 4W-05D keyboard-only modal navigation QA
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_keyboard_camera_4w05d_qa.gd
+
+      - name: 4W-05E OreNode mining x mod_mining QA
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_ore_mining_4w05e_qa.gd
+
+      - name: 4W-05E Guardian aftermath integrity QA
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_guardian_aftermath_4w05e_qa.gd
+
+      - name: 4W-06 companion target unload QA
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_companion_unload_4w06_qa.gd
+
+      - name: 4X-fix Lumen pod placement QA (thorn patch, repeated deaths, save/reload)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_pod_placement_4x_qa.gd
+
+      - name: 4X-fix ship occlusion QA (hull walls fade with the roof where the ship hides the explorer)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_ship_occlusion_4x_qa.gd
+
+      - name: 4X-fix Work objective QA (pad instruction ends once the role is selected, also after reload)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_work_objective_4x_qa.gd
+
+      - name: 4Y modal pause for creatures QA (Issue M, wildlife enemies companion, save and reload under a modal)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_modal_creatures_4y_qa.gd
+
+      - name: 4Y layered Esc QA (topmost layer first, menu sub-screens, nested modals, no focus trap)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_esc_layers_4y_qa.gd
+
+      - name: 4Y Emberling pod old-save relocation QA
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_ember_pod_4y_qa.gd
+
+      - name: Sprint 11 Calm Planet QA (keys, camera zoom / rotate, canopy fade, Explore HUD, density + drop caps, walk-in home)
+        run: tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_calm_planet_s11_qa.gd
+
+      - name: Phase 4V-II resource graph audit (every recipe input has a source, no cycles)
+        run: |
+          python3 tools/qa/audit_resources_4v2.py
+          python3 tools/qa/audit_tool_gates_4v3.py
 
       - name: Phase 4V asset slots (importer self-test + slot table up to date)
         run: |
@@ -150,6 +231,29 @@ jobs:
           python3 tools/art/import_assets_4v.py --status
           python3 tools/art/make_asset_slots_4v.py
           git diff --exit-code data/definitions/asset_slots_4v.json docs/IMAGE-PRODUCTION-4V.md
+          python3 tools/art/make_art_manifest_4y.py --check
+
+      - name: Sprint 14 Standard survival rules and gameplay
+        run: |
+          timeout 5m tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_s14_rules.gd
+          timeout 8m tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_s14_survival_qa.gd
+
+      - name: Sprint 15 assembly and SaveV3 rules
+        run: timeout 5m tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . -s res://tests/qa/test_s15_rules.gd
+
+      - name: Sprint 15 native Standard expedition
+        run: timeout 10m tools/qa/qa_guard.sh -- ~/.cache/godot-ci/godot --headless --path . --fixed-fps 60 -s res://tests/qa/test_s15_release.gd
+
+  # Every browser group downloads this single export while native QA continues.
+  web-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - *checkout_exact_commit
+      - *stamp_build_sha
+      - *cache_godot
+      - *install_godot
+      - *import_project
 
       - name: Export Web Release (single artifact)
         run: |
@@ -158,6 +262,7 @@ jobs:
           ~/.cache/godot-ci/godot --headless --path . --export-release "Web" build/web/index.html
           cp data/build_info.json build/web/build-info.json
           touch build/web/.nojekyll
+          (cd build/web && find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
           ls -lh build/web
 
       - name: Upload the Web build for this SHA
@@ -172,7 +277,7 @@ jobs:
   # 2. Web QA in independent jobs on the SAME artifact (each its own runner,
   #    browser profile and ports). The deploy waits for every group.
   web-qa:
-    needs: build-and-headless
+    needs: web-export
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -199,6 +304,8 @@ jobs:
             suites: "web_playthrough_4u.mjs:8799"
           - group: alpha-4v
             suites: "web_playthrough_4v.mjs:8800"
+          - group: space-survival-release
+            suites: "web_space_survival_release.mjs:8801"
     name: web-qa (${{ matrix.group }})
     steps:
       - name: Checkout exact commit (tests and fixtures)
@@ -223,6 +330,11 @@ jobs:
           npm --prefix /tmp/pw install --no-save playwright
           /tmp/pw/node_modules/.bin/playwright install chromium --with-deps
 
+      - name: Web QA guard self-test (a stuck step must exit nonzero with a diagnostic)
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: tools/qa/web_guard_selftest.sh
+
       - name: Web QA — ${{ matrix.group }}
         env:
           NODE_PATH: /tmp/pw/node_modules
@@ -238,8 +350,21 @@ jobs:
             SRV_PID=$!
             sleep 2
             curl -fsS "http://127.0.0.1:${port}/build-info.json" | grep -q "${GITHUB_SHA}"
-            if ! node "tests/web/${suite}" "http://127.0.0.1:${port}/index.html?noenemy" /tmp/web_qa_out 2>&1 | tee "/tmp/qa_${suite%.mjs}.log"; then
-              echo "::error::${suite} failed: $(tail -n 12 "/tmp/qa_${suite%.mjs}.log" | tr '\n' ' ')"
+            log="/tmp/qa_${suite%.mjs}.log"
+            url="http://127.0.0.1:${port}/index.html"
+            if [ "${{ matrix.group }}" != "space-survival-release" ]; then
+              url="${url}?noenemy&rules=legacy"
+            fi
+            # 4W-05E E2: hard per-suite wall clock (a hung browser can no longer idle until the 90 min job timeout) and a
+            # completion check: exit 0 alone is not enough, the suite must have printed passing checks and no failing one.
+            set +e   # the bash -e shell would exit on the failing pipeline before the verdict / diagnostic below runs
+            timeout --kill-after=30 3300 node "tests/web/${suite}" "${url}" /tmp/web_qa_out 2>&1 | tee "${log}"
+            code=${PIPESTATUS[0]}
+            set -e
+            if [ "${{ matrix.group }}" = "space-survival-release" ]; then
+              cp "${log}" /tmp/web_qa_out/
+            fi
+            if ! tools/qa/web_suite_check.sh "${suite}" "${log}" "${code}"; then
               kill $SRV_PID 2>/dev/null || true
               exit 1
             fi
@@ -255,6 +380,74 @@ jobs:
           path: /tmp/web_qa_out
           if-no-files-found: ignore
           retention-days: 7
+
+  # 4W-06: owner playtest package. Built from the SAME commit as the Web artifact; uploaded as a workflow artifact only
+  # (never published, never needed by deploy). Windows execution and GPU checks stay with the owner.
+  windows-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Stamp source commit SHA into data/build_info.json
+        run: |
+          cat <<EOF > data/build_info.json
+          {
+            "sha": "${GITHUB_SHA}",
+            "short_sha": "${GITHUB_SHA:0:7}",
+            "branch": "${GITHUB_REF_NAME}",
+            "built_at": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          }
+          EOF
+          cat data/build_info.json
+
+      - name: Cache Godot 4.7.2 & Export Templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/godot-ci
+            ~/.local/share/godot/export_templates/4.7.2.stable
+          key: godot-${{ env.GODOT_TAG }}-linux-x86_64-v1
+
+      - name: Install Godot 4.7.2-stable & matching export templates
+        run: |
+          mkdir -p ~/.cache/godot-ci ~/.local/share/godot/export_templates/4.7.2.stable
+          if [ ! -x ~/.cache/godot-ci/godot ]; then
+            curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip" -o /tmp/godot.zip
+            unzip -q /tmp/godot.zip -d /tmp/godot_bin
+            mv /tmp/godot_bin/Godot_v${GODOT_TAG}_linux.x86_64 ~/.cache/godot-ci/godot
+            chmod +x ~/.cache/godot-ci/godot
+          fi
+          if [ ! -f ~/.local/share/godot/export_templates/4.7.2.stable/windows_release_x86_64.exe ]; then
+            curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz" -o /tmp/templates.tpz
+            unzip -q /tmp/templates.tpz -d /tmp/tpl_unpack
+            mv /tmp/tpl_unpack/templates/* ~/.local/share/godot/export_templates/4.7.2.stable/
+          fi
+          ~/.cache/godot-ci/godot --version
+
+      - name: Import project resources
+        run: ~/.cache/godot-ci/godot --headless --path . --editor --import --quit-after 30
+
+      - name: Export Windows Desktop (single exe, pack embedded)
+        run: |
+          mkdir -p build/windows
+          touch build/.gdignore
+          ~/.cache/godot-ci/godot --headless --path . --export-release "Windows Desktop" build/windows/STARLiT-1B.exe 2>&1 | tail -5
+          ls -l build/windows
+
+      - name: Package, verify (PE header, size, checksum) and upload
+        run: tools/qa/package_playtest.sh build/windows/STARLiT-1B.exe "${GITHUB_SHA}" build/playtest
+
+      - name: Upload the owner playtest package
+        uses: actions/upload-artifact@v4
+        with:
+          name: starlit-windows-playtest-${{ github.sha }}
+          path: build/playtest
+          if-no-files-found: error
+          retention-days: 14
 
   # 3. Deploy the exact artifact that passed every check.
   # Only playtest publishes; a workflow_dispatch on a feature branch runs the

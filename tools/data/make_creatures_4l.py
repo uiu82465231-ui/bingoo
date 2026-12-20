@@ -362,6 +362,7 @@ data = {
     "bond": {"feed_preferred": 8, "feed_other": 3, "explore_minute": 1, "combat_kill": 3, "rest_minute": 1, "training": 4, "skill_use": 1},
     "hunger_per_min_active": 6.0, "hunger_per_min_worker": 4.0, "hunger_per_min_resting": 1.5,
     "stamina_regen_per_s": 4.0, "stamina_max": 100, "skill_stamina_cost": 20,
+    "morale_decay_per_s": 0.1, "morale_recovery_per_s": 0.2, "morale_care_hunger_min": 50,
     "downed_recover_s": 45, "downed_revive_hp_fraction": 0.4,
     "incubator_base_slots": 2, "incubator_energy_per_cell_s": 180,
     "breeding_s": 120, "trait_mutation_chance": 0.15, "max_traits": 3, "max_trait_bonus": 0.35,

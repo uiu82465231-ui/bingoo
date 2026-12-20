@@ -1,4 +1,6 @@
 extends SceneTree
+## 4W-01A: GuardianBoss.take_hit uses the damage it is given; the fixture kills pass 24 (one Pulse Rifle shot), which costs the
+## same 30 per call at tier 1 as the old code charged for any value.
 ## STARLiT Phase 4S Integrated 3D QA, 3-Guardian Full Combat/Rematch Audit (Vespara, Kryolith, Neravoss),
 ## 7 Weapon Families Live Firing, 4 Playstyle Route Validation (Nomad, Hunter, Creature, Engineer),
 ## Multi-Resolution UI & Quickbar Check, Legacy Save Compat & 100-Load Memory/Orphan Soak.
@@ -45,8 +47,8 @@ func _clear_guardian_3d(scene: ForestLanding, gid: String, underwater := false) 
 			scene.player.diving = false
 		return false
 	var shots := 0
-	while b.hp > 0.0 and shots < 60:
-		b.take_hit(1, b.global_position)
+	while b.hp > 0.0 and shots < 500:   # 4W-01B: Guardian HP raised (GUARDIAN-BALANCE-4W-01B.md)
+		b.take_hit(24.0, b.global_position)
 		shots += 1
 	await _step_frames(3)
 	var ped: Interactable = scene.guardian_ctl.pedestals.get(gid)
@@ -61,7 +63,7 @@ func _clear_guardian_3d(scene: ForestLanding, gid: String, underwater := false) 
 		return false
 	var core_id := String(scene.state.guardians.guardian_def(gid).get("core_id", ""))
 	var cores_before := scene.state.bag.count(core_id) + scene.state.locker.count(core_id)
-	var rstart := scene.guardian_ctl.interact(altar)
+	var rstart: bool = await _altar_rematch(scene, altar, gid)
 	await _step_frames(3)
 	var brem: GuardianBoss = scene.guardian_ctl.bosses.get(gid)
 	if not rstart or brem == null or not brem.is_rematch:
@@ -70,8 +72,8 @@ func _clear_guardian_3d(scene: ForestLanding, gid: String, underwater := false) 
 			scene.player.diving = false
 		return false
 	var rshots := 0
-	while brem.hp > 0.0 and rshots < 60:
-		brem.take_hit(1, brem.global_position)
+	while brem.hp > 0.0 and rshots < 500:
+		brem.take_hit(24.0, brem.global_position)
 		rshots += 1
 	await _step_frames(3)
 	var caltar: Interactable = scene.guardian_ctl.altars.get(gid)
@@ -200,3 +202,14 @@ func _run() -> void:
 	for f in failures:
 		print("  FAIL " + f)
 	quit(1 if failed > 0 else 0)
+
+
+## 4W-01B B6: the Resonance Altar charges for 1.5 s after it appears; then E asks for a confirmation and a second E (at least
+## 0.5 s later) starts the rematch. Returns true only when the first press asked and the second one started the rematch.
+func _altar_rematch(scene: ForestLanding, altar: Interactable, gid: String) -> bool:
+	await _step_frames(100)
+	var first := scene.guardian_ctl.interact(altar)
+	var asked := scene.guardian_ctl.confirm_gid == gid and not scene.state.guardian4r.rematch_active.has(gid)
+	await _step_frames(40)
+	scene.guardian_ctl.interact(altar)
+	return first and asked and scene.state.guardian4r.rematch_active.has(gid)

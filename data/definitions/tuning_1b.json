@@ -1,4 +1,5 @@
 {
+  "life_density": 1.0,
   "version": 1,
   "bag_slots": 5,
   "starting_tools": [
@@ -38,6 +39,10 @@
   },
   "death": {
     "down_s": 1.2
+  },
+  "rest": {
+    "seconds_per_hp": 6.0,
+    "move_cancel_m": 0.75
   },
   "ore_nodes": {
     "cyan_landing_a": {

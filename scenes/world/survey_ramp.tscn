@@ -43,51 +43,51 @@ roughness = 0.9
 material = SubResource("StandardMaterial3D_v8wsn")
 size = Vector3(0.5, 1.4, 2)
 
-[node name="SurveyRamp" type="Node3D" unique_id=2008891403]
+[node name="SurveyRamp" type="Node3D" unique_id=1469151911]
 
-[node name="Ramp" type="StaticBody3D" parent="." unique_id=1955253665 groups=["world"]]
+[node name="Ramp" type="StaticBody3D" parent="." unique_id=2022567242 groups=["world"]]
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ramp" unique_id=1092860508]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ramp" unique_id=1267702070]
 shape = SubResource("ConvexPolygonShape3D_c51fb")
 
-[node name="Surface" type="MeshInstance3D" parent="Ramp" unique_id=16408861]
+[node name="Surface" type="MeshInstance3D" parent="Ramp" unique_id=1580684973]
 transform = Transform3D(0.9444968, 0.32852063, 0, -0.32852063, 0.9444968, 0, 0, 0, 1, -13.05, 1.22, 2)
 mesh = SubResource("BoxMesh_oo2ik")
 
-[node name="WallNorth" type="StaticBody3D" parent="." unique_id=83598342 groups=["world"]]
+[node name="WallNorth" type="StaticBody3D" parent="." unique_id=731645343 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.05, 1.8, 0.9)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=214126446]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallNorth" unique_id=553189646]
 shape = SubResource("BoxShape3D_eqex7")
 
-[node name="WallNorthBar" type="MeshInstance3D" parent="." unique_id=820421457]
+[node name="WallNorthBar" type="MeshInstance3D" parent="." unique_id=1418736351]
 transform = Transform3D(0.9444968, 0.32852063, 0, -0.32852063, 0.9444968, 0, 0, 0, 1, -13.05, 1.95, 0.9)
 mesh = SubResource("BoxMesh_u3t0i")
 
-[node name="WallSouth" type="StaticBody3D" parent="." unique_id=486446687 groups=["world"]]
+[node name="WallSouth" type="StaticBody3D" parent="." unique_id=1554873746 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.05, 1.8, 3.1)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallSouth" unique_id=1168576714]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallSouth" unique_id=943494549]
 shape = SubResource("BoxShape3D_gw86a")
 
-[node name="WallSouthBar" type="MeshInstance3D" parent="." unique_id=931979149]
+[node name="WallSouthBar" type="MeshInstance3D" parent="." unique_id=175235050]
 transform = Transform3D(0.9444968, 0.32852063, 0, -0.32852063, 0.9444968, 0, 0, 0, 1, -13.05, 1.95, 3.1)
 mesh = SubResource("BoxMesh_6dvbt")
 
-[node name="Barrier" type="StaticBody3D" parent="." unique_id=35070482 groups=["world"]]
+[node name="Barrier" type="StaticBody3D" parent="." unique_id=645420072 groups=["world"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.2, 2.9, 2)
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Barrier" unique_id=1022946576]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Barrier" unique_id=1668985873]
 shape = SubResource("BoxShape3D_xn5xv")
 
-[node name="Mesh" type="MeshInstance3D" parent="Barrier" unique_id=428247537]
+[node name="Mesh" type="MeshInstance3D" parent="Barrier" unique_id=825591553]
 mesh = SubResource("BoxMesh_ih870")
 
-[node name="Sign" type="Label3D" parent="Barrier" unique_id=1623557253]
+[node name="Sign" type="Label3D" parent="Barrier" unique_id=849205197]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.2, 0)
 pixel_size = 0.0055
 billboard = 1
@@ -97,7 +97,7 @@ modulate = Color(1, 0.6, 0.45, 1)
 text = "BLOCKED · repair the survey station"
 font_size = 44
 
-[node name="RampSign" type="Label3D" parent="." unique_id=519065917]
+[node name="RampSign" type="Label3D" parent="." unique_id=540757590]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.4, 1.4, 2)
 pixel_size = 0.0055
 billboard = 1
@@ -107,7 +107,7 @@ modulate = Color(0.7, 1, 0.7, 1)
 text = "RETURN RAMP"
 font_size = 44
 
-[node name="RampGlow" type="OmniLight3D" parent="." unique_id=1450038894]
+[node name="RampGlow" type="OmniLight3D" parent="." unique_id=1996419879]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, 1.2, 2)
 light_color = Color(0.6, 1, 0.6, 1)
 light_energy = 0.8

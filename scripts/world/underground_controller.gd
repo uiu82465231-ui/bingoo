@@ -10,6 +10,7 @@ extends Node3D
 ##   - Timed wall excavation (scaled by tool tier + Deep Mining Upgrade, WASD/hit safe cancel)
 ##   - Layer transitions (Descend / Ascend / Vertical Shortcuts / Mining Elevator).
 
+const CanopyCave := preload("res://scripts/art/canopy_cave.gd")
 const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 const ClickFeedbackScript := preload("res://scripts/forest/click_feedback.gd")
@@ -37,6 +38,9 @@ func setup(p_host) -> void:
 
 
 func _tex(dir_path: String, fname: String) -> Texture2D:
+	var art := SpriteManifest.study_texture("wild_" + fname.get_basename())
+	if art:
+		return art
 	var full := dir_path + fname
 	if not _tex_cache.has(full):
 		_tex_cache[full] = load(full) if ResourceLoader.exists(full) else null
@@ -131,6 +135,8 @@ func _build_layer(lid: String) -> void:
 	var fmat := StandardMaterial3D.new()
 	fmat.albedo_color = fcol
 	fmat.roughness = 0.92
+	var level := int(lid.right(1))
+	var floor_finish := CanopyCave.rock(fmat,level,false)
 	for r_idx in range(spec.walkable_rects.size()):
 		var r: Rect2 = spec.walkable_rects[r_idx]
 		if lid == "underground_l1" and r == CaveState.CHAMBER_RECT:
@@ -147,7 +153,7 @@ func _build_layer(lid: String) -> void:
 		qm.size = Vector3(r.size.x + 0.15, 0.08, r.size.y + 0.15)
 		fm.mesh = qm
 		fm.position = Vector3(c.x, y - 0.04, c.y)
-		fm.material_override = fmat
+		fm.material_override = floor_finish
 		floor_body.add_child(fm)
 	layer_root.add_child(floor_body)
 
@@ -155,6 +161,7 @@ func _build_layer(lid: String) -> void:
 	var wmat := StandardMaterial3D.new()
 	wmat.albedo_color = wcol
 	wmat.roughness = 0.94
+	var wall_finish := CanopyCave.rock(wmat,level,true)
 	var wall_body := StaticBody3D.new()
 	wall_body.name = "UGBedrockWalls"
 	wall_body.collision_layer = 1
@@ -175,13 +182,24 @@ func _build_layer(lid: String) -> void:
 		bm.size = psz
 		wm.mesh = bm
 		wm.position = ppos
-		wm.material_override = wmat
+		wm.material_override = wall_finish
+		# Rows with walkable space immediately north are the foreground lip.
+		var north := Vector2(ppos.x, ppos.z - psz.z)
+		for rect: Rect2 in spec.walkable_rects:
+			if rect.has_point(north):
+				CanopyCave.lower_lip(wm, psz)
+				break
 		wall_body.add_child(wm)
 	layer_root.add_child(wall_body)
 
 	# 3. Room lighting, atmospheric labels & safe rest alcoves
 	for rm: Dictionary in spec.rooms:
 		var rc := (rm.rect as Rect2).get_center()
+		var bounds: Rect2 = rm.rect
+		for j in 4:
+			var margin := bounds.size * Vector2(.35 if j%2 else -.35, .29 if j>=2 else -.29)
+			var spot := rc + margin
+			CanopyCave.fringe(layer_root, Vector3(spot.x, y+.02, spot.y), level, j)
 		var lt := OmniLight3D.new()
 		lt.position = Vector3(rc.x, y + 2.8, rc.y)
 		lt.light_color = Color(0.45, 1.0, 0.85) if bool(rm.safe_zone) else acol
@@ -231,6 +249,8 @@ func _build_layer(lid: String) -> void:
 		var vent := Node3D.new()
 		vent.position = vp
 		layer_root.add_child(vent)
+		CanopyCave.fringe(vent, Vector3.ZERO, 0, 2)
+		CanopyCave.bubbles(vent, Vector3.UP * .72)
 		var vlight := OmniLight3D.new()
 		vlight.position = Vector3(0.0, 0.9, 0.0)
 		vlight.light_color = Color(0.36, 0.98, 1.0)
@@ -328,6 +348,12 @@ func _spawn_shaft(nname: String, kind_s: String, target_layer: String, pos: Vect
 	spr.position = Vector3(0.0, 1.0, 0.0)
 	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	root_s.add_child(spr)
+	# Sprint 6: 3D shafts (WorldMeshBuilderS5): a ladder up to the layer above, a timbered mine shaft down to the next one.
+	var shaft3d := MeshInstance3D.new()
+	shaft3d.name = "Shaft3D"
+	shaft3d.mesh = WorldMeshBuilderS5.mesh("return_ladder" if kind_s in ["ug_ascend", "ug_shortcut"] else "mine_shaft")
+	root_s.add_child(shaft3d)
+	spr.visible = false
 
 	var lt := OmniLight3D.new()
 	lt.position = Vector3(0.0, 1.6, 0.0)
@@ -345,6 +371,10 @@ func _spawn_shaft(nname: String, kind_s: String, target_layer: String, pos: Vect
 	lbl.modulate = col
 	lbl.position = Vector3(0.0, 2.55, 0.0)
 	lbl.no_depth_test = true
+	if SpriteManifest.study_id() == "B":
+		lbl.position.y = 4.42
+		lbl.font_size = 22
+		lbl.text = label_txt.get_slice("\n", 0)
 	root_s.add_child(lbl)
 
 	var it := Interactable.new()
@@ -368,6 +398,7 @@ func _spawn_ug_creature(cspec: Dictionary) -> void:
 	body.stable_loot_id = "loot_ug_" + cid
 	body.position = cspec.home as Vector3
 	body.configure(sp, dname, hp_v, 0.78, 1.45, 0.72, Color(0.55, 0.96, 1.0, 0.92))
+	body.combat_hostile = int(cdef.get("damage", 1)) > 0   # the same rule the creature AI uses before it chases and bites
 	layer_root.add_child(body)
 
 	var spr := Sprite3D.new()
@@ -495,7 +526,10 @@ func _build_waterfall(wf: Dictionary, y: float) -> void:
 		bm.size = Vector3(layer_w, 1.5, 1.1 + float(i) * 0.15)
 		rock.mesh = bm
 		rock.position = Vector3(fall_pos.x, y + 0.75 + float(i) * 1.5, fall_pos.z - 0.7 - float(i) * 0.12)
-		rock.material_override = stone if i % 2 == 0 else stone_dark
+		rock.material_override = CanopyCave.rock(stone if i % 2 == 0 else stone_dark, 1, true)
+		for side in [-1,1]:
+			var lip := Vector3(fall_pos.x + side*(fw*.5+.42), y+1.5*i, fall_pos.z+.13)
+			CanopyCave.fringe(root, lip, 2 if i%2 else 3, i)
 		root.add_child(rock)
 	# The falling water and its foam base.
 	var fall := MeshInstance3D.new()
@@ -509,6 +543,9 @@ func _build_waterfall(wf: Dictionary, y: float) -> void:
 	fall.material_override = smat
 	root.add_child(fall)
 	var pool: Rect2 = wf.pool
+	for j in 4:
+		for x in [pool.position.x, pool.end.x]:
+			CanopyCave.fringe(root,Vector3(x,y+.04,pool.position.y+pool.size.y*(j+.5)/4.0), 3 if j%2 else 2,j)
 	var pm := MeshInstance3D.new()
 	pm.name = "LowerPool"
 	var plane := PlaneMesh.new()
@@ -733,7 +770,7 @@ func travel_to_layer(target_layer: String, custom_pos: Variant = null) -> bool:
 			host.harvest_ctl.apply_world()
 		if host.outpost_ctl:
 			host.outpost_ctl.sync_all()
-		host.player.reset_to(sp)
+		host.player.teleport_to(sp)
 		host.last_safe_position = sp
 		host.camera_rig.snap_to_target()
 		SfxSynthScript.play_tone(self, &"deposit")
@@ -755,7 +792,7 @@ func travel_to_layer(target_layer: String, custom_pos: Variant = null) -> bool:
 	if host.outpost_ctl:
 		host.outpost_ctl.sync_all()
 	var dest: Vector3 = custom_pos if custom_pos is Vector3 else (res.spawn as Vector3)
-	host.player.reset_to(dest)
+	host.player.teleport_to(dest)
 	host.last_safe_position = dest
 	host.camera_rig.snap_to_target()
 	var ldef: Dictionary = host.state.ug.layer_def(target_layer)
@@ -834,12 +871,19 @@ func _sync_walls() -> void:
 
 # --- Per-Frame Tick (Survival, Creatures, Excavation) ----------------------
 
+var suit_air_supply := false
+
+
 func tick(delta: float) -> void:
-	_elapsed += delta
+	suit_air_supply = false
+	var frozen := ModalFreeze.frozen_host(host)   # 4Y Issue M
+	if not frozen:
+		_elapsed += delta
 	if not on_home() or not host.state.ug.is_underground():
 		return
 	_tick_excavate(delta)
-	_tick_creatures(delta)
+	if not frozen:
+		_tick_creatures(delta)
 
 	# Underground survival hazard tick (paused cleanly while modal UI is open!)
 	var ppos: Vector3 = host.player.global_position
@@ -851,9 +895,11 @@ func tick(delta: float) -> void:
 			near_o2 = true
 			break
 	var ui_paused: bool = host.phase4j_ui != null and host.phase4j_ui.is_open()
-	var sev: Dictionary = host.state.ug.tick(delta, ppos, near_shelter, near_purifier, near_o2, host.player.diving, host.state.uw, ui_paused)
+	var space: bool = host.state.habitat.enabled
+	var sev: Dictionary = host.state.ug.tick(delta, ppos, near_shelter, near_purifier, near_o2, host.player.diving, host.state.uw, ui_paused or (space and frozen), not space)
+	suit_air_supply = bool(sev.get("air_supply", false))
 	if int(sev.hazard_dmg) > 0 and not host.player.is_down:
-		host.player.take_hit(int(sev.hazard_dmg), ppos)
+		host.player.take_hit(int(sev.hazard_dmg), ppos, bool(sev.get("hazard_bio", false)))
 		host.hud.show_toast(String(sev.warning), 2.5)
 
 
@@ -937,6 +983,15 @@ func _tick_creatures(delta: float) -> void:
 			if mv2.length() > 0.08:
 				pos += mv2.normalized() * minf(mv2.length(), spd * 0.65 * delta)
 				spr.flip_h = mv2.x < 0.0
+		if SpriteManifest.study_id() == "B":
+			var motion := pos - node.position
+			var row := CanopyFacing.heading(spr, motion)
+			var step := fposmod(float(spr.get_meta("stride", 0.0)) + motion.length(), 1.0)
+			spr.set_meta("stride",step)
+			var cell := CanopyFacing.frame("turn_"+c.species, int(step*4), row, 4, Vector2i(96,96))
+			if cell:
+				spr.texture = cell
+				spr.flip_h = false
 		# Keep inside walkable rooms so creatures never clip into bedrock
 		var spec: Dictionary = host.state.ug.current_spec()
 		if not CaveGenerator.room_at(spec, pos).is_empty():

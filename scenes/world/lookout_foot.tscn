@@ -69,80 +69,80 @@ size = Vector3(0.3, 0.1, 0.13)
 material = SubResource("ShaderMaterial_8u1t0")
 size = Vector3(0.3, 0.1, 0.13)
 
-[node name="LookoutFoot" type="Node3D" unique_id=1319077079]
+[node name="LookoutFoot" type="Node3D" unique_id=108589013]
 
-[node name="Ladder" type="Node3D" parent="." unique_id=1919438807]
+[node name="Ladder" type="Node3D" parent="." unique_id=1284951295]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.43, 0, 6.3)
 
-[node name="Visual" type="Node3D" parent="Ladder" unique_id=1856507781]
+[node name="Visual" type="Node3D" parent="Ladder" unique_id=1853576685]
 
-[node name="Rail" type="Node3D" parent="Ladder/Visual" unique_id=1354031943]
+[node name="Rail" type="Node3D" parent="Ladder/Visual" unique_id=1232392282]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -0.34)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rail" unique_id=28401966]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rail" unique_id=567685217]
 mesh = SubResource("BoxMesh_2luqv")
 
-[node name="@Node3D@91" type="Node3D" parent="Ladder/Visual" unique_id=144672598]
+[node name="@Node3D@98" type="Node3D" parent="Ladder/Visual" unique_id=533111644]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0.34)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/@Node3D@91" unique_id=1922250017]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/@Node3D@98" unique_id=156562696]
 mesh = SubResource("BoxMesh_a38bn")
 
-[node name="Rung1" type="Node3D" parent="Ladder/Visual" unique_id=1149521201]
+[node name="Rung1" type="Node3D" parent="Ladder/Visual" unique_id=1793052733]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung1" unique_id=982199284]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung1" unique_id=907282319]
 mesh = SubResource("BoxMesh_m3tpf")
 
-[node name="Rung2" type="Node3D" parent="Ladder/Visual" unique_id=1622713319]
+[node name="Rung2" type="Node3D" parent="Ladder/Visual" unique_id=1520506582]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung2" unique_id=2136406276]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung2" unique_id=1958438836]
 mesh = SubResource("BoxMesh_bhdq3")
 
-[node name="Rung3" type="Node3D" parent="Ladder/Visual" unique_id=335646094]
+[node name="Rung3" type="Node3D" parent="Ladder/Visual" unique_id=601874867]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung3" unique_id=2122759887]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung3" unique_id=1597130952]
 mesh = SubResource("BoxMesh_46cxg")
 
-[node name="Rung4" type="Node3D" parent="Ladder/Visual" unique_id=1751621654]
+[node name="Rung4" type="Node3D" parent="Ladder/Visual" unique_id=772718785]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung4" unique_id=912972368]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung4" unique_id=159187628]
 mesh = SubResource("BoxMesh_wfvn5")
 
-[node name="Rung5" type="Node3D" parent="Ladder/Visual" unique_id=1543346549]
+[node name="Rung5" type="Node3D" parent="Ladder/Visual" unique_id=1240637715]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung5" unique_id=1786635282]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung5" unique_id=2094733434]
 mesh = SubResource("BoxMesh_nrbqe")
 
-[node name="Rung6" type="Node3D" parent="Ladder/Visual" unique_id=1505873203]
+[node name="Rung6" type="Node3D" parent="Ladder/Visual" unique_id=1912000303]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung6" unique_id=118372119]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung6" unique_id=359851579]
 mesh = SubResource("BoxMesh_q3eor")
 
-[node name="Rung7" type="Node3D" parent="Ladder/Visual" unique_id=317512462]
+[node name="Rung7" type="Node3D" parent="Ladder/Visual" unique_id=77855593]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung7" unique_id=703030458]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Rung7" unique_id=164863033]
 mesh = SubResource("BoxMesh_rm484")
 
-[node name="Cleat" type="Node3D" parent="Ladder/Visual" unique_id=1667340950]
+[node name="Cleat" type="Node3D" parent="Ladder/Visual" unique_id=1663051111]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 2.45, -0.34)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Cleat" unique_id=83788648]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/Cleat" unique_id=1959469439]
 mesh = SubResource("BoxMesh_jk838")
 
-[node name="@Node3D@92" type="Node3D" parent="Ladder/Visual" unique_id=1025649742]
+[node name="@Node3D@99" type="Node3D" parent="Ladder/Visual" unique_id=1083380051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 2.45, 0.34)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/@Node3D@92" unique_id=718069993]
+[node name="Mesh" type="MeshInstance3D" parent="Ladder/Visual/@Node3D@99" unique_id=476942018]
 mesh = SubResource("BoxMesh_y3lpx")
 
-[node name="LadderFoot" type="Node3D" parent="." unique_id=1796616251]
+[node name="LadderFoot" type="Node3D" parent="." unique_id=178745265]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.95, 0, 6.3)
 script = ExtResource("18_tucth")
 kind = "route_ladder"
@@ -150,7 +150,7 @@ target_id = "route_ladder_foot"
 prompt = "Climb up"
 range_m = 1.0
 
-[node name="LadderSign" type="Label3D" parent="." unique_id=1242389927]
+[node name="LadderSign" type="Label3D" parent="." unique_id=910137450]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.65, 3, 6.3)
 pixel_size = 0.0055
 billboard = 1

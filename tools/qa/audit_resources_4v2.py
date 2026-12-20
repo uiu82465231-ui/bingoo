@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Phase 4V-II resource audit (data only, deterministic, reads data/definitions/*.json + scripts/*.gd).
+
+Run from the repo root:  python3 tools/qa/audit_resources_4v2.py [--md docs/RESOURCE-AUDIT-4V-II.md]
+Checks:
+  1. every crafting / building / Guardian-recipe input has a producer (data) or a code source (grep in scripts/);
+  2. crafted-item dependency cycles (an item that needs itself, directly or through other recipes);
+  3. resources nobody consumes (recipe, building, ship part, supply, food, trade) -> reported as terminal or dead;
+  4. a per-resource table: biome, source, tool, stack, producers, consumers.
+Exit code 1 if a check 1 or 2 finding exists.
+"""
+import collections, glob, json, os, re, sys
+
+D = lambda n: json.load(open(f"data/definitions/{n}.json"))
+vals = lambda x: list(x.values()) if isinstance(x, dict) else list(x)
+dd = lambda x: x if isinstance(x, dict) else {}
+c, e, g4r, g4g, r, m, o = (D(n) for n in ("content_1b", "engineering_4p", "guardians_4r", "guardians_4g",
+                                           "resources_4j", "industry_4m", "outpost_4h"))
+prod, cons = collections.defaultdict(set), collections.defaultdict(set)
+needs = collections.defaultdict(set)  # crafted item -> inputs (for cycle detection)
+
+for x in vals(r["resources"]):
+    prod[x["item_id"]].add("harvest:" + str(x.get("required_tool", "?")))
+for k, x in r["creature_loot"].items():
+    prod[x["item_id"]].add("creature:" + k)
+for x in c["recipes"]:
+    out = x["output"]["item_id"]
+    prod[out].add("craft:" + x["id"])
+    for i in x["inputs"]:
+        cons[i["item_id"]].add("craft:" + x["id"]); needs[out].add(i["item_id"])
+for x in e["recipes"]:
+    outs = dd(x.get("outputs"))
+    for k in outs:
+        prod[k].add("4p:" + x["id"])
+        for i in dd(x.get("inputs")): needs[k].add(i)
+    for i in dd(x.get("inputs")): cons[i].add("4p:" + x["id"])
+for x in vals(m["recipes"]):
+    outs = dd(x.get("outputs") or x.get("output"))
+    for k in outs:
+        prod[k].add("4m:" + str(x.get("id", "?")))
+        for i in dd(x.get("inputs")): needs[k].add(i)
+    for i in dd(x.get("inputs")): cons[i].add("4m:" + str(x.get("id", "?")))
+for gd in vals(g4g["guardians"]):
+    for rw in gd["rewards"]: prod[rw["item_id"]].add("guardian:" + gd["id"])
+for gid, v in g4r["rematch_loot"].items():
+    for kind, d in v.items():
+        for k in d: prod[k].add(f"4r:{gid}:{kind}")
+for gr in g4r["guardian_recipes"]:
+    for k in gr["cost"]: cons[k].add("4r:" + gr["id"])
+for b in vals(e["buildings"]):
+    for k in dd(b.get("cost")): cons[k].add("4p:bld:" + str(b.get("id", "?")))
+for b in vals(m["buildings"]):
+    for k in dd(b.get("cost")): cons[k].add("4m:bld:" + str(b.get("id", "?")))
+for mod in vals(o["modules"]):
+    for k in dd(mod.get("cost")): cons[k].add("4h:mod:" + str(mod.get("id", "?")))
+
+code = {f: open(f, errors="ignore").read() for f in glob.glob("scripts/**/*.gd", recursive=True)}
+def code_refs(i):
+    pat = re.compile(r'["\']%s["\']' % re.escape(i))
+    return sorted(os.path.basename(f) for f, t in code.items() if pat.search(t))
+
+problems = []
+noprod = sorted(i for i in cons if i not in prod)
+code_sourced = {i: code_refs(i) for i in noprod}
+for i in noprod:
+    if not code_sourced[i]:
+        problems.append(f"input '{i}' is consumed ({sorted(cons[i])[:2]}) but has no producer in data or scripts")
+
+def cycles():
+    found, state = [], {}
+    def dfs(n, path):
+        state[n] = 1
+        for k in needs.get(n, ()):
+            if state.get(k) == 1:
+                found.append(" -> ".join(path[path.index(k):] + [k]) if k in path else f"{n} -> {k}")
+            elif state.get(k) is None:
+                dfs(k, path + [k])
+        state[n] = 2
+    for n in list(needs):
+        if state.get(n) is None: dfs(n, [n])
+    return found
+for cy in cycles():
+    problems.append("recipe cycle: " + cy)
+
+res = {x["item_id"]: x for x in vals(r["resources"])}
+unconsumed = sorted(i for i in res if i not in cons)
+rows = []
+for i, x in sorted(res.items()):
+    rows.append((i, "/".join(x.get("biome", []) if isinstance(x.get("biome"), list) else [str(x.get("biome"))]),
+                 x.get("source", ""), f'{x.get("required_tool","?")} T{x.get("required_tool_tier","-")}',
+                 x.get("max_stack", ""), ", ".join(sorted(prod[i]))[:60], len(cons[i]),
+                 "yes" if code_refs(i) else "no"))
+
+print(f"resources {len(res)}, items with a data producer {len(prod)}, consumed items {len(cons)}")
+print(f"inputs without a data producer: {len(noprod)} -> code sources found for {sum(1 for v in code_sourced.values() if v)}")
+for i in noprod: print(f"  {i}: code in {code_sourced[i][:3]}")
+print(f"resources with no recipe/building consumer: {len(unconsumed)}")
+print("cycles:", len(cycles()))
+for p in problems: print("PROBLEM:", p)
+
+if "--md" in sys.argv:
+    path = sys.argv[sys.argv.index("--md") + 1]
+    with open(path, "w") as f:
+        f.write("# STARLiT — Resource table (generated by tools/qa/audit_resources_4v2.py)\n\n")
+        f.write("Do not edit by hand. `uses` = number of recipes / buildings / Guardian forge recipes that consume it "
+                "(ship parts, supplies, creature food and trade are not counted; `code` says whether a script names it).\n\n")
+        f.write("| Resource | Biome | Source | Tool | Stack | Producers | uses | code |\n|---|---|---|---|---:|---|---:|---|\n")
+        for row in rows:
+            f.write("| " + " | ".join(str(v).replace("|", "/") for v in row) + " |\n")
+sys.exit(1 if problems else 0)

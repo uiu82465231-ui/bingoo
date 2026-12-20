@@ -121,7 +121,12 @@ async function run() {
   }
 
   // Close Main Menu with [Esc]
-  await page.keyboard.press('Escape');
+  // 4Y layered Esc: a sub-screen (Settings, Guardians...) closes first, the menu itself last -> press until closed.
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Escape');
+    const st = await waitState(page, (s) => s.experience_4q?.menu_open === false, 2500);
+    if (st?.experience_4q?.menu_open === false) break;
+  }
   const sc = await waitState(page, (s) => s.experience_4q?.menu_open === false, 8000);
   check(sc?.experience_4q?.menu_open === false, 'Web 4Q: [Esc] closes Main Menu and resumes gameplay');
 

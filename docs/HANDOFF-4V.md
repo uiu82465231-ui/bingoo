@@ -63,9 +63,24 @@
 
 | Item | Value |
 |---|---|
-| Gameplay / QA commit deployed | `bbc6cf4` (fast-forward of `playtest` from `aa0e86b`) |
-| CI run | 48058761036: **success**. `build-and-headless` and 10 Web QA groups (incl. new `alpha-4v`) passed, then deploy |
-| gh-pages `build-info.json` | `sha` = `bbc6cf4d8460c1439493fca938e38a3830f5052d`, built 2026-12-08T12:21:33Z (read through the GitHub API) |
-| Live check | the public github.io host is not reachable from the agent container, so the **gh-pages tree was served locally**. build-info and the in-game F3 SHA both show `bbc6cf4…`; WASD works; 0 console errors. Screenshot 31 |
-| Windows | local export `STARLiT.exe` (126 MB, PE32+, embedded pck, sha256 `e817f05d…20aa6`), unsigned, **not launched on Windows** (no Windows / Wine here): PENDING HARDWARE |
-| Docs-only commits after the deploy | these handoff lines and screenshot 31; CI re-runs on push and does not change gameplay |
+| Final deployed SHA | **`ee9aada`** (`playtest` fast-forwarded from `aa0e86b`) |
+| CI run | **48180437356: success.** `build-and-headless`, all 10 Web QA groups (incl. `alpha-4v` and `boot-save-frontier`), deploy |
+| Earlier runs | 48058761036 (`bbc6cf4`): success, deployed. 48066932698 (`45372e9`, docs only): `boot-save-frontier` failed on 3 attempts. Two-tab Web save test slow on the software-rendered runner → 4V-16, time-budgeted placeholder loop building, fixed in `ee9aada` |
+| gh-pages `build-info.json` | `sha` = `ee9aadab65c32c88eb7111256e127cb797e7a30c` (read through the GitHub API) |
+| Live check | the public github.io host is not reachable from the agent container, so the **gh-pages tree was served locally**. build-info and the in-game F3 SHA both show `ee9aada…`; WASD works; 0 console errors. Screenshot 31 |
+| Windows | local export `STARLiT.exe` (126 MB, PE32+, embedded pck), unsigned, **not launched on Windows** (no Windows / Wine here): PENDING HARDWARE |
+| After the deploy | this handoff section + screenshot 31 are committed to the feature branch only, so `playtest` stays on the verified `ee9aada` |
+
+## Findings from the art kit export (task V2-01)
+
+`tools/art/make_art_kit_4v.py` exports the 131 slots as `docs/art-kit-4v/STARLIT-4V-ART-PRODUCTION-KIT/` (+ `.zip`). Building it
+exposed gaps in the 4V art hand-off that earlier 4V text did not state. Nothing was fixed here (V2-01 is spec export only):
+
+1. **60 of 131 slots have no runtime consumer**: `player.explorer_back`, the 6 `wildlife.*` sheets and all of batches E–I. The `integration`
+   field of the E–I slots in the manifest ("opt-in by slot id") describes code that does not exist. Delivered files would install but show nothing.
+2. **Glow masks**: the importer requires `_glow.png` for all 131 slots (262 files); the game reads glow only for `weapon.*` and `guardian.*` (25 slots).
+3. **Explorer `melee` (6) and `mount` (4) rows** are required by the importer but no code selects those states.
+4. **Spec conflicts**: `env.cave.l*_kit` text says "4 props in one row" but the slot is one 128x128 cell; `vfx.1..4` text says "6 frames in a row" but the slot is one
+   64x64 cell, and its files are the bare `1.png`..`4.png`. Subjects of grouped slots (rooms, machines, UI icons, VFX, cave kits, reef pieces) are only implied by listed order.
+5. **Music loop**: `MusicDirector4V` loads delivered `.ogg` files without setting `loop`; the **Loop** import option must be ticked per file (a one-line code change would remove this).
+6. `ART-BIBLE-4U` section 4 still lists the older 256-px canvases; the 4V slot sizes are the ones the importer enforces.

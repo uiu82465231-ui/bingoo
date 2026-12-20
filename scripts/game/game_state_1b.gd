@@ -21,12 +21,21 @@ var db: ContentDB
 var bag: Inventory
 var locker: Inventory
 var station: BatteryStationModel
+var habitat: HabitatStateS14
 
 var game_time_ms := 0.0
 var location := "ship"                       # ship | planet
 var checkpoint_position := Vector3.ZERO
 var hp := 5
 var max_hp := 5
+## Diagnostics only (never saved): the max HP the last loaded file claimed when it differed from its equipment, else 0.
+var max_hp_normalized_from := 0
+## Upper sanity bound for a saved max HP (base 5 + armour bonuses are far below this).
+const MAX_HP_SANITY := 64
+## Base max HP of an explorer without armour (Phase 4W-02A: the one place that number lives).
+const BASE_MAX_HP := 5
+## Healing queued by rules code (supplies); the scene applies it to the player node and clears it. Never saved.
+var pending_heal := 0
 var tools: Array = ["mining_tool", "flashlight"]
 var flashlight_charge := 12.0
 var flashlight_on := false
@@ -116,6 +125,20 @@ var s4s: SandboxState4S
 var exp4t: ExplorationState4T
 ## Phase 4U Exploration Beacon fast travel ("beacons_4u", optional strict SaveV3 block).
 var beacons4u: BeaconState4U
+## Sprint 3 living survival loop: Farm Plot crops ("farming_s3") and water / meals / Dew & Rain Collectors ("survival_s3");
+## both optional strict SaveV3 blocks (farming_state.gd, survival_s3.gd; data survival_s3.json).
+var farm: FarmingState
+var surv3: SurvivalS3
+## Sprint 5: chopped / mined 3D world props, stumps and regrowth timers ("destructible_s5", optional strict SaveV3 block).
+var dest5: DestructibleWorldS5
+## Sprint 6: dug pits, opened mine shafts and the shaft the explorer went down ("dig_s6", optional strict SaveV3 block).
+var dig6: DigWorldS6
+## Sprint 8: canopy harvest timers, breached monoliths, baits, L-1 tremor cooldowns ("symbiosis_s8", optional strict SaveV3 block).
+var symb8: SymbiosisS8
+## Sprint 9: bioluminescent weather (clear / spore_rain / starfall; "weather_s9", optional strict SaveV3 block).
+var weather9: WeatherS9
+## Sprint 10: Field Journal scans + Planet Loop sectors / milestones ("journal_s10", optional strict SaveV3 block).
+var journal10: JournalS10
 var _civ_ms_acc := 0.0
 var _quest_poll_ms := 0
 
@@ -137,6 +160,14 @@ func protected_areas(layer_id: String) -> Array:
 	var out: Array = []
 	if layer_id == "surface" and exp4t != null:
 		out.append_array(exp4t.protected_circles())
+	if layer_id == "surface" and habitat != null and habitat.enabled:
+		var center := HomeControllerS11.CENTER
+		out.append({"x": center.x, "z": center.z, "r": 2.1, "id": "habitat_dome",
+			"reason": "Leave the Habitat airlock clear"})
+		for uid: String in HabitatStateS14.FIXED_PLOTS:
+			var plot: Array = HabitatStateS14.FIXED_PLOTS[uid]
+			out.append({"x": float(plot[0]), "z": float(plot[2]), "r": 0.7, "id": uid,
+				"reason": "Leave the hydroponic planters clear"})
 	if comp == null or comp.reg == null:
 		return out
 	for n in comp.reg.nests():
@@ -207,9 +238,19 @@ func reset_new_game() -> void:
 	exp4q = ExperienceState.new(self)
 	guardian4r = GuardianProgression4R.new(self)
 	ship.bind_guardian4r(guardian4r)
+	ind.bind_guardian4r(guardian4r)
+	comp.bind_guardian4r(guardian4r)
 	s4s = SandboxState4S.new(self)
 	exp4t = ExplorationState4T.new(self)
 	beacons4u = BeaconState4U.new(self)
+	habitat = HabitatStateS14.new()
+	farm = FarmingState.new(self)
+	surv3 = SurvivalS3.new(self)
+	dest5 = DestructibleWorldS5.new()
+	dig6 = DigWorldS6.new()
+	symb8 = SymbiosisS8.new()
+	weather9 = WeatherS9.new()
+	journal10 = JournalS10.new()
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas
@@ -244,14 +285,13 @@ func reset_new_game() -> void:
 # --- Time ----------------------------------------------------------------
 
 ## Advance gameplay time. Returns events: {"produced": int, "flashlight_empty": bool}.
-func tick(delta: float) -> Dictionary:
+func tick(delta: float, freeze_suit := false) -> Dictionary:
 	game_time_ms += delta * 1000.0
 	var produced := station.tick(delta) if pet_status == STATUS_WORKING else 0
 	var emptied := false
 	var auto_cell := false
-	if flashlight_on:
-		var drain_mult := 0.5 if (ug != null and ug.has_gear("enhanced_explorer_lamp")) else 1.0
-		flashlight_charge = maxf(0.0, flashlight_charge - delta * float(db.tune("flashlight.drain_per_s", 1.0)) * drain_mult)
+	if flashlight_on and not (habitat.enabled and freeze_suit):
+		flashlight_charge = maxf(0.0, flashlight_charge - delta * lamp_drain_per_s())
 		if flashlight_charge <= 0.0:
 			# A carried cell swaps in by itself so the light never blinks out mid-route.
 			if use_battery():
@@ -262,7 +302,8 @@ func tick(delta: float) -> Dictionary:
 	if produced > 0:
 		changed.emit("produced")
 	var diff_mult: float = p2.survival_drain_mult() if p2 != null else 1.0
-	route.tick(delta * diff_mult)
+	# Sprint 3: water sickness makes hunger and thirst drain faster for a short while
+	route.tick(delta * diff_mult * (surv3.drain_mult() if surv3 != null else 1.0))
 	eco.tick(delta, planet_id == Phase2BState.HOME)
 	if exp4q != null:
 		exp4q.tick(delta)
@@ -271,6 +312,23 @@ func tick(delta: float) -> Dictionary:
 		guardian4r.tick_ms(dt_ms_4r)
 	if s4s != null:
 		s4s.tick_ms(dt_ms_4r)
+	# Sprint 9: the S9 weather runs on the home planet only; spore rain makes crops grow 1.5x (clear stays exactly 1.0x).
+	if weather9 != null and planet_id == Phase2BState.HOME:
+		weather9.tick(dt_ms_4r, planet.world_seed if planet != null else 0)
+	if habitat.enabled and planet_id == Phase2BState.HOME and not freeze_suit:
+		habitat.tick_grid(delta, ind.light_level("surface"))
+	if farm != null and surv3 != null:
+		var wet := planet_id == Phase2BState.HOME and planet != null and planet.is_raining()
+		if planet_id == Phase2BState.HOME and not (habitat.enabled and freeze_suit):
+			var farm_ms := habitat.crop_step_ms(delta) if habitat.enabled else dt_ms_4r
+			farm.tick_ms(farm_ms, wet, weather9.crop_growth_pm() if weather9 != null else 1000)
+		surv3.tick_ms(dt_ms_4r, wet)
+	if dest5 != null and planet_id == Phase2BState.HOME:
+		dest5.tick_ms(dt_ms_4r)
+	if symb8 != null and planet_id == Phase2BState.HOME:
+		symb8.tick_ms(dt_ms_4r)
+	if journal10 != null:
+		journal10.tick_ms(dt_ms_4r)
 	planet.tick(delta, planet_id == Phase2BState.HOME)
 	outpost.tick(delta, planet_id == Phase2BState.HOME)
 	ind.tick(delta, planet_id == Phase2BState.HOME)
@@ -278,7 +336,8 @@ func tick(delta: float) -> Dictionary:
 	res4j.tick(delta, planet_id == Phase2BState.HOME)
 	var o2_mul := guardian4r.oxygen_drain_mult() if guardian4r != null else 1.0
 	var p_imm := guardian4r.pressure_immune() if guardian4r != null else false
-	var uwev := uw.tick(delta, planet_id == Phase2BState.HOME, false, o2_mul, p_imm)
+	var uwev := uw.tick(delta, planet_id == Phase2BState.HOME, false, o2_mul, p_imm or (habitat.enabled and tools.has("pressure_seal")), not habitat.enabled,
+		not (habitat.enabled and freeze_suit))
 	var p2ev := p2.tick(delta)
 	# Phase 4L: whole milliseconds into the companion rules.
 	_comp_ms_acc += delta * 1000.0
@@ -484,6 +543,10 @@ func objective() -> String:
 		return "Head north for violet ore (Lumen: %s)" % pet_role().capitalize()
 	var tried: String = trips[-1].role
 	var other := "work" if tried == "follow" else "follow"
+	# 4X-fix P2: the "try the other role" step is answered by selecting it (it is the trip that then counts). While that role is
+	# already set, point at the trip instead of repeating the pad instruction (it stayed on screen after the selection and a reload).
+	if ROLES.has(pet_role()) and not roles_tried().has(pet_role()):
+		return "Head north for violet ore (Lumen: %s)" % pet_role().capitalize()
 	return "Trip %d done with %s. Now try %s at the pet pad" % [trips.size(), tried.capitalize(), other.capitalize()]
 
 
@@ -501,10 +564,13 @@ func collect_station() -> int:
 
 ## Craft at the station from ore in the bag first, then the locker. Atomic:
 ## either every input is consumed and the output placed, or nothing changes.
-func craft(recipe_id: String) -> String:
+func craft(recipe_id: String, station_id := "") -> String:
 	var r := db.recipe(recipe_id)
 	if r.is_empty():
 		return "unknown recipe"
+	var at_habitat: bool = r.station_id == HabitatControllerS14.FABRICATOR
+	if at_habitat and (not habitat.enabled or station_id != r.station_id or not habitat.life_support() or habitat.energy_kj < 1.0):
+		return "Requires a powered Habitat Fabricator"
 	var need := {}
 	for st in r.inputs:
 		need[String(st.item_id)] = int(need.get(String(st.item_id), 0)) + int(st.count)
@@ -524,7 +590,13 @@ func craft(recipe_id: String) -> String:
 	trial.load_array(bag.to_array())
 	trial.remove(from_bag)
 	var to_bag := mini(out_n, trial.space_for(out_id))
-	if UnderwaterState.GEAR_IDS.has(out_id):
+	if HabitatStateS14.PROTECTION.has(out_id):
+		if tools.has(out_id):
+			return "Already installed"
+		bag.remove(from_bag)
+		locker.remove(from_locker)
+		tools.append(out_id)
+	elif UnderwaterState.GEAR_IDS.has(out_id):
 		if uw.has_gear(out_id):
 			return "%s already equipped" % db.item(out_id).get("name", out_id)
 		if not bag.remove(from_bag):
@@ -532,7 +604,7 @@ func craft(recipe_id: String) -> String:
 		if not locker.remove(from_locker):
 			bag.load_array(trial.to_array())
 			return "craft failed"
-		uw.equip_gear(out_id)
+		uw.equip_gear(out_id, not habitat.enabled)
 	elif ["craft_weapon_t2", "craft_weapon_t3", "craft_armor_t1", "craft_armor_t2"].has(recipe_id):
 		var uerr := guardians.apply_upgrade(recipe_id)
 		if uerr != "":
@@ -542,7 +614,7 @@ func craft(recipe_id: String) -> String:
 		if not locker.remove(from_locker):
 			bag.load_array(trial.to_array())
 			return "craft failed"
-		max_hp = 5 + guardians.bonus_max_hp()
+		sync_max_hp()
 		hp = mini(max_hp, hp + 2)
 	elif recipe_id == "craft_cargo_expansion":
 		if outpost.cargo_level >= 1:
@@ -583,8 +655,44 @@ func craft(recipe_id: String) -> String:
 		bag.add(out_id, to_bag)
 		locker.add(out_id, out_n - to_bag)
 		res4j.discover_resource(out_id)
+	if at_habitat:
+		habitat.draw_energy(1.0)
 	changed.emit("craft")
 	return ""
+
+
+func use_oxygen_capsule(id: String) -> Dictionary:
+	if id not in ["oxygen_capsule", "emergency_oxygen_canister"] or bag.count(id) == 0:
+		return {"ok": false, "reason": "No oxygen capsule in your bag"}
+	if uw.oxygen >= uw.max_oxygen() - 0.01:
+		return {"ok": false, "reason": "Suit oxygen tank already full"}
+	bag.remove({id: 1})
+	uw.oxygen = minf(uw.max_oxygen(), uw.oxygen + 60.0)
+	return {"ok": true, "message": "Oxygen capsule used · %d%% O2" % int(roundf(uw.oxygen * 100.0 / uw.max_oxygen()))}
+
+
+
+## Phase 4W-04: charge units drained per second of light now. Base rate (tuning) x Enhanced Explorer Lamp (x0.5, 4K gear)
+## x Flux Efficiency Module (the 4R module's `energy_save`, advertised "-25% flashlight & O2 drain"; floor x0.25).
+## Capacity, cell charge and recipes are unchanged: only how fast the charge is spent.
+func lamp_drain_per_s() -> float:
+	var m := 0.5 if (ug != null and ug.has_gear("enhanced_explorer_lamp")) else 1.0
+	if guardian4r != null:
+		m *= guardian4r.lamp_drain_mult()
+	return float(db.tune("flashlight.drain_per_s", 1.0)) * m
+
+
+## Real seconds of light left at the current drain (what "LOW" and the HUD count show).
+func lamp_seconds_left() -> float:
+	var d := lamp_drain_per_s()
+	return flashlight_charge / d if d > 0.0 else INF
+
+
+## Phase 4W-04: hunger and thirst run from the first frame of active play (the scene calls this each simulated frame, never
+## while loading or paused). Before this the needs only started after the first resource gather. Idempotent.
+func begin_survival() -> void:
+	if route != null and not route.started:
+		route.started = true
 
 
 func flashlight_capacity() -> float:
@@ -634,6 +742,44 @@ func mine_hit(node_id: String) -> String:
 
 ## Standard death in the field. `drop_position` must already be a safe,
 ## reachable floor point on the level where the player died.
+func claim_ship_part(gid: String) -> bool:
+	if not habitat.enabled or not ExpeditionS15.ENCOUNTERS.has(gid) or not guardians.is_defeated(gid):
+		return false
+	var part: String = ExpeditionS15.ENCOUNTERS[gid].part
+	if part in habitat.claimed_parts or part in habitat.installed or locker.count(part) != 0:
+		return false
+	if locker.add(part, 1) != 0:
+		return false
+	habitat.claimed_parts.append(part)
+	changed.emit("ship_part_claimed")
+	return true
+
+
+func install_ship_part(part: String) -> bool:
+	if not habitat.enabled or part not in HabitatStateS14.PARTS or part not in habitat.claimed_parts:
+		return false
+	if part in habitat.installed or not locker.remove({part: 1}):
+		return false
+	habitat.installed.append(part)
+	changed.emit("ship_part_installed")
+	return true
+
+
+func valid_ship_parts() -> bool:
+	for gid in ExpeditionS15.ENCOUNTERS:
+		var part: String = ExpeditionS15.ENCOUNTERS[gid].part
+		var expected := int(part in habitat.claimed_parts and part not in habitat.installed)
+		if locker.count(part) != expected or bag.count(part) != 0:
+			return false
+		if expected == 1 and (not habitat.enabled or not guardians.is_defeated(gid)):
+			return false
+		if beacon != null:
+			for stack in beacon.loot:
+				if stack.item_id == part:
+					return false
+	return true
+
+
 ## Returns {"beacon": "created"|"kept"|"none", "kept_items": Array, "pod": bool,
 ## "ember": ""|"pod"|"recovered"|"dead"} (Phase 2A Emberling outcome).
 func die(drop_position: Vector3, pet_position: Vector3, clone_bay: Vector3, ember_position := Vector3.ZERO) -> Dictionary:
@@ -666,10 +812,14 @@ func die(drop_position: Vector3, pet_position: Vector3, clone_bay: Vector3, embe
 		pod_position = pet_position
 		released_pod_position = null
 		result.pod = true
+	sync_max_hp()
 	hp = max_hp
 	location = "ship"
 	checkpoint_position = clone_bay
 	flashlight_on = false
+	if habitat.enabled:
+		uw.surface()
+		uw.oxygen = maxf(uw.oxygen, HabitatStateS14.EMERGENCY_O2)
 	changed.emit("death")
 	return result
 
@@ -726,7 +876,26 @@ static func array_to_vec(a) -> Variant:
 	return point if point.is_finite() else null
 
 
+## Phase 4W-02A: the one authoritative Max HP calculation. Base 5 + the 4G armour tier bonus (2 per tier) + the bonus of the
+## Guardian armour that is legally equipped (4R: crafted and an armour recipe). Pure function of equipment; nothing else
+## (a saved number, a stale player value) feeds it, so effects can never stack on reload.
+func effective_max_hp() -> int:
+	return BASE_MAX_HP + guardians.bonus_max_hp() + (guardian4r.bonus_max_hp() if guardian4r != null else 0)
+
+
+## Brings `max_hp` to the equipment value. Lowering clamps `hp` to the new maximum; raising never touches `hp` (no free
+## healing, and a downed explorer at 0 stays at 0). Returns true when the maximum changed.
+func sync_max_hp() -> bool:
+	var m := effective_max_hp()
+	if m == max_hp:
+		return false
+	max_hp = m
+	hp = mini(hp, max_hp)
+	return true
+
+
 func to_dict() -> Dictionary:
+	sync_max_hp()   # a save made in the frame of an equipment change never writes the stale maximum
 	var b = null
 	if beacon != null:
 		b = {"id": beacon.id, "planet_id": beacon.planet_id,
@@ -822,7 +991,9 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	s.planet_id = String(d.planet_id)
 	if not db.has_planet(s.planet_id):
 		errs.append("planet %s unknown" % s.planet_id)
-	if d.deaths < 0 or d.player.max_hp != s.max_hp:
+	# Max HP is 5 plus armour bonuses (4G armour tier, 4R Guardian armour), so a valid file can hold more than a fresh state's 5.
+	# The old test `!= s.max_hp` rejected the second save after wearing such armour (4W-00B). hp <= max_hp is checked below.
+	if d.deaths < 0 or d.player.max_hp < s.max_hp or d.player.max_hp > MAX_HP_SANITY:
 		errs.append("inconsistent player state")
 	if d.trip.started_ms < 0 or d.trip.started_ms > d.game_time_ms or not _valid_routes(d.trip.routes):
 		errs.append("invalid current trip")
@@ -1020,6 +1191,17 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 	# Phase 4L-II block (optional: 4L saves have none). Needs the roster and outpost restored first.
 	if d.has("companions_4l2") and (save_version != 3 or not s.compx.restore(d.companions_4l2)):
 		errs.append("invalid companions_4l2 record")
+	# Phase 4R Guardian attunement, rematch, modules, tech & Energy Capsule block (optional; strict).
+	# 4W-02B: read before the factory block, whose validation needs the crafted battery capacity.
+	if d.has("guardians_4r"):
+		if save_version != 3:
+			errs.append("invalid guardians_4r record")
+		else:
+			var g4r_err := s.guardian4r.validate_dict(d.guardians_4r)
+			if g4r_err != "":
+				errs.append(g4r_err)
+			else:
+				s.guardian4r.load_dict(d.guardians_4r)
 	# Phase 4M block (optional: older saves have none). Needs outpost + roster + jobs restored first.
 	if d.has("industry_4m"):
 		if save_version != 3:
@@ -1075,16 +1257,6 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append(eq_err)
 			else:
 				s.exp4q.load_dict(d.experience_4q)
-	# Phase 4R Guardian attunement, rematch, modules, tech & Energy Capsule block (optional; strict).
-	if d.has("guardians_4r"):
-		if save_version != 3:
-			errs.append("invalid guardians_4r record")
-		else:
-			var g4r_err := s.guardian4r.validate_dict(d.guardians_4r)
-			if g4r_err != "":
-				errs.append(g4r_err)
-			else:
-				s.guardian4r.load_dict(d.guardians_4r)
 	if d.has("exploration_4t"):
 		if save_version != 3:
 			errs.append("exploration_4t block requires SaveV3")
@@ -1116,6 +1288,79 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 				errs.append(b4u_err)
 			else:
 				s.beacons4u.load_dict(d.beacons_4u)
+	if d.has("habitat_s14") and (save_version != 3 or not s.habitat.restore(d.habitat_s14)):
+		errs.append("invalid habitat_s14 block")
+	elif not s.valid_ship_parts():
+		errs.append("invalid ship assembly inventory or claim")
+	# Sprint 3 farming and water / meals blocks (optional; strict; need SaveV3 and the placed utilities they refer to).
+	if d.has("farming_s3"):
+		if save_version != 3:
+			errs.append("farming_s3 block requires SaveV3")
+		else:
+			var fm_err := FarmingState.validate_dict(d.farming_s3, FarmingState.placed_ids(s.s4s, s.habitat))
+			if fm_err != "":
+				errs.append(fm_err)
+			else:
+				s.farm.load_dict(d.farming_s3)
+	if d.has("survival_s3"):
+		if save_version != 3:
+			errs.append("survival_s3 block requires SaveV3")
+		else:
+			var sv_err := SurvivalS3.validate_dict(d.survival_s3, SurvivalS3.placed_collectors(s.s4s))
+			if sv_err != "":
+				errs.append(sv_err)
+			else:
+				s.surv3.load_dict(d.survival_s3)
+	# Sprint 5 chopped / mined world props (optional; strict; SaveV3 only).
+	if d.has("destructible_s5"):
+		if save_version != 3:
+			errs.append("destructible_s5 block requires SaveV3")
+		else:
+			var d5_err := DestructibleWorldS5.validate_dict(d.destructible_s5)
+			if d5_err != "":
+				errs.append(d5_err)
+			else:
+				s.dest5.load_dict(d.destructible_s5)
+	# Sprint 6 dug pits / mine shafts (optional; strict; SaveV3 only).
+	if d.has("dig_s6"):
+		if save_version != 3:
+			errs.append("dig_s6 block requires SaveV3")
+		else:
+			var d6_err := DigWorldS6.validate_dict(d.dig_s6)
+			if d6_err != "":
+				errs.append(d6_err)
+			else:
+				s.dig6.load_dict(d.dig_s6)
+	# Sprint 8 megafauna symbiosis (optional; strict; SaveV3 only). Older saves: nothing harvested / breached, no baits.
+	if d.has("symbiosis_s8"):
+		if save_version != 3:
+			errs.append("symbiosis_s8 block requires SaveV3")
+		else:
+			var s8_err := SymbiosisS8.validate_dict(d.symbiosis_s8)
+			if s8_err != "":
+				errs.append(s8_err)
+			else:
+				s.symb8.load_dict(d.symbiosis_s8)
+	# Sprint 9 weather (optional; strict; SaveV3 only). Older saves: the fresh-game clear window.
+	if d.has("weather_s9"):
+		if save_version != 3:
+			errs.append("weather_s9 block requires SaveV3")
+		else:
+			var s9_err := WeatherS9.validate_dict(d.weather_s9)
+			if s9_err != "":
+				errs.append(s9_err)
+			else:
+				s.weather9.load_dict(d.weather_s9)
+	# Sprint 10 Field Journal / Planet Loop (optional; strict; SaveV3 only). Older saves: an empty journal.
+	if d.has("journal_s10"):
+		if save_version != 3:
+			errs.append("journal_s10 block requires SaveV3")
+		else:
+			var s10_err := JournalS10.validate_dict(d.journal_s10)
+			if s10_err != "":
+				errs.append(s10_err)
+			else:
+				s.journal10.load_dict(d.journal_s10)
 	# Atmosphere: nobody follows where it cannot breathe.
 	if s.pet_status == STATUS_FOLLOWING and not db.can_breathe(s.pet_creature_id, null, s.planet_id):
 		errs.append("Lumen follows where it cannot breathe")
@@ -1126,20 +1371,30 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("two companions following")
 	if not errs.is_empty():
 		return errs
+	# Phase 4W-02A save normalisation: the file's max HP is a range-checked number (5..64), not proof. After the Guardian
+	# blocks are loaded, the maximum is re-derived from the equipment in the same file. A different saved value (older
+	# builds saved it before the armour bonus was applied, or a hand edit) is replaced; HP is only ever clamped down.
+	# Nothing is rejected or deleted by this step, and it never heals.
+	s.max_hp_normalized_from = s.max_hp if s.max_hp != s.effective_max_hp() else 0
+	s.sync_max_hp()
 	# Commit.
-	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "tools",
-			"flashlight_charge", "flashlight_on", "bag", "locker", "station", "pet_instance_id",
+	for prop in ["game_time_ms", "location", "checkpoint_position", "hp", "max_hp", "max_hp_normalized_from", "tools",
+			"flashlight_charge", "flashlight_on", "habitat", "bag", "locker", "station", "pet_instance_id",
 			"pet_creature_id", "pet_status", "pod_position", "released_pod_position", "ore_charges", "beacon",
-			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u"]:
+			"shortcut_open", "trip", "trips", "deaths", "planet_id", "p2", "p2b", "camp", "route", "survey", "rover", "drone", "eco", "planet", "uw", "guardians", "outpost", "frontier", "cave", "res4j", "ug", "comp", "compx", "ind", "civ", "market", "quests", "dungeons", "defense", "construction", "blueprints", "vehicles", "ship", "exp4q", "guardian4r", "s4s", "exp4t", "beacons4u", "farm", "surv3", "dest5", "dig6", "symb8", "weather9", "journal10"]:
 		set(prop, s.get(prop))
 	p2.host = self
 	p2b.host = self
 	exp4q._gs_ref = weakref(self)
 	guardian4r.bind(self)
 	ship.bind_guardian4r(guardian4r)
+	ind.bind_guardian4r(guardian4r)
+	comp.bind_guardian4r(guardian4r)
 	s4s.bind(self)
 	exp4t.bind(self)
 	beacons4u.bind(self)
+	farm.bind(self)
+	surv3.bind(self)
 	outpost.frontier = frontier
 	outpost.ug = ug
 	outpost.protect_provider = protected_areas

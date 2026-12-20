@@ -15,15 +15,28 @@ const SAVE_KEYS := [
 const TIP_COOLDOWN_MS := 12000
 
 const OPENING_STEPS := [
-	{"id": "ship_landed", "title": "Emergency Touchdown", "hint": "Your ship landed on Verdant Moon. Press [WASD] to move around the cabin or [E] at the Cargo Locker."},
-	{"id": "tools_ready", "title": "Check Lumen", "hint": "Toggle Flashlight with [F]. Visit the Pet Pad ([E]) to set Lumen to Follow or Work."},
+	{"id": "ship_landed", "title": "Emergency Touchdown", "hint": "[WASD] Walk to the glowing Pet Pad on the right. Press [E] to call Lumen."},
+	{"id": "tools_ready", "title": "Check Lumen", "hint": "[E] at the Pet Pad switches jobs. Follow opens the shortcut. Work charges cells."},
 	{"id": "lumen_ready", "title": "Step Outside", "hint": "Walk down the boarding ramp onto the landing clearing to begin exploring Verdant Moon."},
 	{"id": "first_harvest", "title": "Gather Resources", "hint": "Aim with [RMB] to lock a tree or ore node, then press [E] or [LMB] to harvest."},
 	{"id": "first_craft", "title": "Craft & Build", "hint": "Press [I] for Inventory, [O] for Crafting, or [B] outside the ship to enter Build Mode."},
 ]
 
+const SPACE_OPENING_STEPS := [
+	{"title": "Emergency Touchdown", "hint": "Check EVA oxygen and power. Walk down the boarding ramp [WASD]."},
+	{"title": "Find Repair Materials", "hint": "Aim at the cyan deposits and mine two ore [E]. The starter tank lasts about three minutes."},
+	{"title": "Restore Life Support", "hint": "Enter the Habitat airlock and repair the O2 Generator [E]. Use [C] at the generator for Raw Water."},
+	{"title": "Start Hydroponics", "hint": "Open the Fabricator [E]. Commission the planters and craft an O2 Algae Culture."},
+	{"title": "Plant an Oxygen Supply", "hint": "Plant your culture [E], then feed the planter Raw Water [E]."},
+	{"title": "Find the Missing Ship Parts", "hint": "Check the Ship Repair Console inside the dome [E]. Harvest and process cultures to prepare for exploration."},
+]
+
 const CONTEXTUAL_TIPS := {
-	"first_ore": "Tip: Mined ores go into your Bag [I]. Store them in the Ship Locker or refine them in machines.",
+	"first_ore": "Tip: Mined ores go into your Bag [I]; [E] at the Ship Locker stores them. [C] crafts at a station, and the Workbench [O] shows what each recipe needs.",
+	"first_damage": "Tip: Health does not come back by itself. Craft Restorative Broth in the Workbench [O] > Survival, then use it from the Quickbar.",
+	"lamp_power": "Tip: The flashlight drains while on. Carry a Battery Cell ([C] at the Battery Station) and insert it with [Q] before dark thorn paths.",
+	"companion_optional": "Tip: Companions are optional help: Follow lights shortcuts, Work makes battery cells.",
+	"guardians_goal": "Tip: Three Planet Guardians (top right) can power the ship. Explore to find their lairs; there is no deadline.",
 	"bag_full": "Tip: Your Bag is full! Open [I] to Sort/Deposit All to Locker or build a Field Storage [B].",
 	"tier_locked": "Tip: This node requires a higher-tier tool. Craft upgrades at the Workbench [O].",
 	"first_dive": "Tip: Watch your Oxygen gauge underwater! Press [N] for O2 canister or [V] to surface.",
@@ -66,7 +79,17 @@ var _active_tip_ms := 0
 var _auto_tip_acc_ms := 0
 ## Phase 4V: tips that fire from game state (checked every 0.5 s, in this order). Event tips (tier_locked,
 ## first_raid, open_research, open_shipyard, build_mode) are triggered by the scene where the event happens.
-const AUTO_TIP_ORDER := ["first_ore", "bag_full", "guardians_intro", "first_dive", "first_egg", "first_machine", "first_npc", "planet_ready"]
+const AUTO_TIP_ORDER := ["first_damage", "first_ore", "bag_full", "guardians_intro", "first_dive", "first_egg", "first_machine", "first_npc", "planet_ready",
+	"lamp_power", "companion_optional", "guardians_goal"]
+
+## 4W-03B guidance tips are background advice: their cooldown paces each other but never swallows a tip for
+## something that just happened (build mode, tier lock, raid ...), which would not be retried.
+const GUIDANCE_TIPS := ["first_damage", "lamp_power", "companion_optional", "guardians_goal"]
+var _guidance_cooldown := false
+
+## 4W-03B: set by the scene each frame (the live HP is on the player node). Not saved.
+var live_hurt := false
+var live_in_combat := false
 
 
 func _init(p_gs = null) -> void:
@@ -121,7 +144,7 @@ func auto_tips() -> String:
 	if _tip_cooldown_ms > 0 or _active_tip_ms > 0:
 		return ""
 	var gs = _gs()
-	if gs == null:
+	if gs == null or live_in_combat:
 		return ""
 	for tid in AUTO_TIP_ORDER:
 		if completed_tips.has(tid):
@@ -133,6 +156,14 @@ func auto_tips() -> String:
 
 func _tip_condition(gs, tid: String) -> bool:
 	match tid:
+		"first_damage":
+			return live_hurt
+		"lamp_power":
+			return gs.flashlight_on
+		"companion_optional":
+			return gs.pet_status != "ship"
+		"guardians_goal":
+			return opening_done
 		"first_ore":
 			return gs.bag.count("ore_cyan") + gs.bag.count("ore_violet") > 0
 		"bag_full":
@@ -165,6 +196,9 @@ func _advance_opening_from_state() -> void:
 	var gs = _gs()
 	if gs == null:
 		return
+	if gs.habitat.enabled:
+		_advance_space_opening(gs)
+		return
 	if opening_step == 0 and (gs.location != "ship" or gs.pet_status != "ship" or gs.bag.total() > 0 or gs.game_time_ms > 4000.0):
 		opening_step = 1
 	if opening_step == 1 and (gs.pet_status != "ship" or gs.location != "ship"):
@@ -178,16 +212,38 @@ func _advance_opening_from_state() -> void:
 		opening_done = true
 
 
+func _advance_space_opening(gs: GameState1B) -> void:
+	if opening_step == 0 and gs.location != "ship":
+		opening_step = 1
+	if opening_step == 1 and (gs.bag.count("ore_cyan") >= 2 or gs.habitat.repaired):
+		opening_step = 2
+	if opening_step == 2 and gs.habitat.repaired:
+		opening_step = 3
+	if opening_step == 3 and gs.habitat.planters_online:
+		opening_step = 4
+	if opening_step == 4 and (gs.farm.planted_count() > 0 or gs.farm.harvests > 0):
+		opening_step = 5
+	if opening_step == 5 and gs.habitat.console_seen:
+		opening_step = SPACE_OPENING_STEPS.size()
+		opening_done = true
+
+
+func opening_steps() -> Array:
+	var gs = _gs()
+	return SPACE_OPENING_STEPS if gs != null and gs.habitat.enabled else OPENING_STEPS
+
+
 func skip_opening() -> void:
 	opening_skipped = true
 	opening_done = true
-	opening_step = OPENING_STEPS.size()
+	opening_step = opening_steps().size()
 
 
 func current_opening_prompt() -> Dictionary:
-	if opening_done or opening_step >= OPENING_STEPS.size():
+	var steps := opening_steps()
+	if opening_done or opening_step >= steps.size():
 		return {}
-	return OPENING_STEPS[opening_step]
+	return steps[opening_step]
 
 
 func trigger_tip(tip_id: String) -> String:
@@ -195,8 +251,9 @@ func trigger_tip(tip_id: String) -> String:
 		return ""
 	if completed_tips.has(tip_id):
 		return ""
-	if _tip_cooldown_ms > 0:
+	if _tip_cooldown_ms > 0 and not (_guidance_cooldown and not tip_id in GUIDANCE_TIPS):
 		return ""
+	_guidance_cooldown = tip_id in GUIDANCE_TIPS
 	completed_tips.append(tip_id)
 	_active_tip_id = tip_id
 	_active_tip_text = String(CONTEXTUAL_TIPS[tip_id])

@@ -22,6 +22,7 @@ extends SceneTree
 ## advances through the real ForestLanding tick.
 
 const SAVE_PATH := "user://test_saves/phase4n_qa.json"
+const RealWalk := preload("res://tests/support/real_walk.gd")
 var passed := 0
 var failed := 0
 var scene: ForestLanding
@@ -67,6 +68,10 @@ func _run() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	InputSetup.ensure_actions()
 	root.size = Vector2i(1280, 720)
+	# Sprint 11 Calm Planet (changed set-up): this suite tests wildlife BEHAVIOUR (shelter, hunt, flee, RMB on a moving animal),
+	# not density. The calm baseline shows 3 ambient animals at once; the global life_density multiplier brings back the
+	# pre-Sprint 11 crowd (3 x 10/3 = 10) for this run only, so the spots and samples stay the ones the checks were written for.
+	LifeDensityS11.set_override(10.0 / 3.0)
 	scene = (load("res://scenes/world/forest_landing.tscn") as PackedScene).instantiate() as ForestLanding
 	scene.save_path = SAVE_PATH
 	scene.autosave = false
@@ -88,6 +93,7 @@ func _run() -> void:
 	await _save_mid_storm()
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	LifeDensityS11.set_override(-1.0)
 	print("RESULT: %d passed, %d failed" % [passed, failed])
 	quit(0 if failed == 0 else 1)
 
@@ -162,7 +168,19 @@ func _marsh() -> void:
 	scene.state.pet_status = "following"
 	scene.pet.set_status("following", true)
 	await _tp(it.global_position + Vector3(-3.0, 0.0, 2.0), 20)
-	check(scene.planet_ctl.lumen_hint_pod == opened and scene.hud.pet_hint.contains("senses ready pollen"), "Lumen (Follow) senses the ready pod (%s)" % scene.planet_ctl.lumen_hint_pod)
+	# Lumen points at the nearest ready pod (several can open in the same wind window, depending on frame pacing).
+	var nearest := ""
+	var nd := INF
+	var ppos: Vector3 = scene.player.global_position
+	for pid in wet.pods:
+		if scene.state.eco.pod_status(pid) == "ready":
+			var pp: Vector3 = (wet.pods[pid] as Node3D).global_position
+			var dd := Vector2(pp.x - ppos.x, pp.z - ppos.z).length()
+			if dd < nd:
+				nd = dd
+				nearest = String(pid)
+	check(nearest != "" and nd <= 3.7 and scene.planet_ctl.lumen_hint_pod == nearest and scene.hud.pet_hint.contains("senses ready pollen"),
+		"Lumen (Follow) senses the ready pod (%s, nearest ready %s at %.1f m, opened %s)" % [scene.planet_ctl.lumen_hint_pod, nearest, nd, opened])
 	# Rain: moths shelter.
 	_seek(PlanetState.KIND_RAIN, PlanetState.PHASE_ACTIVE, 1000)
 	await _step(4)
@@ -307,7 +325,7 @@ func _fauna() -> void:
 	var nodes_n := 0
 	for k in scene.frontier_ctl.resident:
 		nodes_n += (scene.frontier_ctl.resident[k].get("creatures", []) as Array).size()
-	check(ids1.size() == nodes_n and ids1.size() == ids0.size() and ids1.size() <= FrontierController.MAX_WILDLIFE_TOTAL,
+	check(ids1.size() == nodes_n and ids1.size() == ids0.size() and ids1.size() <= FrontierController.wildlife_cap(),   # Sprint 11: the cap after life_density
 		"re-entry: same head count, unique ids, cap kept (%d / %d) before=%s after=%s" % [ids1.size(), ids0.size(), str(ids0), str(ids1)])
 	# Real ground: nobody walks into ponds, onto trunks or out of the floor.
 	var bad := []
@@ -318,29 +336,12 @@ func _fauna() -> void:
 	check(bad.is_empty(), "walkers stay out of pond water (%s)" % str(bad))
 
 
-## Click-order walk toward `goal` (WASD on foot is RMB orders); optional dash.
+## Walk toward `goal` with the real WASD actions (and a real Dash press at `dash_at`). V3-01: this was a click-order
+## walk (RMB orders), a path the shipped game does not have; the returned fields are unchanged.
 func _walk_to(goal: Vector3, frames: int, dash_at := -1) -> Dictionary:
-	var min_y := scene.player.global_position.y
-	var max_y := min_y
-	var path := []
-	for t in frames:
-		if t % 20 == 0 or not scene.player.click_orders.has_move_order:
-			scene.player.click_orders.place_order({"valid": true, "kind": "floor", "surface": goal}, scene.player.global_position)
-		if t == dash_at:
-			Input.action_press("dash")
-		await physics_frame
-		await process_frame
-		if t == dash_at:
-			Input.action_release("dash")
-		var p := scene.player.global_position
-		min_y = minf(min_y, p.y)
-		max_y = maxf(max_y, p.y)
-		path.append(p)
-		if Vector2(p.x - goal.x, p.z - goal.z).length() < 0.4:
-			break
-	scene.player.click_orders.clear_move()
+	var r: Dictionary = await RealWalk.walk_to(self, scene.player, goal, frames, 0.4, dash_at)
 	await _step(2)
-	return {"min_y": min_y, "max_y": max_y, "path": path, "end": scene.player.global_position}
+	return {"min_y": r.min_y, "max_y": r.max_y, "path": r.path, "end": scene.player.global_position}
 
 
 func _owner_spots() -> void:
@@ -365,8 +366,8 @@ func _owner_spots() -> void:
 		var root_n: Node = scene.frontier_ctl.resident[k].get("root")
 		if root_n == null:
 			continue
-		for c in root_n.get_children():
-			if c is StaticBody3D and c.name.begins_with("PropSolid"):
+		for c in root_n.find_children("PropSolid*", "StaticBody3D", true, false):   # Sprint 5: trunks live under their 3D prop
+			if c is StaticBody3D and c.name.begins_with("PropSolid") and (c as StaticBody3D).collision_layer == 1:
 				var shape := ((c as StaticBody3D).get_child(0) as CollisionShape3D).shape as CylinderShape3D
 				var d: float = (c as Node3D).global_position.distance_to(scene.player.global_position)
 				if shape and d < best and not scene.state.frontier.water_at((c as Node3D).global_position):

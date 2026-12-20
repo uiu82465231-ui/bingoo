@@ -8,6 +8,7 @@ extends Node3D
 ##   4. Persistent mineable veins (ore_violet, ore_cyan, ancient_alloy) integrated with Inventory/SaveV3
 ##   5. Return exit shaft back to exact surface cave mouth with floor pre-loaded.
 
+const CanopyCave := preload("res://scripts/art/canopy_cave.gd")
 const ActionJuiceScript := preload("res://scripts/forest/action_juice.gd")
 const SfxSynthScript := preload("res://scripts/audio/sfx_synth.gd")
 const FrontierPondShader := preload("res://shaders/frontier_pond.gdshader")
@@ -29,6 +30,105 @@ func setup(p_host) -> void:
 func _ensure_mouth_built() -> void:
 	if mouth_root == null:
 		_build_surface_mouth()
+		_upgrade_mouth_3d()
+		_sync_mouth_hill()
+
+
+## Sprint 6: the cave mouth as a true 3D landmark (WorldMeshBuilderS5 "cave_mouth": stone jambs and lintel cut into a terraced rock
+## hill, a deep recessed dark tunnel, bioluminescent moss and two warm lanterns). The old box arch and flat flanking sprites are hidden;
+## the jamb colliders, the dark void, the light, the label and the EnterCave point stay exactly as they were.
+func _upgrade_mouth_3d() -> void:
+	if mouth_root == null or mouth_root.get_node_or_null("Mouth3D") != null:
+		return
+	for ch in mouth_root.get_children():
+		if ch is Sprite3D:
+			(ch as Sprite3D).visible = false
+		elif ch is MeshInstance3D and String(ch.name) != "Mouth3D" and (ch as MeshInstance3D).mesh is BoxMesh and (ch as MeshInstance3D).position.y > 2.0:
+			(ch as MeshInstance3D).visible = false   # the old box lintel
+	var pillars := mouth_root.get_node_or_null("MouthPillars")
+	if pillars != null:
+		for pb in pillars.get_children():
+			pb.add_to_group("climbable")
+			for m in pb.get_children():
+				if m is MeshInstance3D:
+					(m as MeshInstance3D).visible = false
+	var mi := MeshInstance3D.new()
+	mi.name = "Mouth3D"
+	mi.mesh = WorldMeshBuilderS5.mesh("cave_mouth")
+	mouth_root.add_child(mi)
+	for sx in [-2.35, 2.35]:
+		var lamp := OmniLight3D.new()
+		lamp.name = "MouthLantern"
+		lamp.position = Vector3(float(sx), 1.15, 0.6)
+		lamp.light_color = Color(1.0, 0.7, 0.34)
+		lamp.omni_range = 3.2
+		lamp.light_energy = 0.9
+		mouth_root.add_child(lamp)
+
+
+## Collision for the rock hill around the 3D mouth (climbable). A box is left out when a Frontier node, prop, wildlife anchor or 4T
+## feature of this world seed stands in it, so nothing reachable is ever walled in.
+const MOUTH_HILL_BOXES := [[Vector3(0.0, 1.5, -3.9), Vector3(4.4, 3.0, 2.0)], [Vector3(-2.05, 1.5, -1.9), Vector3(1.9, 3.0, 2.0)],
+	[Vector3(2.05, 1.5, -1.9), Vector3(1.9, 3.0, 2.0)]]
+
+
+func _sync_mouth_hill() -> void:
+	if mouth_root == null or host == null or host.state == null:
+		return
+	var old := mouth_root.get_node_or_null("MouthHill")
+	if old != null:
+		mouth_root.remove_child(old)
+		old.queue_free()
+	var blockers: Array[Vector2] = []
+	var feature_rects: Array[Rect2] = []
+	for c in [Vector2i(0, 0), Vector2i(0, -1)]:
+		var spec: Dictionary = host.state.frontier.generate_chunk_spec(c.x, c.y)
+		for group in ["nodes", "harvest_nodes", "props"]:
+			for n in spec.get(group, []):
+				var np: Vector3 = n.position
+				blockers.append(Vector2(np.x, np.z))
+		for w in spec.get("wildlife", []):
+			for fld in ["home", "anchor"]:
+				var wp: Variant = (w as Dictionary).get(fld)
+				if wp is Vector3:
+					blockers.append(Vector2((wp as Vector3).x, (wp as Vector3).z))
+		if host.state.exp4t != null:
+			var f: Dictionary = host.state.exp4t.feature_at(c.x, c.y)
+			if not f.is_empty():
+				feature_rects.append((f.rect as Rect2).grow(0.6))
+	var body := StaticBody3D.new()
+	body.name = "MouthHill"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.add_to_group("world")
+	body.add_to_group("climbable")
+	var base := mouth_root.global_position if mouth_root.is_inside_tree() else mouth_root.position
+	var n_shapes := 0
+	for b in MOUTH_HILL_BOXES:
+		var center: Vector3 = b[0]
+		var size: Vector3 = b[1]
+		var rect := Rect2(Vector2(base.x + center.x - size.x * 0.5, base.z + center.z - size.z * 0.5), Vector2(size.x, size.z)).grow(0.9)
+		var clear := true
+		for bp in blockers:
+			if rect.has_point(bp):
+				clear = false
+				break
+		for fr in feature_rects:
+			if fr.intersects(rect):
+				clear = false
+		if not clear:
+			continue
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = size
+		cs.shape = bx
+		cs.position = center
+		body.add_child(cs)
+		n_shapes += 1
+	if n_shapes == 0:
+		body.free()
+		return
+	mouth_root.add_child(body)
 
 
 func _ensure_cavern_built() -> void:
@@ -38,6 +138,10 @@ func _ensure_cavern_built() -> void:
 
 func _tex(fname: String) -> Texture2D:
 	if not _tex_cache.has(fname):
+		var art := SpriteManifest.study_texture("wild_" + fname.get_basename().trim_suffix("_glow"))
+		if art:
+			_tex_cache[fname] = null if fname.ends_with("_glow.png") else art
+			return _tex_cache[fname]
 		var p := NIGHT_DIR + fname
 		_tex_cache[fname] = load(p) if ResourceLoader.exists(p) else null
 	return _tex_cache[fname]
@@ -65,14 +169,28 @@ func _build_surface_mouth() -> void:
 	var arch_mat := StandardMaterial3D.new()
 	arch_mat.albedo_color = Color(0.11, 0.12, 0.19)
 	arch_mat.roughness = 0.92
+	var mouth_pillars := Node3D.new()
+	mouth_pillars.name = "MouthPillars"
+	mouth_root.add_child(mouth_pillars)
 	for side in [-1.55, 1.55]:
+		var pbody := StaticBody3D.new()
+		pbody.name = "PillarSolid_%s" % ("W" if side < 0.0 else "E")
+		pbody.collision_layer = 1
+		pbody.collision_mask = 0
+		pbody.position = Vector3(side, 1.15, -0.35)
+		pbody.add_to_group("world")
+		var pcs := CollisionShape3D.new()
+		var pbx := BoxShape3D.new()
+		pbx.size = Vector3(1.1, 2.3, 1.3)
+		pcs.shape = pbx
+		pbody.add_child(pcs)
 		var pillar := MeshInstance3D.new()
 		var pm := BoxMesh.new()
 		pm.size = Vector3(1.1, 2.3, 1.3)
 		pillar.mesh = pm
-		pillar.position = Vector3(side, 1.15, -0.35)
 		pillar.material_override = arch_mat
-		mouth_root.add_child(pillar)
+		pbody.add_child(pillar)
+		mouth_pillars.add_child(pbody)
 	var lintel := MeshInstance3D.new()
 	var lm := BoxMesh.new()
 	lm.size = Vector3(4.2, 0.9, 1.45)
@@ -161,7 +279,7 @@ func _build_underground_cavern() -> void:
 	var fmat := StandardMaterial3D.new()
 	fmat.albedo_color = Color(0.075, 0.065, 0.135)
 	fmat.roughness = 0.93
-	fm.material_override = fmat
+	fm.material_override = CanopyCave.rock(fmat,1,false)
 	floor_body.add_child(fm)
 	cavern_root.add_child(floor_body)
 
@@ -170,14 +288,15 @@ func _build_underground_cavern() -> void:
 	var wall_mat := StandardMaterial3D.new()
 	wall_mat.albedo_color = Color(0.09, 0.085, 0.16)
 	wall_mat.roughness = 0.94
-	_add_cave_wall(cavern_root, "WallNorthLeft", Vector3(-6.5, y + 1.6, r.position.y - 0.5), Vector3(9.0, 3.2, 1.2), wall_mat)
-	_add_cave_wall(cavern_root, "WallNorthRight", Vector3(9.5, y + 1.6, r.position.y - 0.5), Vector3(11.0, 3.2, 1.2), wall_mat)
-	_add_cave_wall(cavern_root, "WallSouth", Vector3(center.x, y + 1.6, r.end.y + 0.5), Vector3(r.size.x + 2.0, 3.2, 1.2), wall_mat)
-	_add_cave_wall(cavern_root, "WallWestNorth", Vector3(r.position.x - 0.5, y + 1.6, -11.5), Vector3(1.2, 3.2, 7.0), wall_mat)
-	_add_cave_wall(cavern_root, "WallWestSouth", Vector3(r.position.x - 0.5, y + 1.6, 1.5), Vector3(1.2, 3.2, 11.0), wall_mat)
-	_add_cave_wall(cavern_root, "WallEastNorth", Vector3(r.end.x + 0.5, y + 1.6, -10.5), Vector3(1.2, 3.2, 9.0), wall_mat)
-	_add_cave_wall(cavern_root, "WallEastSouth", Vector3(r.end.x + 0.5, y + 1.6, 2.5), Vector3(1.2, 3.2, 9.0), wall_mat)
-	_add_cave_wall(cavern_root, "CavernPillar", Vector3(0.8, y + 1.3, -5.0), Vector3(2.2, 2.6, 1.8), wall_mat)
+	var rock := CanopyCave.rock(wall_mat,1,true)
+	_add_cave_wall(cavern_root, "WallNorthLeft", Vector3(-6.5, y + 1.6, r.position.y - 0.5), Vector3(9.0, 3.2, 1.2), rock)
+	_add_cave_wall(cavern_root, "WallNorthRight", Vector3(9.5, y + 1.6, r.position.y - 0.5), Vector3(11.0, 3.2, 1.2), rock)
+	_add_cave_wall(cavern_root, "WallSouth", Vector3(center.x, y + 1.6, r.end.y + 0.5), Vector3(r.size.x + 2.0, 3.2, 1.2), rock)
+	_add_cave_wall(cavern_root, "WallWestNorth", Vector3(r.position.x - 0.5, y + 1.6, -11.5), Vector3(1.2, 3.2, 7.0), rock)
+	_add_cave_wall(cavern_root, "WallWestSouth", Vector3(r.position.x - 0.5, y + 1.6, 1.5), Vector3(1.2, 3.2, 11.0), rock)
+	_add_cave_wall(cavern_root, "WallEastNorth", Vector3(r.end.x + 0.5, y + 1.6, -10.5), Vector3(1.2, 3.2, 9.0), rock)
+	_add_cave_wall(cavern_root, "WallEastSouth", Vector3(r.end.x + 0.5, y + 1.6, 2.5), Vector3(1.2, 3.2, 9.0), rock)
+	_add_cave_wall(cavern_root, "CavernPillar", Vector3(0.8, y + 1.3, -5.0), Vector3(2.2, 2.6, 1.8), rock)
 
 	# 3. Underground glowing curved mineral pool (matches CaveState.water_at!)
 	var pr := CaveState.CAVE_POOL_RECT
@@ -217,6 +336,7 @@ func _build_underground_cavern() -> void:
 			var sb := StaticBody3D.new()
 			sb.name = "CavePropSolid"
 			sb.collision_layer = 1
+			sb.collision_mask = 0
 			sb.position = Vector3(dpos.x, y + 0.9, dpos.z)
 			var cs2 := CollisionShape3D.new()
 			var cyl := CylinderShape3D.new()
@@ -225,6 +345,19 @@ func _build_underground_cavern() -> void:
 			cs2.shape = cyl
 			sb.add_child(cs2)
 			cavern_root.add_child(sb)
+		elif dfname.begins_with("rock_basalt_low"):
+			var sb_low := StaticBody3D.new()
+			sb_low.name = "CavePropSolid"
+			sb_low.collision_layer = 1
+			sb_low.collision_mask = 0
+			sb_low.position = Vector3(dpos.x, y + 0.5, dpos.z)
+			var cs_low := CollisionShape3D.new()
+			var cyl_low := CylinderShape3D.new()
+			cyl_low.radius = 0.34
+			cyl_low.height = 1.0
+			cs_low.shape = cyl_low
+			sb_low.add_child(cs_low)
+			cavern_root.add_child(sb_low)
 
 	var lights := [
 		[Vector3(0.0, y + 2.6, 3.6), Color(0.45, 0.95, 0.85), 9.0, 1.8],
@@ -271,6 +404,9 @@ func _build_underground_cavern() -> void:
 	ex_lbl.modulate = Color(0.55, 1.0, 0.86)
 	ex_lbl.position = Vector3(0.0, 2.65, 0.0)
 	ex_lbl.no_depth_test = true
+	if SpriteManifest.study_id() == "B":
+		ex_lbl.position.y = 3.78
+		ex_lbl.text = "SURFACE EXIT"
 	exit_node.add_child(ex_lbl)
 
 	var ex_it := Interactable.new()
@@ -298,20 +434,40 @@ func _build_underground_cavern() -> void:
 			fname = "ore_violet_spikes.png"; gname = "ore_violet_spikes_glow.png"; lcol = Color(0.78, 0.45, 1.0)
 		elif iid == "ancient_alloy":
 			fname = "uw_ancient_alloy.png"; gname = "uw_ancient_alloy_glow.png"; lcol = Color(1.0, 0.80, 0.36)
+		var vtex := _tex(fname)
+		var vgtex := _tex(gname)
+		var voff := Vector2(0.0, float(vtex.get_height()) * 0.46) if vtex != null else Vector2.ZERO
 		var spr := Sprite3D.new()
-		spr.texture = _tex(fname)
-		spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		spr.texture = vtex
+		spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		spr.pixel_size = 0.018
-		spr.position = Vector3(0.0, 0.65, 0.0)
+		spr.offset = voff
+		spr.position = Vector3(0.0, -0.04, 0.0)
+		spr.set_meta("ground_y", 0.0)
 		spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		vroot.add_child(spr)
 		var gl := Sprite3D.new()
-		gl.texture = _tex(gname)
-		gl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		gl.texture = vgtex
+		gl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		gl.pixel_size = 0.018
-		gl.position = Vector3(0.0, 0.65, 0.02)
+		gl.offset = voff
+		gl.position = Vector3(0.0, -0.04, 0.02)
+		gl.set_meta("ground_y", 0.0)
 		gl.shaded = false
 		vroot.add_child(gl)
+		var vbody := StaticBody3D.new()
+		vbody.name = "VeinSolid"
+		vbody.collision_layer = 1
+		vbody.collision_mask = 0
+		vbody.add_to_group("world")
+		var vcs := CollisionShape3D.new()
+		var vcyl := CylinderShape3D.new()
+		vcyl.radius = 0.45
+		vcyl.height = 1.3
+		vcs.shape = vcyl
+		vcs.position = Vector3(0.0, 0.65, 0.0)
+		vbody.add_child(vcs)
+		vroot.add_child(vbody)
 		var vl := OmniLight3D.new()
 		vl.position = Vector3(0.0, 0.95, 0.0)
 		vl.light_color = lcol
@@ -390,6 +546,8 @@ func _add_cave_wall(parent: Node3D, wname: String, pos: Vector3, sz: Vector3, ma
 	mesh.mesh = bm
 	mesh.position = pos
 	mesh.material_override = mat
+	if wname == "WallSouth":
+		CanopyCave.lower_lip(mesh, sz)
 	body.add_child(mesh)
 	parent.add_child(body)
 
@@ -424,6 +582,7 @@ func apply_world() -> void:
 		_ensure_mouth_built()
 	if mouth_root:
 		mouth_root.visible = home and not underground
+		_sync_mouth_hill()   # Sprint 6: re-checked for the loaded world seed
 	if cavern_root:
 		cavern_root.visible = on_l1
 		cavern_root.process_mode = Node.PROCESS_MODE_INHERIT if on_l1 else Node.PROCESS_MODE_DISABLED
@@ -450,7 +609,9 @@ func _sync_minimap_layer() -> void:
 
 
 func tick(delta: float) -> void:
-	_elapsed += delta
+	var frozen := ModalFreeze.frozen_host(host)
+	if not frozen:
+		_elapsed += delta
 	var home := on_home()
 	var underground := in_cave()
 	var on_l1 := in_l1()
@@ -463,7 +624,7 @@ func tick(delta: float) -> void:
 	if cavern_root:
 		cavern_root.visible = on_l1
 		cavern_root.process_mode = Node.PROCESS_MODE_INHERIT if on_l1 else Node.PROCESS_MODE_DISABLED
-	if not on_l1:
+	if not on_l1 or frozen:
 		return
 	var p: Vector3 = host.player.global_position
 	var inner := CaveState.CHAMBER_RECT.grow(-1.6)
@@ -515,6 +676,14 @@ func tick(delta: float) -> void:
 				pos += mv
 				spr.flip_h = mv.x < 0.0
 				gl.flip_h = spr.flip_h
+		if SpriteManifest.study_id() == "B":
+			var row := CanopyFacing.heading(spr, pos - node.position)
+			var alert: bool = spr.texture == c.alert_tex
+			var cell := CanopyFacing.frame("fauna_wetland_moth", int(_elapsed*8)%4, row+8*int(dist<3.4), 4, Vector2i(80,80), 16) if is_moth else CanopyFacing.frame("turn_lantern", int(alert), row, 2, Vector2i(160,136))
+			if cell:
+				spr.texture = cell
+				gl.visible = false
+				spr.flip_h = false
 		node.position = pos
 
 
@@ -537,7 +706,7 @@ func enter_cave() -> bool:
 		host.harvest_ctl.apply_world()
 	if host.outpost_ctl:
 		host.outpost_ctl.sync_all()
-	host.player.reset_to(CaveState.CAVE_SPAWN)
+	host.player.teleport_to(CaveState.CAVE_SPAWN)
 	host.last_safe_position = CaveState.CAVE_SPAWN
 	host.camera_rig.snap_to_target()
 	SfxSynthScript.play_tone(self, &"deposit")
@@ -562,7 +731,7 @@ func exit_cave() -> bool:
 		host.harvest_ctl.apply_world()
 	if host.outpost_ctl:
 		host.outpost_ctl.sync_all()
-	host.player.reset_to(surface_pos)
+	host.player.teleport_to(surface_pos)
 	host.last_safe_position = surface_pos
 	host.camera_rig.snap_to_target()
 	SfxSynthScript.play_tone(self, &"deposit")

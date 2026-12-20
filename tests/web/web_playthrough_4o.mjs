@@ -75,7 +75,7 @@ const loadFixture = async (page, file) => {
 };
 const dist2 = (s, x, z) => Math.hypot(x - s.pos[0], z - s.pos[2]);
 // Real WASD towards (x, z); on a stall it sidesteps (same idea as the headless _walk_to).
-const walkTo = async (page, x, z, tol = 0.7, steps = 110) => {
+const walkTo = async (page, x, z, tol = 0.7, steps = 110, reached = null) => {
   let last = null;
   let stall = 0;
   for (let i = 0; i < steps; i++) {
@@ -83,7 +83,7 @@ const walkTo = async (page, x, z, tol = 0.7, steps = 110) => {
     const dx = x - s.pos[0];
     const dz = z - s.pos[2];
     const d = Math.hypot(dx, dz);
-    if (d < tol) return true;
+    if (d < tol || reached?.(s)) return true;
     if (last && Math.hypot(s.pos[0] - last[0], s.pos[2] - last[2]) < 0.05) stall++;
     else stall = 0;
     last = s.pos;
@@ -97,7 +97,8 @@ const walkTo = async (page, x, z, tol = 0.7, steps = 110) => {
     await walkStep(page, dx * k, dz * k);
     await page.waitForTimeout(100);
   }
-  return dist2(await S(page), x, z) < tol;
+  const s = await S(page);
+  return dist2(s, x, z) < tol || Boolean(reached?.(s));
 };
 const walkPath = async (page, pts, tol = 0.7) => {
   for (const [x, z, t] of pts) {
@@ -163,6 +164,19 @@ const fight = async (page, enemyOf, wallMs = 240000) => {
   let firing = false;
   let lastHp = null;
   const stopFire = async () => { if (firing) { await page.mouse.up({ button: 'left' }); firing = false; } };
+  // State-synchronised wait: instead of one blind sleep (a telegraph is only 0.8-0.9 s long and a slow runner
+  // stretches every sleep), poll the enemy every ~60 ms and return early the moment a telegraph on us starts,
+  // so the step-out at the top of the loop always gets its turn.
+  const waitWatching = async (ms) => {
+    const until = Date.now() + ms;
+    while (Date.now() < until) {
+      await page.waitForTimeout(60);
+      const s2 = await S(page);
+      const e2 = enemyOf(s2);
+      if (!e2 || e2.hp <= 0 || s2.hp <= 0 || s2.dying) return;
+      if (e2.state === 'TELEGRAPH' && Math.hypot(s2.pos[0] - e2.pos[0], s2.pos[2] - e2.pos[1]) < 4.5) return;
+    }
+  };
   try {
     while (Date.now() < end) {
       const s = await S(page);
@@ -191,7 +205,7 @@ const fight = async (page, enemyOf, wallMs = 240000) => {
           if (px > 4 && px < 1276 && py > 4 && py < 716) await page.mouse.click(px, py, { button: 'right' });
           else if (process.env.QAJ_VERBOSE) console.log(`  fight: target off screen at ${b}`);
         }
-        await page.waitForTimeout(400);
+        await waitWatching(400);
         continue;
       }
       locked = true;
@@ -201,7 +215,7 @@ const fight = async (page, enemyOf, wallMs = 240000) => {
         await page.mouse.down({ button: 'left' });
         firing = true;
       }
-      await page.waitForTimeout(250);
+      await waitWatching(250);
     }
   } finally {
     await stopFire();
@@ -223,6 +237,10 @@ const shot = async (page, name) => page.screenshot({ path: `${outDir}/web_4o_${n
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
+  if (process.env.QAJ_CPU_THROTTLE) {   // debugging aid: emulate a slow runner (e.g. 4 = four times slower)
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.QAJ_CPU_THROTTLE) });
+  }
   page.setDefaultTimeout(120000);
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -413,14 +431,15 @@ try {
     await track();
   }
   const c0 = (await room(0)).center;
-  back = back && await walkTo(page, c0[0] - 4.4, c0[2], 0.4, 60);
-  await waitFor(page, () => /Leave/.test(window.__starlit.prompt ?? ''), null, 4000);
+  const atExit = await walkTo(page, c0[0] - 4.4, c0[2], 0.4, 60, s => /Leave/.test(s.prompt ?? ''));
+  const hasExitPrompt = await waitFor(page, () => /Leave/.test(window.__starlit.prompt ?? ''), null, 4000);
   await page.keyboard.press('KeyE');
   await waitFor(page, () => window.__starlit.civ_4o.dungeons.inside === '', null, 10000);
   await page.waitForTimeout(1200);
   const s10b = await S(page);
-  check(back && civ(s10b).dungeons.inside === '' && dist2(s10b, 40, 26) < 4.5 && s10b.pos[1] > -1,
-    'walked back through every door, real [E] on the portal returns to the gate', `pos=${s10b.pos}`);
+  check(back && atExit && hasExitPrompt && civ(s10b).dungeons.inside === '' && dist2(s10b, 40, 26) < 4.5 && s10b.pos[1] > -1,
+    'walked back through every door, real [E] on the portal returns to the gate',
+    `doors=${back} exit=${hasExitPrompt} pos=${s10b.pos}`);
   check(minY > floorY - 0.4, 'the zone floor held the whole run', `min y ${minY} vs ${floorY}`);
 
   // 11. K + reload.

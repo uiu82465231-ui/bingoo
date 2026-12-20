@@ -416,6 +416,11 @@ func active_guidance(from: Vector3) -> Dictionary:
 		return {}
 	var dx := float(wp.x) - from.x
 	var dz := float(wp.z) - from.z
+	if String(wp.layer) == "surface":
+		# Sprint 2: the overworld wraps, so guide along the shortest way round the planet.
+		var wd := WorldWrap.wrapped_delta_xz(Vector2(from.x, from.z), Vector2(float(wp.x), float(wp.z)))
+		dx = wd.x
+		dz = wd.y
 	var bearing := fposmod(rad_to_deg(atan2(dx, -dz)), 360.0)
 	return {"id": String(wp.id), "name": String(wp.name), "distance": Vector2(dx, dz).length(), "bearing": bearing,
 		"layer": String(wp.layer)}

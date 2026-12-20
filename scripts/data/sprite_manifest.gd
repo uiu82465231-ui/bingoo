@@ -239,3 +239,69 @@ func _load(p_path: String) -> void:
 		return
 	data = parsed
 	validate()
+
+
+## Optional field art. A missing or wrongly packed sheet leaves the normal
+## AssetLibrary4V / 4D pipeline intact. Never slice textures during movement.
+const FIELD_SHEETS := {
+	"dash": Vector3i(80, 4, 8), "mine": Vector3i(80, 5, 8),
+	"shoot": Vector3i(80, 3, 8), "swim": Vector3i(80, 6, 8),
+	"climb": Vector3i(80, 6, 8), "mount": Vector3i(80, 4, 8),
+	"hit": Vector3i(80, 2, 8), "down": Vector3i(80, 2, 8),
+	"revive": Vector3i(80, 4, 8), "flight": Vector3i(64, 4, 56),
+	"idle": Vector3i(80, 6, 8), "walk": Vector3i(80, 12, 8),
+	"aim": Vector3i(80, 1, 8), "lumen": Vector3i(64, 4, 3), "glint": Vector3i(16, 1, 1)
+}
+static var _field_cache := {}
+
+
+static func field_sheet(id: String) -> Array:
+	if not FIELD_SHEETS.has(id):
+		return []
+	if _field_cache.has(id):
+		return _field_cache[id]
+	var layout: Vector3i = FIELD_SHEETS[id]
+	var tex := study_texture(id)
+	if tex == null or tex.get_size() != Vector2(layout.x * layout.y, layout.x * layout.z):
+		var file := "res://assets/sprites/expedition/%s.png" % id
+		tex = load(file) as Texture2D if ResourceLoader.exists(file) else null
+	var rows := []
+	_field_cache[id] = rows
+	if not tex or tex.get_size() != Vector2(layout.x * layout.y, layout.x * layout.z):
+		return rows
+	for y in layout.z:
+		var frames := []
+		for x in layout.y:
+			var tile := AtlasTexture.new()
+			tile.atlas = tex
+			tile.region = Rect2(x * layout.x, y * layout.x, layout.x, layout.x)
+			tile.filter_clip = true
+			frames.append(tile)
+		rows.append(frames)
+	return rows
+
+
+# Only explicit review flags opt into isolated review profiles.
+static func review_id() -> String:
+	for flag in OS.get_cmdline_user_args():
+		if flag == "--art=A" or flag == "--art=B":
+			return flag.right(1)
+	return ""
+
+
+static func study_id() -> String:
+	var review := review_id()
+	return "B" if review.is_empty() else review
+
+
+static var _study_textures := {}
+
+
+static func study_texture(id: String) -> Texture2D:
+	if _study_textures.has(id):
+		return _study_textures[id]
+	if not id.is_valid_identifier():
+		return null
+	var file := "res://assets/sprites/studies/%s/%s.png" % [study_id(), id]
+	_study_textures[id] = load(file) as Texture2D if ResourceLoader.exists(file) else null
+	return _study_textures[id]

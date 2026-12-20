@@ -25,6 +25,8 @@ var max_hp := 780.0
 var hp := 780.0
 var phase := 1
 var boss_state: int = GuardianBoss.BossState.DORMANT
+## Phase 4W-01A diagnostics (not saved).
+var last_damage_taken := 0.0
 var _state: State = State.DORMANT
 var weak_point_open := false
 var shield_active := false
@@ -59,7 +61,10 @@ func setup(p_host, p_home: Vector3, p_arena: Rect2) -> void:
 	position = home_pos
 	for pose in ["idle", "telegraph", "attack", "shield", "defeated"]:
 		var p := UG_DIR + "aethron_%s.png" % pose
-		if ResourceLoader.exists(p):
+		var art := SpriteManifest.study_texture("wild_aethron_" + pose)
+		if art:
+			_tex[pose] = art
+		elif ResourceLoader.exists(p):
 			_tex[pose] = load(p)
 	_build_body()
 	if host.state.ug.aethron_defeated:
@@ -123,21 +128,34 @@ func aim_center() -> Vector3:
 	return global_position + Vector3.UP * 1.45
 
 
-func apply_shot(raw_dmg: int, _res: Dictionary = {}) -> void:
-	take_hit(raw_dmg)
+func apply_shot(raw_dmg: int, res: Dictionary = {}) -> void:
+	take_hit(float(res.get("raw_damage", raw_dmg)), String(res.get("weapon_id", "")))
 
 
-func take_hit(_raw_dmg: int = 1) -> void:
-	if _state == State.DEFEATED:
+## Phase 4W-01A: the same damage boundary as GuardianBoss.take_hit (actual weapon damage x tier scale x weak point), with the
+## energy shield as the damage factor while it is up and the weak point is closed. It used to charge the full tier value per
+## call whatever the weapon (a shotgun trigger = 5 x 30). No Venom, no armour penetration on the shield.
+func take_hit(raw_dmg: float = 24.0, weapon_id := "") -> void:
+	if _state == State.DEFEATED or hp <= 0.0:
 		return
 	if _state == State.DORMANT:
 		_state = State.COMBAT
 		boss_state = GuardianBoss.BossState.COMBAT
 		if host and host.hud:
 			host.hud.show_toast("Sentinel Awakened: %s!" % display_name, 3.0)
-	var dmg: float = host.state.guardians.guardian_shot_damage(weak_point_open)
-	if shield_active and not weak_point_open:
-		dmg *= float(def.get("armor_shield", 0.45))
+	var st = host.state
+	var fx := WeaponCombat4W.guardian_weapon_effects(st.guardian4r, weapon_id)
+	var shielded := shield_active and not weak_point_open
+	var r := WeaponCombat4W.guardian_hit(raw_dmg, {
+		"tier_value": st.guardians.guardian_shot_damage(false),
+		"reference": WeaponCombat4W.reference_damage(st.s4s),
+		"weak_point": weak_point_open,
+		"weak_point_mult": float(st.guardians.defs.get("weak_point_multiplier", 1.75)),
+		"weak_point_bonus": float(fx.get("weak_point_bonus", 0.0)),
+		"armor": float(def.get("armor_shield", 0.45)) if shielded else 1.0,
+	})
+	var dmg: float = r.damage
+	last_damage_taken = dmg
 	hp = maxf(0.0, hp - dmg)
 	var ratio := hp / maxf(1.0, max_hp)
 	phase = 3 if ratio <= 0.35 else (2 if ratio <= 0.70 else 1)
@@ -148,7 +166,17 @@ func take_hit(_raw_dmg: int = 1) -> void:
 		_on_defeated()
 
 
+func _paint(pose: String) -> void:
+	var idx := ["idle","telegraph","attack","shield","defeated"].find(pose)
+	var row := CanopyFacing.heading(self, host.player.global_position - global_position)
+	var art := CanopyFacing.frame("turn_aethron", idx, row, 5, Vector2i(160,160))
+	_sprite.texture = art if art else _tex.get(pose)
+
+
 func _on_defeated() -> void:
+	if _sprite and is_inside_tree() and host and host.player and SpriteManifest.study_id() == "B":
+		_paint("defeated")
+		CanopyFacing.collapse(_sprite, get_parent(), "aethron", 0)
 	_state = State.DEFEATED
 	boss_state = GuardianBoss.BossState.DEFEATED
 	weak_point_open = false
@@ -179,6 +207,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if host.state.ug.current_layer != "underground_l5":
 		return
+	# 4W-05D: the same shared policy as GuardianBoss / Enemy4O. Esc, Star Map, lost focus (true pause) and ordinary modals
+	# ([I] [O] [H], dialogue, civ, Beacon) freeze the encounter: timers, cooldown, telegraph, attack and movement.
+	if host.has_method("combat_paused") and host.combat_paused():
+		return
 	_t += delta
 	_state_t += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
@@ -204,7 +236,7 @@ func _physics_process(delta: float) -> void:
 			if _warn_label:
 				_warn_label.visible = false
 			if _sprite:
-				_sprite.texture = _tex.get("idle")
+				_paint("idle")
 			if not in_arena or host.player.is_down:
 				position = position.move_toward(home_pos, delta * 2.5)
 				return
@@ -216,7 +248,7 @@ func _physics_process(delta: float) -> void:
 		State.TELEGRAPH:
 			var tele_s := float(def.get("telegraph_s", 0.95)) * (0.85 if phase == 3 else 1.0)
 			if _sprite:
-				_sprite.texture = _tex.get("telegraph")
+				_paint("telegraph")
 			if _light:
 				_light.light_color = Color(1.0, 0.34, 0.42)
 			if _state_t >= tele_s:
@@ -226,7 +258,7 @@ func _physics_process(delta: float) -> void:
 				_attack_hit = false
 		State.ATTACKING:
 			if _sprite:
-				_sprite.texture = _tex.get("attack")
+				_paint("attack")
 			if not _attack_hit:
 				_execute_attack(p, dist)
 				_attack_hit = true
@@ -244,7 +276,7 @@ func _physics_process(delta: float) -> void:
 			shield_active = true
 			weak_point_open = false
 			if _sprite:
-				_sprite.texture = _tex.get("shield")
+				_paint("shield")
 			if _light:
 				_light.light_color = Color(0.35, 0.90, 1.0)
 			if _warn_label:
@@ -263,7 +295,7 @@ func _physics_process(delta: float) -> void:
 		State.RECOVERING:
 			weak_point_open = true
 			if _sprite:
-				_sprite.texture = _tex.get("idle")
+				_paint("idle")
 			if _light:
 				_light.light_color = Color(1.0, 0.86, 0.34)
 			if _state_t >= float(def.get("recover_s", 1.5)):
@@ -322,7 +354,9 @@ func _spawn_defense_drones() -> void:
 	_drones = alive_list
 	if _drones.size() >= 2 or get_parent() == null:
 		return
-	var tex_d := load(UG_DIR + "creature_defense_drone.png") as Texture2D if ResourceLoader.exists(UG_DIR + "creature_defense_drone.png") else null
+	var tex_d := SpriteManifest.study_texture("wild_creature_defense_drone")
+	if not tex_d and ResourceLoader.exists(UG_DIR + "creature_defense_drone.png"):
+		tex_d = load(UG_DIR + "creature_defense_drone.png")
 	for side in [-2.6, 2.6]:
 		if _drones.size() >= 2:
 			break
@@ -330,6 +364,7 @@ func _spawn_defense_drones() -> void:
 		dr.name = "AethronDrone_%d_%d" % [int(_t * 10), _drones.size()]
 		dr.stable_loot_id = "loot_aethron_drone_%d" % _drones.size()
 		dr.configure("defense_drone", "Defense Drone", 2, 0.62, 1.15, 0.75, Color(1.0, 0.42, 0.52, 0.9))
+		dr.combat_hostile = true   # 4W-05B: part of the boss encounter
 		dr.position = position + Vector3(side, 0.4, 1.6)
 		var spr := Sprite3D.new()
 		spr.texture = tex_d

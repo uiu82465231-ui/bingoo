@@ -107,6 +107,8 @@ func current_animation() -> StringName:
 
 
 func _physics_process(delta: float) -> void:
+	if ModalFreeze.frozen(self):   # 4Y Issue M: field enemies stop, windups and lunges included
+		return
 	_state_time += delta
 	_recover_left = maxf(0.0, _recover_left - delta)
 	var move := Vector3.ZERO
@@ -228,7 +230,24 @@ func _update_flip() -> void:
 		body_sprite.flip_h = _flipped
 	_combat_flipped = MovementMath.resolve_flip(_combat_flipped, _facing.dot(right), flip_dead_zone)
 	if _combat_sprite:
-		_combat_sprite.flip_h = _combat_flipped
+		if not _directional_bug():
+			_combat_sprite.flip_h = _combat_flipped
+
+
+func _directional_bug() -> bool:
+	if not _combat_sprite or not is_inside_tree() or SpriteManifest.study_id() != "B":
+		return false
+	var row := PlayerVisual.heading(_facing, camera.global_basis if camera else Basis.IDENTITY, 4)
+	var col: int = [0,0,1,1,2,3][state]
+	var tile := CanopyFacing.frame("turn_bug", col, row, 4, Vector2i(128,128))
+	if not tile:
+		return false
+	_combat_sprite.texture = tile
+	_combat_sprite.flip_h = false
+	_combat_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_combat_sprite.pixel_size = .0105
+	_combat_sprite.offset = Vector2(0,50)
+	return true
 
 
 ## Called by ShotResolver consumers for a confirmed hit.
@@ -284,6 +303,8 @@ func _enter(s: State) -> void:
 
 
 func _set_combat_texture(tex: Texture2D) -> void:
+	if _directional_bug():
+		return
 	if _combat_sprite == null or tex == null or _combat_sprite.texture == tex:
 		return
 	_combat_sprite.texture = tex

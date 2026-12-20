@@ -16,7 +16,7 @@ const PATROL_POINTS := [
 	Vector3(55.8, 0.0, -11.4),
 ]
 
-var guardian: Node3D
+var guardian: WildlifeBody
 var guardian_prop: ForestProp
 var guardian_light: OmniLight3D
 var warn_label: Label3D
@@ -51,16 +51,26 @@ func _cfg(key: String, fallback: float) -> float:
 	return fallback
 
 
+func _standard_expedition() -> bool:
+	var world := get_tree().current_scene as ForestLanding
+	return world != null and world.state != null and world.state.habitat.enabled
+
+
+func _sync_hostility(standard: bool) -> void:
+	guardian.combat_hostile = not standard
+
+
 func _spawn_guardian() -> void:
 	var body := WildlifeBody.new()
 	body.configure("crystal_guardian", "Crystal Guardian", 5, 0.88, 1.75, 0.88, Color(0.65, 0.72, 1.0, 0.92))
 	body.stable_loot_id = "loot_crystal_guardian_hl"
 	body.hit_taken.connect(func(_amt: int, rem: int) -> void:
-		if rem > 0 and state == StalkerMode.CALM:
+		if rem > 0 and state == StalkerMode.CALM and not _standard_expedition():
 			state = StalkerMode.WARN
 			_warn_t = 0.0
 			_set_visual_alert(true))
 	guardian = body
+	_sync_hostility(_standard_expedition())
 	guardian.name = "CrystalGuardian"
 	guardian.position = HOME_POS
 	add_child(guardian)
@@ -116,7 +126,7 @@ func state_name() -> String:
 
 
 func _physics_process(delta: float) -> void:
-	if guardian == null or not guardian.visible:
+	if guardian == null or not guardian.visible or ModalFreeze.frozen(self):   # 4Y Issue M
 		return
 	_cooldown = maxf(0.0, _cooldown - delta)
 	var player := get_tree().get_first_node_in_group("player") as Node3D
@@ -127,6 +137,14 @@ func _physics_process(delta: float) -> void:
 	var p_valid: bool = player != null and not bool(player.get("is_down")) and not bool(player.get("in_vehicle"))
 	var dist := guardian.global_position.distance_to(player.global_position) if p_valid else 999.0
 	var home_dist := guardian.position.distance_to(HOME_POS)
+	# The original stalker shares the Standard expedition's arena and reward approach.
+	var standard := _standard_expedition()
+	if guardian.combat_hostile == standard:
+		_sync_hostility(standard)
+	# 4W-01B: the stalker ignores an explorer who is in a running Kryolith encounter (its patrol overlaps the arena), so it
+	# never joins the Guardian fight; it returns home and stays calm until the encounter ends.
+	if standard or (p_valid and GuardianBoss.encounter_near(get_tree(), player.global_position)):
+		dist = 999.0
 
 	match state:
 		StalkerMode.CALM:

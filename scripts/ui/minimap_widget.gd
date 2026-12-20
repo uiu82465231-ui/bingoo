@@ -63,9 +63,14 @@ func update_radar(p_pos: Vector3, p_aim: Vector3, p_lumen: Variant, p_ember: Var
 	queue_redraw()
 
 
-func update_frontier(p_outposts: Array[Vector3], p_discovered: Array) -> void:
+## Sprint 12A: `p_seed` colours the discovered chunks by macro biome (BiomeMapS12) and names the biome in the footer.
+var world_seed := 0
+
+
+func update_frontier(p_outposts: Array[Vector3], p_discovered: Array, p_seed := 0) -> void:
 	outpost_positions = p_outposts
 	discovered_frontier = p_discovered
+	world_seed = p_seed
 
 
 func update_layer(p_layer: String, p_entrance: Variant = null, p_exit: Variant = null) -> void:
@@ -114,15 +119,26 @@ func _map_center() -> Vector2:
 
 ## Continuous world-XZ to minimap-pixel mapping centered on Explorer with equal X & Z scale.
 func _to_px(world_xz: Vector2) -> Vector2:
+	return _map_center() + _rel(world_xz) * PX_PER_METER
+
+
+## Sprint 2: on the overworld surface the planet wraps, so markers and chunks are drawn at
+## their shortest toroidal offset from the explorer (the far side shows beyond the seam).
+func wraps_here() -> bool:
+	return on_forest and layer_name == "" and dungeon_spec.is_empty()
+
+
+func _rel(world_xz: Vector2) -> Vector2:
 	var cam := Vector2(player_pos.x, player_pos.z)
-	return _map_center() + (world_xz - cam) * PX_PER_METER
+	if wraps_here():
+		return WorldWrap.wrapped_delta_xz(cam, world_xz)
+	return world_xz - cam
 
 
 ## Projects a world-XZ rectangle and clips strictly to the drawable map frame.
 func _clip_rect_px(world_rect: Rect2, frame: Rect2) -> Rect2:
 	var a := _to_px(world_rect.position)
-	var b := _to_px(world_rect.end)
-	var r := Rect2(a, b - a)
+	var r := Rect2(a, world_rect.size * PX_PER_METER)   # one offset for the whole rect (Sprint 2)
 	if not r.intersects(frame):
 		return Rect2()
 	return r.intersection(frame)
@@ -161,8 +177,9 @@ func _resolve_zone(p: Vector2) -> String:
 		return "[%s] Cavern · Exit %dm" % [layer_name, ex_dist]
 	if FrontierState.is_in_frontier(Vector3(p.x, 0.0, p.y)):
 		var fc := FrontierState.world_to_chunk(Vector3(p.x, 0.0, p.y))
-		var dist_m := int(round((HOME_GATE_XZ - p).length()))
-		return "Frontier (%d,%d) · Gate %dm" % [fc.x, fc.y, dist_m]
+		var dist_m := int(round(WorldWrap.wrapped_delta_xz(p, HOME_GATE_XZ).length()))
+		var bname := BiomeMapS12.display_name(BiomeMapS12.chunk_biome(fc.x, fc.y, world_seed))
+		return "%s (%d,%d) · Gate %dm" % [bname, fc.x, fc.y, dist_m]
 	if Rect2(44.0, -81.0, 20.0, 16.0).has_point(p):
 		return "Crystal Abyss"
 	if Rect2(44.0, -65.0, 20.0, 16.0).has_point(p):
@@ -277,8 +294,9 @@ func _draw() -> void:
 			if parts.size() == 2:
 				var fcx := int(parts[0])
 				var fcz := int(parts[1])
+				var bcol := BiomeMapS12.color_of(BiomeMapS12.chunk_biome(fcx, fcz, world_seed)).darkened(0.45)
 				for sub_r: Rect2 in FrontierState.free_rects_for_chunk(fcx, fcz):
-					_draw_clipped_rect(sub_r, frame, Color(0.16, 0.40, 0.40, 0.62))
+					_draw_clipped_rect(sub_r, frame, Color(bcol, 0.66))
 				if fcz == 0 and fcx >= 0:
 					var rr := FrontierState.chunk_rect(fcx, fcz)
 					_draw_clipped_rect(Rect2(rr.position.x, 3.2, rr.size.x, 3.6), frame, Color(0.34, 0.28, 0.22, 0.72))
@@ -469,5 +487,5 @@ func _draw() -> void:
 	draw_line(Vector2(0.0, size.y - FOOTER_H), Vector2(size.x, size.y - FOOTER_H), Color(0.36, 0.88, 1.0, 0.35), 1.0)
 	var font := ThemeDB.fallback_font
 	if font:
-		draw_string(font, Vector2(6.0, size.y - 5.0), zone_name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 10.0, 10, Color(0.62, 0.94, 0.92))
+		draw_string(font, Vector2(6.0, size.y - 5.0), SpaceThemeLabels.display_text(zone_name), HORIZONTAL_ALIGNMENT_LEFT, size.x - 10.0, 10, Color(0.62, 0.94, 0.92))
 	draw_rect(bg, Color(0.36, 0.88, 1.0, 0.55), false, 1.2)

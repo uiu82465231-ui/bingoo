@@ -14,6 +14,9 @@ extends Node3D
 @export var vertical_follow_speed := 5.0
 ## Frame the view slightly north of the player (overridden in forest_landing.tscn for 3/4 oblique).
 @export var look_offset := Vector3(0.0, 0.6, -4.0)
+## Sprint 11: the player's view rotation on top of `yaw_deg` (CameraControlS11 snaps it in 90 deg steps with a tween). 0 = the
+## shipped framing, so every existing route and test sees exactly the old camera. `look_offset` turns with it.
+var view_yaw_offset := 0.0
 
 var target: Node3D
 
@@ -30,7 +33,7 @@ func _ready() -> void:
 
 
 func apply_projection() -> void:
-	rotation = Vector3(0.0, deg_to_rad(yaw_deg), 0.0)
+	rotation = Vector3(0.0, deg_to_rad(yaw_deg + view_yaw_offset), 0.0)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = ortho_size
 	camera.near = 0.1
@@ -46,7 +49,7 @@ func snap_to_target() -> void:
 	if camera != null:
 		apply_projection()
 	if target:
-		global_position = target.global_position + look_offset
+		global_position = target.global_position + view_look_offset()
 
 
 func _process(delta: float) -> void:
@@ -65,4 +68,15 @@ func _process(delta: float) -> void:
 func _target_point() -> Vector3:
 	var origin := target.get_global_transform_interpolated().origin \
 		if target.is_inside_tree() else target.global_position
-	return origin + look_offset
+	return origin + view_look_offset()
+
+
+## Sprint 11: the effective yaw of the view (shipped yaw + the player's rotation).
+func view_yaw_deg() -> float:
+	return yaw_deg + view_yaw_offset
+
+
+func view_look_offset() -> Vector3:
+	if view_yaw_offset == 0.0:
+		return look_offset
+	return look_offset.rotated(Vector3.UP, deg_to_rad(view_yaw_offset))

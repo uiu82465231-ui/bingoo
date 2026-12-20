@@ -7,7 +7,7 @@ the sprite), the glow-mask pair (`*_glow.png`), whether any script / scene / JSO
 audit status. Writes `data/definitions/asset_manifest_4u.json` and prints a summary.
 
     python3 tools/art/asset_audit_4u.py            # writes the manifest
-    python3 tools/art/asset_audit_4u.py --check    # exit 1 if a referenced sprite fails QA-A
+    python3 tools/art/asset_audit_4u.py --check    # read-only: exit 1 if a referenced sprite fails QA-A (writes nothing)
 
 Status values (evidence only, never assumed):
   EXISTING             present, passes the automatic checks, referenced by the game
@@ -191,11 +191,13 @@ def main():
     by_cat = {}
     for r in rows:
         by_cat[r["category"]] = by_cat.get(r["category"], 0) + 1
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w") as f:
-        json.dump({"version": 1, "generated_by": "tools/art/asset_audit_4u.py", "count": len(rows),
-                   "summary": summary, "by_category": by_cat, "assets": rows}, f, indent=1)
-    write_register(rows, summary, by_cat)
+    # --check is read-only: it audits and reports, it never rewrites the tracked manifest or register.
+    if not check:
+        os.makedirs(os.path.dirname(OUT), exist_ok=True)
+        with open(OUT, "w") as f:
+            json.dump({"version": 1, "generated_by": "tools/art/asset_audit_4u.py", "count": len(rows),
+                       "summary": summary, "by_category": by_cat, "assets": rows}, f, indent=1)
+        write_register(rows, summary, by_cat)
     print("assets %d" % len(rows))
     print("status %s" % json.dumps(summary, sort_keys=True))
     print("category %s" % json.dumps(by_cat, sort_keys=True))

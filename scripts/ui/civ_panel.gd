@@ -12,7 +12,7 @@ extends CanvasLayer
 const TABS := ["journal", "factions", "atlas", "defense"]
 const TAB_NAMES := {"journal": "Journal [F2]", "factions": "Factions [F4]", "atlas": "Atlas", "defense": "Defense"}
 const STATUS_COL := {"AVAILABLE": Color(0.9, 0.9, 0.6), "ACCEPTED": Color(0.7, 0.85, 1.0), "IN_PROGRESS": Color(0.6, 0.9, 1.0),
-	"COMPLETED": Color(0.5, 1.0, 0.6), "CLAIMED": Color(0.55, 0.6, 0.65), "FAILED": Color(1.0, 0.5, 0.45), "LOCKED": Color(0.45, 0.45, 0.5)}
+	"COMPLETED": Color(0.5, 1.0, 0.6), "CLAIMED": Color(0.55, 0.6, 0.65), "FAILED": Color(1.0, 0.5, 0.45), "LOCKED": Color(0.58, 0.6, 0.68)}
 
 var host   # ForestLanding
 var cdb: CivDB
@@ -32,6 +32,9 @@ var _right: VBoxContainer
 var _msg: Label
 var tracker: PanelContainer
 var _tracker_label: RichTextLabel
+## Sprint 11: the tracker can collapse to its first line (Star Credits + stage) with its own [-] / [+] button or the Explore HUD.
+var tracker_collapsed := false
+var tracker_toggle: Button
 var emblems_shown := 0
 
 
@@ -42,6 +45,7 @@ func setup(p_host) -> void:
 	visible = false
 	_build()
 	_build_tracker()
+	CanopyUi.install(self)
 
 
 func _style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -54,7 +58,7 @@ func _style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.content_margin_right = 10
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
-	return sb
+	return CanopyUi.apply(sb)
 
 
 func _build() -> void:
@@ -152,7 +156,43 @@ func _build_tracker() -> void:
 	_tracker_label.custom_minimum_size = Vector2(230, 0)
 	_tracker_label.add_theme_font_size_override("normal_font_size", 12)
 	_tracker_label.add_theme_font_size_override("bold_font_size", 12)
-	tracker.add_child(_tracker_label)
+	var tv := HBoxContainer.new()
+	tv.name = "TrackerRow"
+	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tracker.add_child(tv)
+	_tracker_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.add_child(_tracker_label)
+	tracker_toggle = Button.new()
+	tracker_toggle.name = "QuestTrackerToggle"
+	tracker_toggle.text = "-"
+	tracker_toggle.tooltip_text = "Collapse / expand the quest tracker"
+	tracker_toggle.focus_mode = Control.FOCUS_NONE   # never takes Space / Enter from gameplay
+	tracker_toggle.flat = true
+	tracker_toggle.custom_minimum_size = Vector2(18, 18)
+	tracker_toggle.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	tracker_toggle.add_theme_font_size_override("font_size", 12)
+	tracker_toggle.pressed.connect(func() -> void:
+		set_tracker_collapsed(not tracker_collapsed)
+		if host != null and host.get("menu_ui") != null and host.menu_ui.settings != null:
+			host.menu_ui.settings.quest_tracker_collapsed = tracker_collapsed
+			host.menu_ui.settings.save())
+	tv.add_child(tracker_toggle)
+
+
+func set_tracker_collapsed(on: bool) -> void:
+	tracker_collapsed = on
+	if tracker_toggle != null:
+		tracker_toggle.text = "+" if on else "-"
+	if _tracker_label != null and tracker != null and tracker.visible:
+		_tracker_label.text = shown_tracker_text()
+
+
+## What the tracker shows: the full text, or only its first line while collapsed.
+func shown_tracker_text() -> String:
+	var txt := tracker_text()
+	if tracker_collapsed:
+		return txt.get_slice("\n", 0)
+	return txt
 
 
 func tracker_text() -> String:
@@ -176,10 +216,10 @@ func tracker_text() -> String:
 func tick(_delta: float) -> void:
 	if tracker == null:
 		return
-	var show: bool = host.state.planet_id == Phase2BState.HOME and not visible
+	var show: bool = host.state.planet_id == Phase2BState.HOME and not host.state.habitat.enabled and not visible
 	tracker.visible = show
 	if show:
-		var txt := tracker_text()
+		var txt := shown_tracker_text()
 		if _tracker_label.text != txt:
 			_tracker_label.text = txt
 	if visible:
@@ -203,10 +243,11 @@ func open_tab(t: String) -> void:
 	msg = ""
 	if selected_qid == "":
 		selected_qid = host.state.quests.tracked
-	host.player.ui_modal_open = true
-	host.player.clear_orders()
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if host and host.has_method("acquire_modal"):
+		host.acquire_modal(&"civ_ui")
+	else:
+		host.player.ui_modal_open = true
+		host.player.clear_orders()
 	_layout()
 	refresh()
 
@@ -216,10 +257,11 @@ func close() -> void:
 		return
 	visible = false
 	tab = ""
-	host.player.ui_modal_open = false
-	host.player._shoot_needs_release = true
-	if host.hide_os_cursor and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	if host and host.has_method("release_modal"):
+		host.release_modal(&"civ_ui")
+	else:
+		host.player.ui_modal_open = false
+		host.player._shoot_needs_release = true
 
 
 func handle_input(pressed: Callable) -> bool:
@@ -281,6 +323,8 @@ func _title_refresh() -> void:
 func refresh() -> void:
 	if not visible:
 		return
+	if host != null and host.has_method("sync_ui_focus"):
+		host.call_deferred("sync_ui_focus")   # 4W-05D D3: rebuilt buttons freed the focused one
 	_clear(_left)
 	_clear(_right)
 	buttons.clear()

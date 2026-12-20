@@ -137,7 +137,14 @@ func is_industrial_selected() -> bool:
 func _tex(fname: String) -> Texture2D:
 	if not _tex_cache.has(fname):
 		var p := SPRITE_DIR + fname
-		_tex_cache[fname] = load(p) if ResourceLoader.exists(p) else null
+		var id := fname.get_basename()
+		var key := "dock_" + id.trim_suffix("_glow")
+		var art := SpriteManifest.study_texture(key)
+		if art:
+			# The enamel and luminous segments are painted in one pass.
+			_tex_cache[fname] = null if id.ends_with("_glow") else art
+		else:
+			_tex_cache[fname] = load(p) if ResourceLoader.exists(p) else null
 	return _tex_cache[fname]
 
 
@@ -191,8 +198,10 @@ func _build_hud() -> void:
 	_build_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_build_panel.offset_left = -280
 	_build_panel.offset_right = 280
-	_build_panel.offset_top = -200
-	_build_panel.offset_bottom = -78
+	# Keep the lower edge above Quickbar (-79), including when search adds a row.
+	_build_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_panel.offset_top = -208
+	_build_panel.offset_bottom = -86
 	_build_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.025, 0.04, 0.08, 0.90)
@@ -427,6 +436,9 @@ func confirm_placement() -> Dictionary:
 		host.construction_ctl.sync_all()
 	if host.defense_ctl:
 		host.defense_ctl.sync_all()
+	var fc: Variant = host.get("frontier_ctl")
+	if fc != null:
+		fc.s5_yield_to_structures()   # Sprint 5: scatter scenery gives way to the new building
 	host._autosave("outpost_build")
 	_refresh_ghost()
 	return res
@@ -584,6 +596,7 @@ func _spawn_structure_node(s: Dictionary) -> Dictionary:
 	var spr := Sprite3D.new()
 	spr.name = "Sprite"
 	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	spr.pixel_size = 0.0185
 	spr.position = Vector3(0.0, 0.85, 0.0)
 	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -742,6 +755,9 @@ func _update_structure_visual(s: Dictionary, rec: Dictionary) -> void:
 			var ib := int(s.get("input_batches", 0))
 			var st_m := String(s.get("status", "idle"))
 			lcol = Color(1.0, 0.54, 0.18) if mid == "alloy_furnace" else (Color(0.32, 0.98, 0.84) if mid == "bio_reactor" else Color(0.38, 0.88, 1.0))
+			var mode := "working" if st_m == "working" else ("ready" if ou > 0 else st_m)
+			if mode in ["working","ready","no_power"] and SpriteManifest.study_texture("dock_" + mid + "_" + mode):
+				pose += "_" + mode
 			if st_m == "working":
 				var pct := int(round(100.0 * float(s.get("progress_ms", 0)) / float(cyc)))
 				text = "%s · %s %d%% (Q:%d · Out:%d)" % [mshort, String(rec_d.get("label", "Work")), pct, ib, ou]
@@ -1295,16 +1311,18 @@ func craft_selected_at_locker() -> void:
 		return
 	var rid := String(sel.id)
 	var st: GameState1B = host.state
+	if not host.player.is_down and not host.dying:
+		st.hp = host.player.hp   # 4W-02A: the craft heal (+2) is relative to the live HP, not a stale copy
 	var err: String = st.craft(rid)
 	if err != "":
-		host.hud.show_toast(err, 2.2)
+		host.hud.show_toast(CraftInfo.refusal(host._db, st, rid, err, "Cargo Locker"), 3.2)
 		return
 	if rid == "craft_cargo_expansion":
 		SfxSynthScript.play_tone(self, &"lumen_chime")
 		host.hud.show_toast("Explorer Bag Expanded! Carrying capacity is now %d slots (%d -> %d)" % [host.state.bag.slots, host.state.outpost.bag_slots_for_level(0), host.state.outpost.bag_slots_for_level(1)], 3.2)
 		host._autosave("craft_cargo_expansion")
 	elif ["craft_weapon_t2", "craft_weapon_t3", "craft_armor_t1", "craft_armor_t2"].has(rid):
-		host.player.max_hp = 5 + host.state.guardians.bonus_max_hp()
+		host.sync_max_hp()   # 4W-02A: the one Max HP rule (4G tier + 4R armour); HP only ever clamps down
 		host.player.hp = mini(host.player.max_hp, host.state.hp)
 		host.hud.show_toast("Crafted & equipped %s!" % rid.replace("craft_", "").replace("_", " ").capitalize(), 2.8)
 		host._autosave("craft_guardian_gear")

@@ -97,6 +97,12 @@ func setup(p_host) -> void:
 	(host.hud.get_node("Root") as Control).add_child(hud_line)
 
 
+## Sprint 2: the follower crossed a seam with the explorer (WorldWrapController moved the actor).
+func wrap_shift(shift: Vector3) -> void:
+	_last_pos += shift
+	last_safe += shift
+
+
 func comp() -> CompanionState:
 	return host.state.comp
 
@@ -151,6 +157,7 @@ func _rebuild_actor(place_near_player: bool) -> void:
 		actor_sprite.texture = tex
 		actor_sprite.pixel_size = 1.0 / maxf(1.0, float(tex.get_height()))
 		actor_sprite.position = Vector3(0, 0.55, 0)
+	_bind_motion(c)
 	actor.add_child(actor_sprite)
 	if tex == null:
 		var mi := MeshInstance3D.new()
@@ -180,9 +187,34 @@ func _rebuild_actor(place_near_player: bool) -> void:
 
 
 ## Painted sprite of the creature's current form (branch art), else its species.
+func _form_sheet(tier: Dictionary) -> Texture2D:
+	if tier.is_empty() or AssetLibrary4V.is_filled("evolution." + String(tier.form_id)):
+		return null
+	return SpriteManifest.study_texture("form_" + String(tier.form_id))
+
+
+func _bind_motion(c: Dictionary) -> void:
+	var tier := comp().branch_tier(c)
+	var sheet := SpriteManifest.study_texture("fauna_" + String(c.species_id)) if tier.is_empty() else _form_sheet(tier)
+	var rows := 16 if tier.is_empty() else 8
+	if sheet and sheet.get_size() == Vector2(320, rows * 80):
+		actor_sprite.texture = sheet
+		actor_sprite.pixel_size = (1.15 if int(c.get("evolution_stage",0)) >= 2 else 1.0) / 80
+		actor_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		actor_sprite.hframes = 4
+		actor_sprite.vframes = rows
+		actor_sprite.frame_coords = Vector2i(0, 4)
+
+
 func form_texture(c: Dictionary) -> Texture2D:
 	var t := comp().branch_tier(c)
 	if not t.is_empty():
+		var sheet := _form_sheet(t)
+		if sheet:
+			var portrait := AtlasTexture.new()
+			portrait.atlas = sheet
+			portrait.region = Rect2(0,320,80,80)
+			return portrait
 		# Phase 4V: a delivered form (slot evolution.<form_id>) wins; otherwise the 4L-II sprite.
 		var slot_tex := AssetLibrary4V.texture("evolution." + String(t.form_id))
 		if slot_tex != null:
@@ -202,6 +234,9 @@ func form_tint(c: Dictionary) -> Color:
 
 func _species_texture(sid: String) -> Texture2D:
 	var p := String(SPRITES.get(sid, UG_DIR + "creature_%s.png" % sid))
+	var art := SpriteManifest.study_texture("wild_" + p.get_file().get_basename())
+	if art:
+		return art
 	return load(p) as Texture2D if ResourceLoader.exists(p) else null
 
 
@@ -586,6 +621,9 @@ func _actor_tick(delta: float) -> void:
 		return
 	if actor_uid != comp().active_uid:
 		return
+	if ModalFreeze.frozen_host(host):   # 4Y Issue M: the follower waits with the world
+		actor.velocity = Vector3.ZERO
+		return
 	if riding:
 		_ride_tick(delta, c)
 		return
@@ -632,6 +670,8 @@ func _actor_tick(delta: float) -> void:
 
 func _valid_enemy(n) -> bool:
 	if n == null or not is_instance_valid(n) or not (n is Node3D):
+		return false
+	if not (n as Node3D).is_inside_tree():   # 4W-05E: a target whose chunk / zone was unloaded is detached but not freed yet
 		return false
 	if n is WildlifeBody:
 		return (n as WildlifeBody).is_alive()
@@ -719,7 +759,13 @@ func _move_toward(goal: Vector3, stop_at: float, delta: float, c: Dictionary) ->
 			_teleport_near_player()
 	else:
 		_stuck_t = 0.0
-	if vel.length() > 0.1 and actor_sprite.texture != null:
+	if actor_sprite.vframes in [8,16]:
+		var face := PlayerVisual.heading(vel, host.player.camera.global_basis, actor_sprite.frame_coords.y % 8)
+		var step := fposmod(float(actor_sprite.get_meta("step", 0.0)) + moved, 1.0)
+		actor_sprite.set_meta("step", step)
+		actor_sprite.flip_h = false
+		actor_sprite.frame_coords = Vector2i(int(step * 4), face)
+	elif vel.length() > 0.1 and actor_sprite.texture != null:
 		actor_sprite.flip_h = vel.x < 0.0
 
 
@@ -748,6 +794,7 @@ func _attack_tick(c: Dictionary) -> void:
 				host.player.hp = mini(host.player.max_hp, host.player.hp + 1)
 				host.player.health_changed.emit(host.player.hp, host.player.max_hp)
 		_popup(String(skill.name) + "!", Color(1.0, 0.85, 0.4))
+	dmg = comp().outgoing_damage(actor_uid, dmg)      # Guardian harness: applied once, to the whole hit
 	var key := wild_key(engaged) if engaged is WildlifeBody else String(engaged.name)
 	engaged.apply_shot(dmg, {"source": "companion", "companion": actor_uid})
 	hits += 1
@@ -770,9 +817,13 @@ func _hostile_contact(c: Dictionary) -> void:
 		if (n as WildlifeBody).global_position.distance_to(actor.global_position) < 1.4:
 			_hurt_cd = 1.6
 			var dmg := int(reg.species((n as WildlifeBody).species_id).get("base_attack", 1))
+			var hp0 := int(c.health)
 			var r := comp().damage(actor_uid, dmg)
 			hits_taken += 1
-			_popup("-%d" % dmg, Color(1.0, 0.45, 0.4))
+			# 4W-02D: what it actually lost, after defence and the suit; nothing pops up when nothing was lost.
+			var lost := hp0 - int(c.health)
+			if lost > 0:
+				_popup("-%d" % lost, Color(1.0, 0.45, 0.4))
 			if r == "downed":
 				host.hud.show_toast("%s is downed! Stand beside it and press E to revive" % String(c.nickname), 3.0)
 			return
@@ -984,8 +1035,11 @@ func _refresh_actor_look() -> void:
 	actor_form = comp().form_name(c)
 	var tex := form_texture(c)
 	if tex != null:
+		actor_sprite.hframes = 1
+		actor_sprite.vframes = 1
 		actor_sprite.texture = tex
 		actor_sprite.pixel_size = 1.0 / maxf(1.0, float(tex.get_height())) * (1.15 if int(c.evolution_stage) >= 2 else 1.0)
+	_bind_motion(c)
 	actor_sprite.modulate = form_tint(c)
 	ActionJuice.spawn_burst(host, actor.global_position + Vector3.UP * 0.6, Color(0.6, 1.0, 0.85, 0.9), 22, 2.8, 0.14, 0.6)
 
@@ -1024,6 +1078,7 @@ func mount() -> void:
 		return
 	riding = true
 	ride_uid = actor_uid
+	comp().ridden_uid = ride_uid
 	engaged = null
 	host.player.mount_scale = maxf(1.0, float(chk.speed) / maxf(0.1, host.player.walk_speed))
 	actor.collision_mask = 0
@@ -1037,6 +1092,7 @@ func dismount(reason: String) -> void:
 		return
 	riding = false
 	ride_uid = ""
+	comp().ridden_uid = ""
 	host.player.mount_scale = 1.0
 	if actor != null:
 		actor.collision_mask = 1
@@ -1046,6 +1102,7 @@ func dismount(reason: String) -> void:
 
 
 func _ride_tick(delta: float, c: Dictionary) -> void:
+	comp().ridden_uid = ride_uid      # a load replaces the companion rules mid-ride
 	var pp: Vector3 = host.player.global_position
 	var m := comp().mount_of(c)
 	# Conditions that end the ride: water it cannot swim, a dive it cannot make, gear, stamina.
@@ -1124,7 +1181,7 @@ func _sync_workers(delta: float) -> void:
 		if not want.has(uid):
 			(worker_nodes[uid].root as Node3D).queue_free()
 			worker_nodes.erase(uid)
-	var t := float(Time.get_ticks_msec()) / 1000.0
+	var t := float(host.state.game_time_ms) / 1000.0 if (host != null and host.state != null) else 0.0
 	var idx := 0
 	for uid: String in want:
 		idx += 1

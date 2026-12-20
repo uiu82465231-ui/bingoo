@@ -46,6 +46,7 @@ var work_marker: Node3D
 var camera: Camera3D
 var flipped := false
 
+var _emergence: Tween
 var _light_left := 0.0
 var _hit_left := 0.0
 var _recovery_left := 0.0
@@ -54,6 +55,9 @@ var _t := 0.0
 var _last_pos := Vector3.ZERO
 var _pose: StringName = &"rest"
 var _anim4d := {}
+var _field_frames := SpriteManifest.field_sheet("lumen")
+var _flight := SpriteManifest.field_sheet("flight")
+var _heading := 4
 var _anim4d_loaded := false
 
 const LUMEN_4D_ROOT := "res://assets/sprites/animations_4d/lumen/"
@@ -166,6 +170,10 @@ func setup(p_player: Node3D, pad: Node3D, work: Node3D, p_camera: Camera3D) -> v
 
 
 func set_status(s: String, snap := false) -> void:
+	if _emergence and _emergence.is_valid():
+		_emergence.kill()
+		sprite.position = Vector3.ZERO
+		sprite.show()
 	var prev := status
 	status = s
 	visible = s != "in_pod"
@@ -174,6 +182,25 @@ func set_status(s: String, snap := false) -> void:
 	if snap:
 		global_position = _goal()
 		_last_pos = global_position
+
+
+## Use the live sprite once the painted dome opens. Its gameplay position
+## already follows the player, so only the visual offset travels from the pod.
+func emerge_from_pod(origin: Vector3) -> void:
+	if not sprite:
+		return
+	sprite.hide()
+	_emergence = create_tween()
+	_emergence.tween_interval(FieldMarker.POD_OPEN_TIME)
+	_emergence.tween_callback(sprite.show)
+	_emergence.tween_method(_rise_from_pod.bind(origin), 0.0, 1.0, 0.66)
+
+
+func _rise_from_pod(progress: float, origin: Vector3) -> void:
+	var visual := sprite.get_parent() as Node3D
+	var start := visual.to_local(origin + Vector3.UP * 0.55)
+	sprite.position = start * (1.0 - smoothstep(0.0, 1.0, progress))
+	sprite.position.y += 0.75 * sin(PI * progress)
 
 
 ## Mint light skill (opens the shortcut). Visual: pulse pose + light flare.
@@ -277,8 +304,31 @@ func _process(delta: float) -> void:
 				_:
 					var hi := int(floor(_t / 0.16)) % FLOAT_FRAMES.size()
 					_apply_texture(FLOAT_FRAMES[hi], FLOAT_OFFSETS[hi])
+	var directed := sprite != null and anim_source == "4d" and not _flight.is_empty()
+	if directed:
+		if status == "ship":
+			_heading = 4
+		elif camera and Vector2(vel.x, vel.z).length() > 0.3:
+			_heading = PlayerVisual.heading(vel, camera.global_basis, _heading)
+		var job := 2 if want == &"work" else (1 if want == &"follow" else 0)
+		if _light_left > 0: job = 3
+		elif _critical: job = 4
+		elif _hit_left > 0: job = 5
+		elif _recovery_left > 0: job = 6
+		var fps := 9.0 if job in [1, 3, 5] else 5.0
+		sprite.pixel_size = 0.014
+		sprite.shaded = false
+		sprite.flip_h = false
+		_apply_texture(_flight[job * 8 + _heading][int(_t * fps) % 4], Vector2(0, 25 if status == "ship" else 0))
+	elif sprite and anim_source == "4d" and not _field_frames.is_empty():
+		var regular := not _critical and maxf(_light_left, maxf(_hit_left, _recovery_left)) <= 0.0
+		sprite.pixel_size = 0.014 if regular else 0.0072
+		sprite.shaded = false
+		if regular:
+			var row := 2 if want == &"work" else (1 if want == &"follow" else 0)
+			_apply_texture(_field_frames[row][int(_t * [5.0, 9.0, 6.0][row]) % 4], Vector2(0, 25 if status == "ship" else 0))
 	# Face screen side of travel (art faces screen-right).
-	if camera and Vector2(vel.x, vel.z).length() > 0.3:
+	if not directed and camera and Vector2(vel.x, vel.z).length() > 0.3:
 		var right := camera.global_basis.x
 		flipped = MovementMath.resolve_flip(flipped, vel.normalized().dot(Vector3(right.x, 0, right.z).normalized()), 0.15)
 		if sprite:

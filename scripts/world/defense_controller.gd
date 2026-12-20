@@ -232,7 +232,7 @@ func tick(delta: float) -> void:
 	_tick_patrols()
 	_tick_turrets(delta)
 	_tick_tracers(delta)
-	var paused: bool = host.player.ui_modal_open
+	var paused: bool = host.combat_paused()
 	for e in raiders.values():
 		if is_instance_valid(e):
 			(e as Enemy4O).paused = paused

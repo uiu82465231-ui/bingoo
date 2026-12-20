@@ -128,9 +128,13 @@ static func sheet_frames(id: String) -> Dictionary:
 	var atlas := _load_target(s)
 	if atlas == null:
 		return {}
-	served[id] = "target"
 	var fw := int((s.frame as Array)[0])
 	var fh := int((s.frame as Array)[1])
+	if atlas.get_size() != Vector2(fw * int(s.cols), fh * int(s.rows)):
+		pending[id] = true
+		served[id] = "fallback"
+		return {}
+	served[id] = "target"
 	var out := {}
 	var row := 0
 	for st in s.states:
