@@ -748,7 +748,7 @@ func _make_attack(aid: String) -> void:
 			for index in 3:
 				var offset := deg_to_rad(float(index - 1) * 39.0)
 				shapes.append({"shape": GuardianAttacks4W.fan(b2, dir.rotated(offset), radius,
-					deg_to_rad(18.0)), "delay": float(index) * active, "active_s": active})
+					deg_to_rad(18.0)), "delay": float(index) * active, "active_s": active, "offset_rad": offset})
 			inst["t_exec"] = active * 3.0
 		"fan":
 			shapes.append({"shape": GuardianAttacks4W.fan(b2, dir, float(a.get("radius", 3.5)), deg_to_rad(float(a.get("half_angle_deg", 60.0)))), "delay": 0.0, "active_s": float(a.get("execute_s", 0.15))})
@@ -845,10 +845,12 @@ func _tick_tracking(delta: float, p2: Vector2) -> void:
 	for e in attack.shapes:
 		var s: Dictionary = e.shape
 		if s.has("dir"):
-			s["dir"] = dir
+			var offset_rad := float(e.get("offset_rad", 0.0))
+			var s_dir := dir.rotated(offset_rad) if offset_rad != 0.0 else dir
+			s["dir"] = s_dir
 			if String(s.get("type", "")) == "rect" and attack.has("len_max"):
 				# the lane stops at a wall / spire: the marker is rebuilt when its length changes
-				var ln := GuardianAttacks4W.lane_length(arena_grid, b2, dir, float(attack.len_max), arena_rect)
+				var ln := GuardianAttacks4W.lane_length(arena_grid, b2, s_dir, float(attack.len_max), arena_rect)
 				if absf(ln - float(s.len)) > 0.2:
 					s["len"] = ln
 					attack["len"] = ln
