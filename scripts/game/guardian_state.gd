@@ -177,29 +177,33 @@ func bonus_max_hp() -> int:
 	return armor_tier * 2
 
 
-func apply_upgrade(recipe_id: String) -> String:
+func can_apply_upgrade(recipe_id: String) -> String:
 	match recipe_id:
 		"craft_weapon_t2":
-			if weapon_tier >= 2:
-				return "Reinforced Weapon already equipped"
-			weapon_tier = 2
-			return ""
+			return "Reinforced Weapon already equipped" if weapon_tier >= 2 else ""
 		"craft_weapon_t3":
-			if weapon_tier >= 3:
-				return "Crystal-Powered Weapon already equipped"
-			weapon_tier = 3
-			return ""
+			return "Crystal-Powered Weapon already equipped" if weapon_tier >= 3 else ""
 		"craft_armor_t1":
-			if armor_tier >= 1:
-				return "Reinforced Exo-Armor already equipped"
-			armor_tier = 1
-			return ""
+			return "Reinforced Exo-Armor already equipped" if armor_tier >= 1 else ""
 		"craft_armor_t2":
-			if armor_tier >= 2:
-				return "Abyssal Titan Armor already equipped"
-			armor_tier = 2
-			return ""
+			return "Abyssal Titan Armor already equipped" if armor_tier >= 2 else ""
 	return "Unknown upgrade"
+
+
+func apply_upgrade(recipe_id: String) -> String:
+	var err := can_apply_upgrade(recipe_id)
+	if err != "":
+		return err
+	match recipe_id:
+		"craft_weapon_t2":
+			weapon_tier = 2
+		"craft_weapon_t3":
+			weapon_tier = 3
+		"craft_armor_t1":
+			armor_tier = 1
+		"craft_armor_t2":
+			armor_tier = 2
+	return ""
 
 
 func activate_navigation_core() -> String:

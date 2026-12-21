@@ -563,7 +563,7 @@ func collect_station() -> int:
 
 
 ## Craft at the station from ore in the bag first, then the locker. Atomic:
-## either every input is consumed and the output placed, or nothing changes.
+## either every input and energy cost is consumed and the output placed, or nothing changes.
 func craft(recipe_id: String, station_id := "") -> String:
 	var r := db.recipe(recipe_id)
 	if r.is_empty():
@@ -573,90 +573,103 @@ func craft(recipe_id: String, station_id := "") -> String:
 		return "Requires a powered Habitat Fabricator"
 	var need := {}
 	for st in r.inputs:
-		need[String(st.item_id)] = int(need.get(String(st.item_id), 0)) + int(st.count)
+		var c := int(st.count)
+		if c <= 0:
+			return "invalid recipe"
+		need[String(st.item_id)] = int(need.get(String(st.item_id), 0)) + c
 	for item_id: String in need:
 		if bag.count(item_id) + locker.count(item_id) < need[item_id]:
 			return "Need %d %s" % [need[item_id], db.item(item_id).get("name", item_id)]
 	var out_id := String(r.output.item_id)
 	var out_n := int(r.output.count)
-	# Plan removal so we know whether the output will fit afterwards.
+	if out_id.is_empty() or out_n <= 0:
+		return "invalid recipe"
+	# Plan removal so we can validate all preconditions and output capacity before mutating anything.
 	var from_bag := {}
 	var from_locker := {}
 	for item_id: String in need:
 		var b := mini(bag.count(item_id), need[item_id])
 		from_bag[item_id] = b
 		from_locker[item_id] = need[item_id] - b
-	var trial := Inventory.new(db, bag.slots)
-	trial.load_array(bag.to_array())
-	trial.remove(from_bag)
-	var to_bag := mini(out_n, trial.space_for(out_id))
-	if HabitatStateS14.PROTECTION.has(out_id):
-		if tools.has(out_id):
-			return "Already installed"
-		bag.remove(from_bag)
-		locker.remove(from_locker)
-		tools.append(out_id)
-	elif UnderwaterState.GEAR_IDS.has(out_id):
-		if uw.has_gear(out_id):
-			return "%s already equipped" % db.item(out_id).get("name", out_id)
-		if not bag.remove(from_bag):
-			return "craft failed"
-		if not locker.remove(from_locker):
-			bag.load_array(trial.to_array())
-			return "craft failed"
-		uw.equip_gear(out_id, not habitat.enabled)
-	elif ["craft_weapon_t2", "craft_weapon_t3", "craft_armor_t1", "craft_armor_t2"].has(recipe_id):
-		var uerr := guardians.apply_upgrade(recipe_id)
+	var is_protection := HabitatStateS14.PROTECTION.has(out_id)
+	var is_uw_gear := not is_protection and UnderwaterState.GEAR_IDS.has(out_id)
+	var is_upgrade := not is_protection and not is_uw_gear and ["craft_weapon_t2", "craft_weapon_t3", "craft_armor_t1", "craft_armor_t2"].has(recipe_id)
+	var is_cargo := not is_protection and not is_uw_gear and not is_upgrade and recipe_id == "craft_cargo_expansion"
+	var is_ug_gear := not is_protection and not is_uw_gear and not is_upgrade and not is_cargo and UndergroundState.GEAR_IDS.has(out_id) and out_id != "emergency_oxygen_canister"
+	var is_tool := not is_protection and not is_uw_gear and not is_upgrade and not is_cargo and not is_ug_gear and db.registry != null and db.registry.tool_tiers.has(out_id)
+	var is_item_output := not (is_protection or is_uw_gear or is_upgrade or is_cargo or is_ug_gear or is_tool)
+	if is_protection and tools.has(out_id):
+		return "Already installed"
+	if is_uw_gear and uw.has_gear(out_id):
+		return "%s already equipped" % db.item(out_id).get("name", out_id)
+	if is_upgrade:
+		var uerr := guardians.can_apply_upgrade(recipe_id)
 		if uerr != "":
 			return uerr
-		if not bag.remove(from_bag):
+	if is_cargo and outpost.cargo_level >= 1:
+		return "Ship Cargo Expansion already installed"
+	if is_ug_gear and ug.has_gear(out_id):
+		return "%s already equipped" % db.item(out_id).get("name", out_id)
+	if is_tool and res4j.has_tool(out_id):
+		return "%s already owned" % db.item(out_id).get("name", out_id)
+	var to_bag := 0
+	var to_locker := 0
+	if is_item_output:
+		var trial_bag := Inventory.new(db, bag.slots)
+		trial_bag.load_array(bag.to_array())
+		var trial_locker := Inventory.new(db, locker.slots)
+		trial_locker.load_array(locker.to_array())
+		if not trial_bag.remove(from_bag) or not trial_locker.remove(from_locker):
 			return "craft failed"
-		if not locker.remove(from_locker):
-			bag.load_array(trial.to_array())
-			return "craft failed"
+		to_bag = mini(out_n, trial_bag.space_for(out_id))
+		to_locker = out_n - to_bag
+		if trial_locker.space_for(out_id) < to_locker:
+			return "Insufficient storage space"
+	# Snapshot pre-transaction state for true atomic rollback on any commit failure.
+	var bag_before := bag.to_array()
+	var locker_before := locker.to_array()
+	var energy_before := habitat.energy_kj
+	if not bag.remove(from_bag):
+		return "craft failed"
+	if not locker.remove(from_locker):
+		bag.load_array(bag_before)
+		return "craft failed"
+	if at_habitat and not habitat.draw_energy(1.0):
+		bag.load_array(bag_before)
+		locker.load_array(locker_before)
+		habitat.energy_kj = energy_before
+		return "Requires a powered Habitat Fabricator"
+	if is_protection:
+		tools.append(out_id)
+	elif is_uw_gear:
+		uw.equip_gear(out_id, not habitat.enabled)
+	elif is_upgrade:
+		var apply_err := guardians.apply_upgrade(recipe_id)
+		if apply_err != "":
+			bag.load_array(bag_before)
+			locker.load_array(locker_before)
+			habitat.energy_kj = energy_before
+			return apply_err
 		sync_max_hp()
 		hp = mini(max_hp, hp + 2)
-	elif recipe_id == "craft_cargo_expansion":
-		if outpost.cargo_level >= 1:
-			return "Ship Cargo Expansion already installed"
-		if not bag.remove(from_bag):
-			return "craft failed"
-		if not locker.remove(from_locker):
-			bag.load_array(trial.to_array())
-			return "craft failed"
+	elif is_cargo:
 		outpost.apply_cargo_expansion(bag)
-	elif UndergroundState.GEAR_IDS.has(out_id) and out_id != "emergency_oxygen_canister":
-		if ug.has_gear(out_id):
-			return "%s already equipped" % db.item(out_id).get("name", out_id)
-		if not bag.remove(from_bag):
-			return "craft failed"
-		if not locker.remove(from_locker):
-			bag.load_array(trial.to_array())
-			return "craft failed"
+	elif is_ug_gear:
 		ug.grant_gear(out_id)
 		res4j.discover_resource(out_id)
-	elif db.registry != null and db.registry.tool_tiers.has(out_id):
-		if res4j.has_tool(out_id):
-			return "%s already owned" % db.item(out_id).get("name", out_id)
-		if not bag.remove(from_bag):
-			return "craft failed"
-		if not locker.remove(from_locker):
-			bag.load_array(trial.to_array())
-			return "craft failed"
+	elif is_tool:
 		res4j.grant_tool(out_id)
 		if not tools.has(out_id):
 			tools.append(out_id)
 	else:
-		if not bag.remove(from_bag):
-			return "craft failed"
-		if not locker.remove(from_locker):
-			bag.load_array(trial.to_array())  # unreachable in practice; keep state sane
-			return "craft failed"
-		bag.add(out_id, to_bag)
-		locker.add(out_id, out_n - to_bag)
+		var left_bag := bag.add(out_id, to_bag)
+		var left_locker := locker.add(out_id, to_locker + left_bag)
+		if left_locker != 0:
+			bag.load_array(bag_before)
+			locker.load_array(locker_before)
+			habitat.energy_kj = energy_before
+			return "Insufficient storage space"
 		res4j.discover_resource(out_id)
-	if at_habitat:
-		habitat.draw_energy(1.0)
 	changed.emit("craft")
 	return ""
 

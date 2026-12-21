@@ -117,6 +117,7 @@ const SUITES := [
 	"res://tests/integration/test_rc2a_sweep_geometry.gd",
 	"res://tests/integration/test_rc2a_modal_hazards.gd",
 	"res://tests/unit/test_rc2a_save_invariants.gd",
+	"res://tests/unit/test_rc2a_craft_atomic.gd",
 ]
 
 var passed := 0
