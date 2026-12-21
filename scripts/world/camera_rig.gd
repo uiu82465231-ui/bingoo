@@ -57,8 +57,9 @@ func _process(delta: float) -> void:
 		return
 	var goal := _target_point()
 	var p := global_position
-	var t_flat := 1.0 - exp(-follow_speed * delta)
-	var t_up := 1.0 - exp(-vertical_follow_speed * delta)
+	var dt := minf(delta, 1.0 / 30.0)
+	var t_flat := 1.0 - exp(-follow_speed * dt)
+	var t_up := 1.0 - exp(-vertical_follow_speed * dt)
 	p.x = lerpf(p.x, goal.x, t_flat)
 	p.z = lerpf(p.z, goal.z, t_flat)
 	p.y = lerpf(p.y, goal.y, t_up)

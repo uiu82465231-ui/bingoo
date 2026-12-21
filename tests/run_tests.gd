@@ -118,6 +118,7 @@ const SUITES := [
 	"res://tests/integration/test_rc2a_modal_hazards.gd",
 	"res://tests/unit/test_rc2a_save_invariants.gd",
 	"res://tests/unit/test_rc2a_craft_atomic.gd",
+	"res://tests/integration/test_rc2a_legacy_sync.gd",
 ]
 
 var passed := 0

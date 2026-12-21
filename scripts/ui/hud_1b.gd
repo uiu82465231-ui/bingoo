@@ -617,6 +617,15 @@ func refresh(state: GameState1B, player: PlayerController, objective: String, pr
 		_weather.visible = false
 
 
+## Keep interaction prompt and Ship HUD offer in sync on the same physics tick interact_target updates.
+func sync_prompt(prompt: String) -> void:
+	if _prompt != null and _prompt.text != prompt:
+		_prompt.text = prompt
+	if _ship_hud != null and _ship_hud.visible and _ship_hud.offer != prompt:
+		_ship_hud.offer = prompt
+		_ship_hud.queue_redraw()
+
+
 ## Sprint 11: Explore HUD on / off (minimal HUD while exploring).
 func set_explore_hud(on: bool) -> void:
 	explore_hud = on

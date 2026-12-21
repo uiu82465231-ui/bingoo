@@ -1059,6 +1059,8 @@ func _physics_process(delta: float) -> void:
 	_update_leds()
 	_handle_input()
 	_update_interaction()
+	if hud != null:
+		hud.sync_prompt(_prompt_text())
 	if beacon_marker:
 		beacon_marker.update_prompt(interact_target == beacon_marker, delta)
 	if pod_marker:
