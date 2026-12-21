@@ -1226,7 +1226,9 @@ func _apply_pending_heal() -> void:
 
 
 func _tick_thorns(delta: float) -> void:
-	_thorn_cooldown = maxf(0.0, _thorn_cooldown - delta)
+	var paused := combat_paused()
+	if not paused:
+		_thorn_cooldown = maxf(0.0, _thorn_cooldown - delta)
 	var in_unlit := false
 	for t in get_tree().get_nodes_in_group("thorns"):
 		var patch := t as ThornPatch
@@ -1237,6 +1239,8 @@ func _tick_thorns(delta: float) -> void:
 		if not lit and patch.contains(player.global_position):
 			in_unlit = true
 	_apply_gear_effects(in_unlit)
+	if paused:
+		return
 	if in_unlit and _thorn_cooldown <= 0.0 and not player.is_down and not player.in_vehicle:
 		_thorn_cooldown = float(_db.tune("thorns.damage_interval_s", 1.2))
 		player.take_hit(int(_db.tune("thorns.damage", 1)), player.global_position)

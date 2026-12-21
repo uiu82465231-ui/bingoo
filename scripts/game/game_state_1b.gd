@@ -337,7 +337,7 @@ func tick(delta: float, freeze_suit := false) -> Dictionary:
 	var o2_mul := guardian4r.oxygen_drain_mult() if guardian4r != null else 1.0
 	var p_imm := guardian4r.pressure_immune() if guardian4r != null else false
 	var uwev := uw.tick(delta, planet_id == Phase2BState.HOME, false, o2_mul, p_imm or (habitat.enabled and tools.has("pressure_seal")), not habitat.enabled,
-		not (habitat.enabled and freeze_suit))
+		not (habitat.enabled and freeze_suit), freeze_suit)
 	var p2ev := p2.tick(delta)
 	# Phase 4L: whole milliseconds into the companion rules.
 	_comp_ms_acc += delta * 1000.0

@@ -141,7 +141,7 @@ func note_zone(zone_id: String) -> void:
 		discovered_zones.append(zone_id)
 
 
-func tick(delta: float, on_forest: bool, sprinting := false, o2_drain_mult := 1.0, pressure_immune := false, simulate_oxygen := true, simulate_pressure := true) -> Dictionary:
+func tick(delta: float, on_forest: bool, sprinting := false, o2_drain_mult := 1.0, pressure_immune := false, simulate_oxygen := true, simulate_pressure := true, modal_paused := false) -> Dictionary:
 	var out := {"oxygen_dmg": 0, "pressure_dmg": 0}
 	if delta <= 0.0:
 		return out
@@ -164,6 +164,8 @@ func tick(delta: float, on_forest: bool, sprinting := false, o2_drain_mult := 1.
 			oxygen = minf(max_oxygen(), oxygen + float(cfg("surface_regen_per_s", 25.0)) * delta)
 		_o2_dmg_t = 0.0
 		_press_dmg_t = 0.0
+		return out
+	if modal_paused:
 		return out
 	# Underwater oxygen drain (Phase 4R: Abyssal Pressure Suit & suit modules reduce drain)
 	var drain := float(cfg("oxygen_drain_per_s", 1.0)) * maxf(0.15, o2_drain_mult)
