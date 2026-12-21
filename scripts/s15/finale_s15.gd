@@ -33,6 +33,7 @@ func setup(world: ForestLanding) -> void:
 
 func start() -> void:
 	if active or not host.phase4j_ui._launch_confirm or not host.habitat_ctl.console_in_use() \
+			or not host.state.habitat.repaired \
 			or host.state.habitat.expedition_complete or host.state.habitat.installed.size() != HabitatStateS14.PARTS.size():
 		return
 	var wreck := host.space_art.wreck

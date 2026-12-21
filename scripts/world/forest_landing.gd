@@ -520,75 +520,7 @@ func load_game(at_boot := false) -> SaveService.Status:
 	var fresh := GameState1B.new(_db)
 	load_status = saver.load_into(fresh)
 	if load_status == SaveService.Status.OK:
-		# The checkpoint is checked against the zone of the saved planet.
-		phase2b.set_zone(fresh.planet_id)
-		var fresh_ug := fresh.cave.in_cave or fresh.ug.is_underground()
-		if fresh.planet_id == Phase2BState.HOME and fresh_ug:
-			state.cave = fresh.cave
-			state.ug = fresh.ug
-			if cave_ctl:
-				cave_ctl.apply_world()
-			if ug_ctl:
-				ug_ctl.apply_world()
-		elif frontier_ctl and fresh.planet_id == Phase2BState.HOME and fresh.frontier.world_seed > 0:
-			# Sprint 2: older saves (V1/V2/Sprint 1) are already inside the wrap rectangle; any
-			# overworld point outside it is folded back to its canonical spot.
-			fresh.checkpoint_position = canonical_surface_point(fresh.checkpoint_position, fresh)
-			if fresh.rover.unlocked:
-				fresh.rover.position = canonical_surface_point(fresh.rover.position, fresh)
-			# The rover's chunks first, the explorer's last: near the world seam the two windows can share a chunk drawn at
-			# different images, and the explorer's checkpoint must be tested on the canonical copy it stands on.
-			if fresh.rover.unlocked and FrontierState.is_in_frontier(fresh.rover.position):
-				var rfc := FrontierState.world_to_chunk(fresh.rover.position)
-				if fresh.frontier.discovered.has(FrontierState.chunk_key(rfc.x, rfc.y)):
-					state.frontier = fresh.frontier
-					frontier_ctl.ensure_floor_for(fresh.rover.position)
-			if FrontierState.is_in_frontier(fresh.checkpoint_position):
-				var fc := FrontierState.world_to_chunk(fresh.checkpoint_position)
-				if fresh.frontier.discovered.has(FrontierState.chunk_key(fc.x, fc.y)):
-					state.frontier = fresh.frontier
-					frontier_ctl.ensure_floor_for(fresh.checkpoint_position)
-		# Phase 4O: a save inside a dungeon reloads inside (checked against the room layout).
-		var fresh_dg: bool = fresh.planet_id == Phase2BState.HOME and fresh.in_dungeon() and dungeon_ctl != null
-		if fresh_dg:
-			fresh.checkpoint_position = dungeon_ctl.safe_load_point(fresh.dungeons, fresh.checkpoint_position)
-		var expedition_dive := fresh.habitat.enabled and fresh.uw.diving and fresh.planet_id == Phase2BState.HOME
-		if expedition_dive and not _in_dive_corridor(fresh.checkpoint_position):
-			# Earlier Standard snapshots could pair a diving suit with its last dry checkpoint.
-			fresh.checkpoint_position = ExpeditionS15.REEF_VENT
-		var fresh_layer := fresh.ug.current_layer if fresh_ug else "surface"
-		var on_const_deck: bool = fresh.planet_id == Phase2BState.HOME and fresh.construction.has_walkable_deck_at(fresh.checkpoint_position, fresh_layer)
-		var recovered := not fresh_dg and not on_const_deck and (not _supported_checkpoint(fresh.checkpoint_position, fresh_ug, fresh.ug) \
-			or (fresh.planet_id == Phase2BState.HOME and not fresh_ug and forest_route.unsafe_checkpoint(fresh.checkpoint_position)))
-		var route_safe: Variant = null
-		if recovered and fresh.planet_id == Phase2BState.HOME:
-			route_safe = ExpeditionS15.REEF_VENT if expedition_dive else forest_route.safe_point_for(fresh.checkpoint_position)
-		if route_safe == null and recovered and fresh.planet_id == Phase2BState.HOME:
-			# On the survey ramp (streamed) or off the ridge: nearest survey safe point.
-			route_safe = survey_route.safe_point_for(fresh.checkpoint_position)
-		if route_safe == null and recovered and fresh.planet_id == Phase2BState.HOME:
-			# Quarry road/pit or the rover bay: nearest quarry safe point.
-			route_safe = rover_ctl.safe_point_for(fresh.checkpoint_position)
-		if route_safe != null:
-			# In the river or on the ladder: nearest safe point, items kept.
-			fresh.checkpoint_position = route_safe
-		elif recovered:
-			fresh.checkpoint_position = spawn.global_position
-			fresh.location = "ship"
-			fresh.cave.exit()
-			fresh.ug.exit_to_surface()
-		_conflict_action = ""
-		state = fresh
-		save_locked = false
-		_apply_world()
-		var msg := "Save loaded: moved to the nearest safe spot" if route_safe != null \
-			else ("Save loaded: unsafe checkpoint, returned to ship" if recovered else "Save loaded")
-		if rover_ctl.recovered:
-			msg += " · Rover recovered to the ship bay"
-		if not state.relocated_on_load.is_empty():
-			msg += " · %d structure%s moved off a creature nest (contents kept)" % [state.relocated_on_load.size(),
-				"" if state.relocated_on_load.size() == 1 else "s"]
-		hud.show_toast(msg, 3.0)
+		apply_loaded_state(fresh)
 	else:
 		_conflict_action = ""
 		save_locked = load_status != SaveService.Status.NO_SAVE
@@ -597,6 +529,79 @@ func load_game(at_boot := false) -> SaveService.Status:
 		hud.show_toast("Could not load save (%s): %s. File kept unchanged. F9 = new game." % [
 			SaveService.status_name(load_status), saver.last_error.left(90)], 6.0)
 	return load_status
+
+
+## Shared atomic world-application path for both disk load and JSON import.
+func apply_loaded_state(fresh: GameState1B) -> void:
+	# The checkpoint is checked against the zone of the saved planet.
+	phase2b.set_zone(fresh.planet_id)
+	var fresh_ug := fresh.cave.in_cave or fresh.ug.is_underground()
+	if fresh.planet_id == Phase2BState.HOME and fresh_ug:
+		state.cave = fresh.cave
+		state.ug = fresh.ug
+		if cave_ctl:
+			cave_ctl.apply_world()
+		if ug_ctl:
+			ug_ctl.apply_world()
+	elif frontier_ctl and fresh.planet_id == Phase2BState.HOME and fresh.frontier.world_seed > 0:
+		# Sprint 2: older saves (V1/V2/Sprint 1) are already inside the wrap rectangle; any
+		# overworld point outside it is folded back to its canonical spot.
+		fresh.checkpoint_position = canonical_surface_point(fresh.checkpoint_position, fresh)
+		if fresh.rover.unlocked:
+			fresh.rover.position = canonical_surface_point(fresh.rover.position, fresh)
+		# The rover's chunks first, the explorer's last: near the world seam the two windows can share a chunk drawn at
+		# different images, and the explorer's checkpoint must be tested on the canonical copy it stands on.
+		if fresh.rover.unlocked and FrontierState.is_in_frontier(fresh.rover.position):
+			var rfc := FrontierState.world_to_chunk(fresh.rover.position)
+			if fresh.frontier.discovered.has(FrontierState.chunk_key(rfc.x, rfc.y)):
+				state.frontier = fresh.frontier
+				frontier_ctl.ensure_floor_for(fresh.rover.position)
+		if FrontierState.is_in_frontier(fresh.checkpoint_position):
+			var fc := FrontierState.world_to_chunk(fresh.checkpoint_position)
+			if fresh.frontier.discovered.has(FrontierState.chunk_key(fc.x, fc.y)):
+				state.frontier = fresh.frontier
+				frontier_ctl.ensure_floor_for(fresh.checkpoint_position)
+	# Phase 4O: a save inside a dungeon reloads inside (checked against the room layout).
+	var fresh_dg: bool = fresh.planet_id == Phase2BState.HOME and fresh.in_dungeon() and dungeon_ctl != null
+	if fresh_dg:
+		fresh.checkpoint_position = dungeon_ctl.safe_load_point(fresh.dungeons, fresh.checkpoint_position)
+	var expedition_dive := fresh.habitat.enabled and fresh.uw.diving and fresh.planet_id == Phase2BState.HOME
+	if expedition_dive and not _in_dive_corridor(fresh.checkpoint_position):
+		# Earlier Standard snapshots could pair a diving suit with its last dry checkpoint.
+		fresh.checkpoint_position = ExpeditionS15.REEF_VENT
+	var fresh_layer := fresh.ug.current_layer if fresh_ug else "surface"
+	var on_const_deck: bool = fresh.planet_id == Phase2BState.HOME and fresh.construction.has_walkable_deck_at(fresh.checkpoint_position, fresh_layer)
+	var recovered := not fresh_dg and not on_const_deck and (not _supported_checkpoint(fresh.checkpoint_position, fresh_ug, fresh.ug) \
+		or (fresh.planet_id == Phase2BState.HOME and not fresh_ug and forest_route.unsafe_checkpoint(fresh.checkpoint_position)))
+	var route_safe: Variant = null
+	if recovered and fresh.planet_id == Phase2BState.HOME:
+		route_safe = ExpeditionS15.REEF_VENT if expedition_dive else forest_route.safe_point_for(fresh.checkpoint_position)
+	if route_safe == null and recovered and fresh.planet_id == Phase2BState.HOME:
+		# On the survey ramp (streamed) or off the ridge: nearest survey safe point.
+		route_safe = survey_route.safe_point_for(fresh.checkpoint_position)
+	if route_safe == null and recovered and fresh.planet_id == Phase2BState.HOME:
+		# Quarry road/pit or the rover bay: nearest quarry safe point.
+		route_safe = rover_ctl.safe_point_for(fresh.checkpoint_position)
+	if route_safe != null:
+		# In the river or on the ladder: nearest safe point, items kept.
+		fresh.checkpoint_position = route_safe
+	elif recovered:
+		fresh.checkpoint_position = spawn.global_position
+		fresh.location = "ship"
+		fresh.cave.exit()
+		fresh.ug.exit_to_surface()
+	_conflict_action = ""
+	state = fresh
+	save_locked = false
+	_apply_world()
+	var msg := "Save loaded: moved to the nearest safe spot" if route_safe != null \
+		else ("Save loaded: unsafe checkpoint, returned to ship" if recovered else "Save loaded")
+	if rover_ctl.recovered:
+		msg += " · Rover recovered to the ship bay"
+	if not state.relocated_on_load.is_empty():
+		msg += " · %d structure%s moved off a creature nest (contents kept)" % [state.relocated_on_load.size(),
+			"" if state.relocated_on_load.size() == 1 else "s"]
+	hud.show_toast(msg, 3.0)
 
 
 func space_survival_at_start() -> bool:

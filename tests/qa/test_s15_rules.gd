@@ -30,6 +30,7 @@ func _run() -> void:
 			rest.erase(second)
 			var source := GameState1B.new(db)
 			source.habitat.enabled = true
+			source.habitat.repaired = true
 			source.bag.slots = 1
 			source.bag.add("ore_cyan", 1)
 			var order := [first, second, rest[0]]
@@ -66,6 +67,34 @@ func _run() -> void:
 	_check(saver.import_json(JSON.stringify(raw), GameState1B.new(db)) == SaveService.Status.INVALID, "duplicate claims rejected")
 	raw.habitat_s14.claimed_parts = ["thruster_core"]
 	_check(saver.import_json(JSON.stringify(raw), GameState1B.new(db)) == SaveService.Status.INVALID, "missing claimed assembly rejected")
+	var forged_a := saver.snapshot(broken)
+	forged_a.habitat_s14.repaired = true
+	forged_a.habitat_s14.claimed_parts = HabitatStateS14.PARTS.duplicate()
+	forged_a.habitat_s14.installed = HabitatStateS14.PARTS.duplicate()
+	forged_a.habitat_s14.expedition_complete = true
+	_check(saver.import_json(JSON.stringify(forged_a), GameState1B.new(db)) == SaveService.Status.INVALID,
+		"installed assemblies and completion require defeated Guardians")
+	var forged_b := saver.snapshot(broken)
+	for gid in ids:
+		forged_b.guardians.records[gid].defeated = true
+	forged_b.habitat_s14.repaired = false
+	forged_b.habitat_s14.console_seen = false
+	forged_b.habitat_s14.claimed_parts = HabitatStateS14.PARTS.duplicate()
+	forged_b.habitat_s14.installed = HabitatStateS14.PARTS.duplicate()
+	forged_b.habitat_s14.expedition_complete = true
+	_check(saver.import_json(JSON.stringify(forged_b), GameState1B.new(db)) == SaveService.Status.INVALID,
+		"forged completed save with unrepaired habitat rejected")
+	var rc1_mig := forged_b.duplicate(true)
+	rc1_mig.habitat_s14.console_seen = true
+	rc1_mig.game_time_ms = 60000.0
+	var rc1_out := GameState1B.new(db)
+	_check(saver.import_json(JSON.stringify(rc1_mig), rc1_out) == SaveService.Status.OK
+		and rc1_out.habitat.repaired and rc1_out.habitat.expedition_complete and rc1_out.habitat.energy_kj == 0.0,
+		"genuine RC1 completed save migrates repaired flag without granting energy")
+	var bad_scene := saver.snapshot(broken)
+	bad_scene.scene_id = "INVALID_SCENE_XYZ"
+	_check(saver.import_json(JSON.stringify(bad_scene), GameState1B.new(db)) == SaveService.Status.INVALID,
+		"import_json rejects unknown scene_id")
 	var from_s14 := GameState1B.new(db)
 	from_s14.habitat.enabled = true
 	from_s14.guardians.mark_defeated("vespara")

@@ -440,8 +440,11 @@ func _render_save() -> void:
 			var fresh := GameState1B.new(host._db)
 			var st: SaveService.Status = host.saver.import_json(_save_json_box.text, fresh)
 			if st == SaveService.Status.OK:
-				host.state = fresh
-				host._apply_world()
+				if host.has_method("apply_loaded_state"):
+					host.apply_loaded_state(fresh)
+				else:
+					host.state = fresh
+					host._apply_world()
 				host.saver.save(host.state, false, true)
 				_status_msg = "Imported and validated SaveV3 cleanly!"
 				_status_bad = false

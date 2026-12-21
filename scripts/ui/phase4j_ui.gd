@@ -462,6 +462,9 @@ func _render_ship_repair() -> void:
 	if host.state.habitat.expedition_complete:
 		_body_host.add_child(_mk_label("Expedition Complete", 17, Color("a2e7c0")))
 	elif installed.size() == HabitatStateS14.PARTS.size():
+		if not host.state.habitat.repaired:
+			_body_host.add_child(_wrapped("Repair the Habitat O2 Generator before running launch checks.", 13, Color("f0b868")))
+			return
 		var line := "Ready for Launch · confirm departure" if _launch_confirm else "Repair Complete"
 		_body_host.add_child(_mk_label(line, 17, Color("a2e7c0")))
 		if _launch_confirm:
@@ -481,6 +484,7 @@ func _install_ship_part(part: String) -> void:
 
 func _advance_launch(confirm: bool) -> void:
 	if confirm != _launch_confirm or not host.habitat_ctl.console_in_use() \
+			or not host.state.habitat.repaired \
 			or host.state.habitat.installed.size() != HabitatStateS14.PARTS.size():
 		return
 	if _launch_confirm:

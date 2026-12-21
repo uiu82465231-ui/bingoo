@@ -768,15 +768,25 @@ func install_ship_part(part: String) -> bool:
 func valid_ship_parts() -> bool:
 	for gid in ExpeditionS15.ENCOUNTERS:
 		var part: String = ExpeditionS15.ENCOUNTERS[gid].part
-		var expected := int(part in habitat.claimed_parts and part not in habitat.installed)
+		var claimed := part in habitat.claimed_parts
+		var installed_part := part in habitat.installed
+		if installed_part and not claimed:
+			return false
+		var expected := int(claimed and not installed_part)
 		if locker.count(part) != expected or bag.count(part) != 0:
 			return false
-		if expected == 1 and (not habitat.enabled or not guardians.is_defeated(gid)):
+		if (claimed or installed_part) and (not habitat.enabled or not guardians.is_defeated(gid)):
 			return false
 		if beacon != null:
 			for stack in beacon.loot:
 				if stack.item_id == part:
 					return false
+	if habitat.expedition_complete:
+		if not habitat.enabled or habitat.installed.size() != HabitatStateS14.PARTS.size():
+			return false
+		for gid in ExpeditionS15.ENCOUNTERS:
+			if not guardians.is_defeated(gid):
+				return false
 	return true
 
 
@@ -1292,6 +1302,15 @@ func load_dict(d: Dictionary) -> PackedStringArray:
 		errs.append("invalid habitat_s14 block")
 	elif not s.valid_ship_parts():
 		errs.append("invalid ship assembly inventory or claim")
+	elif s.habitat.enabled and s.habitat.expedition_complete and not s.habitat.repaired:
+		# Controlled RC1 migration: RC1 FinaleS15.start() did not require habitat.repaired, so a genuine
+		# completed RC1 save can have repaired=false alongside all 3 defeated Guardians, all 3 claimed and
+		# installed assemblies, console_seen=true and nonzero game_time_ms. Normalize repaired=true without
+		# granting free energy; reject forged/inconsistent saves.
+		if s.habitat.console_seen and s.game_time_ms > 0.0:
+			s.habitat.repaired = true
+		else:
+			errs.append("completed expedition requires repaired habitat")
 	# Sprint 3 farming and water / meals blocks (optional; strict; need SaveV3 and the placed utilities they refer to).
 	if d.has("farming_s3"):
 		if save_version != 3:

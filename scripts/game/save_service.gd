@@ -131,19 +131,10 @@ func export_json(state: GameState1B) -> String:
 
 
 func import_json(text: String, target_state: GameState1B) -> Status:
-	var json := JSON.new()
-	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
-		_fail(Status.CORRUPT, "imported save is not valid JSON")
-		return Status.CORRUPT
-	var data: Dictionary = json.data
-	var v = data.get("save_version")
-	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
-		_fail(Status.CORRUPT, "save_version missing")
-		return Status.CORRUPT
-	if float(int(v)) != float(v) or int(v) < MIN_SAVE_VERSION or int(v) > SAVE_VERSION:
-		_fail(Status.UNSUPPORTED_VERSION, "unsupported save_version %s" % str(v))
-		return Status.UNSUPPORTED_VERSION
-	var errs := target_state.load_dict(data)
+	var res := _parse_and_validate_header(text, "imported save")
+	if res.status != Status.OK:
+		return res.status
+	var errs := target_state.load_dict(res.data)
 	if not errs.is_empty():
 		_fail(Status.INVALID, "; ".join(errs))
 		return Status.INVALID
@@ -228,18 +219,22 @@ func read() -> Dictionary:
 		_fail(Status.NO_SAVE, "no save at %s" % path)
 		return {"status": Status.NO_SAVE, "data": {}}
 	var text := FileAccess.get_file_as_string(path) if stored == null else String(stored)
+	return _parse_and_validate_header(text, "save")
+
+
+func _parse_and_validate_header(text: String, label: String) -> Dictionary:
 	var json := JSON.new()
 	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
-		_fail(Status.CORRUPT, "save is not valid JSON (line %d: %s)" % [json.get_error_line(), json.get_error_message()])
+		_fail(Status.CORRUPT, "%s is not valid JSON (line %d: %s)" % [label, json.get_error_line(), json.get_error_message()])
 		return {"status": Status.CORRUPT, "data": {}}
 	var data: Dictionary = json.data
 	var v = data.get("save_version")
-	if (v == 1 and data.has("phase2a")) or ((v == 1 or v == 2) and data.has("phase2b")):
-		_fail(Status.INVALID, "SaveV%s cannot carry a later phase block" % v)
-		return {"status": Status.INVALID, "data": {}}
 	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
 		_fail(Status.CORRUPT, "save_version missing")
 		return {"status": Status.CORRUPT, "data": {}}
+	if (v == 1 and data.has("phase2a")) or ((v == 1 or v == 2) and data.has("phase2b")):
+		_fail(Status.INVALID, "SaveV%s cannot carry a later phase block" % v)
+		return {"status": Status.INVALID, "data": {}}
 	if float(int(v)) != float(v) or int(v) < MIN_SAVE_VERSION or int(v) > SAVE_VERSION:   # 1, 2 or 3 exactly (1.5, 4 -> unsupported)
 		_fail(Status.UNSUPPORTED_VERSION, "save_version %s is not supported (expected %d..%d)" % [v, MIN_SAVE_VERSION, SAVE_VERSION])
 		return {"status": Status.UNSUPPORTED_VERSION, "data": {}}
@@ -250,6 +245,7 @@ func read() -> Dictionary:
 		_fail(Status.INVALID, "unknown scene or planet")
 		return {"status": Status.INVALID, "data": {}}
 	last_status = Status.OK
+	last_error = ""
 	return {"status": Status.OK, "data": data}
 
 
